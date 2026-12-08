@@ -1,13 +1,140 @@
-import { mkdirSync, watch } from 'node:fs';
+import { appendFileSync, mkdirSync, statSync, watch, writeSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { createTerminalInputParser } from './input.mjs';
-import { applyPosePickerEvent, buildPosePickerItems, closePosePicker, createPosePickerState, formatPosePickerLines, getPickerListRows, openPosePicker } from './pose-picker.mjs';
+import { applyPosePickerEvent, buildPosePickerItems, closePosePicker, createPosePickerState, formatPosePickerLines, getPickerListRows, hitTestPosePicker, openPosePicker } from './pose-picker.mjs';
 import { quotaPoolLabel, t } from './i18n-ko.mjs';
 import { createHalfblockRenderer } from './render-halfblock.mjs';
 import { createKittyRenderer } from './render-kitty.mjs';
 import { createCompanionEngine } from './state.mjs';
 import { sanitizePlayerName } from './player-name.mjs';
 import { computeSpritePlacement, normalizeScale } from './sprite-geometry.mjs';
-import { displayWidth, padRight, splitGraphemes, truncateDisplay, wrapText } from './text.mjs';
+import { normalizeSelection, extractSelectedText, highlightRowLine, copyToClipboard } from './selection.mjs';
+import { displayWidth, padRight, splitGraphemes, stripAnsi, truncateDisplay, wrapText } from './text.mjs';
+
+export const MOUSE_ENABLE_SEQ = '\x1b[?1000h\x1b[?1002h\x1b[?1006h';
+export const MOUSE_DISABLE_SEQ = '\x1b[?1006l\x1b[?1002l\x1b[?1000l';
+export const TERMINAL_RESTORE_SEQ = `${MOUSE_DISABLE_SEQ}\x1b[?25h\x1b[?1049l\x1b[0m`;
+
+/** @param {NodeJS.WriteStream & { fd?: number }} stream @param {string} data */
+function writeSyncBestEffort(stream, data) {
+  if (typeof stream.fd === 'number') {
+    try { writeSync(stream.fd, data); return; } catch {}
+  }
+  try { stream.write(data); } catch {}
+}
+
+/** @param {number} row @param {import('./types.d.ts').TuiLayout} layout @returns {import('./types.d.ts').MouseZone} */
+export function resolveMouseZone(row, layout) {
+  if (row === 1) return 'header';
+  if (layout.showBubble && row >= 2 && row <= 5) return 'bubble';
+  const bottom = layout.spriteStartRow + layout.spriteRows;
+  if (row >= layout.spriteStartRow && row < bottom) return 'sprite';
+  if (layout.metricsCount >= 1 && row >= bottom && row < bottom + layout.metricsCount) return 'metrics';
+  if (layout.showFooter && row === bottom + layout.metricsCount) return 'footer';
+  return 'none';
+}
+
+/** @returns {{ handleEvent: (ev: import('./types.d.ts').MouseInputEvent, layout: import('./types.d.ts').TuiLayout) => import('./types.d.ts').MouseGestureOutput[], reset: () => import('./types.d.ts').MouseGestureOutput[], getState: () => import('./types.d.ts').MouseGestureState }} */
+export function createMouseGestureController() {
+  /** @type {import('./types.d.ts').MouseGestureState} */
+  let state = { phase: 'idle' };
+  /** @returns {import('./types.d.ts').MouseGestureOutput[]} */
+  function reset() {
+    /** @type {import('./types.d.ts').MouseGestureOutput[]} */
+    const outputs = [];
+    if (state.phase === 'grabbing') outputs.push({ type: 'grab_end' });
+    else if (state.phase === 'selecting') outputs.push({ type: 'select_cancel' });
+    state = { phase: 'idle' };
+    return outputs;
+  }
+  return {
+    reset,
+    getState() { return state.phase === 'grabbing' ? { ...state, anchor: { ...state.anchor } } : { ...state }; },
+    handleEvent(ev, layout) {
+      if (ev.kind === 'press' && ev.button === 'left') {
+        const outputs = reset();
+        state = { phase: 'pending', zone: resolveMouseZone(ev.row, layout), startCol: ev.col, startRow: ev.row };
+        return outputs;
+      }
+      if (ev.kind === 'drag' && ev.button === 'left') {
+        if (state.phase === 'pending') {
+          if (state.startCol === ev.col && state.startRow === ev.row) return [];
+          if (state.zone === 'sprite') {
+            state = { phase: 'grabbing', anchor: { col: ev.col, row: ev.row } };
+            return [{ type: 'grab_start', col: ev.col, row: ev.row }];
+          }
+          if (state.zone !== 'none') {
+            state = { phase: 'selecting', startCol: state.startCol, startRow: state.startRow, endCol: ev.col, endRow: ev.row };
+            return [{ type: 'select_start', startCol: state.startCol, startRow: state.startRow, endCol: ev.col, endRow: ev.row }];
+          }
+          state = { phase: 'idle' };
+        } else if (state.phase === 'grabbing') {
+          state = { phase: 'grabbing', anchor: { col: ev.col, row: ev.row } };
+          return [{ type: 'grab_move', col: ev.col, row: ev.row }];
+        } else if (state.phase === 'selecting') {
+          state = { ...state, endCol: ev.col, endRow: ev.row };
+          return [{ type: 'select_move', startCol: state.startCol, startRow: state.startRow, endCol: ev.col, endRow: ev.row }];
+        }
+        return [];
+      }
+      if (ev.kind === 'release' && ev.button === 'left') {
+        const previous = state;
+        state = { phase: 'idle' };
+        if (previous.phase === 'pending') return [{ type: 'click', event: { ...ev, kind: 'press' } }];
+        if (previous.phase === 'grabbing') return [{ type: 'grab_end', col: ev.col, row: ev.row }];
+        if (previous.phase === 'selecting') return [{ type: 'select_end', startCol: previous.startCol, startRow: previous.startRow, endCol: previous.endCol, endRow: previous.endRow }];
+        return [];
+      }
+      if (ev.kind === 'wheel' || (ev.kind === 'press' && (ev.button === 'right' || ev.button === 'middle'))) return [{ type: 'passthrough', event: ev }];
+      return [];
+    }
+  };
+}
+
+/** @param {{ quietMs?: number }} [options] */
+export function createWheelGate({ quietMs = 150 } = {}) {
+  /** @type {string | null} */
+  let lastTarget = null;
+  /** @type {string | null} */
+  let lastButton = null;
+  let lastAt = -Infinity;
+  return {
+    /** @param {string} targetKey @param {string} button @param {number} [now] */
+    accept(targetKey, button, now = Date.now()) {
+      const suppressed = targetKey === lastTarget && button === lastButton && now - lastAt < quietMs;
+      lastTarget = targetKey;
+      lastButton = button;
+      lastAt = now;
+      return !suppressed;
+    }
+  };
+}
+
+/** @param {{ filePath: string; enabled?: boolean; maxBytes?: number }} options */
+export function createInputDebugLogger({ filePath, enabled = false, maxBytes = 1024 * 1024 }) {
+  let initialized = false;
+  let bytesWritten = 0;
+  return {
+    /** @param {string} raw @param {object} events */
+    log(raw, events) {
+      if (!enabled || bytesWritten >= maxBytes) return;
+      try {
+        if (!initialized) {
+          mkdirSync(dirname(filePath), { recursive: true });
+          try { bytesWritten = statSync(filePath).size; } catch {}
+          initialized = true;
+        }
+        if (bytesWritten >= maxBytes) return;
+        const escapedRaw = raw.replace(/[\x00-\x1f\x7f]/g, ch => `\\x${ch.charCodeAt(0).toString(16).padStart(2, '0')}`);
+        const line = JSON.stringify({ t: Date.now(), raw: escapedRaw, events }) + '\n';
+        appendFileSync(filePath, line);
+        bytesWritten += Buffer.byteLength(line);
+      } catch {
+        // Logging is best effort and must not interrupt terminal input.
+      }
+    }
+  };
+}
 
 const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
@@ -263,10 +390,11 @@ export function formatScaleBadge(scale, clamped) {
 /**
  * @param {import('./types.d.ts').CompanionSnapshot} snap
  * @param {number} cols
- * @param {boolean} [scaleClamped]
- * @returns {string}
+ * @param {boolean} scaleClamped
+ * @param {boolean} mouseEnabled
+ * @returns {{ text: string; regions: import('./types.d.ts').HeaderHitRegion[] }}
  */
-export function formatHeader(snap, cols, scaleClamped = false) {
+function buildHeaderLayout(snap, cols, scaleClamped, mouseEnabled) {
   const icon = snap.action?.icon || '✦';
   const modeTag = snap.config.autoMode ? '[AUTO]' : '[PIN]';
   const renTag = snap.config.renderer === 'kitty' ? '[KITTY]' : '[HALF]';
@@ -277,20 +405,48 @@ export function formatHeader(snap, cols, scaleClamped = false) {
   const showScale = cols > displayWidth(baseRight) + displayWidth(scaleTag) + 3;
   const rightWithScale = showScale ? `${modeTag} ${renTag} ${scaleTag} ${langTag}` : baseRight;
   const showToy = Boolean(toyTag) && cols > displayWidth(rightWithScale) + displayWidth(toyTag) + 3;
-  const right = showToy ? `${toyTag} ${rightWithScale}` : rightWithScale;
+  const rightBase = showToy ? `${toyTag} ${rightWithScale}` : rightWithScale;
+  const showMouseOff = !mouseEnabled && cols > displayWidth(rightBase) + displayWidth('[M:OFF]') + 3;
+  const right = showMouseOff ? `[M:OFF] ${rightBase}` : rightBase;
   const rightW = displayWidth(right);
   const renColor = snap.config.renderer === 'kitty' ? '\x1b[38;5;141m' : '\x1b[38;5;81m';
   const modeColor = snap.config.autoMode ? '\x1b[38;5;114m' : '\x1b[38;5;221m';
 
   if (cols <= rightW + 2) {
     const plain = truncateDisplay(`${icon} ${snap.poseLabel}`, cols);
-    return `${BOLD}\x1b[38;5;141m${plain}${RESET}`;
+    return { text: `${BOLD}\x1b[38;5;141m${plain}${RESET}`, regions: [] };
   }
 
   const leftBudget = Math.max(1, cols - rightW - 1);
   const leftPlain = truncateDisplay(`${icon} Gemini-chan · ${snap.poseLabel}`, leftBudget);
   const gap = Math.max(1, cols - displayWidth(leftPlain) - rightW);
-  return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${showToy ? `\x1b[38;5;212m${toyTag}${RESET} ` : ''}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET}${showScale ? ` ${DIM}${scaleTag}${RESET}` : ''} ${DIM}${langTag}${RESET}`;
+  /** @type {import('./types.d.ts').HeaderHitRegion[]} */
+  const regions = [];
+  let col = displayWidth(leftPlain) + gap + 1;
+  if (showMouseOff) col += displayWidth('[M:OFF]') + 1;
+  /** @param {import('./types.d.ts').HeaderHitRegion['id']} id @param {string} tag */
+  function add(id, tag) {
+    const width = displayWidth(tag);
+    regions.push({ id, startCol: col, endCol: col + width - 1 });
+    col += width + 1;
+  }
+  if (showToy) add('toy', toyTag);
+  add('mode', modeTag);
+  add('renderer', renTag);
+  if (showScale) add('scale', scaleTag);
+  add('language', langTag);
+  const text = `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${showMouseOff ? `${DIM}[M:OFF]${RESET} ` : ''}${showToy ? `\x1b[38;5;212m${toyTag}${RESET} ` : ''}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET}${showScale ? ` ${DIM}${scaleTag}${RESET}` : ''} ${DIM}${langTag}${RESET}`;
+  return { text, regions };
+}
+
+/** @param {import('./types.d.ts').CompanionSnapshot} snap @param {number} cols @param {boolean} [scaleClamped] @param {boolean} [mouseEnabled] */
+export function formatHeader(snap, cols, scaleClamped = false, mouseEnabled = true) {
+  return buildHeaderLayout(snap, cols, scaleClamped, mouseEnabled).text;
+}
+
+/** @param {import('./types.d.ts').CompanionSnapshot} snap @param {number} cols @param {boolean} [scaleClamped] @param {boolean} [mouseEnabled] @returns {import('./types.d.ts').HeaderHitRegion[]} */
+export function computeHeaderHitRegions(snap, cols, scaleClamped = false, mouseEnabled = true) {
+  return buildHeaderLayout(snap, cols, scaleClamped, mouseEnabled).regions;
 }
 
 /**
@@ -357,14 +513,14 @@ export function formatHelpLines(cols, rows, translate) {
     translate('tui.help.bubbles'),
     translate('tui.help.quota'),
     translate('tui.help.toy'),
+    translate('tui.help.mouse'),
     translate('tui.help.help'),
     translate('tui.help.quit')
   ];
   const fullItems = [translate('tui.help.title'), '───────────────────────────', ...shortcuts];
   const compactItems = [
     translate('tui.help.title'),
-    ...shortcuts.slice(0, -2),
-    translate('tui.help.quit')
+    ...shortcuts.filter((_item, index) => index !== 3 && index !== shortcuts.length - 2),
   ];
   // Omit the title divider (and toggle-help row on <= 16 rows) so Quota, Toy, and Quit stay visible at 24x40.
   const items = rows >= fullItems.length + 2
@@ -392,6 +548,43 @@ export function formatHelpLines(cols, rows, translate) {
 }
 
 /**
+ * @param {{ mouseEvent: import('./types.d.ts').MouseInputEvent | null, layout: import('./types.d.ts').TuiLayout, snap: import('./types.d.ts').CompanionSnapshot, scaleClamped?: boolean, posePickerState?: import('./types.d.ts').PosePickerState | null, posePickerItems?: import('./types.d.ts').PosePickerEntry[], showHelp?: boolean, nameEditActive?: boolean, mouseEnabled?: boolean }} options
+ * @returns {{ type: 'action'; action: import('./types.d.ts').TuiActionName } | { type: 'picker'; event: import('./types.d.ts').PosePickerEvent } | { type: 'picker_item_toggle'; index: number; item: import('./types.d.ts').PosePickerEntry } | null}
+ */
+export function resolveMouseAction({ mouseEvent: ev, layout, snap, scaleClamped = false, posePickerState = null, posePickerItems = [], showHelp = false, nameEditActive = false, mouseEnabled = true }) {
+  if (!ev || ev.kind === 'release' || ev.kind === 'drag' || nameEditActive) return null;
+  const left = ev.kind === 'press' && ev.button === 'left';
+  if (showHelp) return left ? { type: 'action', action: 'toggle_help' } : null;
+  if (posePickerState?.active) {
+    if (ev.kind === 'wheel') return { type: 'picker', event: { type: 'move', dir: ev.button === 'wheel_up' ? 'up' : 'down' } };
+    const hit = hitTestPosePicker(posePickerState, posePickerItems, { cols: layout.cols, rows: layout.spriteRows, spriteStartRow: layout.spriteStartRow, col: ev.col, row: ev.row });
+    if (hit.region === 'outside' && left) return { type: 'picker', event: { type: 'escape' } };
+    if (hit.region === 'search' && left) return { type: 'picker', event: { type: 'enter_insert', position: 'end' } };
+    if (hit.region === 'item' && left) return { type: 'picker', event: { type: 'select_index', index: hit.index, confirm: true } };
+    if (hit.region === 'item' && ev.button === 'right') return { type: 'picker_item_toggle', index: hit.index, item: hit.item };
+    return null;
+  }
+  if (ev.row === 1 && left) {
+    const hit = computeHeaderHitRegions(snap, layout.cols, scaleClamped, mouseEnabled).find(region => ev.col >= region.startCol && ev.col <= region.endCol);
+    if (!hit) return null;
+    /** @type {Record<import('./types.d.ts').HeaderHitRegion['id'], import('./types.d.ts').TuiActionName>} */
+    const actions = { toy: 'cycle_toy', mode: snap.config.autoMode ? 'open_pose_picker' : 'auto', renderer: 'toggle_renderer', scale: 'cycle_scale', language: 'cycle_language' };
+    return { type: 'action', action: actions[hit.id] };
+  }
+  if (layout.showBubble && ev.row >= 2 && ev.row <= 5 && left) return { type: 'action', action: 'toggle_bubbles' };
+  if (ev.row >= layout.spriteStartRow && ev.row < layout.spriteStartRow + layout.spriteRows) {
+    /** @type {Record<import('./types.d.ts').MouseButton, import('./types.d.ts').TuiActionName>} */
+    const actions = { left: 'pet', right: 'play_toy', middle: 'feed', wheel_up: 'scale_up', wheel_down: 'scale_down' };
+    return { type: 'action', action: actions[ev.button] };
+  }
+  if (layout.metricsCount >= 2 && ev.row === layout.spriteStartRow + layout.spriteRows + 1) {
+    if (ev.button === 'right') return { type: 'action', action: 'refresh_quota' };
+    if (left || ev.kind === 'wheel') return { type: 'action', action: 'cycle_quota_pool' };
+  }
+  return null;
+}
+
+/**
  * Preload one current-clip lookahead frame, or a pending pose frame near the boundary.
  * @param {import('./types.d.ts').CompanionSnapshot} snap
  * @param {import('./types.d.ts').KittyRenderer} kitty
@@ -415,7 +608,7 @@ export function preloadPoseLookahead(snap, kitty) {
 /**
  * Launch the interactive Gemini-chan TUI loop.
  *
- * @param {import('./types.d.ts').CompanionEngineOptions} [options]
+ * @param {import('./types.d.ts').RunTuiOptions} [options]
  * @returns {Promise<void>}
  */
 export async function runTui(options = {}) {
@@ -436,6 +629,10 @@ export async function runTui(options = {}) {
 
   const stdout = process.stdout;
   const stdin = process.stdin;
+  let mouseEnabled = options.mouse !== false && Boolean(stdin.isTTY && stdout.isTTY);
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let escapeTimer = null;
+  let pendingEscape = false;
   /** @type {ReturnType<typeof setInterval> | null} */
   let timer = null;
   /** @type {import('node:fs').FSWatcher | null} */
@@ -457,6 +654,55 @@ export async function runTui(options = {}) {
   let lastChromeSig = '';
   let lastSpriteSig = '';
   const inputParser = createTerminalInputParser();
+  const wheelGate = createWheelGate();
+  const gesture = createMouseGestureController();
+  /** @type {import('./types.d.ts').SpriteAnchor | null} */
+  let grabAnchor = null;
+  /** @type {Map<number, string>} */
+  const textRows = new Map();
+  /** @type {Map<number, string>} */
+  const chromeStyledRows = new Map();
+  /** @type {import('./types.d.ts').SelectionRange | null} */
+  let selectionRange = null;
+  let lastSelectionSig = '';
+
+  /** @param {import('./types.d.ts').MouseGestureOutput[]} effects */
+  function handleGestureEffects(effects) {
+    const now = Date.now();
+    for (const effect of effects) {
+      if (effect.type === 'grab_start') {
+        grabAnchor = { col: effect.col, row: effect.row };
+        engine.beginGrab(now);
+      } else if (effect.type === 'grab_move') {
+        grabAnchor = { col: effect.col, row: effect.row };
+        engine.refreshGrabBubble(now);
+      } else if (effect.type === 'grab_end') {
+        grabAnchor = null;
+        engine.endGrab(now);
+      } else if (effect.type === 'select_start' || effect.type === 'select_move') {
+        selectionRange = normalizeSelection(effect.startCol, effect.startRow, effect.endCol, effect.endRow);
+      } else if (effect.type === 'select_end' || effect.type === 'select_cancel') {
+        const selected = effect.type === 'select_end' ? extractSelectedText(textRows, effect) : '';
+        selectionRange = null;
+        lastSelectionSig = '';
+        lastChromeSig = '';
+        if (selected.length > 0) {
+          copyToClipboard(selected, { stdout });
+          engine.showNotice(engine.tick(now).t('tui.copy.done', { n: splitGraphemes(selected).length }), 'speech', now, 2000);
+        }
+      }
+    }
+  }
+  const inputDebugEnabled = process.env.GEMINI_CHAN_DEBUG_INPUT === '1';
+  const inputDebugLogger = createInputDebugLogger({ filePath: join(engine.paths.runtimeDir, 'input-debug.log'), enabled: inputDebugEnabled });
+  let debugRaw = Buffer.alloc(0);
+
+  /** @param {object} events @param {boolean} hasEvents */
+  function logInput(events, hasEvents) {
+    if (!inputDebugEnabled || (!hasEvents && inputParser.pendingLength)) return;
+    inputDebugLogger.log(debugRaw.toString('utf8'), events);
+    debugRaw = Buffer.alloc(0);
+  }
   /** @type {import('./types.d.ts').NameEditState} */
   const nameEdit = { active: false, draft: '' };
 
@@ -466,7 +712,18 @@ export async function runTui(options = {}) {
   function cleanup() {
     if (cleanedUp) return;
     cleanedUp = true;
+    handleGestureEffects(gesture.reset());
+    engine.flushPersist?.();
     engine.dispose?.();
+    process.removeListener('SIGINT', onSignal);
+    process.removeListener('SIGTERM', onSignal);
+    process.removeListener('SIGHUP', onSignal);
+    process.removeListener('uncaughtException', onUncaughtException);
+    process.removeListener('unhandledRejection', onUnhandledRejection);
+    process.removeListener('exit', cleanup);
+    stdin.removeListener('data', onData);
+    stdout.removeListener('resize', onResize);
+    if (escapeTimer) clearTimeout(escapeTimer);
     if (resizeSettleTimer) {
       clearTimeout(resizeSettleTimer);
       resizeSettleTimer = null;
@@ -491,10 +748,22 @@ export async function runTui(options = {}) {
       }
       stdin.pause();
     } catch {}
-    try {
-      stdout.write(kitty.resetCache() + '\x1b[?25h\x1b[?1049l\x1b[0m');
-    } catch {}
+    let reset = '';
+    try { reset = kitty.resetCache(); } catch {}
+    writeSyncBestEffort(stdout, reset + TERMINAL_RESTORE_SEQ);
   }
+
+  function onSignal() { cleanup(); process.exit(0); }
+  /** @param {Error} error */
+  function onUncaughtException(error) { cleanup(); process.stderr.write(`${error?.stack || error}\n`); process.exit(1); }
+  /** @param {unknown} reason */
+  function onUnhandledRejection(reason) { cleanup(); process.stderr.write(`${reason instanceof Error ? reason.stack || reason.message : String(reason)}\n`); process.exit(1); }
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+  process.on('SIGHUP', onSignal);
+  process.on('uncaughtException', onUncaughtException);
+  process.on('unhandledRejection', onUnhandledRejection);
+  process.on('exit', cleanup);
 
   /**
    * @param {number} row1Based
@@ -555,6 +824,7 @@ export async function runTui(options = {}) {
 
     let preOut = '';
     if (cols !== lastCols || rows !== lastRows) {
+      if (selectionRange || grabAnchor) handleGestureEffects(gesture.reset());
       lastCols = cols;
       lastRows = rows;
       clearSpriteTextRows = true;
@@ -615,7 +885,7 @@ export async function runTui(options = {}) {
     const geometrySig = `${snap.config.scale}|${scaleClamped}|${align}|${clipRightRatio}|${srcWidth}|${srcHeight}`;
     const header = (nameEdit.active && !showBubble && !showFooter)
       ? `${BOLD}\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
-      : formatHeader(snap, cols, scaleClamped);
+      : formatHeader(snap, cols, scaleClamped, mouseEnabled);
     const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit, now) : [];
     const metricLines = formatMetrics(snap, cols).slice(0, metricsCount);
     let footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
@@ -632,25 +902,38 @@ export async function runTui(options = {}) {
     }
 
     const pickerSig = posePicker.active ? JSON.stringify(posePicker) : '';
-    const chromeSig = `${cols}x${rows}|${snap.config.renderer}|${snap.config.language}|${geometrySig}|${snap.showHelp}|${pickerSig}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
-    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${geometrySig}|${snap.showHelp}|${pickerSig}|${snap.pose}|${snap.framePath || ''}`;
+    const chromeSig = `${cols}x${rows}|${mouseEnabled}|${snap.config.renderer}|${snap.config.language}|${geometrySig}|${snap.showHelp}|${pickerSig}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
+    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${geometrySig}|${snap.showHelp}|${pickerSig}|${snap.pose}|${snap.framePath || ''}|${grabAnchor ? `${grabAnchor.col},${grabAnchor.row}` : ''}`;
     const chromeDirty = chromeSig !== lastChromeSig;
     const spriteDirty = spriteSig !== lastSpriteSig || clearSpriteTextRows || forceKittyPlace;
 
     let frameOut = preOut;
-    if (chromeDirty) {
-      frameOut += writeLineAt(1, header);
-      for (let i = 0; i < bubbleLines.length; i++) {
-        frameOut += writeLineAt(2 + i, bubbleLines[i]);
-      }
+    if (!selectionRange && chromeDirty) {
+      textRows.clear();
+      chromeStyledRows.clear();
+      /** @param {number} row @param {string} line */
+      const record = (row, line) => {
+        chromeStyledRows.set(row, line);
+        textRows.set(row, stripAnsi(line));
+        frameOut += writeLineAt(row, line);
+      };
+      record(1, header);
+      for (let i = 0; i < bubbleLines.length; i++) record(2 + i, bubbleLines[i]);
       const bottomStart = spriteStartRow + spriteRows;
-      for (let i = 0; i < metricLines.length; i++) {
-        frameOut += writeLineAt(bottomStart + i, metricLines[i]);
-      }
-      if (showFooter) {
-        frameOut += writeLineAt(bottomStart + metricLines.length, footer);
-      }
+      for (let i = 0; i < metricLines.length; i++) record(bottomStart + i, metricLines[i]);
+      if (showFooter) record(bottomStart + metricLines.length, footer);
       lastChromeSig = chromeSig;
+    }
+    const selectionSig = selectionRange ? `${selectionRange.startCol},${selectionRange.startRow},${selectionRange.endCol},${selectionRange.endRow}` : '';
+    if (selectionRange && selectionSig !== lastSelectionSig) {
+      for (const [row, plain] of textRows) {
+        if (row >= selectionRange.startRow && row <= selectionRange.endRow) {
+          const start = row === selectionRange.startRow ? selectionRange.startCol : 1;
+          const end = row === selectionRange.endRow ? selectionRange.endCol : Infinity;
+          frameOut += writeLineAt(row, highlightRowLine(plain, start, end));
+        } else frameOut += writeLineAt(row, chromeStyledRows.get(row) ?? plain);
+      }
+      lastSelectionSig = selectionSig;
     }
 
     if (spriteDirty) {
@@ -690,12 +973,13 @@ export async function runTui(options = {}) {
           rows: spriteRows
         }, {
           forcePlace: shouldForcePlace,
-          layout: snap.poseLayout
+          layout: grabAnchor ? { ...snap.poseLayout, anchor: grabAnchor } : snap.poseLayout
         });
         frameOut += k.sequence;
         forceKittyPlace = false;
       } else if (snap.framePath) {
-        const spriteLines = halfblock.renderFrame(snap.framePath, cols, spriteRows, snap.poseLayout);
+        const halfblockLayout = grabAnchor ? { ...snap.poseLayout, anchor: { col: grabAnchor.col - 1, row: grabAnchor.row - spriteStartRow } } : snap.poseLayout;
+        const spriteLines = halfblock.renderFrame(snap.framePath, cols, spriteRows, halfblockLayout);
         for (let i = 0; i < spriteRows; i++) {
           frameOut += writeLineAt(spriteStartRow + i, spriteLines[i] || '');
         }
@@ -725,7 +1009,7 @@ export async function runTui(options = {}) {
   }
 
   // Enter alternate screen & hide cursor
-  stdout.write('\x1b[?1049h\x1b[?25l\x1b[2J');
+  stdout.write('\x1b[?1049h\x1b[?25l\x1b[2J' + (mouseEnabled ? MOUSE_ENABLE_SEQ : ''));
 
   if (stdin.isTTY && typeof stdin.setRawMode === 'function') {
     stdin.setRawMode(true);
@@ -758,22 +1042,117 @@ export async function runTui(options = {}) {
     return true;
   }
 
-  stdin.on('data', chunk => {
-    // Dispatch incrementally so mode-changing keys affect subsequent bytes in the same read.
+  /** @param {Buffer | string} chunk */
+  function onData(chunk) {
+    // Hold a lone ESC briefly, including across reads, so split CSI prefixes reach modal parsers together.
     const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    for (let i = 0; i < bytes.length; i++) {
-      let end = i + 1;
-      if (bytes[i] === 0x1b && !inputParser.pendingLength && i + 1 < bytes.length && [0x5b, 0x4f, 0x5f, 0x5d, 0x61, 0x41].includes(bytes[i + 1])) end++;
-      const part = bytes.subarray(i, end);
-      i = end - 1;
-      dispatchInput(part);
+    for (const byte of bytes) {
+      if (pendingEscape) {
+        pendingEscape = false;
+        if (escapeTimer) clearTimeout(escapeTimer);
+        escapeTimer = null;
+        if ([0x5b, 0x4f, 0x5f, 0x5d, 0x61, 0x41].includes(byte)) {
+          dispatchInput(Buffer.from([0x1b, byte]));
+          continue;
+        }
+        dispatchInput(Buffer.from([0x1b]));
+      }
+      if (byte === 0x1b && !inputParser.pendingLength) {
+        pendingEscape = true;
+        escapeTimer = setTimeout(() => {
+          escapeTimer = null;
+          pendingEscape = false;
+          dispatchInput(Buffer.from([0x1b]));
+        }, 30);
+      } else dispatchInput(Buffer.from([byte]));
     }
-  });
+  }
+  stdin.on('data', onData);
+
+  /** @param {import('./types.d.ts').TuiActionName} action @param {number} now */
+  function executeAction(action, now) {
+    if (action === 'quit') { cleanup(); process.exit(0); }
+    if (action === 'toggle_mouse') {
+      if (mouseEnabled) handleGestureEffects(gesture.reset());
+      mouseEnabled = !mouseEnabled;
+      stdout.write(mouseEnabled ? MOUSE_ENABLE_SEQ : MOUSE_DISABLE_SEQ);
+      engine.showNotice(engine.tick(now).t(mouseEnabled ? 'tui.mouse.enabled' : 'tui.mouse.disabled'), 'speech', now, 3000);
+      lastChromeSig = '';
+      return;
+    }
+    if (action === 'open_pose_picker') {
+      handleGestureEffects(gesture.reset());
+      if (engine.tick(now).showHelp) engine.handleAction('toggle_help', now);
+      const config = engine.config;
+      openPosePicker(posePicker, getPickerItems(), { pinnedId: config.pinned, autoMode: config.autoMode });
+      return;
+    }
+    if (action === 'edit_name') {
+      handleGestureEffects(gesture.reset());
+      if (lastHelp) engine.handleAction('toggle_help', now);
+      nameEdit.active = true;
+      nameEdit.draft = engine.config.playerName || '';
+      return;
+    }
+    if (action === 'toggle_help') handleGestureEffects(gesture.reset());
+    engine.handleAction(action, now);
+  }
+
+  /** @param {import('./types.d.ts').PosePickerEvent} event @param {number} now */
+  function executePickerEvent(event, now) {
+    if (event.type === 'quit') { cleanup(); process.exit(0); }
+    const rows = computeLayout(stdout.columns || 40, stdout.rows || 24).spriteRows;
+    const result = applyPosePickerEvent(posePicker, event, getPickerItems(), getPickerListRows(rows));
+    if (result.result === 'confirm' && result.selection) engine.selectPose(result.selection.kind === 'auto' ? null : result.selection.id, { mode: result.selection.mode }, now);
+    if (result.result !== 'none') closePosePicker(posePicker);
+  }
+
+  /** @param {import('./types.d.ts').MouseInputEvent[]} events */
+  function executeMouseEvents(events) {
+    for (const mouseEvent of events) {
+      if (!mouseEnabled) continue;
+      const now = Date.now();
+      const layout = computeLayout(stdout.columns || 40, stdout.rows || 24);
+      const snap = engine.tick(now);
+      const { align, clipRightRatio, srcWidth = 256, srcHeight = 256 } = snap.poseLayout;
+      const scaleClamped = computeSpritePlacement({ row: layout.spriteStartRow, col: 1, availCols: layout.cols, availRows: Math.max(1, layout.spriteRows), srcWidth, srcHeight, align, clipRightRatio, scale: snap.config.scale }).clamped;
+      const modal = posePicker.active || snap.showHelp || nameEdit.active;
+      /** @type {import('./types.d.ts').MouseGestureOutput[]} */
+      let effects;
+      if (modal) {
+        handleGestureEffects(gesture.reset());
+        effects = [{ type: 'passthrough', event: mouseEvent }];
+      } else effects = gesture.handleEvent(mouseEvent, layout);
+      for (const effect of effects) {
+        if (effect.type !== 'click' && effect.type !== 'passthrough') {
+          handleGestureEffects([effect]);
+          continue;
+        }
+        const event = effect.event;
+        const result = resolveMouseAction({ mouseEvent: event, layout, snap, scaleClamped, posePickerState: posePicker, posePickerItems: getPickerItems(), showHelp: snap.showHelp, nameEditActive: nameEdit.active, mouseEnabled });
+        if (result?.type === 'action') {
+          let target = null;
+          if (result.action === 'scale_up' || result.action === 'scale_down') target = 'scale';
+          else if (result.action === 'cycle_quota_pool') target = 'quota';
+          if (event.kind === 'wheel' && target && !wheelGate.accept(target, event.button, now)) continue;
+          executeAction(result.action, now);
+        } else if (result?.type === 'picker') {
+          if (result.event.type === 'escape') closePosePicker(posePicker);
+          else executePickerEvent(result.event, now);
+        } else if (result?.type === 'picker_item_toggle') {
+          executePickerEvent({ type: 'select_index', index: result.index }, now);
+          if (result.item.oneShot) executePickerEvent({ type: 'toggle_oneshot_mode' }, now);
+        }
+      }
+    }
+  }
 
   /** @param {Buffer} chunk */
   function dispatchInput(chunk) {
+    if (inputDebugEnabled) debugRaw = Buffer.concat([debugRaw, chunk]).subarray(-8192);
     if (nameEdit.active) {
       const { textEvents, kittyErrors } = inputParser.feedText(chunk);
+      logInput({ textEvents, kittyErrors }, Boolean(textEvents.length || kittyErrors.length));
       handleKittyErrors(kittyErrors);
       for (const ev of textEvents) {
         if (ev.type === 'quit') {
@@ -811,68 +1190,36 @@ export async function runTui(options = {}) {
     }
 
     if (posePicker.active) {
-      const { pickerEvents, kittyErrors } = inputParser.feedPicker(chunk, posePicker.mode);
+      const { pickerEvents, mouseEvents, kittyErrors } = inputParser.feedPicker(chunk, posePicker.mode);
+      logInput({ pickerEvents, mouseEvents, kittyErrors }, Boolean(pickerEvents.length || mouseEvents.length || kittyErrors.length));
       handleKittyErrors(kittyErrors);
-      for (const event of pickerEvents) {
-        if (event.type === 'quit') { cleanup(); process.exit(0); }
-        const rows = computeLayout(stdout.columns || 40, stdout.rows || 24).spriteRows;
-        const result = applyPosePickerEvent(posePicker, event, getPickerItems(), getPickerListRows(rows));
-        if (result.result === 'confirm' && result.selection) {
-          engine.selectPose(result.selection.kind === 'auto' ? null : result.selection.id, { mode: result.selection.mode }, Date.now());
-        }
-        if (result.result !== 'none') closePosePicker(posePicker);
-      }
-      if (pickerEvents.length || kittyErrors.length) render();
+      for (const event of pickerEvents) executePickerEvent(event, Date.now());
+      executeMouseEvents(mouseEvents);
+      if (pickerEvents.length || mouseEvents.length || kittyErrors.length) render();
       return;
     }
 
-    const { actions, kittyErrors } = inputParser.feed(chunk);
+    const { actions, mouseEvents, kittyErrors } = inputParser.feed(chunk);
+    logInput({ actions, mouseEvents, kittyErrors }, Boolean(actions.length || mouseEvents.length || kittyErrors.length));
     handleKittyErrors(kittyErrors);
-    for (const action of actions) {
-      if (action === 'quit') {
-        cleanup();
-        process.exit(0);
-      }
-      if (action === 'open_pose_picker') {
-        if (engine.tick().showHelp) engine.handleAction('toggle_help', Date.now());
-        const config = engine.config;
-        openPosePicker(posePicker, getPickerItems(), { pinnedId: config.pinned, autoMode: config.autoMode });
-        continue;
-      }
-      if (action === 'edit_name') {
-        if (lastHelp) {
-          engine.handleAction('toggle_help', Date.now());
-        }
-        nameEdit.active = true;
-        nameEdit.draft = engine.config.playerName || '';
-        continue;
-      }
-      engine.handleAction(action, Date.now());
-    }
-    if (actions.length || kittyErrors.length) {
+    for (const action of actions) executeAction(action, Date.now());
+    executeMouseEvents(mouseEvents);
+    if (actions.length || mouseEvents.length || kittyErrors.length) {
       renderFn = render;
   render();
     }
   }
 
-  stdout.on('resize', () => {
+  function onResize() {
+    handleGestureEffects(gesture.reset());
     clearSpriteTextRows = true;
     forceKittyPlace = true;
     lastSpriteSig = '';
     scheduleResizeSettle();
     renderFn = render;
-  render();
-  });
-
-  process.on('SIGINT', () => {
-    cleanup();
-    process.exit(0);
-  });
-  process.on('SIGTERM', () => {
-    cleanup();
-    process.exit(0);
-  });
-  process.on('exit', cleanup);
+    render();
+  }
+  stdout.on('resize', onResize);
 
   const watchedNames = new Set([
     'state.json',

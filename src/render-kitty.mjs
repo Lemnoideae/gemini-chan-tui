@@ -134,7 +134,7 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
       const scale = normalizeScale(layout?.scale);
       const { imgRows, imgCols, topRow, leftCol, srcCropW } = computeSpritePlacement({
         row, col, availCols, availRows, srcWidth, srcHeight, clipRightRatio,
-        align: layout?.align === 'right' ? 'right' : 'center', scale
+        align: layout?.align === 'right' ? 'right' : 'center', scale, anchor: layout?.anchor ?? null
       });
       const cropParams = clipRightRatio > 0 ? `,x=0,y=0,w=${srcCropW},h=${srcHeight}` : '';
       const boxKey = `${scale}:${topRow}:${leftCol}:${imgCols}:${imgRows}:${srcCropW}${cropParams}`;

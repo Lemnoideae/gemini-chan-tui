@@ -21,6 +21,8 @@ const SINGLE_KEY_MAP = new Map([
   ['L', 'cycle_language'],
   ['s', 'cycle_scale'],
   ['S', 'cycle_scale'],
+  ['x', 'toggle_mouse'],
+  ['X', 'toggle_mouse'],
   ['0', 'set_scale_auto'],
   ['1', 'set_scale_1x'],
   ['2', 'set_scale_2x'],
@@ -56,14 +58,45 @@ const INCOMPLETE_CSI_RE = /^\x1b\[[0-9:;<=>?\x20-\x2f]*$/;
 const SS3_RE = /^\x1bO[\x40-\x7e]/;
 const MAX_PENDING_BYTES = 4096;
 
+/** @param {string} rest @returns {{ consumed: number; event: import('./types.d.ts').MouseInputEvent | null } | null} */
+function parseSgrMouse(rest) {
+  const m = rest.match(/^\x1b\[<(\d+);(\d+);(\d+)([Mm])/);
+  if (!m) return null;
+  const code = Number(m[1]);
+  const buttonCode = code & 3;
+  /** @type {import('./types.d.ts').MouseButton | null} */
+  let button = null;
+  /** @type {import('./types.d.ts').MouseEventKind} */
+  let kind = m[4] === 'M' ? 'press' : 'release';
+  if (code & 32) {
+    if (m[4] === 'M' && !(code & 64) && buttonCode < 3) {
+      button = /** @type {const} */ (['left', 'middle', 'right'])[buttonCode];
+      kind = 'drag';
+    }
+  } else {
+    if (code & 64) {
+      if (m[4] === 'M' && buttonCode < 2) {
+        button = buttonCode === 0 ? 'wheel_up' : 'wheel_down';
+        kind = 'wheel';
+      }
+    } else {
+      button = /** @type {const} */ (['left', 'middle', 'right'])[buttonCode] || null;
+    }
+  }
+  return { consumed: m[0].length, event: button ? {
+    type: 'mouse', button, kind, col: Number(m[2]), row: Number(m[3]),
+    shift: Boolean(code & 4), alt: Boolean(code & 8), ctrl: Boolean(code & 16)
+  } : null };
+}
+
 /**
  * Consume APC/OSC/CSI/SS3 escape sequences while extracting Kitty APC errors.
  * Returns null if `rest` is not a recognized structured escape prefix.
  * @param {string} rest
- * @param {{ allowPending: boolean; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }} options
+ * @param {{ allowPending: boolean; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; mouseEvents?: import('./types.d.ts').MouseInputEvent[] }} options
  * @returns {{ consumed: number; pending: string } | null}
  */
-function consumeStructuredEscape(rest, { allowPending, kittyErrors }) {
+function consumeStructuredEscape(rest, { allowPending, kittyErrors, mouseEvents }) {
   if (rest.startsWith('\x1b_')) {
     const kittyStatus = rest.match(KITTY_APC_STATUS_RE);
     if (kittyStatus) {
@@ -98,6 +131,11 @@ function consumeStructuredEscape(rest, { allowPending, kittyErrors }) {
   }
 
   if (rest.startsWith('\x1b[')) {
+    const mouse = parseSgrMouse(rest);
+    if (mouse) {
+      if (mouse.event) mouseEvents?.push(mouse.event);
+      return { consumed: mouse.consumed, pending: '' };
+    }
     const csi = rest.match(CSI_RE);
     if (csi) {
       return { consumed: csi[0].length, pending: '' };
@@ -125,11 +163,13 @@ function consumeStructuredEscape(rest, { allowPending, kittyErrors }) {
 /**
  * @param {string} input
  * @param {{ allowPending?: boolean }} [options]
- * @returns {{ actions: import('./types.d.ts').TuiActionName[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
+ * @returns {{ actions: import('./types.d.ts').TuiActionName[]; mouseEvents: import('./types.d.ts').MouseInputEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
  */
 function parseInputBuffer(input, { allowPending = false } = {}) {
   /** @type {import('./types.d.ts').TuiActionName[]} */
   const actions = [];
+  /** @type {import('./types.d.ts').MouseInputEvent[]} */
+  const mouseEvents = [];
   /** @type {import('./types.d.ts').KittyErrorEvent[]} */
   const kittyErrors = [];
   let pending = '';
@@ -151,7 +191,7 @@ function parseInputBuffer(input, { allowPending = false } = {}) {
       continue;
     }
 
-    const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors });
+    const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors, mouseEvents });
     if (structured) {
       if (structured.pending) {
         pending = structured.pending;
@@ -178,7 +218,7 @@ function parseInputBuffer(input, { allowPending = false } = {}) {
     i += 1;
   }
 
-  return { actions, kittyErrors, pending };
+  return { actions, mouseEvents, kittyErrors, pending };
 }
 
 /**
@@ -272,11 +312,13 @@ const PICKER_DIRECTIONS = { A: 'up', B: 'down', C: 'right', D: 'left' };
  * @param {string} input
  * @param {import('./types.d.ts').PosePickerMode} [mode]
  * @param {{ allowPending?: boolean }} [options]
- * @returns {{ pickerEvents: import('./types.d.ts').PosePickerEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
+ * @returns {{ pickerEvents: import('./types.d.ts').PosePickerEvent[]; mouseEvents: import('./types.d.ts').MouseInputEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
  */
 function parsePickerBuffer(input, mode = 'normal', { allowPending = false } = {}) {
   /** @type {import('./types.d.ts').PosePickerEvent[]} */
   const pickerEvents = [];
+  /** @type {import('./types.d.ts').MouseInputEvent[]} */
+  const mouseEvents = [];
   /** @type {import('./types.d.ts').KittyErrorEvent[]} */
   const kittyErrors = [];
   let pending = '';
@@ -314,7 +356,7 @@ function parsePickerBuffer(input, mode = 'normal', { allowPending = false } = {}
         i += 2;
         continue;
       }
-      const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors });
+      const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors, mouseEvents });
       if (structured) {
         if (structured.pending) { pending = structured.pending; break; }
         i += structured.consumed;
@@ -344,19 +386,19 @@ function parsePickerBuffer(input, mode = 'normal', { allowPending = false } = {}
     }
     i++;
   }
-  return { pickerEvents, kittyErrors, pending };
+  return { pickerEvents, mouseEvents, kittyErrors, pending };
 }
 
 /**
  * Parse a complete picker input chunk without retaining a pending buffer.
  * @param {Buffer | string} chunk
  * @param {import('./types.d.ts').PosePickerMode} [mode]
- * @returns {{ pickerEvents: import('./types.d.ts').PosePickerEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }}
+ * @returns {{ pickerEvents: import('./types.d.ts').PosePickerEvent[]; mouseEvents: import('./types.d.ts').MouseInputEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }}
  */
 export function parsePickerInput(chunk, mode = 'normal') {
   const input = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk ?? '');
-  const { pickerEvents, kittyErrors } = parsePickerBuffer(input, mode);
-  return { pickerEvents, kittyErrors };
+  const { pickerEvents, mouseEvents, kittyErrors } = parsePickerBuffer(input, mode);
+  return { pickerEvents, mouseEvents, kittyErrors };
 }
 
 /**
@@ -378,9 +420,9 @@ export function createTerminalInputParser() {
   return {
     feed(chunk) {
       const combined = pendingBuffer + decodeChunk(chunk);
-      const { actions, kittyErrors, pending } = parseInputBuffer(combined, { allowPending: true });
+      const { actions, mouseEvents, kittyErrors, pending } = parseInputBuffer(combined, { allowPending: true });
       pendingBuffer = pending;
-      return { actions, kittyErrors };
+      return { actions, mouseEvents, kittyErrors };
     },
 
     feedText(chunk) {
@@ -392,9 +434,9 @@ export function createTerminalInputParser() {
 
     feedPicker(chunk, mode = 'normal') {
       const combined = pendingBuffer + decodeChunk(chunk);
-      const { pickerEvents, kittyErrors, pending } = parsePickerBuffer(combined, mode, { allowPending: true });
+      const { pickerEvents, mouseEvents, kittyErrors, pending } = parsePickerBuffer(combined, mode, { allowPending: true });
       pendingBuffer = pending;
-      return { pickerEvents, kittyErrors };
+      return { pickerEvents, mouseEvents, kittyErrors };
     },
 
     get pendingLength() {
@@ -408,12 +450,12 @@ export function createTerminalInputParser() {
  * Note: Bare 'r' / 'R' is intentionally unbound to avoid key collisions;
  * renderer toggling uses Alt+A only.
  * @param {Buffer | string} chunk
- * @returns {{ actions: import('./types.d.ts').TuiActionName[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }}
+ * @returns {{ actions: import('./types.d.ts').TuiActionName[]; mouseEvents: import('./types.d.ts').MouseInputEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }}
  */
 export function parseTerminalInput(chunk) {
   const input = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk ?? '');
-  const { actions, kittyErrors } = parseInputBuffer(input, { allowPending: false });
-  return { actions, kittyErrors };
+  const { actions, mouseEvents, kittyErrors } = parseInputBuffer(input, { allowPending: false });
+  return { actions, mouseEvents, kittyErrors };
 }
 
 /**

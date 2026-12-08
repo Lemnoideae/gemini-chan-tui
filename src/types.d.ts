@@ -27,6 +27,9 @@ export type TuiActionName =
   | 'edit_name'
   | 'cycle_language'
   | 'cycle_scale'
+  | 'scale_up'
+  | 'scale_down'
+  | 'toggle_mouse'
   | 'set_scale_auto'
   | 'set_scale_1x'
   | 'set_scale_2x'
@@ -40,6 +43,43 @@ export type TuiActionName =
   | 'toggle_help'
   | 'quit';
 
+export type MouseButton = 'left' | 'middle' | 'right' | 'wheel_up' | 'wheel_down';
+export type MouseEventKind = 'press' | 'release' | 'wheel' | 'drag';
+export interface MouseInputEvent {
+  type: 'mouse';
+  button: MouseButton;
+  kind: MouseEventKind;
+  col: number;
+  row: number;
+  shift: boolean;
+  alt: boolean;
+  ctrl: boolean;
+}
+export interface SelectionRange {
+  startCol: number;
+  startRow: number;
+  endCol: number;
+  endRow: number;
+}
+export type MouseZone = 'header' | 'bubble' | 'sprite' | 'metrics' | 'footer' | 'none';
+export type MouseGestureState =
+  | { phase: 'idle' }
+  | { phase: 'pending'; zone: MouseZone; startCol: number; startRow: number }
+  | { phase: 'grabbing'; anchor: { col: number; row: number } }
+  | { phase: 'selecting'; startCol: number; startRow: number; endCol: number; endRow: number };
+export type MouseGestureOutput =
+  | { type: 'click' | 'passthrough'; event: MouseInputEvent }
+  | { type: 'grab_start' | 'grab_move'; col: number; row: number }
+  | { type: 'grab_end'; col?: number; row?: number }
+  | { type: 'select_start' | 'select_move' | 'select_end'; startCol: number; startRow: number; endCol: number; endRow: number }
+  | { type: 'select_cancel' };
+
+export interface HeaderHitRegion {
+  id: 'toy' | 'mode' | 'renderer' | 'scale' | 'language';
+  startCol: number;
+  endCol: number;
+}
+export type BubbleStyle = string;
 export type ToyKind = 'feather' | 'yarn';
 
 export interface ToyState {
@@ -73,6 +113,7 @@ export type PosePickerEvent =
   | { type: 'quit' }
   | { type: 'escape' }
   | { type: 'confirm' }
+  | { type: 'select_index'; index: number; confirm?: boolean }
   | { type: 'move'; dir: 'up' | 'down' | 'left' | 'right' }
   | { type: 'cursor'; dir: 'left' | 'right' }
   | { type: 'page'; dir: 'up' | 'down' }
@@ -154,7 +195,10 @@ export interface DecodedPng {
   data: Uint8Array;
 }
 
+export interface SpriteAnchor { col: number; row: number; }
+
 export interface PoseLayout {
+  anchor?: SpriteAnchor | null;
   align: 'center' | 'right';
   clipRightRatio: number;
   scale?: ScaleMode;
@@ -220,9 +264,9 @@ export interface NameEditState {
 }
 
 export interface TerminalInputParser {
-  feed(chunk: Buffer | string): { actions: TuiActionName[]; kittyErrors: KittyErrorEvent[] };
+  feed(chunk: Buffer | string): { actions: TuiActionName[]; mouseEvents: MouseInputEvent[]; kittyErrors: KittyErrorEvent[] };
   feedText(chunk: Buffer | string): { textEvents: TextEditEvent[]; kittyErrors: KittyErrorEvent[] };
-  feedPicker(chunk: Buffer | string, mode?: PosePickerMode): { pickerEvents: PosePickerEvent[]; kittyErrors: KittyErrorEvent[] };
+  feedPicker(chunk: Buffer | string, mode?: PosePickerMode): { pickerEvents: PosePickerEvent[]; mouseEvents: MouseInputEvent[]; kittyErrors: KittyErrorEvent[] };
   readonly pendingLength: number;
 }
 
@@ -388,6 +432,7 @@ export interface KoQuoteFile {
   };
   workPoke?: Record<string, string[]>;
   system?: Record<string, string[]>;
+  drag?: { grabbed?: { idle?: string[]; work?: string[] }; dropped?: string[] };
   toy?: {
     feather?: string[];
     yarn?: string[];
@@ -444,6 +489,10 @@ export interface CompanionEngineOptions {
   random?: () => number;
 }
 
+export interface RunTuiOptions extends CompanionEngineOptions {
+  mouse?: boolean;
+}
+
 export interface HandleActionResult {
   rendererChanged?: boolean;
   renderer?: RendererKind;
@@ -466,10 +515,15 @@ export interface HandleActionResult {
 export interface CompanionEngine {
   tick(now?: number): CompanionSnapshot;
   handleAction(name: TuiActionName, now?: number): HandleActionResult;
+  beginGrab(now?: number): { grabbing: boolean };
+  endGrab(now?: number): { dropped: boolean };
+  refreshGrabBubble(now?: number): boolean;
+  showNotice(text: string, style?: BubbleStyle, now?: number, durationMs?: number): void;
   setPlayerName(rawName: string, now?: number): { playerName: string };
   getFirstFramePaths(): string[];
   selectPose(poseId: string | null, options?: PoseSelectionOptions, now?: number): PoseSelectionResult;
   dispose?: () => void;
+  flushPersist?: () => void;
   readonly actions: ActionDef[];
   readonly config: TuiConfig;
   readonly paths: CompanionPaths;
