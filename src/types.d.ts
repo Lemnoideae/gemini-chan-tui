@@ -33,6 +33,8 @@ export type TuiActionName =
   | 'set_scale_3x'
   | 'set_scale_4x'
   | 'toggle_bubbles'
+  | 'cycle_quota_pool'
+  | 'refresh_quota'
   | 'toggle_help'
   | 'quit';
 
@@ -92,6 +94,7 @@ export interface CompanionPaths {
   pluginDir: string;
   runtimeDir: string;
   hookStatePath: string;
+  quotaSnapshotPath: string;
   telemetryPath: string;
   tuiConfigPath: string;
   customQuotesPath: string;
@@ -224,6 +227,7 @@ export interface TuiConfig {
   quietBubbles: boolean;
   autoMode: boolean;
   pinned: string | null;
+  quotaSelection?: string | null;
   transitionMode?: TransitionMode;
 }
 
@@ -256,6 +260,26 @@ export interface QuotaInfo {
   pools: QuotaPoolInfo[];
   lowQuota: boolean;
   resetTriggered?: boolean;
+  source?: 'agy' | 'snapshot' | 'telemetry' | null;
+  updatedAt?: number | null;
+  stale?: boolean;
+  selection?: string | null;
+}
+
+export interface PluginQuotaWindow {
+  fraction: number;
+  resetTime: string | null;
+}
+
+export interface PluginQuotaData {
+  available: boolean;
+  windows?: Record<string, PluginQuotaWindow>;
+}
+
+export interface QuotaSnapshotFile {
+  quota?: PluginQuotaData | null;
+  quotaUpdatedAt?: number | null;
+  updatedAt?: number;
 }
 
 export interface ContextInfo {
@@ -394,6 +418,10 @@ export interface CompanionEngineOptions {
   minPoseDwellMs?: number;
   workToIdleHoldMs?: number;
   poseBubbleRefreshMs?: number;
+  enableQuotaPolling?: boolean;
+  fetchQuota?: () => Promise<PluginQuotaData>;
+  quotaPollIntervalMs?: number;
+  onQuotaUpdate?: () => void;
 }
 
 export interface HandleActionResult {
@@ -407,6 +435,8 @@ export interface HandleActionResult {
   auto?: boolean;
   language?: SupportedLang;
   showBubble?: boolean;
+  quotaSelection?: string | null;
+  quotaRefreshed?: boolean;
   showHelp?: boolean;
 }
 
@@ -416,6 +446,7 @@ export interface CompanionEngine {
   setPlayerName(rawName: string, now?: number): { playerName: string };
   getFirstFramePaths(): string[];
   selectPose(poseId: string | null, options?: PoseSelectionOptions, now?: number): PoseSelectionResult;
+  dispose?: () => void;
   readonly actions: ActionDef[];
   readonly config: TuiConfig;
   readonly paths: CompanionPaths;
@@ -577,4 +608,18 @@ export interface PluginI18nModule {
 
 export interface PluginQuotaFormatModule {
   formatCountdown(resetTime: string, now?: number, language?: string): string | null;
+}
+
+export interface PluginQuotaModule {
+  quotaRefreshIntervalMs: number;
+  quotaSnapshotMaxAgeMs: number;
+  quotaEntries: Array<{ id: string; key: string; bucket: string; name: string; period: string }>;
+  isQuotaSelection(id: unknown): boolean;
+  freshQuota(quota: PluginQuotaData | null | undefined, quotaUpdatedAt: number | null | undefined, now?: number): PluginQuotaData;
+  quotaPool(quota: PluginQuotaData | null | undefined, id: string): { name: string; fraction: number; resetTime: string | null } | undefined;
+  quotaSignals(previous: PluginQuotaData | null | undefined, current: PluginQuotaData | null | undefined): { low: boolean; reset: boolean };
+}
+
+export interface PluginQuotaClientModule {
+  fetchAgyQuota(opts?: { executable?: string; timeoutMs?: number }): Promise<PluginQuotaData>;
 }

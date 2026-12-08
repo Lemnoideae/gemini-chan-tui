@@ -16,6 +16,7 @@ export function getPaths() {
     pluginDir,
     runtimeDir,
     hookStatePath: join(runtimeDir, 'state.json'),
+    quotaSnapshotPath: join(runtimeDir, 'quota-snapshot.json'),
     telemetryPath: join(runtimeDir, 'cli-telemetry.json'),
     tuiConfigPath: join(runtimeDir, 'tui-config.json'),
     customQuotesPath: join(runtimeDir, 'custom-quotes.json'),
