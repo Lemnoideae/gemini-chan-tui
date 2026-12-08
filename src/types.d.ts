@@ -358,6 +358,7 @@ export interface CustomQuotesFile {
 }
 
 export interface CompanionSnapshot {
+  isAgentWorking: boolean;
   pose: string;
   pendingPose: string | null;
   pendingFramePaths: string[];

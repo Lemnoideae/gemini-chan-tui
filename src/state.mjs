@@ -245,11 +245,10 @@ function parseTelemetryContext(telemetry) {
     used = Math.round((cw.used_percentage / 100) * limit);
   }
 
-  const pct = typeof cw.used_percentage === 'number' && Number.isFinite(cw.used_percentage)
-    ? Math.max(0, Math.min(100, cw.used_percentage))
-    : limit > 0
-      ? Math.max(0, Math.min(100, (used / limit) * 100))
-      : null;
+  let pct = limit > 0 ? Math.max(0, Math.min(100, (used / limit) * 100)) : null;
+  if (typeof cw.used_percentage === 'number' && Number.isFinite(cw.used_percentage)) {
+    pct = Math.max(0, Math.min(100, cw.used_percentage));
+  }
 
   /** @type {number | null} */
   let cacheHitPct = null;
@@ -264,7 +263,7 @@ function parseTelemetryContext(telemetry) {
     available: pct !== null || used > 0,
     used,
     limit,
-    percent: pct !== null ? Math.round(pct) : 0,
+    percent: pct === null ? 0 : Math.round(pct),
     usedText: compactTokens(used),
     limitText: limit > 0 ? compactTokens(limit) : '?',
     cacheHitPct
@@ -325,8 +324,7 @@ export async function createCompanionEngine(options = {}) {
     || detectDefaultRenderer();
   const hasSavedLang = typeof savedConfig.language === 'string' && savedConfig.language.length > 0;
   const isLegacyEnDefault = !savedConfig.configVersion && savedConfig.language === 'en';
-  const rawInitialLang = options.language
-    || (isLegacyEnDefault ? DEFAULT_LANG : (hasSavedLang ? savedConfig.language : DEFAULT_LANG));
+  const rawInitialLang = options.language || (!isLegacyEnDefault && hasSavedLang ? savedConfig.language : DEFAULT_LANG);
   const initialLanguage = normalizeLanguage(rawInitialLang);
   const hasExplicitName = options.playerName !== undefined;
   const savedPlayerName = sanitizePlayerName(savedConfig.playerName ?? '');
@@ -546,9 +544,9 @@ export async function createCompanionEngine(options = {}) {
    */
   function showBubble(id, text, style, now, duration = bubbleDurationMs) {
     if (!config.showBubble) return;
-    const resolvedText = text
-      ? (config.language === 'ko' ? formatPlayerDialogue(text, config.playerName) : text)
-      : pickQuote(id, false);
+    let resolvedText;
+    if (text) resolvedText = config.language === 'ko' ? formatPlayerDialogue(text, config.playerName) : text;
+    else resolvedText = pickQuote(id, false);
     manualBubble = {
       id,
       text: resolvedText,
@@ -597,7 +595,7 @@ export async function createCompanionEngine(options = {}) {
    */
   function computeEffectivePose(now, quotaInfo) {
     if (manualOneShot && manualOneShot.until > now) {
-      return { pose: manualOneShot.id, source: 'manual-oneshot', token: manualOneShot.token !== undefined ? String(manualOneShot.token) : undefined };
+      return { pose: manualOneShot.id, source: 'manual-oneshot', token: manualOneShot.token === undefined ? undefined : String(manualOneShot.token) };
     }
     if (manualOneShot && manualOneShot.until <= now) {
       manualOneShot = null;
@@ -864,9 +862,12 @@ export async function createCompanionEngine(options = {}) {
     );
 
     if (bubblePick) {
-      const resolvedText = bubblePick.text
-        ? (config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text)
-        : pickQuote(bubblePick.id, bubblePick.ambient === true);
+      let resolvedText;
+      if (bubblePick.text) {
+        resolvedText = config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text;
+      } else {
+        resolvedText = pickQuote(bubblePick.id, bubblePick.ambient === true);
+      }
       eventBubble = {
         id: bubblePick.id,
         text: resolvedText,
@@ -886,20 +887,25 @@ export async function createCompanionEngine(options = {}) {
       }
     }
 
-    const activeBubble = config.showBubble
-      ? (manualBubble || eventBubble || (config.language === 'ko' ? poseBubble : null))
-      : null;
+    const defaultBubble = config.language === 'ko' ? poseBubble : null;
+    const activeBubble = config.showBubble ? (manualBubble || eventBubble || defaultBubble) : null;
     const action = actionsById.get(currentPose);
     const ctxTelemetry = parseTelemetryContext(telemetry);
     const ctxFallback = ctxTelemetry ? null : resolveFallbackContext();
     const context = ctxTelemetry || ctxFallback;
 
+    const telState = resolveTelemetryState();
+    const isAgentWorking = Boolean(leasedWork(hookState, now)) || Boolean(
+      telState && telState !== 'error' && telemetry && typeof telemetry.updatedAt === 'number' &&
+      Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000
+    );
     const modelName = telemetry?.model?.display_name
       || telemetry?.model?.id
       || ctxFallback?.modelName
       || t(config.language, 'Default model');
 
     return {
+      isAgentWorking,
       pose: currentPose,
       pendingPose,
       pendingFramePaths,
