@@ -42,11 +42,10 @@ const IMMEDIATE_POSES = new Set(['error', 'done', 'proud', 'spin', 'wave', 'rese
 /** @type {Record<string, string[]>} */
 const WORK_POOLS = {
   thinking: ['thinking', 'brainstorm', 'notes', 'holo_panels'],
-  coding: ['coding', 'holo_desk', 'holo_panels'],
-  wrench: ['wrench', 'holo_panels', 'coding', 'sweat'],
-  reading: ['reading', 'notes', 'searching'],
-  searching: ['searching', 'notes', 'reading', 'holo_panels'],
-  sweat: ['sweat'],
+  coding: ['coding', 'holo_desk', 'holo_panels', 'thinking'],
+  wrench: ['wrench', 'holo_panels', 'coding', 'notes'],
+  reading: ['reading', 'notes', 'thinking', 'holo_panels'],
+  searching: ['searching', 'reading', 'notes', 'holo_panels'],
   holo_desk: ['holo_desk'],
   holo_panels: ['holo_panels']
 };
@@ -55,13 +54,14 @@ const WORK_POOLS = {
  * Low-latency pose scheduler mirroring the plugin's work pools while defaulting
  * pose dwell and work-to-idle hold to 0ms for instant CLI transitions.
  *
- * @param {{ minPoseDwellMs?: number, workToIdleHoldMs?: number, random?: () => number }} [options]
- * @returns {((next: string, now: number, opts?: { work?: string | null, immediate?: boolean }) => string) & { peek: (next: string, now: number, opts?: { work?: string | null, immediate?: boolean }) => string }}
+ * @param {{ minPoseDwellMs?: number, workToIdleHoldMs?: number, workPoseMs?: number, random?: () => number }} [options]
+ * @returns {((next: string, now: number, opts?: { work?: string | null, immediate?: boolean, recovering?: boolean }) => string) & { peek: (next: string, now: number, opts?: { work?: string | null, immediate?: boolean, recovering?: boolean }) => string }}
  */
 export function createFastPoseScheduler({
   minPoseDwellMs = 0,
   workToIdleHoldMs = 0,
-  random = Math.random
+  workPoseMs = 5000,
+  random: _random = Math.random
 } = {}) {
   let pose = 'idle';
   /** @type {string | undefined} */
@@ -71,12 +71,9 @@ export function createFastPoseScheduler({
   let rotateAt;
   /** @type {number | undefined} */
   let idleAt;
-  /** @type {string | undefined} */
-  let plannedRotationPose;
 
   /** @param {string} id @returns {boolean} */
   const isPhase = id => Object.hasOwn(WORK_POOLS, id);
-  const rotationPeriod = () => (random() < 0.65 ? 5000 : 10000);
 
   /** @param {string} next @param {number} now @returns {string} */
   function show(next, now) {
@@ -88,18 +85,17 @@ export function createFastPoseScheduler({
   /** @param {string} next @param {number} now @returns {string} */
   function enter(next, now) {
     phase = next;
-    plannedRotationPose = undefined;
-    rotateAt = now + rotationPeriod();
+    rotateAt = now + workPoseMs;
     return show(next, now);
   }
 
   /**
    * @param {string} next
    * @param {number} now
-   * @param {{ work?: string | null, immediate?: boolean }} [opts]
+   * @param {{ work?: string | null, immediate?: boolean, recovering?: boolean }} [opts]
    * @returns {string}
    */
-  const schedule = (next, now, { work = isPhase(next) ? next : null, immediate = false } = {}) => {
+  const schedule = (next, now, { work = isPhase(next) ? next : null, immediate = false, recovering = false } = {}) => {
     if (immediate || (!work && IMMEDIATE_POSES.has(next))) {
       phase = idleAt = undefined;
       return show(next, now);
@@ -116,6 +112,10 @@ export function createFastPoseScheduler({
     }
 
     idleAt = undefined;
+    if (recovering) {
+      phase = undefined;
+      return show('sweat', now);
+    }
     if (!phase || work !== phase) {
       if (phase && minPoseDwellMs > 0 && now - shownAt < minPoseDwellMs) {
         return pose;
@@ -124,28 +124,59 @@ export function createFastPoseScheduler({
     }
 
     if (rotateAt !== undefined && now + 50 >= rotateAt && now - shownAt >= minPoseDwellMs) {
-      const nextPose = schedule.peek(next, now, { work });
-      plannedRotationPose = undefined;
-      rotateAt = now + rotationPeriod();
+      const nextPose = schedule.peek(next, now, { work, recovering });
+      rotateAt = now + workPoseMs;
       return show(nextPose, now);
     }
 
     return pose;
   };
-  /** @param {string} next @param {number} now @param {{work?: string | null, immediate?: boolean}} [opts] @returns {string} */
-  schedule.peek = (next, now, { work = isPhase(next) ? next : null, immediate = false } = {}) => {
+  /** @param {string} next @param {number} now @param {{work?: string | null, immediate?: boolean, recovering?: boolean}} [opts] @returns {string} */
+  schedule.peek = (next, now, { work = isPhase(next) ? next : null, immediate = false, recovering = false } = {}) => {
     if (immediate || !work) return next;
+    if (recovering) return 'sweat';
     if (!phase || phase !== work) {
-      return phase && minPoseDwellMs > 0 && now - shownAt < minPoseDwellMs ? pose : next;
+      return phase && minPoseDwellMs > 0 && now - shownAt < minPoseDwellMs ? pose : work;
     }
     if (rotateAt !== undefined && now + 50 >= rotateAt && now - shownAt >= minPoseDwellMs) {
-      const choices = WORK_POOLS[phase].filter(id => id !== pose);
-      plannedRotationPose ??= choices.length ? choices[Math.floor(random() * choices.length)] : pose;
-      return plannedRotationPose;
+      const pool = WORK_POOLS[phase];
+      return pool?.length ? pool[(pool.indexOf(pose) + 1) % pool.length] : work;
     }
     return pose;
   };
   return schedule;
+}
+
+/**
+ * Track per-turn context token baseline and trigger `eat_tokens` once when a
+ * non-error turn completes with at least 15,000 additional tokens in the same conversation.
+ *
+ * @returns {(input: {
+ *   turnId?: string | null,
+ *   completedTurnId?: string | null,
+ *   conversationId?: string | null,
+ *   context?: { conversationId?: string | null, usedTokens?: number } | null,
+ *   state?: string | null
+ * }) => boolean}
+ */
+export function createTokenReward() {
+  /** @type {{ turnId: string, conversationId: string, tokens: number } | undefined} */
+  let baseline;
+  return ({ turnId, completedTurnId, conversationId, context, state }) => {
+    if (baseline?.conversationId !== conversationId) baseline = undefined;
+    if (!conversationId || context?.conversationId !== conversationId || !Number.isFinite(context.usedTokens)) {
+      return false;
+    }
+    if (turnId && baseline?.turnId !== turnId) {
+      baseline = { turnId, conversationId, tokens: /** @type {number} */ (context.usedTokens) };
+    }
+    if (!completedTurnId || baseline?.turnId !== completedTurnId || state === 'error' ||
+        /** @type {number} */ (context.usedTokens) - baseline.tokens < 15_000) {
+      return false;
+    }
+    baseline = undefined;
+    return true;
+  };
 }
 
 /** @param {string} filePath @returns {string} */
@@ -266,7 +297,8 @@ function parseTelemetryContext(telemetry) {
     percent: pct === null ? 0 : Math.round(pct),
     usedText: compactTokens(used),
     limitText: limit > 0 ? compactTokens(limit) : '?',
-    cacheHitPct
+    cacheHitPct,
+    conversationId: telemetry?.conversation_id || telemetry?.session_id || null
   };
 }
 
@@ -283,7 +315,7 @@ export async function createCompanionEngine(options = {}) {
   const pluginUrl = rel => pathToFileURL(join(paths.pluginDir, rel)).href;
 
   const [
-    { leasedWork },
+    { leasedWork, isWorkRecovering: pluginIsWorkRecovering, workPoseMs: pluginWorkPoseMs },
     { readHookState },
     { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs },
     { bubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, isWorking },
@@ -409,11 +441,15 @@ export async function createCompanionEngine(options = {}) {
     return picker(actionId, allowAmbient) || actionsById.get(actionId)?.label || actionId;
   }
 
+  const isWorkRecovering = pluginIsWorkRecovering
+    ?? ((hook, now = Date.now()) => Boolean(typeof hook?.recoveryUntil === 'number' && hook.recoveryUntil > now && !(typeof hook?.errorUntil === 'number' && hook.errorUntil > now)));
   const idleCycle = createIdleCycle(actions);
   const schedulePose = createFastPoseScheduler({
     minPoseDwellMs: options.minPoseDwellMs ?? 0,
-    workToIdleHoldMs: options.workToIdleHoldMs ?? 0
+    workToIdleHoldMs: options.workToIdleHoldMs ?? 0,
+    workPoseMs: typeof pluginWorkPoseMs === 'number' ? pluginWorkPoseMs : 5000
   });
+  const tokenReward = createTokenReward();
   const hookOneShots = createHookOneShots();
   const clips = createClipPlayback();
   const eventBubbles = createEventBubbles();
@@ -463,6 +499,10 @@ export async function createCompanionEngine(options = {}) {
   let latchedHookOneShot = null;
   /** @type {{ started: boolean, expiresAt: number } | null} */
   let pendingQuotaReset = null;
+  /** @type {{ started: boolean, expiresAt: number } | null} */
+  let pendingTokenReward = null;
+  let immediateTokenRewardPending = false;
+  let immediateTokenRewardUntil = 0;
   /** @type {Map<string, number>} */
   const consumedErrorKeys = new Map();
   /** @type {Map<string, number>} */
@@ -559,13 +599,15 @@ export async function createCompanionEngine(options = {}) {
   function resolveFallbackContext() {
     const convId = hookState?.conversationId || telemetry?.conversation_id || telemetry?.session_id;
     try {
+      const selection = contextSource.select(convId, hookState);
       const ctx = contextSource.read(
-        contextSource.select(convId, hookState),
+        selection,
         hookState?.eventId ?? hookState?.updatedAt
       );
       if (!ctx?.available) return null;
       return {
         available: true,
+        conversationId: ctx.conversationId || selection.id || null,
         used: ctx.usedTokens || 0,
         limit: ctx.limit || 0,
         percent: Math.round(ctx.percent || 0),
@@ -588,6 +630,44 @@ export async function createCompanionEngine(options = {}) {
     return null;
   }
 
+  /** @param {number} now @returns {string | null} */
+  function resolveActiveTelemetryState(now) {
+    const telState = resolveTelemetryState();
+    if (!telState || !telemetry || typeof telemetry.updatedAt !== 'number' || !Number.isFinite(telemetry.updatedAt)) {
+      return null;
+    }
+    return now - telemetry.updatedAt < 15_000 ? telState : null;
+  }
+
+  /**
+   * @param {string | null} work
+   * @param {string | null} telState
+   * @returns {boolean}
+   */
+  function shouldFollowTask(work, telState) {
+    return config.autoMode || (
+      config.pinned === 'sleeping' && (Boolean(work) || Boolean(telState && telState !== 'error'))
+    );
+  }
+
+  function clearPendingTokenReward() {
+    pendingTokenReward = null;
+    immediateTokenRewardPending = false;
+    immediateTokenRewardUntil = 0;
+  }
+
+  /** @param {number} now */
+  function showTokenRewardBubble(now) {
+    if (!config.showBubble) return;
+    if (manualBubble && manualBubble.expiresAt > now) return;
+    eventBubble = {
+      id: 'eat_tokens',
+      text: pickQuote('eat_tokens', false),
+      style: 'love',
+      expiresAt: now + bubbleDurationMs
+    };
+  }
+
   /**
    * @param {number} now
    * @param {import('./types.d.ts').QuotaInfo} quotaInfo
@@ -600,25 +680,31 @@ export async function createCompanionEngine(options = {}) {
     if (manualOneShot && manualOneShot.until <= now) {
       manualOneShot = null;
     }
-    if (!config.autoMode && config.pinned && actionsById.has(config.pinned)) {
+
+    const activeWork = leasedWork(hookState, now);
+    const telState = resolveActiveTelemetryState(now);
+    const followTask = shouldFollowTask(activeWork, telState);
+    if (!followTask && config.pinned && actionsById.has(config.pinned)) {
       return { pose: config.pinned, source: 'pinned' };
     }
 
-    const activeWork = leasedWork(hookState, now);
     const pokeReaction = petPokes.resolve(activeWork || currentPose, now);
     if (pokeReaction) {
       return { pose: pokeReaction.id, source: 'poke' };
     }
 
     if (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) {
+      clearPendingTokenReward();
       clips.cancel(now);
       return { pose: 'error', source: 'hook-error' };
     }
 
     if (activeWork) {
       // Preempt any previous turn's lingering one-shot clip immediately when new work starts.
+      clearPendingTokenReward();
       clips.cancel(now);
-      return { pose: schedulePose(activeWork, now, { work: activeWork }), source: 'hook-work' };
+      const recovering = isWorkRecovering(hookState, now);
+      return { pose: schedulePose(activeWork, now, { work: activeWork, recovering }), source: 'hook-work' };
     }
 
     const hookOneShot = hookOneShots.resolve(hookState, now);
@@ -629,8 +715,17 @@ export async function createCompanionEngine(options = {}) {
       }
     }
 
-    const telState = resolveTelemetryState();
-    if (telState && telemetry && typeof telemetry.updatedAt === 'number' && Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000) {
+    if (immediateTokenRewardPending) {
+      immediateTokenRewardPending = false;
+      const frames = resolveActionFrames(actionsById.get('eat_tokens'), paths);
+      const duration = Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500);
+      immediateTokenRewardUntil = now + duration;
+    }
+    if (immediateTokenRewardUntil > now) {
+      return { pose: 'eat_tokens', source: 'token-reward' };
+    }
+
+    if (telState) {
       return { pose: schedulePose(telState, now, { work: telState === 'error' ? null : telState }), source: 'telemetry' };
     }
 
@@ -650,6 +745,9 @@ export async function createCompanionEngine(options = {}) {
    */
   function advanceLoopPose(now, quotaInfo) {
     const work = leasedWork(hookState, now);
+    const tel = resolveActiveTelemetryState(now);
+    const followTask = shouldFollowTask(work, tel);
+    const recovering = Boolean(work && isWorkRecovering(hookState, now));
     for (const [key, expiry] of consumedErrorKeys) if (expiry <= now) consumedErrorKeys.delete(key);
     for (const [key, expiry] of consumedHookKeys) if (expiry <= now) consumedHookKeys.delete(key);
     if (latchedError && !latchedError.started && latchedError.expiresAt <= now) {
@@ -662,6 +760,7 @@ export async function createCompanionEngine(options = {}) {
       latchedHookOneShot = null;
     }
     if (pendingQuotaReset && !pendingQuotaReset.started && pendingQuotaReset.expiresAt <= now) pendingQuotaReset = null;
+    if (pendingTokenReward && !pendingTokenReward.started && pendingTokenReward.expiresAt <= now) pendingTokenReward = null;
     if (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) {
       const key = hookState.eventId || `err:${hookState.errorUntil}`;
       if (!consumedErrorKeys.has(key) && latchedError?.key !== key && !latchedError?.started) {
@@ -678,6 +777,9 @@ export async function createCompanionEngine(options = {}) {
           !latchedHookOneShot?.started && latchedHookOneShot?.token !== offered.token) {
         latchedHookOneShot = { state: offered.state, token: offered.token, started: false, expiresAt: now + LATCH_TTL_MS };
       }
+    }
+    if (work && pendingTokenReward && !pendingTokenReward.started) {
+      pendingTokenReward = null;
     }
 
     const elapsed = now - lastFrameAdvance;
@@ -702,6 +804,7 @@ export async function createCompanionEngine(options = {}) {
         consumedErrorKeys.set(latchedError.key, now + 60_000);
         latchedError = null;
       }
+      if (currentSource === 'token-reward' && pendingTokenReward?.started) pendingTokenReward = null;
       if (currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
       if (currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
     }
@@ -712,16 +815,21 @@ export async function createCompanionEngine(options = {}) {
     let manual = null;
     if (manualOneShot) manual = { pose: manualOneShot.id, source: 'manual-oneshot', token: String(manualOneShot.token) };
     else if (manualPoke) manual = { pose: manualPoke.id, source: 'poke', token: manualPoke.token };
-    else if (!config.autoMode && config.pinned && actionsById.has(config.pinned)) manual = { pose: config.pinned, source: 'pinned' };
+    else if (!followTask && config.pinned && actionsById.has(config.pinned)) manual = { pose: config.pinned, source: 'pinned' };
 
     const canCommit = !hasTicked || loopCompleted || forceImmediateTransition;
     /** @param {boolean} commit @returns {{pose: string, source: string, token?: string}} */
     function autoTarget(commit) {
       if (latchedError) return { pose: 'error', source: 'hook-error', token: latchedError.key };
-      if (work) return { pose: commit ? schedulePose(work, now, { work }) : schedulePose.peek(work, now, { work }), source: 'hook-work' };
+      if (work) {
+        return {
+          pose: commit ? schedulePose(work, now, { work, recovering }) : schedulePose.peek(work, now, { work, recovering }),
+          source: 'hook-work'
+        };
+      }
       if (latchedHookOneShot) return { pose: latchedHookOneShot.state, source: 'hook-oneshot', token: latchedHookOneShot.token };
-      const tel = resolveTelemetryState();
-      if (tel && telemetry && typeof telemetry.updatedAt === 'number' && Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000) {
+      if (pendingTokenReward) return { pose: 'eat_tokens', source: 'token-reward' };
+      if (tel) {
         const opts = { work: tel === 'error' ? null : tel };
         return { pose: commit ? schedulePose(tel, now, opts) : schedulePose.peek(tel, now, opts), source: 'telemetry' };
       }
@@ -730,7 +838,7 @@ export async function createCompanionEngine(options = {}) {
       return { pose: commit ? schedulePose(candidate, now, { work: null }) : schedulePose.peek(candidate, now, { work: null }), source: 'idle' };
     }
     // Started specials finish their current cycle even when a new automatic target arrives.
-    const playingSpecial = !loopCompleted && ['manual-oneshot', 'poke', 'hook-oneshot', 'hook-error', 'quota-reset'].includes(currentSource);
+    const playingSpecial = !loopCompleted && ['manual-oneshot', 'poke', 'hook-oneshot', 'hook-error', 'token-reward', 'quota-reset'].includes(currentSource);
     const target = manual || autoTarget(canCommit && !playingSpecial);
     const manualChanged = Boolean(manual && (manual.pose !== currentPose || manual.source !== currentSource || (manual.token && manual.token !== currentToken)));
     const commit = manualChanged || (canCommit && (!playingSpecial || forceImmediateTransition));
@@ -750,6 +858,7 @@ export async function createCompanionEngine(options = {}) {
           consumedErrorKeys.set(latchedError.key, now + 60_000);
           latchedError = null;
         }
+        if (preempting && currentSource === 'token-reward' && pendingTokenReward?.started) pendingTokenReward = null;
         if (preempting && currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
         if (preempting && currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
         if (preempting && currentSource === 'poke' && currentToken) petPokes.finish(currentToken);
@@ -765,13 +874,18 @@ export async function createCompanionEngine(options = {}) {
         currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
         frameIndex = 0;
         lastFrameAdvance = poseStartedAt = now;
-        if (config.language === 'ko') refreshPoseBubble(currentPose, now, { allowAmbient: false });
+        if (target.source === 'token-reward') {
+          showTokenRewardBubble(now);
+        } else if (config.language === 'ko') {
+          refreshPoseBubble(currentPose, now, { allowAmbient: false });
+        }
       }
       if (target.source === 'hook-error' && latchedError) latchedError.started = true;
       if (target.source === 'hook-oneshot' && latchedHookOneShot) {
         latchedHookOneShot.started = true;
         clips.resolve({ key: `hook:${latchedHookOneShot.token}`, state: target.pose }, now);
       }
+      if (target.source === 'token-reward' && pendingTokenReward) pendingTokenReward.started = true;
       if (target.source === 'quota-reset' && pendingQuotaReset) pendingQuotaReset.started = true;
       if (changed) { hasTicked = true; forceImmediateTransition = false; return; }
     }
@@ -799,6 +913,28 @@ export async function createCompanionEngine(options = {}) {
       lastLowQuota = quotaInfo.lowQuota;
     }
 
+    const ctxTelemetry = parseTelemetryContext(telemetry);
+    const ctxFallback = ctxTelemetry ? null : resolveFallbackContext();
+    const context = ctxTelemetry || ctxFallback;
+
+    const hookErrorActive = typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now;
+    const completedTurnId = typeof hookState?.until === 'number' && hookState.until <= now
+      ? null
+      : (hookState?.completedTurnId ?? null);
+    const rewardTriggered = tokenReward({
+      turnId: hookState?.turnId ?? null,
+      completedTurnId,
+      conversationId: hookState?.conversationId ?? null,
+      context: context ? { conversationId: context.conversationId ?? null, usedTokens: context.used } : null,
+      state: hookErrorActive ? 'error' : (hookState?.state ?? null)
+    });
+    if (hookErrorActive || hookState?.state === 'error') {
+      clearPendingTokenReward();
+    } else if (rewardTriggered && config.autoMode) {
+      pendingTokenReward = { started: false, expiresAt: now + LATCH_TTL_MS };
+      immediateTokenRewardPending = true;
+    }
+
     if (config.transitionMode === 'loop-end') {
       advanceLoopPose(now, quotaInfo);
     } else {
@@ -812,6 +948,13 @@ export async function createCompanionEngine(options = {}) {
         activeOneShotToken = '';
         resolved = computeEffectivePose(now, quotaInfo);
       }
+    } else if (resolved.source === 'token-reward' && currentPose === 'eat_tokens' &&
+        currentFrameInfo.paths.length > 1 && now - lastFrameAdvance >= currentFrameInfo.frameMs) {
+      const steps = Math.max(1, Math.floor((now - lastFrameAdvance) / currentFrameInfo.frameMs));
+      if (frameIndex + steps >= currentFrameInfo.paths.length) {
+        immediateTokenRewardUntil = 0;
+        resolved = computeEffectivePose(now, quotaInfo);
+      }
     }
     const nextPose = actionsById.has(resolved.pose) ? resolved.pose : 'idle';
     const isNewOneShot = resolved.source === 'manual-oneshot' && Boolean(resolved.token) && resolved.token !== activeOneShotToken;
@@ -823,7 +966,9 @@ export async function createCompanionEngine(options = {}) {
       frameIndex = 0;
       lastFrameAdvance = now;
       activeOneShotToken = isNewOneShot ? (resolved.token || '') : '';
-      if (config.language === 'ko') {
+      if (resolved.source === 'token-reward') {
+        showTokenRewardBubble(now);
+      } else if (config.language === 'ko') {
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
       }
     } else if (currentFrameInfo.paths.length > 1 && now - lastFrameAdvance >= currentFrameInfo.frameMs) {
@@ -838,6 +983,10 @@ export async function createCompanionEngine(options = {}) {
       lastFrameAdvance = elapsed > 1000 ? now : lastFrameAdvance + steps * currentFrameInfo.frameMs;
     }
 
+    }
+
+    if (currentPose !== 'sleeping') {
+      sleepTaps.reset();
     }
 
     // Event-driven bubbles
@@ -861,7 +1010,7 @@ export async function createCompanionEngine(options = {}) {
       { enabled: config.showBubble, ready: !manualBubble || manualBubble.expiresAt <= now }
     );
 
-    if (bubblePick) {
+    if (bubblePick && !(eventBubble && eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens' && eventBubble.expiresAt > now)) {
       let resolvedText;
       if (bubblePick.text) {
         resolvedText = config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text;
@@ -890,15 +1039,8 @@ export async function createCompanionEngine(options = {}) {
     const defaultBubble = config.language === 'ko' ? poseBubble : null;
     const activeBubble = config.showBubble ? (manualBubble || eventBubble || defaultBubble) : null;
     const action = actionsById.get(currentPose);
-    const ctxTelemetry = parseTelemetryContext(telemetry);
-    const ctxFallback = ctxTelemetry ? null : resolveFallbackContext();
-    const context = ctxTelemetry || ctxFallback;
-
-    const telState = resolveTelemetryState();
-    const isAgentWorking = Boolean(leasedWork(hookState, now)) || Boolean(
-      telState && telState !== 'error' && telemetry && typeof telemetry.updatedAt === 'number' &&
-      Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000
-    );
+    const activeTelState = resolveActiveTelemetryState(now);
+    const isAgentWorking = Boolean(leasedWork(hookState, now)) || Boolean(activeTelState && activeTelState !== 'error');
     const modelName = telemetry?.model?.display_name
       || telemetry?.model?.id
       || ctxFallback?.modelName
@@ -997,6 +1139,7 @@ export async function createCompanionEngine(options = {}) {
         return { poked: true };
       }
       case 'feed': {
+        clearPendingTokenReward();
         manualPoke = null;
         const frames = resolveActionFrames(actionsById.get('eat_tokens'), paths);
         const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
@@ -1006,6 +1149,7 @@ export async function createCompanionEngine(options = {}) {
       }
       case 'pin_next':
       case 'pin_prev': {
+        clearPendingTokenReward();
         manualOneShot = null;
         manualPoke = null;
         const step = name === 'pin_next' ? 1 : -1;
@@ -1080,6 +1224,7 @@ export async function createCompanionEngine(options = {}) {
     if (!chosen) return {};
     const mode = chosen.oneShot === true && options.mode === 'once' ? 'once' : 'loop';
     if (mode === 'loop') {
+      clearPendingTokenReward();
       manualOneShot = null;
       manualPoke = null;
       config.autoMode = false;
