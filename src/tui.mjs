@@ -54,18 +54,26 @@ export function computeLayout(cols, rows) {
   };
 }
 
+const POSE_BORDER_COLORS = new Map([
+  ['low_quota', 214],
+  ['done', 114], ['proud', 114], ['spin', 114], ['reset_hype', 114],
+  ['magic', 177], ['sweat', 221], ['dangling', 215], ['pout_turn', 216],
+  ['coding', 81], ['holo_desk', 81], ['wrench', 81],
+  ['thinking', 141], ['brainstorm', 141]
+]);
+
 /**
  * @param {string} pose
  * @param {string | undefined} style
  * @returns {string}
  */
-function stateBorderColor(pose, style) {
-  if (pose === 'error' || style === 'burst') return '\x1b[38;5;203m';
+export function stateBorderColor(pose, style) {
+  if (pose === 'error') return '\x1b[38;5;203m';
   if (style === 'love' || pose === 'petting') return '\x1b[38;5;212m';
-  if (pose === 'low_quota') return '\x1b[38;5;214m';
-  if (pose === 'done' || pose === 'proud' || pose === 'spin' || pose === 'reset_hype') return '\x1b[38;5;114m';
-  if (pose === 'coding' || pose === 'holo_desk' || pose === 'wrench') return '\x1b[38;5;81m';
-  if (pose === 'thinking' || pose === 'brainstorm' || style === 'thought') return '\x1b[38;5;141m';
+  const color = POSE_BORDER_COLORS.get(pose);
+  if (color !== undefined) return `\x1b[38;5;${color}m`;
+  if (style === 'thought') return '\x1b[38;5;141m';
+  if (style === 'burst') return '\x1b[38;5;221m';
   return '\x1b[38;5;111m';
 }
 

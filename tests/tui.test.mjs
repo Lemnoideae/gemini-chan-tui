@@ -16,7 +16,7 @@ import { renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead } from '../src/tui.mjs';
+import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead, stateBorderColor } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
@@ -36,6 +36,45 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('bubble border palette reserves red for error and preserves precedence', () => {
+  /** @type {import('../src/types.d.ts').ActionDef[]} */
+  const actions = JSON.parse(readFileSync(join(PLUGIN_DIR, 'sidecars/gemini_chan/actions.json'), 'utf8'));
+  assert.equal(actions.length, 29);
+  for (const action of actions) {
+    assert.equal(stateBorderColor(action.id, action.bubbleStyle) === '\x1b[38;5;203m', action.id === 'error', action.id);
+  }
+  const colors = new Map([
+    ['error', 203], ['proud', 114], ['reset_hype', 114], ['done', 114], ['spin', 114],
+    ['magic', 177], ['sweat', 221], ['dangling', 215], ['pout_turn', 216],
+    ['petting', 212], ['coding', 81], ['holo_desk', 81], ['wrench', 81],
+    ['thinking', 141], ['brainstorm', 141], ['low_quota', 214], ['idle', 111]
+  ]);
+  for (const [pose, code] of colors) assert.equal(stateBorderColor(pose, undefined), `\x1b[38;5;${code}m`, pose);
+  assert.equal(stateBorderColor('new_pose', 'burst'), '\x1b[38;5;221m');
+  assert.equal(stateBorderColor('new_pose', 'thought'), '\x1b[38;5;141m');
+  assert.equal(stateBorderColor('error', 'love'), '\x1b[38;5;203m');
+  assert.equal(stateBorderColor('magic', 'love'), '\x1b[38;5;212m');
+  assert.equal(stateBorderColor('coding', 'thought'), '\x1b[38;5;81m');
+  assert.equal(stateBorderColor('thinking', 'burst'), '\x1b[38;5;141m');
+  assert.equal(stateBorderColor('__proto__', 'burst'), '\x1b[38;5;221m');
+});
+
+test('bubble box applies pose-specific burst colors to every border', async () => {
+  const f = loopFixture();
+  try {
+    const snap = (await createCompanionEngine({ paths: f.paths, language: 'en' })).tick();
+    for (const [pose, code] of /** @type {[string, number][]} */ ([['proud', 114], ['magic', 177], ['sweat', 221], ['pout_turn', 216], ['error', 203]])) {
+      const bubble = { id: pose, text: 'Hello', style: 'burst', expiresAt: Date.now() + 1000 };
+      const lines = formatBubbleBox({ ...snap, pose, bubble, config: { ...snap.config, showBubble: true } }, 40);
+      assert.equal(lines.length, 4);
+      for (const line of lines) {
+        assert.ok(line.startsWith(`\x1b[38;5;${code}m`), pose);
+        if (pose !== 'error') assert.ok(!line.includes('\x1b[38;5;203m'), pose);
+      }
+    }
+  } finally { f.cleanup(); }
+});
 
 test('Kitty preload prefers current lookahead then caches pending frames only near the boundary', async () => {
   const f = loopFixture();
