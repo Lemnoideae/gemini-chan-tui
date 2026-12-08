@@ -16,10 +16,214 @@ import { renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge } from '../src/tui.mjs';
+import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
+
+/** Create deterministic five-second animation assets and isolated runtime files. */
+function loopFixture() {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-loop-'));
+  const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
+  for (const id of ['idle', 'coding', 'reading', 'searching', 'wrench', 'error', 'done', 'petting', 'pout_turn', 'sweat', 'eat_tokens']) {
+    const folder = join(paths.frameCacheDir, id);
+    mkdirSync(folder, { recursive: true });
+    const frames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
+    writeJsonAtomic(join(folder, '.manifest.json'), { version: 1, fps: 10, frames });
+    for (const frame of frames) writeFileSync(join(folder, frame), 'frame');
+  }
+  /** @param {Partial<import('../src/types.d.ts').HookSessionState>} state */
+  const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
+  return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+test('Kitty preload prefers current lookahead then caches pending frames only near the boundary', async () => {
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    const snap = engine.tick();
+    const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
+    const frames = Array.from({ length: 20 }, (_, i) => `current-${i}`);
+    const pending = Array.from({ length: 8 }, (_, i) => `pending-${i}`);
+    const view = { ...snap, framePaths: frames, frameIndex: 10, pendingPose: 'reading', pendingFramePaths: pending };
+    assert.ok(preloadPoseLookahead(view, kitty));
+    assert.ok(kitty.isCached('current-11'));
+    assert.equal(kitty.isCached('pending-0'), false);
+    for (let i = 12; i <= 16; i++) kitty.preloadFrame(`current-${i}`);
+    assert.ok(preloadPoseLookahead(view, kitty));
+    assert.ok(kitty.isCached('pending-0'));
+    const rendered = kitty.renderFrame('pending-0', { row: 1, col: 1, cols: 40, rows: 10 });
+    assert.ok(!rendered.sequence.includes('a=t'));
+    const far = { ...view, frameIndex: 9 };
+    for (let i = 10; i <= 15; i++) kitty.preloadFrame(`current-${i}`);
+    assert.equal(preloadPoseLookahead(far, kitty), '');
+    assert.equal(kitty.isCached('pending-1'), false);
+    assert.ok(preloadPoseLookahead({ ...view, framePaths: [], frameIndex: 0 }, kitty));
+    assert.ok(kitty.isCached('pending-1'));
+    for (let i = 2; i < 6; i++) kitty.preloadFrame(`pending-${i}`);
+    assert.equal(preloadPoseLookahead({ ...view, framePaths: ['single'], frameIndex: 0 }, kitty), '');
+    assert.equal(kitty.isCached('pending-6'), false);
+    assert.equal(preloadPoseLookahead({ ...view, framePaths: [], pendingPose: null }, kitty), '');
+  } finally { f.cleanup(); }
+});
+
+test('loop-end work changes defer to boundary and coalesce to the latest phase', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t, eventId: 'coding' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).pose, 'coding');
+    f.hook({ event: 'PreToolUse', state: 'reading', updatedAt: t + 10, eventId: 'reading' });
+    const reading = engine.tick(t + 10);
+    assert.equal(reading.pose, 'coding');
+    assert.equal(reading.pendingPose, 'reading');
+    assert.equal(reading.pendingFramePaths.length, 50);
+    f.hook({ event: 'PreToolUse', state: 'searching', updatedAt: t + 20, eventId: 'searching' });
+    const pending = engine.tick(t + 20);
+    assert.equal(pending.pendingPose, 'searching');
+    assert.ok(pending.pendingFramePaths[0].endsWith('/searching/0.png'));
+    assert.equal(engine.tick(t + 4900).frameIndex, 49);
+    const boundary = engine.tick(t + 5000);
+    assert.equal(boundary.pose, 'searching');
+    assert.equal(boundary.frameIndex, 0);
+    assert.equal(boundary.pendingPose, null);
+    assert.deepEqual(boundary.pendingFramePaths, []);
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 5010, eventId: 'stop', turnId: null });
+    assert.equal(engine.tick(t + 5010).pendingPose, 'idle');
+    assert.equal(engine.tick(t + 9900).frameIndex, 49);
+    assert.equal(engine.tick(t + 10000).pose, 'idle');
+  } finally { f.cleanup(); }
+});
+
+test('manual actions preempt immediately and feed completes without an idle flash', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t, eventId: 'work' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).pose, 'coding');
+    engine.selectPose('reading', {}, t + 10);
+    assert.equal(engine.tick(t + 10).pose, 'reading');
+    engine.handleAction('feed', t + 20);
+    assert.equal(engine.tick(t + 20).pose, 'eat_tokens');
+    assert.equal(engine.tick(t + 4920).frameIndex, 49);
+    const afterFeed = engine.tick(t + 5020);
+    assert.equal(afterFeed.pose, 'reading');
+    assert.equal(afterFeed.frameIndex, 0);
+    engine.handleAction('pin_next', t + 5030);
+    const next = engine.tick(t + 5030).pose;
+    assert.notEqual(next, 'reading');
+    engine.handleAction('pin_prev', t + 5040);
+    assert.equal(engine.tick(t + 5040).pose, 'reading');
+    f.hook({ event: 'PreToolUse', state: 'wrench', updatedAt: t + 5045, eventId: 'new-work' });
+    engine.handleAction('auto', t + 5050);
+    assert.equal(engine.tick(t + 5050).pose, 'wrench');
+    engine.handleAction('poke', t + 5060);
+    assert.equal(engine.tick(t + 5060).pose, 'sweat');
+    engine.handleAction('auto', t + 5070);
+    assert.equal(engine.tick(t + 5070).pose, 'wrench');
+  } finally { f.cleanup(); }
+});
+
+test('hook one-shot finishes its loop before switching to newly arrived work', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    f.hook({ event: 'PreToolUse', state: 'reading', updatedAt: t, eventId: 'read' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).pose, 'reading');
+    f.hook({ event: 'Stop', state: 'done', updatedAt: t + 10, until: t + 9000, eventId: 'done', turnId: null });
+    assert.equal(engine.tick(t + 10).pendingPose, 'done');
+    assert.equal(engine.tick(t + 5000).pose, 'done');
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 5010, eventId: 'new-work' });
+    assert.equal(engine.tick(t + 5010).pose, 'done');
+    // Tick regularly so the engine does not intentionally resynchronize after a long pause.
+    for (let elapsed = 500; elapsed <= 4000; elapsed += 500) assert.equal(engine.tick(t + 5000 + elapsed).pose, 'done');
+    const action = engine.actions.find(item => item.id === 'done');
+    const frameMs = resolveActionFrames(action, f.paths).frameMs;
+    const last = engine.tick(t + 5000 + Math.ceil(frameMs * 49));
+    assert.equal(last.pose, 'done');
+    assert.equal(last.frameIndex, 49);
+    const after = engine.tick(t + 5000 + Math.ceil(frameMs * 50));
+    assert.equal(after.pose, 'coding');
+    assert.equal(after.frameIndex, 0);
+  } finally { f.cleanup(); }
+});
+
+test('new work discards an unstarted hook one-shot', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    f.hook({ event: 'PreToolUse', state: 'reading', updatedAt: t, eventId: 'read' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).pose, 'reading');
+    f.hook({ event: 'Stop', state: 'done', updatedAt: t + 10, until: t + 9000, eventId: 'done', turnId: null });
+    assert.equal(engine.tick(t + 10).pendingPose, 'done');
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 20, eventId: 'new' });
+    assert.equal(engine.tick(t + 20).pendingPose, 'coding');
+    assert.equal(engine.tick(t + 5000).pose, 'coding');
+  } finally { f.cleanup(); }
+});
+
+test('short hook-error survives the boundary wait and completes exactly one loop', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t, eventId: 'work' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).pose, 'coding');
+    f.hook({ event: 'PostToolUseFailure', state: 'error', updatedAt: t + 100, errorUntil: t + 3300, eventId: 'error' });
+    assert.equal(engine.tick(t + 100).pendingPose, 'error');
+    assert.equal(engine.tick(t + 4900).frameIndex, 49);
+    const start = engine.tick(t + 5000);
+    assert.equal(start.pose, 'error');
+    assert.equal(start.frameIndex, 0);
+    assert.equal(engine.tick(t + 9900).frameIndex, 49);
+    const done = engine.tick(t + 10000);
+    assert.notEqual(done.pose, 'error');
+    assert.equal(done.frameIndex, 0);
+  } finally { f.cleanup(); }
+});
+
+test('pet taps preserve the current frame until a new pout token preempts', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).pose, 'idle');
+    engine.handleAction('pet', t + 10);
+    assert.equal(engine.tick(t + 10).pose, 'petting');
+    assert.equal(engine.tick(t + 110).frameIndex, 1);
+    for (let i = 0; i < 3; i++) {
+      engine.handleAction('pet', t + 111 + i);
+      const snap = engine.tick(t + 111 + i);
+      assert.equal(snap.pose, 'petting');
+      assert.equal(snap.frameIndex, 1);
+    }
+    engine.handleAction('pet', t + 114);
+    const pout = engine.tick(t + 114);
+    assert.equal(pout.pose, 'pout_turn');
+    assert.equal(pout.frameIndex, 0);
+  } finally { f.cleanup(); }
+});
+
+test('first tick adopts work or a persisted pin without persisting transient fields', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    f.hook({ event: 'PreToolUse', state: 'reading', updatedAt: t, eventId: 'read' });
+    const work = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(work.tick(t).pose, 'reading');
+    work.selectPose('coding', {}, t + 10);
+    const pinned = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(pinned.tick(t + 11).pose, 'coding');
+    const persisted = JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8'));
+    assert.equal(Object.hasOwn(persisted, 'pendingPose'), false);
+    assert.equal(Object.hasOwn(persisted, 'pendingFramePaths'), false);
+    assert.equal(Object.hasOwn(persisted, 'transitionMode'), false);
+  } finally { f.cleanup(); }
+});
 
 test('picker parser handles modal keys, UTF-8 and Kitty responses', () => {
   const normal = parsePickerInput('hjkliaIA/gG \t\r\x1b\x7f\x1b[3~\x1b[127u\x1b[A').pickerEvents;
@@ -615,7 +819,7 @@ test('createCompanionEngine switches work poses with 0ms dwell and preempts prev
       turnId: 'turn-1'
     });
 
-    const engine = await createCompanionEngine({ paths, renderer: 'kitty', language: 'en' });
+    const engine = await createCompanionEngine({ paths, renderer: 'kitty', language: 'en', transitionMode: 'immediate' });
     assert.ok(engine.getFirstFramePaths().length >= 20);
     assert.equal(engine.tick(t).pose, 'reading');
 

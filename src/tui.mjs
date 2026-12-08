@@ -297,6 +297,27 @@ function formatHelpLines(cols, rows, translate) {
 }
 
 /**
+ * Preload one current-clip lookahead frame, or a pending pose frame near the boundary.
+ * @param {import('./types.d.ts').CompanionSnapshot} snap
+ * @param {import('./types.d.ts').KittyRenderer} kitty
+ * @returns {string}
+ */
+export function preloadPoseLookahead(snap, kitty) {
+  const frames = Array.isArray(snap.framePaths) ? snap.framePaths : [];
+  const len = frames.length;
+  for (let offset = 1; offset <= Math.min(6, len - 1); offset++) {
+    const path = frames[(snap.frameIndex + offset) % len];
+    if (!kitty.isCached(path)) return kitty.preloadFrame(path);
+  }
+  if (snap.pendingPose && Array.isArray(snap.pendingFramePaths) && (len <= 1 || len - 1 - snap.frameIndex < 10)) {
+    for (const path of snap.pendingFramePaths.slice(0, 6)) {
+      if (!kitty.isCached(path)) return kitty.preloadFrame(path);
+    }
+  }
+  return '';
+}
+
+/**
  * Launch the interactive Gemini-chan TUI loop.
  *
  * @param {import('./types.d.ts').CompanionEngineOptions} [options]
@@ -395,17 +416,7 @@ export async function runTui(options = {}) {
       if (!wasCached) uploaded++;
     }
 
-    if (uploaded === 0 && Array.isArray(snap.framePaths) && snap.framePaths.length > 1) {
-      const len = snap.framePaths.length;
-      const lookahead = Math.min(6, len - 1);
-      for (let offset = 1; offset <= lookahead; offset++) {
-        const nextPath = snap.framePaths[(snap.frameIndex + offset) % len];
-        if (!kitty.isCached(nextPath)) {
-          seq += kitty.preloadFrame(nextPath);
-          break;
-        }
-      }
-    }
+    if (uploaded === 0) seq += preloadPoseLookahead(snap, kitty);
 
     return seq;
   }
