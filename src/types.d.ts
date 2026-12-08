@@ -21,6 +21,7 @@ export type TuiActionName =
   | 'feed'
   | 'pin_next'
   | 'pin_prev'
+  | 'open_pose_picker'
   | 'auto'
   | 'edit_name'
   | 'cycle_language'
@@ -33,6 +34,45 @@ export type TuiActionName =
   | 'toggle_bubbles'
   | 'toggle_help'
   | 'quit';
+
+export type PosePickerMode = 'normal' | 'insert';
+export type OneShotPlayMode = 'once' | 'loop';
+
+export interface PosePickerEntry {
+  kind: 'auto' | 'pose';
+  id: string;
+  icon: string;
+  label: string;
+  oneShot: boolean;
+}
+
+export interface PosePickerState {
+  active: boolean;
+  mode: PosePickerMode;
+  query: string;
+  cursor: number;
+  selectedIndex: number;
+  scrollOffset: number;
+  oneShotMode: OneShotPlayMode;
+}
+
+export type PosePickerEvent =
+  | { type: 'quit' }
+  | { type: 'escape' }
+  | { type: 'confirm' }
+  | { type: 'move'; dir: 'up' | 'down' | 'left' | 'right' }
+  | { type: 'cursor'; dir: 'left' | 'right' }
+  | { type: 'page'; dir: 'up' | 'down' }
+  | { type: 'jump'; target: 'top' | 'bottom' }
+  | { type: 'enter_insert'; position: 'before' | 'after' | 'start' | 'end' }
+  | { type: 'toggle_oneshot_mode' }
+  | { type: 'clear_query' }
+  | { type: 'backspace' }
+  | { type: 'delete' }
+  | { type: 'insert'; text: string };
+
+export interface PoseSelectionOptions { mode?: OneShotPlayMode; }
+export interface PoseSelectionResult { auto?: boolean; pinned?: string; oneShot?: string; mode?: OneShotPlayMode; }
 
 export type TextEditEvent =
   | { type: 'quit' }
@@ -168,6 +208,7 @@ export interface NameEditState {
 export interface TerminalInputParser {
   feed(chunk: Buffer | string): { actions: TuiActionName[]; kittyErrors: KittyErrorEvent[] };
   feedText(chunk: Buffer | string): { textEvents: TextEditEvent[]; kittyErrors: KittyErrorEvent[] };
+  feedPicker(chunk: Buffer | string, mode?: PosePickerMode): { pickerEvents: PosePickerEvent[]; kittyErrors: KittyErrorEvent[] };
   readonly pendingLength: number;
 }
 
@@ -363,6 +404,8 @@ export interface CompanionEngine {
   handleAction(name: TuiActionName, now?: number): HandleActionResult;
   setPlayerName(rawName: string, now?: number): { playerName: string };
   getFirstFramePaths(): string[];
+  selectPose(poseId: string | null, options?: PoseSelectionOptions, now?: number): PoseSelectionResult;
+  readonly actions: ActionDef[];
   readonly config: TuiConfig;
   readonly paths: CompanionPaths;
 }

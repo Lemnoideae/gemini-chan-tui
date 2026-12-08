@@ -417,8 +417,10 @@ export async function createCompanionEngine(options = {}) {
   let lastHookEventId = null;
   let lastLowQuota = false;
   let resetUntil = 0;
-  /** @type {{ id: string; until: number } | null} */
+  /** @type {{ id: string; until: number; onceClip?: boolean; token?: number } | null} */
   let manualOneShot = null;
+  let manualOneShotSeq = 0;
+  let activeOneShotToken = '';
   /** @type {import('./types.d.ts').BubbleState | null} */
   let manualBubble = null;
   /** @type {import('./types.d.ts').BubbleState | null} */
@@ -551,15 +553,14 @@ export async function createCompanionEngine(options = {}) {
    * @returns {{ pose: string, source: string, token?: string }}
    */
   function computeEffectivePose(now, quotaInfo) {
-    if (!config.autoMode && config.pinned && actionsById.has(config.pinned)) {
-      return { pose: config.pinned, source: 'pinned' };
-    }
-
     if (manualOneShot && manualOneShot.until > now) {
-      return { pose: manualOneShot.id, source: 'manual-oneshot' };
+      return { pose: manualOneShot.id, source: 'manual-oneshot', token: manualOneShot.token !== undefined ? String(manualOneShot.token) : undefined };
     }
     if (manualOneShot && manualOneShot.until <= now) {
       manualOneShot = null;
+    }
+    if (!config.autoMode && config.pinned && actionsById.has(config.pinned)) {
+      return { pose: config.pinned, source: 'pinned' };
     }
 
     const activeWork = leasedWork(hookState, now);
@@ -614,14 +615,27 @@ export async function createCompanionEngine(options = {}) {
       lastLowQuota = quotaInfo.lowQuota;
     }
 
-    const resolved = computeEffectivePose(now, quotaInfo);
+    let resolved = computeEffectivePose(now, quotaInfo);
+    if (resolved.source === 'manual-oneshot' && manualOneShot?.onceClip && currentPose === resolved.pose &&
+        currentFrameInfo.paths.length > 1 && resolved.token === activeOneShotToken &&
+        now - lastFrameAdvance >= currentFrameInfo.frameMs) {
+      const steps = Math.max(1, Math.floor((now - lastFrameAdvance) / currentFrameInfo.frameMs));
+      if (frameIndex + steps >= currentFrameInfo.paths.length) {
+        manualOneShot = null;
+        activeOneShotToken = '';
+        resolved = computeEffectivePose(now, quotaInfo);
+      }
+    }
     const nextPose = actionsById.has(resolved.pose) ? resolved.pose : 'idle';
+    const isNewOneShot = resolved.source === 'manual-oneshot' && Boolean(resolved.token) && resolved.token !== activeOneShotToken;
+    if (resolved.source !== 'manual-oneshot') activeOneShotToken = '';
 
-    if (nextPose !== currentPose) {
+    if (nextPose !== currentPose || isNewOneShot) {
       currentPose = nextPose;
       currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
       frameIndex = 0;
       lastFrameAdvance = now;
+      activeOneShotToken = isNewOneShot ? (resolved.token || '') : '';
       if (config.language === 'ko') {
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
       }
@@ -746,7 +760,7 @@ export async function createCompanionEngine(options = {}) {
         if (currentPose === 'sleeping') {
           const woke = sleepTaps.tap(now);
           if (woke) {
-            manualOneShot = { id: 'wave', until: now + oneShotMs };
+            manualOneShot = { id: 'wave', until: now + oneShotMs, token: ++manualOneShotSeq };
             showBubble('wave', null, 'love', now);
           } else {
             showBubble('sleeping', null, 'thought', now, 3000);
@@ -769,12 +783,13 @@ export async function createCompanionEngine(options = {}) {
         return { poked: true };
       }
       case 'feed': {
-        manualOneShot = { id: 'eat_tokens', until: now + oneShotMs };
+        manualOneShot = { id: 'eat_tokens', until: now + oneShotMs, token: ++manualOneShotSeq };
         showBubble('eat_tokens', null, 'love', now);
         return { fed: true };
       }
       case 'pin_next':
       case 'pin_prev': {
+        manualOneShot = null;
         const step = name === 'pin_next' ? 1 : -1;
         const currentIdx = pinnableActions.findIndex(a => a.id === (config.pinned || currentPose));
         const nextIdx = (Math.max(0, currentIdx) + step + pinnableActions.length) % pinnableActions.length;
@@ -786,6 +801,7 @@ export async function createCompanionEngine(options = {}) {
         return { pinned: chosen.id };
       }
       case 'auto': {
+        manualOneShot = null;
         config.autoMode = true;
         config.pinned = null;
         persistConfig();
@@ -827,6 +843,38 @@ export async function createCompanionEngine(options = {}) {
     }
   }
 
+  /**
+   * @param {string | null} poseId
+   * @param {import('./types.d.ts').PoseSelectionOptions} [options]
+   * @param {number} [now]
+   * @returns {import('./types.d.ts').PoseSelectionResult}
+   */
+  function selectPose(poseId, options = {}, now = Date.now()) {
+    lastActivity = now;
+    if (!poseId || poseId === 'auto') {
+      manualOneShot = null;
+      handleAction('auto', now);
+      return { auto: true };
+    }
+    const chosen = actionsById.get(poseId);
+    if (!chosen) return {};
+    const mode = chosen.oneShot === true && options.mode === 'once' ? 'once' : 'loop';
+    if (mode === 'loop') {
+      manualOneShot = null;
+      config.autoMode = false;
+      config.pinned = chosen.id;
+      persistConfig();
+      showBubble(chosen.id, null, chosen.bubbleStyle, now, 3800);
+      return { pinned: chosen.id, mode: 'loop' };
+    }
+    const frameInfo = resolveActionFrames(chosen, paths);
+    const clipMs = frameInfo.paths.length * frameInfo.frameMs;
+    const durationMs = Math.max(oneShotMs, clipMs + 500);
+    manualOneShot = { id: chosen.id, until: now + durationMs, onceClip: true, token: ++manualOneShotSeq };
+    showBubble(chosen.id, null, chosen.bubbleStyle, now, Math.max(3800, clipMs));
+    return { oneShot: chosen.id, mode: 'once' };
+  }
+
   /** @returns {string[]} */
   function getFirstFramePaths() {
     /** @type {string[]} */
@@ -866,8 +914,10 @@ export async function createCompanionEngine(options = {}) {
   return {
     tick,
     handleAction,
+    selectPose,
     setPlayerName,
     getFirstFramePaths,
+    get actions() { return actions.map(action => ({ ...action })); },
     get config() { return { ...config }; },
     get paths() { return paths; }
   };

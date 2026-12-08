@@ -121,10 +121,10 @@ const TUI_UI_COPY = {
     zh: '窗格太小'
   },
   'tui.hint.wide': {
-    ko: 'Alt+A:렌더  s/0-4:크기  p:쓰다듬기  f:간식  m:고정  a:자동  n:이름  l:언어  ?:도움말  q:종료',
-    en: 'Alt+A:renderer  s/0-4:scale  p:pet  t:poke  f:feed  m:pin  a:auto  n:name  l:lang  b:bubbles  ?:help  q:quit',
-    ja: 'Alt+A:描画  s/0-4:サイズ  p:なでる  f:おやつ  m:固定  a:自動  n:名前  l:言語  ?:ヘルプ  q:終了',
-    zh: 'Alt+A:渲染  s/0-4:大小  p:抚摸  f:喂食  m:固定  a:自动  n:昵称  l:语言  ?:帮助  q:退出'
+    ko: 'Alt+A:렌더  s/0-4:크기  p:쓰다듬기  f:간식  m:동작  a:자동  n:이름  l:언어  ?:도움말  q:종료',
+    en: 'Alt+A:renderer  s/0-4:scale  p:pet  t:poke  f:feed  m:pose  a:auto  n:name  l:lang  b:bubbles  ?:help  q:quit',
+    ja: 'Alt+A:描画  s/0-4:サイズ  p:なでる  f:おやつ  m:ポーズ  a:自動  n:名前  l:言語  ?:ヘルプ  q:終了',
+    zh: 'Alt+A:渲染  s/0-4:大小  p:抚摸  f:喂食  m:动作  a:自动  n:昵称  l:语言  ?:帮助  q:退出'
   },
   'tui.hint.narrow': {
     ko: 'Alt+A:렌더 p:쓰담 l:언어 ?:도움 q:종료',
@@ -169,10 +169,10 @@ const TUI_UI_COPY = {
     zh: 'f          喂 Token 零食'
   },
   'tui.help.pin': {
-    ko: 'm / ] / [  다음 / 이전 포즈 고정',
-    en: 'm / ] / [  Cycle pinned pose',
-    ja: 'm / ] / [  前後のポーズ固定',
-    zh: 'm / ] / [  切换固定动作'
+    ko: 'm / ] / [  동작 선택 피커 / 다음·이전 고정',
+    en: 'm / ] / [  Pose picker / Cycle pinned pose',
+    ja: 'm / ] / [  ポーズ選択 / 前後のポーズ固定',
+    zh: 'm / ] / [  动作选择器 / 切换固定动作'
   },
   'tui.help.auto': {
     ko: 'a          자동 모드 복귀',
@@ -209,6 +209,32 @@ const TUI_UI_COPY = {
     en: 'q / Ctrl+C Quit',
     ja: 'q / Ctrl+C 終了',
     zh: 'q / Ctrl+C 退出'
+  },
+  'tui.picker.title': { ko: '동작 선택', en: 'Select Pose', ja: 'ポーズ選択', zh: '选择动作' },
+  'tui.picker.autoItem': { ko: '자동 모드 복귀', en: 'Auto Mode (Follow Agent)', ja: '自動モードに戻る', zh: '恢复自动模式' },
+  'tui.picker.searchPlaceholder': { ko: 'i/a 로 검색...', en: 'i/a to search...', ja: 'i/a で検索...', zh: '按 i/a 搜索...' },
+  'tui.picker.empty': { ko: '일치하는 동작이 없습니다', en: 'No matching poses', ja: '一致するポーズがありません', zh: '没有匹配的动作' },
+  'tui.picker.once': { ko: '1회', en: 'once', ja: '1回', zh: '单次' },
+  'tui.picker.loop': { ko: '루프', en: 'loop', ja: 'ループ', zh: '循环' },
+  'tui.picker.hintNormal.wide': {
+    ko: 'hjkl/↑↓:이동  i/a:검색  ←→/Tab:1회·루프  Enter:확정  Esc:닫기',
+    en: 'hjkl/↑↓:Move  i/a:Search  ←→/Tab:Once/Loop  Enter:Select  Esc:Close',
+    ja: 'hjkl/↑↓:移動  i/a:検索  ←→/Tab:1回/循環  Enter:決定  Esc:閉じる',
+    zh: 'hjkl/↑↓:移动  i/a:搜索  ←→/Tab:单次/循环  Enter:确定  Esc:关闭'
+  },
+  'tui.picker.hintNormal.narrow': {
+    ko: 'hjkl:이동 i:검색 Enter:선택 Esc:닫기', en: 'hjkl:move i:search Enter:ok Esc:close',
+    ja: 'hjkl:移動 i:検索 Enter:決定 Esc:閉', zh: 'hjkl:移动 i:搜索 Enter:选 Esc:关'
+  },
+  'tui.picker.hintInsert.wide': {
+    ko: '입력:필터  ↑↓:이동  Tab:1회·루프  Enter:확정  Esc:일반모드',
+    en: 'Type:Filter  ↑↓:Move  Tab:Once/Loop  Enter:Select  Esc:Normal',
+    ja: '入力:絞込  ↑↓:移動  Tab:1回/循環  Enter:決定  Esc:通常',
+    zh: '输入:筛选  ↑↓:移动  Tab:单次/循环  Enter:确定  Esc:普通'
+  },
+  'tui.picker.hintInsert.narrow': {
+    ko: '입력:필터 ↑↓:이동 Enter:선택 Esc:일반', en: 'Type:filter ↑↓:move Enter:ok Esc:normal',
+    ja: '入力:絞込 ↑↓:移動 Enter:決定 Esc:通常', zh: '输入:筛选 ↑↓:移动 Enter:选 Esc:普通'
   },
   'tui.namePrompt.title': {
     ko: '✦ 이름 설정 (Enter:저장 · Esc:취소 · 빈칸:해제)',
