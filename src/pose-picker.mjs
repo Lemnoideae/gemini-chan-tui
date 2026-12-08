@@ -5,12 +5,13 @@ import { displayWidth, padRight, splitGraphemes, truncateDisplay } from './text.
  * @param {import('./types.d.ts').ActionDef[]} actions
  * @param {string} language
  * @param {(key: string) => string} translate
+ * @param {number} [now]
  * @returns {import('./types.d.ts').PosePickerEntry[]}
  */
-export function buildPosePickerItems(actions, language, translate) {
+export function buildPosePickerItems(actions, language, translate, now = Date.now()) {
   return [
     { kind: 'auto', id: 'auto', icon: '↺', label: translate('tui.picker.autoItem'), oneShot: false },
-    ...actions.map(action => ({ kind: /** @type {const} */ ('pose'), id: action.id, icon: action.icon || '✦', label: actionLabel(language, action), oneShot: action.oneShot === true }))
+    ...actions.map(action => ({ kind: /** @type {const} */ ('pose'), id: action.id, icon: action.icon || '✦', label: actionLabel(language, action, now), oneShot: action.oneShot === true }))
   ];
 }
 
@@ -23,6 +24,7 @@ export function filterPosePickerItems(items, query) {
   const q = String(query ?? '').trim().toLowerCase();
   if (!q) return items.slice();
   return items.filter(item => item.label.toLowerCase().includes(q) || item.id.toLowerCase().includes(q) ||
+    (item.id === 'sleeping' && ['낮잠', '꾸벅', '꾸벅꾸벅'].some(term => term.includes(q))) ||
     (item.kind === 'auto' && ['auto', '자동', '自動', '自动'].some(term => term.includes(q))));
 }
 

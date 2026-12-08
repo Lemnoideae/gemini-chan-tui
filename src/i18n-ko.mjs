@@ -348,15 +348,38 @@ export function t(language, key, values = {}) {
   return pluginT(lang === 'ko' ? 'en' : lang, key, values);
 }
 
+/** @param {number} [now] @returns {import('./types.d.ts').SleepVariant} */
+export function getSleepVariant(now = Date.now()) {
+  const hour = new Date(now).getHours();
+  return hour >= 6 && hour < 18 ? 'nap' : 'doze';
+}
+
+/** @param {number} [now] @returns {import('./types.d.ts').IdleTimeSlot} */
+export function getIdleTimeSlot(now = Date.now()) {
+  const date = new Date(now);
+  const mins = date.getHours() * 60 + date.getMinutes();
+  if (mins < 60) return 'midnight';
+  if (mins < 360) return 'dawn';
+  if (mins < 540) return 'morning';
+  if (mins < 720) return 'forenoon';
+  if (mins < 750) return 'noon';
+  if (mins < 840) return 'lunch';
+  if (mins < 1080) return 'afternoon';
+  if (mins < 1260) return 'evening';
+  return 'night';
+}
+
 /**
  * Return localized short label for an action pose.
  * @param {string} language
  * @param {import('./types.d.ts').ActionDef | undefined | null} action
+ * @param {number} [now]
  * @returns {string}
  */
-export function actionLabel(language, action) {
+export function actionLabel(language, action, now = Date.now()) {
   const lang = normalizeLanguage(language);
   if (lang === 'ko') {
+    if (action?.id === 'sleeping') return getSleepVariant(now) === 'doze' ? '꾸벅꾸벅' : '낮잠 자는 중';
     return (action?.id ? KO_ACTION_COPY[action.id] : undefined) ?? action?.label ?? '대기 중';
   }
   return pluginActionLabel(lang, action);
