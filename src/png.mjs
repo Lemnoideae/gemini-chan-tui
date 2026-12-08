@@ -2,6 +2,13 @@ import { inflateSync } from 'node:zlib';
 
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
+/**
+ * Paeth predictor used by PNG filter type 4.
+ * @param {number} a
+ * @param {number} b
+ * @param {number} c
+ * @returns {number}
+ */
 function paethPredictor(a, b, c) {
   const p = a + b - c;
   const pa = Math.abs(p - a);
@@ -15,12 +22,12 @@ function paethPredictor(a, b, c) {
 /**
  * Decode an 8-bit non-interlaced PNG buffer into RGBA pixels.
  * Supports color types 0 (gray), 2 (RGB), 3 (indexed), 4 (gray+alpha), and 6 (RGBA).
+ * @param {Buffer | Uint8Array} buffer
+ * @returns {import('./types.d.ts').DecodedPng}
  */
 export function decodePng(buffer) {
-  if (!Buffer.isBuffer(buffer)) {
-    buffer = Buffer.from(buffer);
-  }
-  if (buffer.length < 8 || !buffer.subarray(0, 8).equals(PNG_SIGNATURE)) {
+  const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
+  if (buf.length < 8 || !buf.subarray(0, 8).equals(PNG_SIGNATURE)) {
     throw new Error('Invalid PNG signature');
   }
 
@@ -29,20 +36,23 @@ export function decodePng(buffer) {
   let bitDepth = 0;
   let colorType = 0;
   let interlace = 0;
+  /** @type {Buffer | null} */
   let palette = null;
+  /** @type {Buffer | null} */
   let trns = null;
+  /** @type {Buffer[]} */
   const idatChunks = [];
 
   let offset = 8;
-  while (offset + 8 <= buffer.length) {
-    const length = buffer.readUInt32BE(offset);
-    const type = buffer.toString('ascii', offset + 4, offset + 8);
+  while (offset + 8 <= buf.length) {
+    const length = buf.readUInt32BE(offset);
+    const type = buf.toString('ascii', offset + 4, offset + 8);
     const dataStart = offset + 8;
     const dataEnd = dataStart + length;
-    if (dataEnd + 4 > buffer.length) {
+    if (dataEnd + 4 > buf.length) {
       throw new Error(`Truncated PNG chunk: ${type}`);
     }
-    const chunkData = buffer.subarray(dataStart, dataEnd);
+    const chunkData = buf.subarray(dataStart, dataEnd);
 
     if (type === 'IHDR') {
       width = chunkData.readUInt32BE(0);
@@ -72,7 +82,9 @@ export function decodePng(buffer) {
     throw new Error(`Unsupported interlaced PNG: ${interlace}`);
   }
 
-  const samplesPerPixel = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[colorType];
+  /** @type {Record<number, number>} */
+  const samplesMap = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+  const samplesPerPixel = samplesMap[colorType];
   if (!samplesPerPixel) {
     throw new Error(`Unsupported PNG color type: ${colorType}`);
   }

@@ -1,19 +1,37 @@
-import {
-  t as pluginT,
-  actionLabel as pluginActionLabel,
-  quotaName as pluginQuotaName
-} from '/home/lemn5584j/.gemini/config/plugins/gemini-chan/sidecars/gemini_chan/i18n.mjs';
-import { formatCountdown as pluginFormatCountdown } from '/home/lemn5584j/.gemini/config/plugins/gemini-chan/sidecars/gemini_chan/quota-format.mjs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { getPaths } from './paths.mjs';
 import { formatPlayerDialogue } from './player-name.mjs';
 
+const sidecarUrl = (/** @type {string} */ rel) =>
+  pathToFileURL(join(getPaths().pluginDir, 'sidecars', 'gemini_chan', rel)).href;
+
+const [
+  { t: pluginT, actionLabel: pluginActionLabel, quotaName: pluginQuotaName },
+  { formatCountdown: pluginFormatCountdown }
+] = await Promise.all([
+  /** @type {Promise<import('./types.d.ts').PluginI18nModule>} */ (import(sidecarUrl('i18n.mjs'))),
+  /** @type {Promise<import('./types.d.ts').PluginQuotaFormatModule>} */ (import(sidecarUrl('quota-format.mjs')))
+]);
+
+/** @type {readonly import('./types.d.ts').SupportedLang[]} */
 export const SUPPORTED_LANGS = ['ko', 'en', 'ja', 'zh'];
+/** @type {import('./types.d.ts').SupportedLang} */
 export const DEFAULT_LANG = 'ko';
 
+/**
+ * Normalize a locale tag into a supported TUI language code.
+ * @param {string | undefined | null} lang
+ * @returns {import('./types.d.ts').SupportedLang}
+ */
 export function normalizeLanguage(lang) {
   const normalized = String(lang || '').trim().toLowerCase().split(/[-_]/)[0];
-  return SUPPORTED_LANGS.includes(normalized) ? normalized : DEFAULT_LANG;
+  return SUPPORTED_LANGS.includes(/** @type {import('./types.d.ts').SupportedLang} */ (normalized))
+    ? /** @type {import('./types.d.ts').SupportedLang} */ (normalized)
+    : DEFAULT_LANG;
 }
 
+/** @type {Record<string, string>} */
 export const KO_ACTION_COPY = {
   idle: '대기 중',
   thinking: '고민 중',
@@ -46,6 +64,7 @@ export const KO_ACTION_COPY = {
   pout_turn: '삐짐 모드'
 };
 
+/** @type {Record<string, string>} */
 export const KO_WORK_POKE = {
   thinking: '쉿, 지금 생각 중이라냥!',
   coding: '지금 코딩 중이야, 찌르지 마~',
@@ -60,6 +79,7 @@ export const KO_WORK_POKE = {
   default: '지금 바쁘다냥! 끝나고 놀아줄게~'
 };
 
+/** @type {Record<string, string>} */
 const KO_UI_COPY = {
   'Default model': '기본 모델',
   'Auto · Follow Agent': '자동 · 에이전트 연동',
@@ -68,6 +88,7 @@ const KO_UI_COPY = {
   'Quota {model}': '할당량 {model}'
 };
 
+/** @type {Record<string, Record<import('./types.d.ts').SupportedLang, string>>} */
 const TUI_UI_COPY = {
   'tui.bubblesMuted': {
     ko: '  (말풍선 꺼짐 — b 키로 켜기)',
@@ -203,10 +224,25 @@ const TUI_UI_COPY = {
   }
 };
 
+/**
+ * @param {string} template
+ * @param {Record<string, string | number>} [values]
+ * @returns {string}
+ */
 function interpolate(template, values = {}) {
-  return template.replace(/\{(\w+)\}/g, (match, name) => values[name] ?? match);
+  return template.replace(/\{(\w+)\}/g, (match, name) => {
+    const replacement = values[name];
+    return replacement !== undefined ? String(replacement) : match;
+  });
 }
 
+/**
+ * Translate a UI key for the specified language.
+ * @param {string} language
+ * @param {string} key
+ * @param {Record<string, string | number>} [values]
+ * @returns {string}
+ */
 export function t(language, key, values = {}) {
   const lang = normalizeLanguage(language);
   const tuiTemplate = TUI_UI_COPY[key]?.[lang] ?? TUI_UI_COPY[key]?.en;
@@ -219,20 +255,39 @@ export function t(language, key, values = {}) {
   return pluginT(lang === 'ko' ? 'en' : lang, key, values);
 }
 
+/**
+ * Return localized short label for an action pose.
+ * @param {string} language
+ * @param {import('./types.d.ts').ActionDef | undefined | null} action
+ * @returns {string}
+ */
 export function actionLabel(language, action) {
   const lang = normalizeLanguage(language);
   if (lang === 'ko') {
-    return KO_ACTION_COPY[action?.id] ?? action?.label ?? '대기 중';
+    return (action?.id ? KO_ACTION_COPY[action.id] : undefined) ?? action?.label ?? '대기 중';
   }
   return pluginActionLabel(lang, action);
 }
 
+/**
+ * Return localized display name for a quota pool.
+ * @param {string} language
+ * @param {string} modelName
+ * @returns {string}
+ */
 export function quotaName(language, modelName) {
   const lang = normalizeLanguage(language);
   if (lang === 'ko') return modelName || '기본 모델';
   return pluginQuotaName(lang, modelName);
 }
 
+/**
+ * Format remaining reset countdown text for a quota pool.
+ * @param {string} resetTime
+ * @param {number} [now]
+ * @param {string} [language]
+ * @returns {string | null}
+ */
 export function formatCountdown(resetTime, now = Date.now(), language = DEFAULT_LANG) {
   const lang = normalizeLanguage(language);
   if (lang !== 'ko') {
@@ -253,6 +308,20 @@ export function formatCountdown(resetTime, now = Date.now(), language = DEFAULT_
   return t('ko', 'Resets in {time}', { time });
 }
 
+/**
+ * Merge built-in plugin quotes with Korean quotes and user custom overrides.
+ * @param {string[]} actionIds
+ * @param {Partial<import('./types.d.ts').QuoteBook>} builtInEn
+ * @param {{
+ *   ko: import('./types.d.ts').KoQuoteFile;
+ *   zh: Partial<import('./types.d.ts').QuoteBook>;
+ *   ja: Partial<import('./types.d.ts').QuoteBook>;
+ * }} localized
+ * @param {import('./types.d.ts').CustomQuotesFile | null | undefined} custom
+ * @param {import('./types.d.ts').PluginQuotesModule['mergeQuotes']} mergeQuotes
+ * @param {import('./types.d.ts').PluginQuotesModule['mergeLocalizedQuotes']} mergeLocalizedQuotes
+ * @returns {Record<import('./types.d.ts').SupportedLang, import('./types.d.ts').QuoteBook>}
+ */
 export function mergeQuotesWithKo(actionIds, builtInEn, localized, custom, mergeQuotes, mergeLocalizedQuotes) {
   const base = mergeLocalizedQuotes(
     actionIds,
@@ -266,13 +335,29 @@ export function mergeQuotesWithKo(actionIds, builtInEn, localized, custom, merge
   };
 }
 
+/**
+ * Wrap plugin pet/poke controller to supply non-repeating Korean pout and work-poke lines.
+ * @param {import('./types.d.ts').PetPokesController} inner
+ * @param {Partial<import('./types.d.ts').KoQuoteFile>} [koQuotes]
+ * @param {() => string} [getPlayerName]
+ * @param {() => number} [random]
+ * @returns {import('./types.d.ts').PetPokesController}
+ */
 export function wrapPetPokes(inner, koQuotes = {}, getPlayerName = () => '', random = Math.random) {
+  /** @type {Record<string, string[] | undefined>} */
   const poutPool = koQuotes?.pout && ('work' in koQuotes.pout || 'idle' in koQuotes.pout)
-    ? koQuotes.pout
-    : koQuotes;
+    ? /** @type {Record<string, string[] | undefined>} */ (koQuotes.pout)
+    : {};
+  /** @type {Record<string, string[] | undefined>} */
   const workPokePool = koQuotes?.workPoke || {};
+  /** @type {Map<string, string>} */
   const lastPicked = new Map();
 
+  /**
+   * @param {string} key
+   * @param {string | string[] | undefined} pool
+   * @returns {string}
+   */
   function pickNonRepeating(key, pool) {
     if (typeof pool === 'string') return pool;
     if (!Array.isArray(pool) || pool.length === 0) return '';
@@ -299,9 +384,10 @@ export function wrapPetPokes(inner, koQuotes = {}, getPlayerName = () => '', ran
       if (!res) return null;
       const playerName = typeof getPlayerName === 'function' ? getPlayerName() : '';
       if (res.id === 'pout_turn') {
+        const reasonKey = res.reason || 'idle';
         const picked = pickNonRepeating(
-          `pout:${res.reason || 'idle'}`,
-          poutPool?.[res.reason] || poutPool?.idle || KO_WORK_POKE.default
+          `pout:${reasonKey}`,
+          poutPool[reasonKey] || poutPool.idle || KO_WORK_POKE.default
         );
         return {
           ...res,

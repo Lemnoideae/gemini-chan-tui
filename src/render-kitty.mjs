@@ -5,6 +5,12 @@ const CHUNK_SIZE = 4096;
 export const DEFAULT_MAX_IMAGES = 192;
 const MIN_BUDGET_IMAGES = 48;
 
+/**
+ * Encode a Base64 PNG payload into 4096-byte Kitty Graphics APC chunks.
+ * @param {string} base64
+ * @param {number} imageId
+ * @returns {string}
+ */
 function encodeChunks(base64, imageId) {
   let out = '';
   for (let offset = 0; offset < base64.length; offset += CHUNK_SIZE) {
@@ -23,15 +29,25 @@ function encodeChunks(base64, imageId) {
 /**
  * Stateful Kitty Graphics protocol renderer with LRU image caching.
  * Returns raw escape sequences to write inside a synchronized frame update.
+ * @param {{ readFile?: (filePath: string) => Buffer; maxImages?: number }} [options]
+ * @returns {import('./types.d.ts').KittyRenderer}
  */
 export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAULT_MAX_IMAGES } = {}) {
   let nextId = 1;
+  /** @type {number | null} */
   let activeId = null;
+  /** @type {string | null} */
   let lastBoxKey = null;
   let budget = Math.max(2, Math.floor(Number(maxImages) || DEFAULT_MAX_IMAGES));
+  /** @type {Map<string, number>} */
   const pathToId = new Map();
+  /** @type {Set<string>} */
   const pinnedPaths = new Set();
 
+  /**
+   * @param {boolean} allowPinned
+   * @returns {string}
+   */
   function evictOne(allowPinned) {
     for (const [key, id] of pathToId) {
       if (id === activeId) continue;
@@ -43,6 +59,10 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
     return '';
   }
 
+  /**
+   * @param {number} [targetCount]
+   * @returns {string}
+   */
   function evictIfNeeded(targetCount = budget) {
     let seq = '';
     while (pathToId.size >= targetCount) {
@@ -53,6 +73,10 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
     return seq;
   }
 
+  /**
+   * @param {string} framePath
+   * @returns {{ imageId: number; seq: string }}
+   */
   function uploadImage(framePath) {
     let seq = evictIfNeeded();
     const imageId = nextId++;
@@ -73,6 +97,9 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
     /**
      * Upload a frame image without displaying it so later transitions are instant.
      * Returns raw upload escape sequence (or empty string if already cached).
+     * @param {string} framePath
+     * @param {{ pin?: boolean }} [options]
+     * @returns {string}
      */
     preloadFrame(framePath, { pin = false } = {}) {
       if (pin) pinnedPaths.add(framePath);
@@ -80,6 +107,10 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
       return uploadImage(framePath).seq;
     },
 
+    /**
+     * @param {string} framePath
+     * @returns {boolean}
+     */
     isCached(framePath) {
       return pathToId.has(framePath);
     },
@@ -87,6 +118,10 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
     /**
      * Render `framePath` inside the 1-based terminal box `{ row, col, cols, rows }`.
      * Returns `{ sequence, imgCols, imgRows, topRow, leftCol }`.
+     * @param {string} framePath
+     * @param {import('./types.d.ts').KittyBox} box
+     * @param {import('./types.d.ts').KittyRenderOptions} [options]
+     * @returns {import('./types.d.ts').KittyRenderResult}
      */
     renderFrame(framePath, { row, col, cols, rows }, options = {}) {
       const { forcePlace = false, layout = null } = options || {};
@@ -163,6 +198,11 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
       return '\x1b_Ga=d,d=A,q=2\x1b\\';
     },
 
+    /**
+     * Invalidate a cached frame by terminal image ID.
+     * @param {number} targetId
+     * @returns {boolean}
+     */
     invalidateImageId(targetId) {
       const numId = Number(targetId);
       if (!Number.isFinite(numId)) return false;

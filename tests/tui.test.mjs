@@ -255,8 +255,10 @@ test('createCompanionEngine handles hook poses, Alt+A toggle, pet streak, feed, 
     let snap = engine.tick(now);
     assert.equal(snap.pose, 'coding');
     assert.equal(snap.config.renderer, 'kitty');
+    assert.ok(snap.context);
     assert.equal(snap.context.percent, 25);
     assert.equal(snap.context.cacheHitPct, 25);
+    assert.ok(snap.quota.selected);
     assert.equal(snap.quota.selected.percent, 72);
 
     // Toggle renderer via Alt+A action
@@ -318,6 +320,7 @@ test('createCompanionEngine switches work poses with 0ms dwell and preempts prev
       customQuotesPath: join(tempDir, 'custom-quotes.json')
     };
 
+    /** @param {Partial<import('../src/types.d.ts').HookSessionState>} state */
     const writeHook = state => writeJsonAtomic(paths.hookStatePath, {
       latestConversationId: 'conv-fast',
       sessions: {
@@ -509,6 +512,11 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
   assert.ok(Array.isArray(koQuotes.system?.nameCleared) && koQuotes.system.nameCleared.length >= 3);
 
   const innerW = 36;
+  /**
+   * @param {string} ctx
+   * @param {string[]} pool
+   * @param {string[]} [names]
+   */
   const checkWrappedPool = (ctx, pool, names = ['', '지훈', '알렉스']) => {
     for (const raw of pool) {
       for (const name of names) {
@@ -711,7 +719,10 @@ test('input parser maps n to edit_name and feedText handles split Korean UTF-8 a
   let callCount = 0;
   const wrapped = wrapPetPokes(
     {
-      react: () => ({ id: 'pout_turn', reason: 'work' })
+      resolve: () => undefined,
+      reset: () => {},
+      react: () => ({ id: 'pout_turn', reason: 'work' }),
+      finish: () => false
     },
     {
       pout: {
@@ -723,8 +734,12 @@ test('input parser maps n to edit_name and feedText handles split Korean UTF-8 a
     () => '지훈',
     () => ((callCount++ % 2) * 0.1)
   );
-  const first = wrapped.react('coding', 1000, 'ko').text;
-  const second = wrapped.react('coding', 2000, 'ko').text;
+  const firstRes = wrapped.react('coding', 1000, 'ko');
+  const secondRes = wrapped.react('coding', 2000, 'ko');
+  assert.ok(firstRes && typeof firstRes.text === 'string');
+  assert.ok(secondRes && typeof secondRes.text === 'string');
+  const first = firstRes.text;
+  const second = secondRes.text;
   assert.notEqual(first, second);
   assert.match(first, /^지훈아, 라인 [AB]$/);
   assert.match(second, /^지훈아, 라인 [AB]$/);

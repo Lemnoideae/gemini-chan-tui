@@ -17,6 +17,10 @@ import { formatPlayerDialogue, sanitizePlayerName } from './player-name.mjs';
 
 export const EDGE_PEEK_CLIP_RATIO = 0.34;
 
+/**
+ * @param {string} pose
+ * @returns {import('./types.d.ts').PoseLayout}
+ */
 export function getPoseLayout(pose) {
   if (pose === 'edge_peek') {
     return {
@@ -30,6 +34,7 @@ export function getPoseLayout(pose) {
 }
 
 const IMMEDIATE_POSES = new Set(['error', 'done', 'proud', 'spin', 'wave', 'reset_hype']);
+/** @type {Record<string, string[]>} */
 const WORK_POOLS = {
   thinking: ['thinking', 'brainstorm', 'notes', 'holo_panels'],
   coding: ['coding', 'holo_desk', 'holo_panels'],
@@ -44,6 +49,9 @@ const WORK_POOLS = {
 /**
  * Low-latency pose scheduler mirroring the plugin's work pools while defaulting
  * pose dwell and work-to-idle hold to 0ms for instant CLI transitions.
+ *
+ * @param {{ minPoseDwellMs?: number, workToIdleHoldMs?: number, random?: () => number }} [options]
+ * @returns {(next: string, now: number, opts?: { work?: string | null, immediate?: boolean }) => string}
  */
 export function createFastPoseScheduler({
   minPoseDwellMs = 0,
@@ -51,26 +59,38 @@ export function createFastPoseScheduler({
   random = Math.random
 } = {}) {
   let pose = 'idle';
+  /** @type {string | undefined} */
   let phase;
   let shownAt = -Infinity;
+  /** @type {number | undefined} */
   let rotateAt;
+  /** @type {number | undefined} */
   let idleAt;
 
+  /** @param {string} id @returns {boolean} */
   const isPhase = id => Object.hasOwn(WORK_POOLS, id);
   const rotationPeriod = () => (random() < 0.65 ? 5000 : 10000);
 
+  /** @param {string} next @param {number} now @returns {string} */
   function show(next, now) {
     if (pose !== next) shownAt = now;
     pose = next;
     return pose;
   }
 
+  /** @param {string} next @param {number} now @returns {string} */
   function enter(next, now) {
     phase = next;
     rotateAt = now + rotationPeriod();
     return show(next, now);
   }
 
+  /**
+   * @param {string} next
+   * @param {number} now
+   * @param {{ work?: string | null, immediate?: boolean }} [opts]
+   * @returns {string}
+   */
   return (next, now, { work = isPhase(next) ? next : null, immediate = false } = {}) => {
     if (immediate || (!work && IMMEDIATE_POSES.has(next))) {
       phase = idleAt = undefined;
@@ -95,7 +115,7 @@ export function createFastPoseScheduler({
       return enter(work, now);
     }
 
-    if (now >= rotateAt && now - shownAt >= minPoseDwellMs) {
+    if (rotateAt !== undefined && now >= rotateAt && now - shownAt >= minPoseDwellMs) {
       const choices = WORK_POOLS[phase].filter(id => id !== pose);
       const nextPose = choices.length ? choices[Math.floor(random() * choices.length)] : pose;
       rotateAt = now + rotationPeriod();
@@ -106,15 +126,18 @@ export function createFastPoseScheduler({
   };
 }
 
+/** @param {string} filePath @returns {string} */
 function statFingerprint(filePath) {
   const info = statSync(filePath, { throwIfNoEntry: false });
   return info ? `${info.ino}:${info.mtimeMs}:${info.size}` : '';
 }
 
+/** @param {unknown} value @returns {import('./types.d.ts').RendererKind | null} */
 function normalizeRenderer(value) {
   return value === 'kitty' || value === 'halfblock' ? value : null;
 }
 
+/** @param {NodeJS.ProcessEnv} [env] @returns {import('./types.d.ts').RendererKind} */
 export function detectDefaultRenderer(env = process.env) {
   if (env.HERDR_ENV === '1') return 'kitty';
   if (env.KITTY_WINDOW_ID) return 'kitty';
@@ -122,6 +145,7 @@ export function detectDefaultRenderer(env = process.env) {
   return 'halfblock';
 }
 
+/** @param {number} n @returns {string} */
 function compactTokens(n) {
   if (!Number.isFinite(n) || n < 0) return '0';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -129,18 +153,26 @@ function compactTokens(n) {
   return String(Math.round(n));
 }
 
+/**
+ * @param {Record<string, import('./types.d.ts').TelemetryQuotaEntry> | undefined} quotaObj
+ * @param {number} now
+ * @param {import('./types.d.ts').SupportedLang} language
+ * @param {(resetTime: string, now?: number, language?: string) => string | null} formatCountdown
+ * @returns {import('./types.d.ts').QuotaInfo}
+ */
 function parseTelemetryQuota(quotaObj, now, language, formatCountdown) {
   if (!quotaObj || typeof quotaObj !== 'object') {
     return { available: false, selected: null, pools: [], lowQuota: false, resetTriggered: false };
   }
 
+  /** @type {import('./types.d.ts').QuotaPoolInfo[]} */
   const pools = [];
   for (const [id, entry] of Object.entries(quotaObj)) {
     if (!entry || entry.disabled) continue;
-    if (!Number.isFinite(entry.remaining_fraction)) continue;
+    if (typeof entry.remaining_fraction !== 'number' || !Number.isFinite(entry.remaining_fraction)) continue;
     const fraction = Math.max(0, Math.min(1, entry.remaining_fraction));
     const resetTime = entry.reset_time || (
-      Number.isFinite(entry.reset_in_seconds)
+      typeof entry.reset_in_seconds === 'number' && Number.isFinite(entry.reset_in_seconds)
         ? new Date(now + entry.reset_in_seconds * 1000).toISOString()
         : null
     );
@@ -167,34 +199,39 @@ function parseTelemetryQuota(quotaObj, now, language, formatCountdown) {
   };
 }
 
+/**
+ * @param {import('./types.d.ts').TelemetryPayload | null} telemetry
+ * @returns {import('./types.d.ts').ContextInfo | null}
+ */
 function parseTelemetryContext(telemetry) {
   const cw = telemetry?.context_window;
   if (!cw || typeof cw !== 'object') return null;
 
-  const limit = Number.isFinite(cw.context_window_size) && cw.context_window_size > 0
+  const limit = typeof cw.context_window_size === 'number' && Number.isFinite(cw.context_window_size) && cw.context_window_size > 0
     ? cw.context_window_size
     : 0;
 
   let used = 0;
-  if (cw.current_usage && Number.isFinite(cw.current_usage.input_tokens)) {
+  if (cw.current_usage && typeof cw.current_usage.input_tokens === 'number' && Number.isFinite(cw.current_usage.input_tokens)) {
     used = (cw.current_usage.input_tokens || 0)
       + (cw.current_usage.cache_read_input_tokens || 0)
       + (cw.current_usage.cache_creation_input_tokens || 0)
       + (cw.current_usage.output_tokens || 0);
-  } else if (Number.isFinite(cw.total_input_tokens)) {
-    used = cw.total_input_tokens + (Number.isFinite(cw.total_output_tokens) ? cw.total_output_tokens : 0);
-  } else if (Number.isFinite(cw.used_percentage) && limit > 0) {
+  } else if (typeof cw.total_input_tokens === 'number' && Number.isFinite(cw.total_input_tokens)) {
+    used = cw.total_input_tokens + (typeof cw.total_output_tokens === 'number' && Number.isFinite(cw.total_output_tokens) ? cw.total_output_tokens : 0);
+  } else if (typeof cw.used_percentage === 'number' && Number.isFinite(cw.used_percentage) && limit > 0) {
     used = Math.round((cw.used_percentage / 100) * limit);
   }
 
-  const pct = Number.isFinite(cw.used_percentage)
+  const pct = typeof cw.used_percentage === 'number' && Number.isFinite(cw.used_percentage)
     ? Math.max(0, Math.min(100, cw.used_percentage))
     : limit > 0
       ? Math.max(0, Math.min(100, (used / limit) * 100))
       : null;
 
+  /** @type {number | null} */
   let cacheHitPct = null;
-  if (cw.current_usage && Number.isFinite(cw.current_usage.cache_read_input_tokens)) {
+  if (cw.current_usage && typeof cw.current_usage.cache_read_input_tokens === 'number' && Number.isFinite(cw.current_usage.cache_read_input_tokens)) {
     const promptTotal = (cw.current_usage.input_tokens || 0) + (cw.current_usage.cache_read_input_tokens || 0);
     if (promptTotal > 0) {
       cacheHitPct = Math.round((cw.current_usage.cache_read_input_tokens / promptTotal) * 100);
@@ -215,9 +252,13 @@ function parseTelemetryContext(telemetry) {
 /**
  * Create the Gemini-chan TUI state engine reusing the plugin's scheduling,
  * quote, interaction, and transcript context modules.
+ *
+ * @param {import('./types.d.ts').CompanionEngineOptions} [options]
+ * @returns {Promise<import('./types.d.ts').CompanionEngine>}
  */
 export async function createCompanionEngine(options = {}) {
   const paths = { ...getPaths(), ...options.paths };
+  /** @param {string} rel @returns {string} */
   const pluginUrl = rel => pathToFileURL(join(paths.pluginDir, rel)).href;
 
   const [
@@ -227,14 +268,21 @@ export async function createCompanionEngine(options = {}) {
     { bubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, isWorking },
     { createQuotePicker, mergeLocalizedQuotes, mergeQuotes },
     { createContextSource }
-  ] = await Promise.all([
+  ] = await /** @type {Promise<[
+    import('./types.d.ts').PluginPoseSchedulerModule,
+    import('./types.d.ts').PluginRuntimePathsModule,
+    import('./types.d.ts').PluginIdleModule,
+    import('./types.d.ts').PluginInteractionsModule,
+    import('./types.d.ts').PluginQuotesModule,
+    import('./types.d.ts').PluginContextModule
+  ]>} */ (Promise.all([
     import(pluginUrl('scripts/pose-scheduler.mjs')),
     import(pluginUrl('scripts/runtime-paths.mjs')),
     import(pluginUrl('sidecars/gemini_chan/idle.mjs')),
     import(pluginUrl('sidecars/gemini_chan/interactions.mjs')),
     import(pluginUrl('sidecars/gemini_chan/quotes.mjs')),
     import(pluginUrl('sidecars/gemini_chan/context.mjs'))
-  ]);
+  ]));
 
   const actions = loadActions(paths.pluginDir);
   const actionsById = new Map(actions.map(action => [action.id, action]));
@@ -242,14 +290,14 @@ export async function createCompanionEngine(options = {}) {
   const actionIds = actions.map(action => action.id);
 
   const koQuotesPath = fileURLToPath(new URL('./quotes-ko.json', import.meta.url));
-  const builtInQuotes = readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes.json')) || { states: {}, ambient: [] };
+  const builtInQuotes = /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes.json')) || { states: {}, ambient: [] });
   const localizedQuotes = {
-    ko: readJson(koQuotesPath) || { states: {}, ambient: [], pout: {}, workPoke: {}, system: {} },
-    zh: readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-zh.json')) || { states: {}, ambient: [] },
-    ja: readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-ja.json')) || { states: {}, ambient: [] }
+    ko: /** @type {import('./types.d.ts').KoQuoteFile} */ (readJson(koQuotesPath) || { states: {}, ambient: [], pout: {}, workPoke: {}, system: {} }),
+    zh: /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-zh.json')) || { states: {}, ambient: [] }),
+    ja: /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-ja.json')) || { states: {}, ambient: [] })
   };
 
-  const savedConfig = readJson(paths.tuiConfigPath) || {};
+  const savedConfig = /** @type {Partial<import('./types.d.ts').TuiConfig>} */ (readJson(paths.tuiConfigPath) || {});
   const initialRenderer = normalizeRenderer(options.renderer)
     || normalizeRenderer(savedConfig.renderer)
     || detectDefaultRenderer();
@@ -262,16 +310,17 @@ export async function createCompanionEngine(options = {}) {
   const savedPlayerName = sanitizePlayerName(savedConfig.playerName ?? '');
   const initialPlayerName = hasExplicitName ? sanitizePlayerName(options.playerName) : savedPlayerName;
 
+  /** @type {import('./types.d.ts').TuiConfig} */
   const config = {
     configVersion: 2,
     renderer: initialRenderer,
     language: initialLanguage,
     playerName: initialPlayerName,
-    petCount: Number.isSafeInteger(savedConfig.petCount) && savedConfig.petCount >= 0 ? savedConfig.petCount : 0,
+    petCount: typeof savedConfig.petCount === 'number' && Number.isSafeInteger(savedConfig.petCount) && savedConfig.petCount >= 0 ? savedConfig.petCount : 0,
     showBubble: typeof savedConfig.showBubble === 'boolean' ? savedConfig.showBubble : true,
     quietBubbles: typeof savedConfig.quietBubbles === 'boolean' ? savedConfig.quietBubbles : true,
     autoMode: typeof savedConfig.autoMode === 'boolean' ? savedConfig.autoMode : true,
-    pinned: actionsById.has(savedConfig.pinned) ? savedConfig.pinned : null
+    pinned: typeof savedConfig.pinned === 'string' && actionsById.has(savedConfig.pinned) ? savedConfig.pinned : null
   };
 
   function persistConfig() {
@@ -286,7 +335,7 @@ export async function createCompanionEngine(options = {}) {
     persistConfig();
   }
 
-  let customQuotes = readJson(paths.customQuotesPath);
+  let customQuotes = /** @type {import('./types.d.ts').CustomQuotesFile | null} */ (readJson(paths.customQuotesPath));
   let customQuotesFp = statFingerprint(paths.customQuotesPath);
   let quoteBooks = mergeQuotesWithKo(actionIds, builtInQuotes, localizedQuotes, customQuotes, mergeQuotes, mergeLocalizedQuotes);
   let pickers = {
@@ -300,7 +349,7 @@ export async function createCompanionEngine(options = {}) {
     const fp = statFingerprint(paths.customQuotesPath);
     if (fp !== customQuotesFp) {
       customQuotesFp = fp;
-      customQuotes = readJson(paths.customQuotesPath);
+      customQuotes = /** @type {import('./types.d.ts').CustomQuotesFile | null} */ (readJson(paths.customQuotesPath));
       quoteBooks = mergeQuotesWithKo(actionIds, builtInQuotes, localizedQuotes, customQuotes, mergeQuotes, mergeLocalizedQuotes);
       pickers = {
         ko: createQuotePicker(quoteBooks.ko),
@@ -311,8 +360,10 @@ export async function createCompanionEngine(options = {}) {
     }
   }
 
+  /** @type {Map<string, string>} */
   const lastSystemQuotes = new Map();
 
+  /** @param {string} key @returns {string} */
   function pickSystemQuote(key) {
     const pool = localizedQuotes.ko?.system?.[key];
     if (!Array.isArray(pool) || pool.length === 0) return '';
@@ -323,6 +374,7 @@ export async function createCompanionEngine(options = {}) {
     return formatPlayerDialogue(chosen, config.playerName);
   }
 
+  /** @param {string} actionId @param {boolean} [allowAmbient] @returns {string} */
   function pickQuote(actionId, allowAmbient = false) {
     reloadQuotesIfChanged();
     const picker = pickers[config.language] || pickers.en;
@@ -345,18 +397,27 @@ export async function createCompanionEngine(options = {}) {
   const petPokes = wrapPetPokes(createPetPokes(), localizedQuotes.ko, () => config.playerName);
   const contextSource = createContextSource({ pollMs: 1200 });
 
+  /** @type {string | null} */
   let hookFp = null;
+  /** @type {import('./types.d.ts').HookSessionState | null} */
   let hookState = null;
+  /** @type {string | null} */
   let telemetryFp = null;
+  /** @type {import('./types.d.ts').TelemetryPayload | null} */
   let telemetry = null;
 
   let lastActivity = Date.now();
+  /** @type {string | null} */
   let lastHookEventId = null;
   let lastLowQuota = false;
   let resetUntil = 0;
+  /** @type {{ id: string; until: number } | null} */
   let manualOneShot = null;
+  /** @type {import('./types.d.ts').BubbleState | null} */
   let manualBubble = null;
+  /** @type {import('./types.d.ts').BubbleState | null} */
   let eventBubble = null;
+  /** @type {import('./types.d.ts').PoseBubbleState | null} */
   let poseBubble = null;
   let showHelp = false;
 
@@ -366,13 +427,19 @@ export async function createCompanionEngine(options = {}) {
   let frameIndex = 0;
   let lastFrameAdvance = Date.now();
 
+  /** @returns {number} */
   function nextPoseRefreshDelay() {
-    if (Number.isFinite(options.poseBubbleRefreshMs) && options.poseBubbleRefreshMs > 0) {
+    if (typeof options.poseBubbleRefreshMs === 'number' && Number.isFinite(options.poseBubbleRefreshMs) && options.poseBubbleRefreshMs > 0) {
       return options.poseBubbleRefreshMs;
     }
     return 12_000 + Math.floor(Math.random() * 6_001);
   }
 
+  /**
+   * @param {string} pose
+   * @param {number} now
+   * @param {{ allowAmbient?: boolean }} [opts]
+   */
   function refreshPoseBubble(pose, now, { allowAmbient = false } = {}) {
     poseBubble = {
       id: pose,
@@ -387,6 +454,7 @@ export async function createCompanionEngine(options = {}) {
     refreshPoseBubble(currentPose, lastFrameAdvance, { allowAmbient: false });
   }
 
+  /** @param {number} now */
   function refreshFiles(now) {
     const nextHookFp = statFingerprint(paths.hookStatePath);
     if (nextHookFp !== hookFp) {
@@ -402,7 +470,7 @@ export async function createCompanionEngine(options = {}) {
     const nextTelFp = statFingerprint(paths.telemetryPath);
     if (nextTelFp !== telemetryFp) {
       telemetryFp = nextTelFp;
-      telemetry = readJson(paths.telemetryPath);
+      telemetry = /** @type {import('./types.d.ts').TelemetryPayload | null} */ (readJson(paths.telemetryPath));
       if (telemetry?.updatedAt) {
         lastActivity = Math.max(lastActivity, telemetry.updatedAt);
       }
@@ -418,6 +486,13 @@ export async function createCompanionEngine(options = {}) {
     }
   }
 
+  /**
+   * @param {string} id
+   * @param {string | null} text
+   * @param {string | undefined} style
+   * @param {number} now
+   * @param {number} [duration]
+   */
   function showBubble(id, text, style, now, duration = bubbleDurationMs) {
     if (!config.showBubble) return;
     const resolvedText = text
@@ -431,6 +506,7 @@ export async function createCompanionEngine(options = {}) {
     };
   }
 
+  /** @param {number} now @returns {import('./types.d.ts').ContextInfo | null} */
   function resolveFallbackContext(now) {
     const convId = hookState?.conversationId || telemetry?.conversation_id || telemetry?.session_id;
     try {
@@ -446,7 +522,7 @@ export async function createCompanionEngine(options = {}) {
         percent: Math.round(ctx.percent || 0),
         usedText: ctx.usedLabel || compactTokens(ctx.usedTokens || 0),
         limitText: ctx.limitLabel || (ctx.limit ? compactTokens(ctx.limit) : '?'),
-        cacheHitPct: Number.isFinite(ctx.cacheHitPercent) ? Math.round(ctx.cacheHitPercent) : null,
+        cacheHitPct: typeof ctx.cacheHitPercent === 'number' && Number.isFinite(ctx.cacheHitPercent) ? Math.round(ctx.cacheHitPercent) : null,
         modelName: ctx.modelLabel || null
       };
     } catch {
@@ -454,6 +530,7 @@ export async function createCompanionEngine(options = {}) {
     }
   }
 
+  /** @param {number} now @returns {string | null} */
   function resolveTelemetryState(now) {
     if (!telemetry) return null;
     if (telemetry.agent_state === 'tool_use' || telemetry.agent_state === 'working') return 'thinking';
@@ -462,6 +539,11 @@ export async function createCompanionEngine(options = {}) {
     return null;
   }
 
+  /**
+   * @param {number} now
+   * @param {import('./types.d.ts').QuotaInfo} quotaInfo
+   * @returns {{ pose: string, source: string, token?: string }}
+   */
   function computeEffectivePose(now, quotaInfo) {
     if (!config.autoMode && config.pinned && actionsById.has(config.pinned)) {
       return { pose: config.pinned, source: 'pinned' };
@@ -480,7 +562,7 @@ export async function createCompanionEngine(options = {}) {
       return { pose: pokeReaction.id, source: 'poke' };
     }
 
-    if (hookState?.errorUntil > now) {
+    if (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) {
       clips.cancel(now);
       return { pose: 'error', source: 'hook-error' };
     }
@@ -500,7 +582,7 @@ export async function createCompanionEngine(options = {}) {
     }
 
     const telState = resolveTelemetryState(now);
-    if (telState && Number.isFinite(telemetry?.updatedAt) && now - telemetry.updatedAt < 15_000) {
+    if (telState && telemetry && typeof telemetry.updatedAt === 'number' && Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000) {
       return { pose: schedulePose(telState, now, { work: telState === 'error' ? null : telState }), source: 'telemetry' };
     }
 
@@ -512,6 +594,7 @@ export async function createCompanionEngine(options = {}) {
     return { pose: schedulePose(idleCandidate, now, { work: null }), source: 'idle' };
   }
 
+  /** @param {number} [now] @returns {import('./types.d.ts').CompanionSnapshot} */
   function tick(now = Date.now()) {
     refreshFiles(now);
     clips.expire(now);
@@ -621,10 +704,16 @@ export async function createCompanionEngine(options = {}) {
       tool: hookState?.tool || null,
       config: { ...config },
       showHelp,
+      /** @type {(key: string, values?: Record<string, string | number>) => string} */
       t: (key, values) => t(config.language, key, values)
     };
   }
 
+  /**
+   * @param {import('./types.d.ts').TuiActionName} name
+   * @param {number} [now]
+   * @returns {import('./types.d.ts').HandleActionResult}
+   */
   function handleAction(name, now = Date.now()) {
     lastActivity = now;
 
@@ -649,14 +738,14 @@ export async function createCompanionEngine(options = {}) {
         persistConfig();
         const res = petPokes.react(currentPose, now, config.language);
         if (res) {
-          showBubble(res.id, res.text, actionsById.get(res.id)?.bubbleStyle, now);
+          showBubble(res.id, res.text ?? null, actionsById.get(res.id)?.bubbleStyle, now);
         }
         return { petted: true };
       }
       case 'poke': {
         const res = petPokes.react(isWorking(currentPose) ? currentPose : 'coding', now, config.language);
         if (res) {
-          showBubble(res.id, res.text, actionsById.get(res.id)?.bubbleStyle, now);
+          showBubble(res.id, res.text ?? null, actionsById.get(res.id)?.bubbleStyle, now);
         }
         return { poked: true };
       }
@@ -719,8 +808,11 @@ export async function createCompanionEngine(options = {}) {
     }
   }
 
+  /** @returns {string[]} */
   function getFirstFramePaths() {
+    /** @type {string[]} */
     const firsts = [];
+    /** @type {Set<string>} */
     const seen = new Set();
     for (const action of actions) {
       const first = resolveActionFrames(action, paths).paths[0];
@@ -732,6 +824,11 @@ export async function createCompanionEngine(options = {}) {
     return firsts;
   }
 
+  /**
+   * @param {string} rawName
+   * @param {number} [now]
+   * @returns {{ playerName: string }}
+   */
   function setPlayerName(rawName, now = Date.now()) {
     lastActivity = now;
     const nextName = sanitizePlayerName(rawName);

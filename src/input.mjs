@@ -1,5 +1,6 @@
 import { StringDecoder } from 'node:string_decoder';
 
+/** @type {Map<string, import('./types.d.ts').TuiActionName>} */
 const SINGLE_KEY_MAP = new Map([
   ['p', 'pet'],
   ['P', 'pet'],
@@ -43,6 +44,9 @@ const MAX_PENDING_BYTES = 4096;
 /**
  * Consume APC/OSC/CSI/SS3 escape sequences while extracting Kitty APC errors.
  * Returns null if `rest` is not a recognized structured escape prefix.
+ * @param {string} rest
+ * @param {{ allowPending: boolean; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }} options
+ * @returns {{ consumed: number; pending: string } | null}
  */
 function consumeStructuredEscape(rest, { allowPending, kittyErrors }) {
   if (rest.startsWith('\x1b_')) {
@@ -103,8 +107,15 @@ function consumeStructuredEscape(rest, { allowPending, kittyErrors }) {
   return null;
 }
 
+/**
+ * @param {string} input
+ * @param {{ allowPending?: boolean }} [options]
+ * @returns {{ actions: import('./types.d.ts').TuiActionName[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
+ */
 function parseInputBuffer(input, { allowPending = false } = {}) {
+  /** @type {import('./types.d.ts').TuiActionName[]} */
   const actions = [];
+  /** @type {import('./types.d.ts').KittyErrorEvent[]} */
   const kittyErrors = [];
   let pending = '';
   let i = 0;
@@ -155,8 +166,15 @@ function parseInputBuffer(input, { allowPending = false } = {}) {
   return { actions, kittyErrors, pending };
 }
 
+/**
+ * @param {string} input
+ * @param {{ allowPending?: boolean }} [options]
+ * @returns {{ textEvents: import('./types.d.ts').TextEditEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
+ */
 function parseTextBuffer(input, { allowPending = false } = {}) {
+  /** @type {import('./types.d.ts').TextEditEvent[]} */
   const textEvents = [];
+  /** @type {import('./types.d.ts').KittyErrorEvent[]} */
   const kittyErrors = [];
   let pending = '';
   let i = 0;
@@ -222,11 +240,16 @@ function parseTextBuffer(input, { allowPending = false } = {}) {
 
 /**
  * Stateful terminal input parser that buffers split UTF-8 bytes and ESC/APC/CSI sequences across stdin chunks.
+ * @returns {import('./types.d.ts').TerminalInputParser}
  */
 export function createTerminalInputParser() {
   const decoder = new StringDecoder('utf8');
   let pendingBuffer = '';
 
+  /**
+   * @param {Buffer | string} chunk
+   * @returns {string}
+   */
   function decodeChunk(chunk) {
     return Buffer.isBuffer(chunk) ? decoder.write(chunk) : String(chunk ?? '');
   }
@@ -256,6 +279,8 @@ export function createTerminalInputParser() {
  * Parse raw stdin terminal bytes/string into semantic actions and Kitty graphics error events.
  * Note: Bare 'r' / 'R' is intentionally unbound to avoid key collisions;
  * renderer toggling uses Alt+A only.
+ * @param {Buffer | string} chunk
+ * @returns {{ actions: import('./types.d.ts').TuiActionName[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }}
  */
 export function parseTerminalInput(chunk) {
   const input = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk ?? '');
@@ -265,6 +290,8 @@ export function parseTerminalInput(chunk) {
 
 /**
  * Parse raw stdin terminal bytes/string into semantic TUI action names.
+ * @param {Buffer | string} chunk
+ * @returns {import('./types.d.ts').TuiActionName[]}
  */
 export function parseKeyInput(chunk) {
   return parseTerminalInput(chunk).actions;

@@ -7,6 +7,11 @@ let force = false;
 let fps = DEFAULT_FPS;
 let size = DEFAULT_SIZE;
 
+/**
+ * @param {string} val
+ * @param {string} flag
+ * @returns {number}
+ */
 function parsePositiveInt(val, flag) {
   const num = Number.parseInt(val, 10);
   if (!Number.isFinite(num) || num <= 0) {
@@ -42,6 +47,7 @@ const results = extractWebmFrames({
   fps,
   size,
   force,
+  /** @type {(index: number, total: number, id: string, frames: number) => void} */
   onProgress: (index, total, id, frames) => {
     process.stdout.write(`[${index}/${total}] ${id}: ${frames} frames (${fps}fps)\n`);
   }

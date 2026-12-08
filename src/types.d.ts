@@ -1,0 +1,497 @@
+export type RendererKind = 'kitty' | 'halfblock';
+export type SupportedLang = 'ko' | 'en' | 'ja' | 'zh';
+export type PluginLang = 'en' | 'ja' | 'zh';
+
+export type WorkPhase =
+  | 'thinking'
+  | 'coding'
+  | 'wrench'
+  | 'reading'
+  | 'searching'
+  | 'sweat'
+  | 'holo_desk'
+  | 'holo_panels';
+
+export type TuiActionName =
+  | 'toggle_renderer'
+  | 'pet'
+  | 'poke'
+  | 'feed'
+  | 'pin_next'
+  | 'pin_prev'
+  | 'auto'
+  | 'edit_name'
+  | 'cycle_language'
+  | 'toggle_bubbles'
+  | 'toggle_help'
+  | 'quit';
+
+export type TextEditEvent =
+  | { type: 'quit' }
+  | { type: 'cancel' }
+  | { type: 'confirm' }
+  | { type: 'clear' }
+  | { type: 'backspace' }
+  | { type: 'insert'; text: string };
+
+export interface KittyErrorEvent {
+  imageId: number | null;
+  message: string;
+}
+
+export interface CompanionPaths {
+  pluginDir: string;
+  runtimeDir: string;
+  hookStatePath: string;
+  telemetryPath: string;
+  tuiConfigPath: string;
+  customQuotesPath: string;
+  frameCacheDir: string;
+}
+
+export interface ActionDef {
+  id: string;
+  label?: string;
+  icon?: string;
+  oneShot?: boolean;
+  idleAmbient?: boolean;
+  video?: boolean;
+  bubbleStyle?: string;
+  playbackRate?: number;
+  frameMs?: number;
+  frames?: string[];
+}
+
+export interface FrameManifest {
+  version: number;
+  fps: number;
+  size: number;
+  frames: string[];
+}
+
+export interface ResolvedActionFrames {
+  paths: string[];
+  frameMs: number;
+  source: 'webm-cache' | 'static-png';
+}
+
+export interface ExtractFrameResult {
+  id: string;
+  status: 'extracted' | 'cached' | 'missing-webm';
+  frames: number;
+}
+
+export interface DecodedPng {
+  width: number;
+  height: number;
+  data: Uint8Array;
+}
+
+export interface PoseLayout {
+  align: 'center' | 'right';
+  clipRightRatio: number;
+  srcWidth?: number;
+  srcHeight?: number;
+}
+
+export interface KittyBox {
+  row: number;
+  col: number;
+  cols: number;
+  rows: number;
+}
+
+export interface KittyRenderResult {
+  sequence: string;
+  imgCols: number;
+  imgRows: number;
+  topRow: number;
+  leftCol: number;
+}
+
+export interface KittyRenderOptions {
+  forcePlace?: boolean;
+  layout?: PoseLayout | null;
+}
+
+export interface KittyRenderer {
+  preloadFrame(framePath: string, options?: { pin?: boolean }): string;
+  isCached(framePath: string): boolean;
+  renderFrame(framePath: string, box: KittyBox, options?: KittyRenderOptions): KittyRenderResult;
+  clearPlacements(): string;
+  clearAll(): string;
+  resetCache(): string;
+  invalidateImageId(targetId: number): boolean;
+  shrinkBudget(): string;
+  readonly activeId: number | null;
+  readonly maxImages: number;
+  readonly cachedCount: number;
+}
+
+export interface HalfblockRenderer {
+  renderFrame(framePath: string, cols: number, rows: number, layout?: PoseLayout | null): string[];
+  clearCache(): void;
+}
+
+export interface TuiLayout {
+  cols: number;
+  rows: number;
+  showHeader: boolean;
+  showBubble: boolean;
+  metricsCount: number;
+  showFooter: boolean;
+  topUsed: number;
+  bottomUsed: number;
+  spriteRows: number;
+  spriteStartRow: number;
+}
+
+export interface NameEditState {
+  active: boolean;
+  draft: string;
+}
+
+export interface TerminalInputParser {
+  feed(chunk: Buffer | string): { actions: TuiActionName[]; kittyErrors: KittyErrorEvent[] };
+  feedText(chunk: Buffer | string): { textEvents: TextEditEvent[]; kittyErrors: KittyErrorEvent[] };
+  readonly pendingLength: number;
+}
+
+export interface TuiConfig {
+  configVersion: number;
+  renderer: RendererKind;
+  language: SupportedLang;
+  playerName: string;
+  petCount: number;
+  showBubble: boolean;
+  quietBubbles: boolean;
+  autoMode: boolean;
+  pinned: string | null;
+}
+
+export interface BubbleState {
+  id: string;
+  text: string;
+  style: string;
+  expiresAt: number;
+}
+
+export interface PoseBubbleState {
+  id: string;
+  text: string;
+  style: string;
+  updatedAt: number;
+  nextRefreshAt: number;
+}
+
+export interface QuotaPoolInfo {
+  id: string;
+  fraction: number;
+  percent: number;
+  resetTime: string | null;
+  countdown: string | null;
+}
+
+export interface QuotaInfo {
+  available: boolean;
+  selected: QuotaPoolInfo | null;
+  pools: QuotaPoolInfo[];
+  lowQuota: boolean;
+  resetTriggered?: boolean;
+}
+
+export interface ContextInfo {
+  available: boolean;
+  used: number;
+  limit: number;
+  percent: number;
+  usedText: string;
+  limitText: string;
+  cacheHitPct: number | null;
+  modelName?: string | null;
+}
+
+export interface TelemetryQuotaEntry {
+  disabled?: boolean;
+  remaining_fraction?: number;
+  reset_time?: string;
+  reset_in_seconds?: number;
+}
+
+export interface TelemetryContextWindow {
+  context_window_size?: number;
+  used_percentage?: number;
+  total_input_tokens?: number;
+  total_output_tokens?: number;
+  current_usage?: {
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_read_input_tokens?: number;
+    cache_creation_input_tokens?: number;
+  };
+}
+
+export interface TelemetryPayload {
+  updatedAt?: number;
+  conversation_id?: string;
+  session_id?: string;
+  agent_state?: string;
+  terminal_width?: number;
+  model?: {
+    id?: string;
+    display_name?: string;
+  };
+  context_window?: TelemetryContextWindow;
+  quota?: Record<string, TelemetryQuotaEntry>;
+}
+
+export interface HookBubbleEvent {
+  id: string;
+  eventId: string;
+  turnId?: string | null;
+  until: number;
+}
+
+export interface HookSessionState {
+  conversationId?: string;
+  event?: string;
+  state?: string;
+  tool?: string | null;
+  updatedAt?: number;
+  until?: number;
+  errorUntil?: number;
+  eventId?: string;
+  turnId?: string | null;
+  turnStartedAt?: number;
+  turnToolCount?: number;
+  turnHadError?: boolean;
+  bubbleEvents?: HookBubbleEvent[];
+}
+
+export interface HookStateFile {
+  latestConversationId?: string;
+  sessions?: Record<string, HookSessionState>;
+}
+
+export interface QuoteBook {
+  states: Record<string, string[]>;
+  ambient: string[];
+  pout?: {
+    work?: string[];
+    idle?: string[];
+  };
+}
+
+export interface KoQuoteFile {
+  states: Record<string, string[]>;
+  ambient: string[];
+  pout?: {
+    work?: string[];
+    idle?: string[];
+  };
+  workPoke?: Record<string, string[]>;
+  system?: Record<string, string[]>;
+}
+
+export interface CustomQuotesFile {
+  states?: Record<string, string[]>;
+  ambient?: string[];
+  languages?: Partial<Record<SupportedLang, Partial<QuoteBook>>>;
+}
+
+export interface CompanionSnapshot {
+  pose: string;
+  poseLayout: PoseLayout;
+  action: ActionDef | undefined;
+  poseLabel: string;
+  framePath: string | null;
+  framePaths: string[];
+  frameIndex: number;
+  frameCount: number;
+  bubble: BubbleState | PoseBubbleState | null;
+  context: ContextInfo | null;
+  quota: QuotaInfo;
+  modelName: string;
+  tool: string | null;
+  config: TuiConfig;
+  showHelp: boolean;
+  t: (key: string, values?: Record<string, string | number>) => string;
+}
+
+export interface CompanionEngineOptions {
+  paths?: Partial<CompanionPaths>;
+  renderer?: RendererKind | string;
+  language?: string;
+  playerName?: string;
+  minPoseDwellMs?: number;
+  workToIdleHoldMs?: number;
+  poseBubbleRefreshMs?: number;
+}
+
+export interface HandleActionResult {
+  rendererChanged?: boolean;
+  renderer?: RendererKind;
+  petted?: boolean;
+  poked?: boolean;
+  fed?: boolean;
+  pinned?: string;
+  auto?: boolean;
+  language?: SupportedLang;
+  showBubble?: boolean;
+  showHelp?: boolean;
+}
+
+export interface CompanionEngine {
+  tick(now?: number): CompanionSnapshot;
+  handleAction(name: TuiActionName, now?: number): HandleActionResult;
+  setPlayerName(rawName: string, now?: number): { playerName: string };
+  getFirstFramePaths(): string[];
+  readonly config: TuiConfig;
+  readonly paths: CompanionPaths;
+}
+
+export interface PokeReaction {
+  id: string;
+  reason?: 'work' | 'idle';
+  text?: string;
+  token?: string;
+  until?: number;
+}
+
+export interface PetPokesController {
+  resolve(work: string, now: number): PokeReaction | undefined;
+  reset(): void;
+  react(state: string, now: number, language?: string): PokeReaction | null;
+  finish(token: string): boolean;
+}
+
+export interface ClipPlaybackState {
+  key: string;
+  state: string;
+  token: number;
+  deadline: number;
+  complete?: (now?: number) => void;
+}
+
+export interface HookOneShotResult {
+  state: string;
+  token?: string;
+}
+
+export interface EventBubbleInput {
+  state: string;
+  eventId?: string;
+  turnId?: string | null;
+  bubbleEvents?: HookBubbleEvent[];
+  quotaAlert?: string | null;
+  quotaLow?: boolean;
+  activityAt?: number;
+  idleEligible?: boolean;
+}
+
+export interface EventBubblePick {
+  id: string;
+  text?: string;
+  ambient?: boolean;
+}
+
+export interface FallbackContextRaw {
+  available?: boolean;
+  usedTokens?: number;
+  limit?: number;
+  percent?: number;
+  usedLabel?: string;
+  limitLabel?: string;
+  cacheHitPercent?: number | null;
+  modelLabel?: string | null;
+}
+
+export interface PluginPoseSchedulerModule {
+  leasedWork(hook: HookSessionState | null, now?: number): string | null;
+}
+
+export interface PluginRuntimePathsModule {
+  readHookState(
+    path?: string,
+    activePath?: string,
+    now?: number,
+    requestedId?: string
+  ): HookSessionState | null;
+}
+
+export interface PluginIdleModule {
+  oneShotMs: number;
+  createClipPlayback(): {
+    readonly active: ClipPlaybackState | undefined;
+    finish(token?: number, now?: number): boolean;
+    cancel(now?: number): boolean;
+    expire(now: number): void;
+    resolve(
+      candidate: { key: string; state: string } | null | undefined,
+      now: number,
+      opts?: { interrupt?: boolean; ready?: boolean }
+    ): ClipPlaybackState | undefined;
+  };
+  createHookOneShots(): {
+    resolve(hook: HookSessionState | null, now: number): HookOneShotResult | null;
+    finish(token: string): boolean;
+  };
+  createIdleCycle(
+    actions: ActionDef[],
+    random?: () => number
+  ): (now: number, activityAt: number, ambientChatter: boolean, lowQuota: boolean) => string;
+}
+
+export interface PluginInteractionsModule {
+  bubbleDurationMs: number;
+  createEventBubbles(
+    random?: () => number
+  ): (
+    input: EventBubbleInput,
+    now: number,
+    quiet?: boolean,
+    opts?: { enabled?: boolean; ready?: boolean }
+  ) => EventBubblePick | null;
+  createPetPokes(): PetPokesController;
+  createSleepTaps(): { reset(): void; tap(now: number): boolean };
+  isWorking(state: string): boolean;
+}
+
+export interface PluginQuotesModule {
+  createQuotePicker(
+    book: QuoteBook,
+    random?: () => number
+  ): (id: string, allowAmbient?: boolean) => string | undefined;
+  mergeQuotes(
+    actionIds: string[],
+    builtIn: Partial<QuoteBook> | null | undefined,
+    custom?: Partial<QuoteBook> | null
+  ): QuoteBook;
+  mergeLocalizedQuotes(
+    actionIds: string[],
+    builtIn: Partial<QuoteBook>,
+    localized: { zh: Partial<QuoteBook>; ja: Partial<QuoteBook> },
+    custom?: CustomQuotesFile | null
+  ): { en: QuoteBook; zh: QuoteBook; ja: QuoteBook };
+}
+
+export interface PluginContextModule {
+  createContextSource(options?: {
+    activeConversationFile?: string;
+    clock?: () => number;
+    pollMs?: number;
+  }): {
+    select(conversationId: string | undefined, hook: HookSessionState | null, appDataDir?: string): unknown;
+    read(selection: unknown, activity?: string | number | null): FallbackContextRaw | null;
+  };
+}
+
+export interface PluginI18nModule {
+  t(language: string, key: string, values?: Record<string, string | number>): string;
+  actionLabel(language: string, action?: ActionDef | null): string;
+  quotaName(language: string, name: string): string;
+}
+
+export interface PluginQuotaFormatModule {
+  formatCountdown(resetTime: string, now?: number, language?: string): string | null;
+}

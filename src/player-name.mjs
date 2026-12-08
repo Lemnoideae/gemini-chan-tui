@@ -3,6 +3,7 @@ import { graphemeWidth, splitGraphemes, stripAnsi } from './text.mjs';
 export const MAX_PLAYER_NAME_WIDTH = 16;
 
 const CONTROL_CHARS_RE = /[\x00-\x1f\x7f-\x9f]/g;
+/** @type {Record<string, [string, string]>} */
 const JOSA_PAIRS = {
   '아/야': ['아', '야'],
   '은/는': ['은', '는'],
@@ -18,6 +19,9 @@ const JOSA_PAIRS = {
 
 /**
  * Strip escapes/control characters and bound a player name to bubble-safe width.
+ * @param {unknown} raw
+ * @param {{ trim?: boolean }} [options]
+ * @returns {string}
  */
 export function sanitizePlayerName(raw, { trim = true } = {}) {
   const plain = stripAnsi(String(raw ?? ''))
@@ -39,12 +43,15 @@ export function sanitizePlayerName(raw, { trim = true } = {}) {
 
 /**
  * Determine whether a Korean/Latin/numeric name ends with a final consonant sound (받침).
+ * @param {unknown} word
+ * @returns {boolean}
  */
 export function hasBatchim(word) {
   const chars = Array.from(String(word ?? '').trim());
   for (let i = chars.length - 1; i >= 0; i--) {
     const ch = chars[i];
     const cp = ch.codePointAt(0);
+    if (cp === undefined) continue;
     if (cp >= 0xac00 && cp <= 0xd7a3) {
       return (cp - 0xac00) % 28 !== 0;
     }
@@ -61,6 +68,9 @@ export function hasBatchim(word) {
 
 /**
  * Append the phonologically matching Korean particle pair (`with/without`) to `name`.
+ * @param {string} name
+ * @param {string} spec
+ * @returns {string}
  */
 export function resolveKoreanJosa(name, spec) {
   if (!name) return '';
@@ -73,6 +83,12 @@ export function resolveKoreanJosa(name, spec) {
   return `${name}${hasBatchim(name) ? pair[0] : pair[1]}`;
 }
 
+/**
+ * Resolve `{?name:...|...}` conditional template blocks.
+ * @param {string} text
+ * @param {boolean} hasName
+ * @returns {string}
+ */
 function resolveConditionalNameBlocks(text, hasName) {
   const marker = '{?name:';
   let current = text;
@@ -133,6 +149,9 @@ function resolveConditionalNameBlocks(text, hasName) {
 
 /**
  * Interpolate `{?name:...|...}` and `{name[:josa]}` placeholders into natural Korean text.
+ * @param {unknown} template
+ * @param {unknown} [rawPlayerName='']
+ * @returns {string}
  */
 export function formatPlayerDialogue(template, rawPlayerName = '') {
   const rawText = String(template ?? '');

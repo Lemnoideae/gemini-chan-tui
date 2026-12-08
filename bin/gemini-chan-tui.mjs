@@ -34,8 +34,11 @@ Keybindings inside TUI:
 }
 
 const args = process.argv.slice(2);
+/** @type {string | undefined} */
 let renderer;
+/** @type {string | undefined} */
 let language;
+/** @type {string | undefined} */
 let playerName;
 let extractOnly = false;
 
@@ -72,6 +75,7 @@ if (extractOnly) {
     pluginDir,
     cacheDir: frameCacheDir,
     force: true,
+    /** @type {(index: number, total: number, id: string, frames: number) => void} */
     onProgress: (index, total, id, frames) => {
       process.stdout.write(`[${index}/${total}] ${id}: ${frames} frames\n`);
     }
