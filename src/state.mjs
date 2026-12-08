@@ -661,9 +661,10 @@ export async function createCompanionEngine(options = {}) {
     return picker(actionId, allowAmbient) || actionsById.get(actionId)?.label || actionId;
   }
 
+  const randomFn = typeof options.random === 'function' ? options.random : () => Math.random();
   const isWorkRecovering = pluginIsWorkRecovering
     ?? ((hook, now = Date.now()) => Boolean(typeof hook?.recoveryUntil === 'number' && hook.recoveryUntil > now && !(typeof hook?.errorUntil === 'number' && hook.errorUntil > now)));
-  const idleCycle = createIdleCycle(actions);
+  const idleCycle = createIdleCycle(actions, randomFn);
   const schedulePose = createFastPoseScheduler({
     minPoseDwellMs: options.minPoseDwellMs ?? 0,
     workToIdleHoldMs: options.workToIdleHoldMs ?? 0,
@@ -672,10 +673,10 @@ export async function createCompanionEngine(options = {}) {
   const tokenReward = createTokenReward();
   const hookOneShots = createHookOneShots();
   const clips = createClipPlayback();
-  const eventBubbles = createEventBubbles();
+  const eventBubbles = createEventBubbles(randomFn);
   const sleepTaps = createSleepTaps();
-  const petPokes = wrapPetPokes(createPetPokes(), localizedQuotes.ko, () => config.playerName);
-  const toy = createToyPlay(options.random);
+  const petPokes = wrapPetPokes(createPetPokes(), localizedQuotes.ko, () => config.playerName, randomFn);
+  const toy = createToyPlay(randomFn);
   const contextSource = createContextSource({ pollMs: 1200 });
   const quotaPoller = createQuotaPoller({
     fetchQuota: options.fetchQuota ?? (options.enableQuotaPolling ? () => fetchAgyQuota() : null),

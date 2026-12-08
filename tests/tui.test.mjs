@@ -2883,7 +2883,8 @@ test('lowQuota follows displayed quota pool, skips raw quota alert in ko, and tr
     assert.ok(snapLow.bubble?.text);
     assert.doesNotMatch(snapLow.bubble.text, /^claude:5h:\s*0%$/);
     if (snapLow.bubble.id === 'low_quota') {
-      assert.ok(koQuotes.states.low_quota.includes(snapLow.bubble.text), `unexpected low_quota quote: ${snapLow.bubble.text}`);
+      const formattedLowQuotes = koQuotes.states.low_quota.map((/** @type {string} */ q) => formatPlayerDialogue(q, ''));
+      assert.ok(formattedLowQuotes.includes(snapLow.bubble.text), `unexpected low_quota quote: ${snapLow.bubble.text}`);
     }
 
     // Cycle through null (auto -> lowest claude:5h) and back to gemini:5h: switching displayed pool must NOT trigger reset_hype, and clearing lowQuota removes low_quota bubble.
@@ -2974,6 +2975,18 @@ test('ko autoMode bubbles have finite expiry, recover periodic refresh, and clea
       random: () => 0
     });
 
+    /** @param {import('../src/types.d.ts').CompanionSnapshot} snap @param {string} label */
+    function settleToPoseBubble(snap, label, maxSteps = 4) {
+      let cur = snap;
+      for (let i = 0; i < maxSteps && cur.bubble && 'expiresAt' in cur.bubble; i++) {
+        assert.ok(Number.isFinite(cur.bubble.expiresAt), `${label} eventBubble expiresAt must be finite`);
+        cur = engine.tick(cur.bubble.expiresAt + 10);
+      }
+      assert.ok(cur.bubble && 'nextRefreshAt' in cur.bubble, `${label} should restore poseBubble after expiry`);
+      assert.equal(cur.bubble.id, cur.pose);
+      return cur;
+    }
+
     // Interactions must set finite expiresAt and expire cleanly back to poseBubble.
     let stepNow = t + 1000;
     for (const action of /** @type {const} */ (['pet', 'poke', 'feed'])) {
@@ -2987,11 +3000,7 @@ test('ko autoMode bubbles have finite expiry, recover periodic refresh, and clea
         !expired.bubble || !('expiresAt' in expired.bubble) || expired.bubble.expiresAt > during.bubble.expiresAt,
         `${action} manualBubble should expire`
       );
-      const settled = expired.bubble && 'expiresAt' in expired.bubble
-        ? engine.tick(expired.bubble.expiresAt + 10)
-        : expired;
-      assert.ok(settled.bubble && 'nextRefreshAt' in settled.bubble, `${action} should restore poseBubble after expiry`);
-      assert.equal(settled.bubble.id, settled.pose);
+      settleToPoseBubble(expired, action);
       stepNow += 20_000;
     }
 
@@ -3001,11 +3010,7 @@ test('ko autoMode bubbles have finite expiry, recover periodic refresh, and clea
     const afterGrab = engine.tick(stepNow + 210);
     assert.ok(afterGrab.bubble && 'expiresAt' in afterGrab.bubble);
     assert.ok(Number.isFinite(afterGrab.bubble.expiresAt));
-    const afterGrabExpired = engine.tick(afterGrab.bubble.expiresAt + 10);
-    const settledGrab = afterGrabExpired.bubble && 'expiresAt' in afterGrabExpired.bubble
-      ? engine.tick(afterGrabExpired.bubble.expiresAt + 10)
-      : afterGrabExpired;
-    assert.ok(settledGrab.bubble && 'nextRefreshAt' in settledGrab.bubble);
+    settleToPoseBubble(engine.tick(afterGrab.bubble.expiresAt + 10), 'grab');
 
     stepNow += 20_000;
     engine.handleAction('cycle_toy', stepNow);
@@ -3013,11 +3018,7 @@ test('ko autoMode bubbles have finite expiry, recover periodic refresh, and clea
     const duringToy = engine.tick(stepNow + 20);
     assert.ok(duringToy.bubble && 'expiresAt' in duringToy.bubble);
     assert.ok(Number.isFinite(duringToy.bubble.expiresAt));
-    const afterToyExpired = engine.tick(duringToy.bubble.expiresAt + 10);
-    const settledToy = afterToyExpired.bubble && 'expiresAt' in afterToyExpired.bubble
-      ? engine.tick(afterToyExpired.bubble.expiresAt + 10)
-      : afterToyExpired;
-    assert.ok(settledToy.bubble && 'nextRefreshAt' in settledToy.bubble);
+    settleToPoseBubble(engine.tick(duringToy.bubble.expiresAt + 10), 'toy');
 
     // Work pose transitions update poseBubble cleanly and clear stale eventBubble from prior pose.
     const tWork = stepNow + 20_000;
