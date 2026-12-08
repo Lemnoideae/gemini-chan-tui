@@ -121,10 +121,10 @@ const TUI_UI_COPY = {
     zh: '窗格太小'
   },
   'tui.hint.wide': {
-    ko: 'Alt+A:렌더  p:쓰다듬기  f:간식  m:고정  a:자동  n:이름  l:언어  ?:도움말  q:종료',
-    en: 'Alt+A:renderer  p:pet  t:poke  f:feed  m:pin  a:auto  n:name  l:lang  b:bubbles  ?:help  q:quit',
-    ja: 'Alt+A:描画  p:なでる  f:おやつ  m:固定  a:自動  n:名前  l:言語  ?:ヘルプ  q:終了',
-    zh: 'Alt+A:渲染  p:抚摸  f:喂食  m:固定  a:自动  n:昵称  l:语言  ?:帮助  q:退出'
+    ko: 'Alt+A:렌더  s/0-4:크기  p:쓰다듬기  f:간식  m:고정  a:자동  n:이름  l:언어  ?:도움말  q:종료',
+    en: 'Alt+A:renderer  s/0-4:scale  p:pet  t:poke  f:feed  m:pin  a:auto  n:name  l:lang  b:bubbles  ?:help  q:quit',
+    ja: 'Alt+A:描画  s/0-4:サイズ  p:なでる  f:おやつ  m:固定  a:自動  n:名前  l:言語  ?:ヘルプ  q:終了',
+    zh: 'Alt+A:渲染  s/0-4:大小  p:抚摸  f:喂食  m:固定  a:自动  n:昵称  l:语言  ?:帮助  q:退出'
   },
   'tui.hint.narrow': {
     ko: 'Alt+A:렌더 p:쓰담 l:언어 ?:도움 q:종료',
@@ -143,6 +143,12 @@ const TUI_UI_COPY = {
     en: 'Alt+A      Switch Kitty / Halfblock',
     ja: 'Alt+A      Kitty / Halfblock 切替',
     zh: 'Alt+A      切换 Kitty / Halfblock'
+  },
+  'tui.help.scale': {
+    ko: 's / 0–4    크기 순환 / 자동·1~4배',
+    en: 's / 0–4    Cycle scale / fit and 1x–4x',
+    ja: 's / 0–4    サイズ切替 / 自動・1〜4倍',
+    zh: 's / 0–4    切换大小 / 自动及1–4倍'
   },
   'tui.help.pet': {
     ko: 'p / Space  쓰다듬기 (머리 쓰담)',

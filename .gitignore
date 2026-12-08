@@ -1,2 +1,17 @@
+# Private agent docs, prompts, and orchestration artifacts
 .agents/
+.agent-workflow/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# Dependencies & tooling caches
 node_modules/
+*.tsbuildinfo
+
+# Environment, logs, and OS/editor junk
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store

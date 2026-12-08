@@ -4,6 +4,7 @@ import { createHalfblockRenderer } from './render-halfblock.mjs';
 import { createKittyRenderer } from './render-kitty.mjs';
 import { createCompanionEngine } from './state.mjs';
 import { sanitizePlayerName } from './player-name.mjs';
+import { computeSpritePlacement, normalizeScale } from './sprite-geometry.mjs';
 import { displayWidth, padRight, splitGraphemes, truncateDisplay, wrapText } from './text.mjs';
 
 const RESET = '\x1b[0m';
@@ -172,17 +173,28 @@ export function formatBubbleBox(snap, cols, nameEdit = null) {
   return [top, ...mid, bot];
 }
 
+/** @param {import('./types.d.ts').ScaleMode} scale @param {boolean} clamped @returns {string} */
+export function formatScaleBadge(scale, clamped) {
+  const mode = normalizeScale(scale);
+  if (mode === 'auto') return '[FIT]';
+  return `[${mode.toUpperCase()}${clamped ? '↓' : ''}]`;
+}
+
 /**
  * @param {import('./types.d.ts').CompanionSnapshot} snap
  * @param {number} cols
+ * @param {boolean} [scaleClamped]
  * @returns {string}
  */
-function formatHeader(snap, cols) {
+export function formatHeader(snap, cols, scaleClamped = false) {
   const icon = snap.action?.icon || '✦';
   const modeTag = snap.config.autoMode ? '[AUTO]' : '[PIN]';
   const renTag = snap.config.renderer === 'kitty' ? '[KITTY]' : '[HALF]';
   const langTag = snap.config.language.toUpperCase();
-  const right = `${modeTag} ${renTag} ${langTag}`;
+  const scaleTag = formatScaleBadge(snap.config.scale, scaleClamped);
+  const baseRight = `${modeTag} ${renTag} ${langTag}`;
+  const showScale = cols > displayWidth(baseRight) + displayWidth(scaleTag) + 3;
+  const right = showScale ? `${modeTag} ${renTag} ${scaleTag} ${langTag}` : baseRight;
   const rightW = displayWidth(right);
   const renColor = snap.config.renderer === 'kitty' ? '\x1b[38;5;141m' : '\x1b[38;5;81m';
   const modeColor = snap.config.autoMode ? '\x1b[38;5;114m' : '\x1b[38;5;221m';
@@ -195,7 +207,7 @@ function formatHeader(snap, cols) {
   const leftBudget = Math.max(1, cols - rightW - 1);
   const leftPlain = truncateDisplay(`${icon} Gemini-chan · ${snap.poseLabel}`, leftBudget);
   const gap = Math.max(1, cols - displayWidth(leftPlain) - rightW);
-  return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET} ${DIM}${langTag}${RESET}`;
+  return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET}${showScale ? ` ${DIM}${scaleTag}${RESET}` : ''} ${DIM}${langTag}${RESET}`;
 }
 
 /**
@@ -251,6 +263,7 @@ function formatHelpLines(cols, rows, translate) {
     translate('tui.help.title'),
     '───────────────────────────',
     translate('tui.help.renderer'),
+    translate('tui.help.scale'),
     translate('tui.help.pet'),
     translate('tui.help.poke'),
     translate('tui.help.feed'),
@@ -303,6 +316,7 @@ export async function runTui(options = {}) {
   /** @type {ReturnType<typeof setTimeout> | null} */
   let watchDebounce = null;
   let lastRenderer = engine.config.renderer;
+  let lastScale = engine.config.scale;
   let lastHelp = false;
   let lastCols = stdout.columns || 40;
   let lastRows = stdout.rows || 24;
@@ -442,6 +456,15 @@ export async function runTui(options = {}) {
       lastRenderer = snap.config.renderer;
     }
 
+    if (snap.config.scale !== lastScale) {
+      if (snap.config.renderer === 'kitty') {
+        preOut += kitty.clearPlacements();
+      }
+      clearSpriteTextRows = true;
+      forceKittyPlace = true;
+      lastScale = snap.config.scale;
+    }
+
     if (snap.showHelp !== lastHelp) {
       if (snap.showHelp && snap.config.renderer === 'kitty') {
         preOut += kitty.clearPlacements();
@@ -452,9 +475,15 @@ export async function runTui(options = {}) {
       lastHelp = snap.showHelp;
     }
 
+    const { align, clipRightRatio, srcWidth = 256, srcHeight = 256 } = snap.poseLayout;
+    const scaleClamped = computeSpritePlacement({
+      row: spriteStartRow, col: 1, availCols: cols, availRows: Math.max(1, spriteRows),
+      srcWidth, srcHeight, align, clipRightRatio, scale: snap.config.scale
+    }).clamped;
+    const geometrySig = `${snap.config.scale}|${scaleClamped}|${align}|${clipRightRatio}|${srcWidth}|${srcHeight}`;
     const header = (nameEdit.active && !showBubble && !showFooter)
       ? `${BOLD}\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
-      : formatHeader(snap, cols);
+      : formatHeader(snap, cols, scaleClamped);
     const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit) : [];
     const metricLines = formatMetrics(snap, cols).slice(0, metricsCount);
     const footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
@@ -464,8 +493,8 @@ export async function runTui(options = {}) {
           : `${DIM}${truncateDisplay(footerPlain, cols)}${RESET}`)
       : '';
 
-    const chromeSig = `${cols}x${rows}|${snap.config.renderer}|${snap.config.language}|${snap.showHelp}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
-    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${snap.showHelp}|${snap.pose}|${snap.framePath || ''}`;
+    const chromeSig = `${cols}x${rows}|${snap.config.renderer}|${snap.config.language}|${geometrySig}|${snap.showHelp}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
+    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${geometrySig}|${snap.showHelp}|${snap.pose}|${snap.framePath || ''}`;
     const chromeDirty = chromeSig !== lastChromeSig;
     const spriteDirty = spriteSig !== lastSpriteSig || clearSpriteTextRows || forceKittyPlace;
 

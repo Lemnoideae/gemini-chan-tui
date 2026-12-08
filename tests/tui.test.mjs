@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
 import { createTerminalInputParser, parseKeyInput, parseTerminalInput } from '../src/input.mjs';
-import { resolveActionFrames } from '../src/frames.mjs';
+import { extractWebmFrames, resolveActionFrames } from '../src/frames.mjs';
 import { KO_ACTION_COPY, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/player-name.mjs';
@@ -15,9 +15,152 @@ import { renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeLayout, formatBubbleBox } from '../src/tui.mjs';
+import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge } from '../src/tui.mjs';
+import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
+
+test('scale rendering keeps peek at right edge and deletes old Kitty placement before resizing', () => {
+  const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
+  const png = { width: 392, height: 252, data: Buffer.alloc(392 * 252 * 4, 255) };
+  const box = { row: 3, col: 5, cols: 100, rows: 40 };
+  for (const scale of SCALE_MODES) {
+    const layout = { ...getPoseLayout('edge_peek', { width: 392, height: 252, cropKind: 'wide' }), scale };
+    const rendered = kitty.renderFrame('peek', box, { layout });
+    assert.equal(rendered.leftCol + rendered.imgCols - 1, box.col + box.cols - 1);
+    const lines = renderHalfblock(png, box.cols, box.rows, layout);
+    for (const line of lines) assert.equal(displayWidth(line), box.cols);
+    assert.match(lines[Math.floor(box.rows / 2)].replace(/\x1b\[[0-9;]*m/g, ''), /[▀▄]$/);
+    if (scale !== 'auto') {
+      const deletion = rendered.sequence.indexOf('a=d,d=i,i=1');
+      const placement = rendered.sequence.indexOf('a=p,i=1');
+      assert.ok(deletion >= 0 && deletion < placement);
+    }
+  }
+  assert.equal(DEFAULT_MAX_IMAGES, 128);
+});
+
+test('scale input, CLI validation and localized hints', () => {
+  assert.deepEqual(parseKeyInput('sS01234'), ['cycle_scale', 'cycle_scale', 'set_scale_auto', 'set_scale_1x', 'set_scale_2x', 'set_scale_3x', 'set_scale_4x']);
+  assert.deepEqual(createTerminalInputParser().feedText('sS01234').textEvents, [{ type: 'insert', text: 'sS01234' }]);
+  for (const lang of ['ko', 'en', 'ja', 'zh']) {
+    assert.ok(displayWidth(translate(lang, 'tui.hint.narrow')) <= 40);
+    assert.notEqual(translate(lang, 'tui.help.scale'), 'tui.help.scale');
+  }
+  for (const args of [['--scale', '1x', '--help'], ['--scale=4', '--help']]) {
+    const result = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', ...args], { encoding: 'utf8' });
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /--scale/);
+  }
+  const invalid = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', '--scale', 'bad'], { encoding: 'utf8' });
+  assert.equal(invalid.status, 2);
+});
+
+test('scale persists on actions but CLI overrides remain session-only, and header stays in bounds', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-scale-'));
+  try {
+    const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'tui-config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
+    const engine = await createCompanionEngine({ paths });
+    assert.equal(engine.config.scale, 'auto');
+    for (const expected of ['1x', '2x', '3x', '4x', 'auto']) {
+      engine.handleAction('cycle_scale');
+      assert.equal(engine.config.scale, expected);
+      assert.equal(JSON.parse(readFileSync(paths.tuiConfigPath, 'utf8')).scale, expected);
+    }
+    for (const scale of /** @type {const} */ (['1x', '2x', '3x', '4x', 'auto'])) {
+      engine.handleAction(/** @type {import('../src/types.d.ts').TuiActionName} */ (`set_scale_${scale}`));
+      assert.equal(engine.config.scale, scale);
+    }
+    engine.handleAction('set_scale_2x');
+    const override = await createCompanionEngine({ paths, scale: '4' });
+    assert.equal(override.config.scale, '4x');
+    override.handleAction('toggle_bubbles');
+    assert.equal(JSON.parse(readFileSync(paths.tuiConfigPath, 'utf8')).scale, '2x');
+    assert.equal(override.tick().poseLayout.scale, '4x');
+    override.handleAction('set_scale_1x');
+    assert.equal((await createCompanionEngine({ paths })).config.scale, '1x');
+    assert.equal(formatScaleBadge('auto', true), '[FIT]');
+    for (const scale of SCALE_MODES.slice(1)) assert.equal(formatScaleBadge(scale, false), `[${scale.toUpperCase()}]`);
+    assert.equal(formatScaleBadge('4x', true), '[4X↓]');
+    const snap = override.tick();
+    for (let cols = 1; cols <= 80; cols++) assert.ok(displayWidth(formatHeader(snap, cols, true)) <= cols);
+    assert.match(formatHeader({ ...snap, config: { ...snap.config, scale: '4x' } }, 80, true), /\[4X↓\]/);
+    assert.doesNotMatch(formatHeader(snap, 5, true), /\[1X/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('v2 extraction preserves the waving band and practically lossless wide crop, with cache compatibility', { timeout: 120000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-wide-'));
+  try {
+    const plugin = join(dir, 'plugin');
+    const cache = join(dir, 'cache');
+    const ids = ['edge_peek', 'holo_panels', 'low_quota', 'music'];
+    mkdirSync(join(plugin, 'sidecars/gemini_chan'), { recursive: true });
+    mkdirSync(join(plugin, 'assets/videos'), { recursive: true });
+    for (const id of ids) symlinkSync(join(PLUGIN_DIR, 'assets/videos', `${id}.webm`), join(plugin, 'assets/videos', `${id}.webm`));
+    const actionsPath = join(plugin, 'sidecars/gemini_chan/actions.json');
+    writeFileSync(actionsPath, JSON.stringify([{ id: 'edge_peek' }]));
+    extractWebmFrames({ pluginDir: plugin, cacheDir: cache, fps: 24 });
+    const peek = resolveActionFrames({ id: 'edge_peek' }, { pluginDir: plugin, cacheDir: cache });
+    assert.deepEqual([peek.width, peek.height, peek.cropKind], [392, 252, 'wide']);
+    assert.ok(peek.paths.length >= 32);
+    let maxHandBand = -1;
+    for (const path of peek.paths) {
+      const png = decodePng(readFileSync(path));
+      assert.deepEqual([png.width, png.height], [392, 252]);
+      // The raised waving hand is in y=75..99; lower rows also contain the rear body/tail.
+      for (let y = 75; y < 100; y++) for (let x = 0; x < png.width; x++) {
+        if (png.data[(y * png.width + x) * 4 + 3] > 20) maxHandBand = Math.max(maxHandBand, x);
+      }
+    }
+    assert.ok(maxHandBand >= 250 && maxHandBand < Math.round(392 * 0.75), `hand band max x=${maxHandBand}`);
+    writeFileSync(actionsPath, JSON.stringify(ids.slice(1).map(id => ({ id }))));
+    extractWebmFrames({ pluginDir: plugin, cacheDir: cache, fps: 4 });
+    for (const id of ids.slice(1)) {
+      const manifest = JSON.parse(readFileSync(join(cache, id, '.manifest.json'), 'utf8'));
+      assert.deepEqual([manifest.version, manifest.width, manifest.height, manifest.crop], [2, 392, 252, { x: 40, y: 0, w: 560, h: 360 }]);
+      const alpha = execFileSync('ffmpeg', ['-v', 'error', '-c:v', 'libvpx-vp9', '-i', join(plugin, 'assets/videos', `${id}.webm`), '-vf', 'fps=4,alphaextract', '-f', 'rawvideo', '-pix_fmt', 'gray', 'pipe:1'], { maxBuffer: 100 * 1024 * 1024 });
+      let outerMax = 0;
+      let oldClipped = 0;
+      for (let i = 0; i < alpha.length; i++) {
+        const x = i % 640;
+        if (x < 40 || x >= 600) outerMax = Math.max(outerMax, alpha[i]);
+        if ((x < 120 || x >= 520) && alpha[i] > 20) oldClipped++;
+      }
+      // VP9 decoding leaves up to alpha=6 noise outside the planned crop in holo_panels.
+      assert.ok(outerMax <= 6, `${id} outside-crop alpha=${outerMax}`);
+      assert.ok(oldClipped > 0, `${id} should extend beyond the old crop`);
+    }
+    writeJsonAtomic(join(cache, 'edge_peek', '.manifest.json'), { version: 1, fps: 24, frames: ['001.png'] });
+    const legacy = resolveActionFrames({ id: 'edge_peek' }, { pluginDir: plugin, cacheDir: cache });
+    assert.deepEqual([legacy.width, legacy.height, legacy.cropKind], [256, 256, 'square']);
+    const fallback = resolveActionFrames(undefined, { pluginDir: PLUGIN_DIR, cacheDir: cache });
+    assert.deepEqual([fallback.width, fallback.height, fallback.cropKind], [512, 512, 'square']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('sprite placement fits every scale and right-aligns clipped sprites', () => {
+  for (const [availCols, availRows] of [[20, 8], [40, 16], [60, 30], [100, 40]]) {
+    for (const scale of SCALE_MODES) {
+      for (const align of /** @type {const} */ (['center', 'right'])) {
+        const box = computeSpritePlacement({ row: 3, col: 5, availCols, availRows, srcWidth: 392, srcHeight: 252, clipRightRatio: 0.25, align, scale });
+        assert.ok(box.topRow >= 3 && box.topRow + box.imgRows <= 3 + availRows);
+        assert.ok(box.leftCol >= 5 && box.leftCol + box.imgCols <= 5 + availCols);
+        if (align === 'right') assert.equal(box.leftCol + box.imgCols, 5 + availCols);
+        const target = scale === 'auto' ? availRows : Number(scale[0]) * 6;
+        const expectedRows = Math.max(1, Math.min(target, availRows, Math.max(1, Math.floor(availCols / (2 * (392 / 252))))));
+        assert.equal(box.imgRows, expectedRows);
+        assert.equal(box.clamped, scale !== 'auto' && expectedRows < target);
+      }
+    }
+  }
+  assert.equal(normalizeScale('4'), '4x');
+  assert.equal(normalizeScale(' 2X '), '2x');
+  assert.equal(normalizeScale('bad'), 'auto');
+  const tiny = computeSpritePlacement({ row: 1, col: 1, availCols: 1, availRows: 2, srcWidth: 392, srcHeight: 252, align: 'right' });
+  assert.equal(tiny.imgCols, 1);
+  assert.equal(tiny.leftCol, 1);
+});
 
 test('png.mjs decodes bundled 512x512 RGBA sprite with transparent corner and opaque center', () => {
   const buf = readFileSync(join(PLUGIN_DIR, 'assets/states/idle_01.png'));
@@ -398,7 +541,7 @@ test('createKittyRenderer supports invalidateImageId recovery and edge_peek righ
   const fakePng = Buffer.alloc(128, 0x43);
   const kitty = createKittyRenderer({ readFile: () => fakePng });
 
-  const initial = kitty.renderFrame('/tmp/peek.png', { row: 6, col: 1, cols: 40, rows: 16 });
+  kitty.renderFrame('/tmp/peek.png', { row: 6, col: 1, cols: 40, rows: 16 });
   assert.equal(kitty.cachedCount, 1);
   assert.equal(kitty.invalidateImageId(1), true);
   assert.equal(kitty.isCached('/tmp/peek.png'), false);
@@ -411,7 +554,7 @@ test('createKittyRenderer supports invalidateImageId recovery and edge_peek righ
   const peekLayout = getPoseLayout('edge_peek');
   const peeked = kitty.renderFrame('/tmp/peek.png', { row: 6, col: 1, cols: 40, rows: 16 }, { layout: peekLayout });
   assert.equal(peeked.leftCol + peeked.imgCols - 1, 40);
-  assert.match(peeked.sequence, /x=0,y=0,w=169,h=256,c=21,r=16,C=1,q=1/);
+  assert.match(peeked.sequence, /x=0,y=0,w=205,h=256,c=26,r=16,C=1,q=1/);
 });
 
 test('renderHalfblock clips right edge and hugs rightmost column for edge_peek', () => {
@@ -426,9 +569,9 @@ test('renderHalfblock clips right edge and hugs rightmost column for edge_peek',
     assert.equal(displayWidth(line), 40);
   }
   const midPlain = lines[6].replace(/\x1b\[[0-9;]*m/g, '');
-  // Centered square is 24 cols; clipped to 66% -> 16 cols on the right => first 24 chars empty, last 16 filled.
-  assert.equal(midPlain.slice(0, 24), ' '.repeat(24));
-  assert.ok(!midPlain.slice(24).includes(' '), `expected rightmost 16 columns filled, got: ${JSON.stringify(midPlain)}`);
+  // 24-column square clipped to 80% yields 19 right-aligned columns.
+  assert.equal(midPlain.slice(0, 21), ' '.repeat(21));
+  assert.ok(!midPlain.slice(21).includes(' '), `expected rightmost 19 columns filled, got: ${JSON.stringify(midPlain)}`);
 });
 
 test('parseTerminalInput extracts Kitty ENOENT/ENOMEM errors with placement metadata and ignores OK', () => {
@@ -469,8 +612,8 @@ test('createTerminalInputParser reassembles chunk-split Kitty APC and CSI-u sequ
 test('createKittyRenderer defaults to safe memory cap and shrinkBudget frees cached images', () => {
   const fakePng = Buffer.alloc(128, 0x44);
   const kitty = createKittyRenderer({ readFile: () => fakePng });
-  assert.equal(DEFAULT_MAX_IMAGES, 192);
-  assert.equal(kitty.maxImages, 192);
+  assert.equal(DEFAULT_MAX_IMAGES, 128);
+  assert.equal(kitty.maxImages, 128);
 
   for (let i = 0; i < 80; i++) {
     kitty.renderFrame(`/tmp/f-${i}.png`, { row: 6, col: 1, cols: 40, rows: 16 });

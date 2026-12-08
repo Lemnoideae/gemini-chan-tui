@@ -2,6 +2,7 @@
 import { extractWebmFrames } from '../src/frames.mjs';
 import { getPaths } from '../src/paths.mjs';
 import { runTui } from '../src/tui.mjs';
+import { normalizeScale } from '../src/sprite-geometry.mjs';
 
 function printHelp() {
   process.stdout.write(
@@ -12,6 +13,7 @@ Usage:
 
 Options:
   --renderer <auto|kitty|halfblock>  Select sprite renderer (default: auto)
+  --scale <auto|1x|2x|3x|4x>       Set sprite scale for this session (1–4 accepted)
   --lang <ko|en|ja|zh>               Select UI & quote language (default: ko)
   --name <name>                      Set/clear player name ("" to clear)
   --extract-frames                   Extract/refresh 24fps WebM frames and exit
@@ -19,6 +21,7 @@ Options:
 
 Keybindings inside TUI:
   Alt+A      Toggle Kitty Graphics / Unicode Truecolor half-block
+  s / 0–4    Cycle scale / select fit or 1x–4x
   p / Space  Pet Gemini-chan
   t          Poke while working
   f          Feed tokens snack
@@ -36,6 +39,8 @@ Keybindings inside TUI:
 const args = process.argv.slice(2);
 /** @type {string | undefined} */
 let renderer;
+/** @type {import('../src/types.d.ts').ScaleMode | undefined} */
+let scale;
 /** @type {string | undefined} */
 let language;
 /** @type {string | undefined} */
@@ -55,6 +60,13 @@ for (let i = 0; i < args.length; i++) {
   } else if (arg.startsWith('--renderer=')) {
     const val = arg.slice('--renderer='.length);
     renderer = val === 'auto' ? undefined : val;
+  } else if (arg === '--scale' || arg.startsWith('--scale=')) {
+    const value = arg === '--scale' ? args[++i] : arg.slice('--scale='.length);
+    if (!value || !/^(?:auto|[1-4]x?)$/i.test(value.trim())) {
+      process.stderr.write(`Invalid value for --scale: ${value ?? ''}\n`);
+      process.exit(2);
+    }
+    scale = normalizeScale(value);
   } else if (arg === '--lang' && args[i + 1]) {
     language = args[++i];
   } else if (arg.startsWith('--lang=')) {
@@ -84,4 +96,4 @@ if (extractOnly) {
   process.exit(0);
 }
 
-await runTui({ renderer, language, playerName });
+await runTui({ renderer, scale, language, playerName });
