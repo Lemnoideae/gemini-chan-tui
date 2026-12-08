@@ -272,9 +272,12 @@ export function formatHeader(snap, cols, scaleClamped = false) {
   const renTag = snap.config.renderer === 'kitty' ? '[KITTY]' : '[HALF]';
   const langTag = snap.config.language.toUpperCase();
   const scaleTag = formatScaleBadge(snap.config.scale, scaleClamped);
+  const toyTag = snap.toy?.kind === 'feather' ? '[WAND]' : snap.toy?.kind === 'yarn' ? '[YARN]' : '';
   const baseRight = `${modeTag} ${renTag} ${langTag}`;
   const showScale = cols > displayWidth(baseRight) + displayWidth(scaleTag) + 3;
-  const right = showScale ? `${modeTag} ${renTag} ${scaleTag} ${langTag}` : baseRight;
+  const rightWithScale = showScale ? `${modeTag} ${renTag} ${scaleTag} ${langTag}` : baseRight;
+  const showToy = Boolean(toyTag) && cols > displayWidth(rightWithScale) + displayWidth(toyTag) + 3;
+  const right = showToy ? `${toyTag} ${rightWithScale}` : rightWithScale;
   const rightW = displayWidth(right);
   const renColor = snap.config.renderer === 'kitty' ? '\x1b[38;5;141m' : '\x1b[38;5;81m';
   const modeColor = snap.config.autoMode ? '\x1b[38;5;114m' : '\x1b[38;5;221m';
@@ -287,7 +290,7 @@ export function formatHeader(snap, cols, scaleClamped = false) {
   const leftBudget = Math.max(1, cols - rightW - 1);
   const leftPlain = truncateDisplay(`${icon} Gemini-chan · ${snap.poseLabel}`, leftBudget);
   const gap = Math.max(1, cols - displayWidth(leftPlain) - rightW);
-  return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET}${showScale ? ` ${DIM}${scaleTag}${RESET}` : ''} ${DIM}${langTag}${RESET}`;
+  return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${showToy ? `\x1b[38;5;212m${toyTag}${RESET} ` : ''}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET}${showScale ? ` ${DIM}${scaleTag}${RESET}` : ''} ${DIM}${langTag}${RESET}`;
 }
 
 /**
@@ -353,12 +356,22 @@ export function formatHelpLines(cols, rows, translate) {
     translate('tui.help.lang'),
     translate('tui.help.bubbles'),
     translate('tui.help.quota'),
+    translate('tui.help.toy'),
     translate('tui.help.help'),
     translate('tui.help.quit')
   ];
   const fullItems = [translate('tui.help.title'), '───────────────────────────', ...shortcuts];
-  // Omit the title divider when vertical space is tight so Quit remains visible on 24-row terminals.
-  const items = rows >= fullItems.length + 2 ? fullItems : [translate('tui.help.title'), ...shortcuts];
+  const compactItems = [
+    translate('tui.help.title'),
+    ...shortcuts.slice(0, -2),
+    translate('tui.help.quit')
+  ];
+  // Omit the title divider (and toggle-help row on <= 16 rows) so Quota, Toy, and Quit stay visible at 24x40.
+  const items = rows >= fullItems.length + 2
+    ? fullItems
+    : rows >= shortcuts.length + 3
+      ? [translate('tui.help.title'), ...shortcuts]
+      : compactItems;
 
   const lines = [];
   const topPad = Math.max(0, Math.floor((rows - (items.length + 2)) / 2));

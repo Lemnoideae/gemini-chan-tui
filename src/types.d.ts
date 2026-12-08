@@ -35,8 +35,18 @@ export type TuiActionName =
   | 'toggle_bubbles'
   | 'cycle_quota_pool'
   | 'refresh_quota'
+  | 'cycle_toy'
+  | 'play_toy'
   | 'toggle_help'
   | 'quit';
+
+export type ToyKind = 'feather' | 'yarn';
+
+export interface ToyState {
+  kind: ToyKind | null;
+  playing: boolean;
+  cooldownRemainingMs: number;
+}
 
 export type PosePickerMode = 'normal' | 'insert';
 export type OneShotPlayMode = 'once' | 'loop';
@@ -378,6 +388,14 @@ export interface KoQuoteFile {
   };
   workPoke?: Record<string, string[]>;
   system?: Record<string, string[]>;
+  toy?: {
+    feather?: string[];
+    yarn?: string[];
+    selectFeather?: string[];
+    selectYarn?: string[];
+    putAway?: string[];
+    busy?: string[];
+  };
 }
 
 export interface CustomQuotesFile {
@@ -401,6 +419,7 @@ export interface CompanionSnapshot {
   bubble: BubbleState | PoseBubbleState | null;
   context: ContextInfo | null;
   quota: QuotaInfo;
+  toy: ToyState;
   modelName: string;
   tool: string | null;
   config: TuiConfig;
@@ -422,6 +441,7 @@ export interface CompanionEngineOptions {
   fetchQuota?: () => Promise<PluginQuotaData>;
   quotaPollIntervalMs?: number;
   onQuotaUpdate?: () => void;
+  random?: () => number;
 }
 
 export interface HandleActionResult {
@@ -437,6 +457,9 @@ export interface HandleActionResult {
   showBubble?: boolean;
   quotaSelection?: string | null;
   quotaRefreshed?: boolean;
+  toy?: ToyKind | null;
+  toyAction?: string;
+  toyBusy?: boolean;
   showHelp?: boolean;
 }
 
@@ -550,8 +573,20 @@ export interface PluginIdleModule {
   };
 }
 
+export interface ToyPlayController {
+  readonly kind: ToyKind | null;
+  readonly burst: number;
+  readonly playbackToken: string | undefined;
+  select(value: ToyKind | null): void;
+  approach(state: string, now: number, manual?: boolean, language?: string): { action: string; text: string } | null;
+  finish(token: string | undefined, now: number): boolean;
+  resolve(state: string, now: number): string | null;
+}
+
 export interface PluginInteractionsModule {
   bubbleDurationMs: number;
+  toyCooldownMs: number;
+  toyKinds: ToyKind[];
   createEventBubbles(
     random?: () => number
   ): (
@@ -562,6 +597,7 @@ export interface PluginInteractionsModule {
   ) => EventBubblePick | null;
   createPetPokes(): PetPokesController;
   createSleepTaps(): { reset(): void; tap(now: number): boolean };
+  createToyPlay(random?: () => number): ToyPlayController;
   isWorking(state: string): boolean;
 }
 
