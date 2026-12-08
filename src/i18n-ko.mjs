@@ -240,6 +240,22 @@ const TUI_UI_COPY = {
     ja: 'w / e      おもちゃ切替 / 遊ぶ',
     zh: 'w / e      切换玩具 / 逗猫玩'
   },
+  'tui.drag.grabbedIdle': { ko: '앗, 갑자기 들면 놀라잖아! 😳', en: 'Whoa, my paws are off the ground!', ja: 'わっ、急に持ち上げないで！', zh: '哇，突然把我举起来了！' },
+  'tui.drag.grabbedWork': { ko: '앗, 코드 보다가 들렸어! 💦', en: 'Whoa, I was working on that!', ja: 'わっ、作業中だよ！', zh: '哇，我还在工作呢！' },
+  'tui.drag.dropped': { ko: '툭 내려놓고 끝이야? 흥! 😤', en: 'Just dropping me off? Hmph!', ja: '降ろして終わり？ もう！', zh: '放下就完事了？哼！' },
+  'tui.copy.done': { ko: '복사됨 ({n}자)', en: 'Copied ({n} chars)', ja: 'コピーしました ({n}文字)', zh: '已复制 ({n}字)' },
+  'tui.help.mouse': {
+    ko: 'x       마우스 (잡기/복사, Shift=선택)',
+    en: 'x       Mouse (grab/copy, Shift=select)',
+    ja: 'x       マウス (掴み/コピー, Shift=選択)',
+    zh: 'x       鼠标 (拎起/复制, Shift=选择)'
+  },
+  'tui.mouse.enabled': {
+    ko: '마우스 켜짐', en: 'Mouse enabled', ja: 'マウスをオンにしました', zh: '鼠标已开启'
+  },
+  'tui.mouse.disabled': {
+    ko: '마우스 꺼짐 (일반 드래그 가능)', en: 'Mouse disabled (drag to select)', ja: 'マウスをオフにしました (ドラッグ選択可)', zh: '鼠标已关闭 (可拖动选择)'
+  },
   'tui.help.help': {
     ko: '?          이 도움말 닫기',
     en: '?          Close this help',

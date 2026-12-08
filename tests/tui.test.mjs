@@ -1,24 +1,27 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { EventEmitter } from 'node:events';
+import { Writable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
 import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
-import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, openPosePicker } from '../src/pose-picker.mjs';
+import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, hitTestPosePicker, openPosePicker } from '../src/pose-picker.mjs';
 import { extractWebmFrames, resolveActionFrames } from '../src/frames.mjs';
 import { KO_ACTION_COPY, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/player-name.mjs';
 import { decodePng } from '../src/png.mjs';
 import { createQuotaPoller } from '../src/quota-poller.mjs';
-import { renderHalfblock } from '../src/render-halfblock.mjs';
+import { createHalfblockRenderer, renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, createFastPoseScheduler, createTokenReward, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeLayout, formatBubbleBox, formatHeader, formatHelpLines, formatMetrics, formatScaleBadge, preloadPoseLookahead, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
+import { computeHeaderHitRegions, computeLayout, createInputDebugLogger, createMouseGestureController, createWheelGate, formatBubbleBox, formatHeader, formatHelpLines, formatMetrics, formatScaleBadge, MOUSE_DISABLE_SEQ, MOUSE_ENABLE_SEQ, TERMINAL_RESTORE_SEQ, preloadPoseLookahead, resolveMouseAction, resolveMouseZone, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
+import { normalizeSelection, extractSelectedText, highlightRowLine, buildOsc52Sequence, copyToClipboard } from '../src/selection.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
 
@@ -26,7 +29,7 @@ const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
 function loopFixture() {
   const dir = mkdtempSync(join(tmpdir(), 'gchan-loop-'));
   const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), quotaSnapshotPath: join(dir, 'quota-snapshot.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
-  for (const id of ['idle', 'coding', 'reading', 'searching', 'wrench', 'error', 'done', 'petting', 'pout_turn', 'sweat', 'eat_tokens', 'running', 'spin', 'magic', 'proud']) {
+  for (const id of ['idle', 'coding', 'reading', 'searching', 'wrench', 'error', 'done', 'petting', 'pout_turn', 'dangling', 'sweat', 'eat_tokens', 'running', 'spin', 'magic', 'proud']) {
     const folder = join(paths.frameCacheDir, id);
     mkdirSync(folder, { recursive: true });
     const frames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
@@ -37,6 +40,547 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('selection uses linear display columns, skips sprite rows and preserves graphemes', () => {
+  assert.deepEqual(normalizeSelection(9, 4, 2, 1), { startCol: 2, startRow: 1, endCol: 9, endRow: 4 });
+  assert.deepEqual(normalizeSelection(8, 1, 2, 1), { startCol: 2, startRow: 1, endCol: 8, endRow: 1 });
+  assert.deepEqual(normalizeSelection(-3, 0, 2.9, 3.9), { startCol: 1, startRow: 1, endCol: 2, endRow: 3 });
+  const rows = new Map([[1, 'abcde  '], [2, '중간  '], [20, '끝 🐈 xyz  ']]);
+  assert.equal(extractSelectedText(rows, { startCol: 2, startRow: 1, endCol: 4, endRow: 1 }), 'bcd');
+  assert.equal(extractSelectedText(rows, { startCol: 3, startRow: 1, endCol: 5, endRow: 20 }), 'cde\n중간\n끝 🐈');
+  assert.equal(extractSelectedText(rows, { startCol: 2, startRow: 2, endCol: 2, endRow: 2 }), '중');
+  assert.equal(extractSelectedText(rows, { startCol: 5, startRow: 20, endCol: 5, endRow: 20 }), '🐈');
+  assert.equal(highlightRowLine('A한🐈Z', 3, 4), 'A\x1b[7m한🐈\x1b[27mZ');
+  assert.equal(highlightRowLine('hello', 12, 20), 'hello');
+  assert.equal(highlightRowLine('abcd', 3, 2), 'a\x1b[7mbc\x1b[27md');
+});
+
+test('OSC 52 respects UTF-8 boundaries and clipboard copy is best effort', async () => {
+  for (let max = 0; max <= 12; max++) {
+    const seq = buildOsc52Sequence('가🐈나', max);
+    assert.ok(seq.startsWith('\x1b]52;c;') && seq.endsWith('\x07'));
+    const bytes = Buffer.from(seq.slice(7, -1), 'base64');
+    assert.ok(bytes.length <= max);
+    assert.ok(!bytes.toString('utf8').includes('\ufffd'));
+  }
+  let output = '';
+  const stdout = new Writable({ write(chunk, _encoding, cb) { output += chunk.toString(); cb(); } });
+  let input = ''; let spawned = 0;
+  /** @type {import('node:child_process').SpawnOptions | undefined} */
+  let options;
+  const child = new EventEmitter();
+  const stdin = new Writable({ write(chunk, _encoding, cb) { input += chunk.toString(); cb(); } });
+  /** @param {string} command @param {string[]} args @param {import('node:child_process').SpawnOptions} opts */
+  function spawnMock(command, args, opts) {
+    assert.equal(command, 'wl-copy'); assert.deepEqual(args, []); options = opts; spawned++;
+    return Object.assign(child, { stdin, kill() {} });
+  }
+  const fakeSpawn = /** @type {typeof import('node:child_process').spawn} */ (/** @type {unknown} */ (spawnMock));
+  assert.equal(copyToClipboard('', { stdout, env: { WAYLAND_DISPLAY: 'wayland-0' }, spawnImpl: fakeSpawn }), false);
+  assert.equal(output, ''); assert.equal(spawned, 0);
+  assert.equal(copyToClipboard('hello', { stdout, env: {}, spawnImpl: fakeSpawn }), true);
+  assert.equal(spawned, 0); assert.equal(output, buildOsc52Sequence('hello'));
+  assert.equal(copyToClipboard('안녕🐈', { stdout, env: { WAYLAND_DISPLAY: 'wayland-0' }, spawnImpl: fakeSpawn }), true);
+  assert.equal(spawned, 1); assert.deepEqual(options?.stdio, ['pipe', 'ignore', 'ignore']);
+  assert.equal(input, '안녕🐈'); assert.equal(stdin.writableEnded, true);
+  child.emit('error', new Error('ENOENT'));
+  const throwing = /** @type {typeof import('node:child_process').spawn} */ (/** @type {unknown} */ (() => { throw new Error('ENOENT'); }));
+  assert.equal(copyToClipboard('x', { stdout, env: { WAYLAND_DISPLAY: 'yes' }, spawnImpl: throwing }), true);
+  const missing = /** @type {typeof import('node:child_process').spawn} */ (/** @type {unknown} */ (() => spawn('/no-such-wl-copy', [], { stdio: ['pipe', 'ignore', 'ignore'] })));
+  assert.equal(copyToClipboard('x', { stdout, env: { WAYLAND_DISPLAY: 'yes' }, spawnImpl: missing }), true);
+  await new Promise(resolve => setTimeout(resolve, 30));
+});
+
+test('TUI highlights, shrinks, copies and cancels text selection', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-select-'));
+  try {
+    const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en'], {
+      env: { ...process.env, WAYLAND_DISPLAY: '', GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+    });
+    let output = ''; let sent = false;
+    child.stdout.on('data', chunk => {
+      output += chunk.toString();
+      if (!sent) {
+        sent = true;
+        child.stdin.write('x\x1b[<0;1;1M\x1b[<32;15;2M\x1b[<32;8;1M\x1b[<0;8;1m\x1b[<0;1;1M\x1b[<32;8;1M?q');
+      }
+    });
+    const timeout = setTimeout(() => child.kill(), 10000);
+    const status = await new Promise(resolve => child.on('close', resolve));
+    clearTimeout(timeout);
+    assert.equal(status, 0);
+    const firstHighlight = output.indexOf('\x1b[7m');
+    assert.ok(firstHighlight >= 0);
+    assert.ok(output.indexOf('\x1b[2;1H\x1b[2K', firstHighlight) > firstHighlight, 'shrinking restores the bubble row');
+    assert.equal(output.split('\x1b]52;c;').length - 1, 1, 'cancelling must not copy');
+    assert.ok(output.includes('Copied ('));
+    assert.ok(output.includes(TERMINAL_RESTORE_SEQ));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('copy and compact mouse help are localized in four languages', () => {
+  for (const lang of /** @type {const} */ (['ko', 'en', 'ja', 'zh'])) {
+    assert.ok(translate(lang, 'tui.copy.done', { n: 12 }).includes('12'));
+    const help = translate(lang, 'tui.help.mouse');
+    assert.ok(help.includes('x ') && !help.includes('\n') && displayWidth(help) <= 42);
+    const lines = formatHelpLines(40, 16, key => translate(lang, key));
+    assert.equal(lines.length, 16);
+    assert.ok(lines.every(line => displayWidth(line) <= 40));
+    assert.ok(lines.some(line => line.includes('x ')));
+  }
+});
+
+test('anchored geometry clamps, preserves defaults and invalidates renderer placement caches', () => {
+  const box = { row: 6, col: 1, availCols: 40, availRows: 20, srcWidth: 256, srcHeight: 256, scale: /** @type {const} */ ('1x') };
+  assert.deepEqual(computeSpritePlacement(box), computeSpritePlacement({ ...box, anchor: null }));
+  const center = computeSpritePlacement({ ...box, anchor: { col: 20, row: 10 } });
+  assert.equal(center.leftCol, 20 - Math.floor(center.imgCols / 2));
+  assert.equal(center.topRow, 10);
+  const low = computeSpritePlacement({ ...box, anchor: { col: -100, row: -100 } });
+  const high = computeSpritePlacement({ ...box, anchor: { col: 1000, row: 1000 } });
+  assert.equal(low.leftCol, 1); assert.equal(low.topRow, 6);
+  assert.equal(high.leftCol, 1 + 40 - high.imgCols); assert.equal(high.topRow, 6 + 20 - high.imgRows);
+  const kitty = createKittyRenderer({ readFile: () => Buffer.from('png') });
+  const kittyBox = { row: 6, col: 1, cols: 40, rows: 20 };
+  const left = kitty.renderFrame('/a', kittyBox, { layout: { align: 'center', clipRightRatio: 0, scale: '1x', anchor: { col: 1, row: 6 } } });
+  const right = kitty.renderFrame('/a', kittyBox, { layout: { align: 'center', clipRightRatio: 0, scale: '1x', anchor: { col: 40, row: 20 } } });
+  assert.notEqual(left.leftCol, right.leftCol);
+  assert.ok(right.sequence.includes(`\x1b[${right.topRow};${right.leftCol}H`));
+  assert.ok(right.sequence.includes('\x1b_Ga=d,d=i,'));
+  const half = createHalfblockRenderer();
+  const png = join(PLUGIN_DIR, 'assets/states/idle_01.png');
+  const a = half.renderFrame(png, 40, 20, { align: 'center', clipRightRatio: 0, scale: '1x', anchor: { col: 0, row: 0 } });
+  const b = half.renderFrame(png, 40, 20, { align: 'center', clipRightRatio: 0, scale: '1x', anchor: { col: 39, row: 14 } });
+  assert.notDeepEqual(a, b);
+  assert.equal(half.renderFrame(png, 40, 20, { align: 'center', clipRightRatio: 0, scale: '1x', anchor: { col: 0, row: 0 } }), a);
+});
+
+test('grab holds during idle and work, refreshes quotes and drops for one cycle', async () => {
+  const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+  for (const pool of [quotes.drag.grabbed.idle, quotes.drag.grabbed.work, quotes.drag.dropped]) assert.ok(new Set(pool).size >= 6);
+  for (const working of [false, true]) {
+    const f = loopFixture();
+    try {
+      const now = Date.now();
+      if (working) f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: now, eventId: 'work' });
+      const engine = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+      const before = engine.tick(now);
+      if (working) assert.equal(before.pose, 'coding');
+      assert.deepEqual(engine.beginGrab(now + 1), { grabbing: true });
+      const hold = engine.tick(now + 1);
+      assert.equal(hold.pose, 'dangling');
+      const pool = working ? quotes.drag.grabbed.work : quotes.drag.grabbed.idle;
+      assert.ok(pool.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(hold.bubble?.text));
+      assert.equal(engine.refreshGrabBubble(now + 3000), false);
+      assert.equal(engine.refreshGrabBubble(now + 3001), true);
+      assert.notEqual(engine.tick(now + 3001).bubble?.text, hold.bubble?.text);
+      assert.deepEqual(engine.endGrab(now + 3002), { dropped: true });
+      const dropped = engine.tick(now + 3002);
+      assert.equal(dropped.pose, 'pout_turn');
+      assert.ok(quotes.drag.dropped.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(dropped.bubble?.text));
+      const resumed = engine.tick(now + 8002);
+      if (working) {
+        assert.equal(resumed.isAgentWorking, true);
+        assert.ok(['coding', 'holo_desk', 'holo_panels'].includes(resumed.pose));
+      } else assert.equal(resumed.pose, 'idle');
+      assert.deepEqual(engine.endGrab(now + 8003), { dropped: false });
+    } finally { f.cleanup(); }
+  }
+});
+
+test('grab dialogue stays appropriate through long holds, language changes and bubble toggles', async () => {
+  const f = loopFixture();
+  try {
+    const now = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+    engine.tick(now);
+    engine.beginGrab(now + 1);
+    assert.equal(engine.tick(now + 65000).pose, 'dangling');
+    assert.ok(engine.tick(now + 65000).bubble?.text);
+    engine.handleAction('cycle_language', now + 65001);
+    assert.equal(engine.tick(now + 65001).bubble?.text, translate('en', 'tui.drag.grabbedIdle'));
+    engine.handleAction('toggle_bubbles', now + 65002);
+    engine.handleAction('toggle_bubbles', now + 65003);
+    assert.equal(engine.tick(now + 65003).bubble?.text, translate('en', 'tui.drag.grabbedIdle'));
+    engine.endGrab(now + 65004);
+    assert.equal(engine.tick(now + 65004).bubble?.text, translate('en', 'tui.drag.dropped'));
+  } finally { f.cleanup(); }
+});
+
+test('gesture controller routes clicks on release and transitions through grab and selection', () => {
+  const layout = computeLayout(80, 24);
+  const gesture = createMouseGestureController();
+  /** @param {import('../src/types.d.ts').MouseEventKind} kind @param {number} row @param {number} [col] @param {import('../src/types.d.ts').MouseButton} [button] @returns {import('../src/types.d.ts').MouseInputEvent} */
+  const ev = (kind, row, col = 10, button = 'left') => ({ type: 'mouse', button, kind, row, col, shift: false, alt: false, ctrl: false });
+  const bottom = layout.spriteStartRow + layout.spriteRows;
+  for (const [row, zone] of /** @type {[number, import('../src/types.d.ts').MouseZone][]} */ ([[1, 'header'], [2, 'bubble'], [layout.spriteStartRow, 'sprite'], [bottom, 'metrics'], [bottom + layout.metricsCount, 'footer'], [layout.rows + 1, 'none']])) assert.equal(resolveMouseZone(row, layout), zone);
+  for (const row of [1, layout.spriteStartRow]) {
+    assert.deepEqual(gesture.handleEvent(ev('press', row), layout), []);
+    assert.deepEqual(gesture.handleEvent(ev('drag', row), layout), []);
+    assert.deepEqual(gesture.handleEvent(ev('release', row), layout), [{ type: 'click', event: ev('press', row) }]);
+  }
+  const row = layout.spriteStartRow;
+  gesture.handleEvent(ev('press', row), layout);
+  assert.deepEqual(gesture.handleEvent(ev('drag', row, 11), layout), [{ type: 'grab_start', col: 11, row }]);
+  assert.deepEqual(gesture.handleEvent(ev('drag', row, 12), layout), [{ type: 'grab_move', col: 12, row }]);
+  assert.deepEqual(gesture.handleEvent(ev('release', row, 12), layout), [{ type: 'grab_end', col: 12, row }]);
+  for (const textRow of [1, 2, bottom, bottom + layout.metricsCount]) {
+    gesture.handleEvent(ev('press', textRow), layout);
+    assert.deepEqual(gesture.handleEvent(ev('drag', textRow, 11), layout), [{ type: 'select_start', startCol: 10, startRow: textRow, endCol: 11, endRow: textRow }]);
+    assert.deepEqual(gesture.handleEvent(ev('drag', textRow, 12), layout), [{ type: 'select_move', startCol: 10, startRow: textRow, endCol: 12, endRow: textRow }]);
+    assert.deepEqual(gesture.handleEvent(ev('release', textRow, 12), layout), [{ type: 'select_end', startCol: 10, startRow: textRow, endCol: 12, endRow: textRow }]);
+  }
+  gesture.handleEvent(ev('press', row), layout);
+  gesture.handleEvent(ev('drag', row, 11), layout);
+  assert.deepEqual(gesture.reset(), [{ type: 'grab_end' }]);
+  gesture.handleEvent(ev('press', 1), layout);
+  gesture.handleEvent(ev('drag', 1, 11), layout);
+  assert.deepEqual(gesture.reset(), [{ type: 'select_cancel' }]);
+  assert.deepEqual(gesture.getState(), { phase: 'idle' });
+  for (const event of [ev('press', row, 10, 'right'), ev('press', row, 10, 'middle'), ev('wheel', row, 10, 'wheel_up')]) assert.deepEqual(gesture.handleEvent(event, layout), [{ type: 'passthrough', event }]);
+  gesture.handleEvent(ev('press', row), layout);
+  gesture.handleEvent(ev('drag', row, 11), layout);
+  assert.deepEqual(gesture.handleEvent(ev('press', 1), layout), [{ type: 'grab_end' }]);
+  assert.equal(gesture.getState().phase, 'pending');
+});
+
+test('release-routed pet clicks retain pet streak and sleeping wake behavior', async () => {
+  const f = loopFixture();
+  try {
+    const layout = computeLayout(80, 24);
+    const gesture = createMouseGestureController();
+    /** @type {import('../src/types.d.ts').MouseInputEvent} */
+    const press = { type: 'mouse', button: 'left', kind: 'press', row: layout.spriteStartRow, col: 10, shift: false, alt: false, ctrl: false };
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    const t = Date.now();
+    engine.tick(t);
+    /** @param {number} at */
+    function click(at) {
+      assert.deepEqual(gesture.handleEvent(press, layout), []);
+      for (const effect of gesture.handleEvent({ ...press, kind: 'release' }, layout)) {
+        if (effect.type !== 'click') continue;
+        const result = resolveMouseAction({ mouseEvent: effect.event, layout, snap: engine.tick(at) });
+        if (result?.type === 'action') engine.handleAction(result.action, at);
+      }
+      return engine.tick(at);
+    }
+    assert.equal(click(t + 10).config.petCount, 1);
+    for (let i = 0; i < 3; i++) click(t + 110 + i);
+    assert.equal(click(t + 114).pose, 'pout_turn');
+    const f2 = loopFixture();
+    try {
+      const sleeping = await createCompanionEngine({ paths: f2.paths, language: 'en' });
+      sleeping.selectPose('sleeping', {}, t);
+      assert.equal(sleeping.tick(t).pose, 'sleeping');
+      for (const at of [t + 10, t + 200]) {
+        gesture.handleEvent(press, layout);
+        for (const effect of gesture.handleEvent({ ...press, kind: 'release' }, layout)) {
+          if (effect.type !== 'click') continue;
+          const result = resolveMouseAction({ mouseEvent: effect.event, layout, snap: sleeping.tick(at) });
+          if (result?.type === 'action') sleeping.handleAction(result.action, at);
+        }
+      }
+      assert.equal(sleeping.tick(t + 200).pose, 'wave');
+    } finally { f2.cleanup(); }
+  } finally { f.cleanup(); }
+});
+
+test('TUI does not pet on drag but pets once on left release', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-gesture-tui-'));
+  try {
+    const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en'], {
+      env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+    });
+    let sent = false;
+    child.stdout.on('data', () => {
+      if (!sent) {
+        sent = true;
+        child.stdin.write('x\x1b[<0;12;6M\x1b[<32;13;6M\x1b[<0;13;6m\x1b[<0;12;6M\x1b[<0;12;6mq');
+      }
+    });
+    const timeout = setTimeout(() => child.kill(), 10000);
+    const status = await new Promise(resolve => child.on('close', resolve));
+    clearTimeout(timeout);
+    assert.equal(status, 0);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).petCount, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('wheel gate coalesces bursts using a sliding quiet window', () => {
+  const gate = createWheelGate();
+  assert.deepEqual([0, 100, 200, 350].map(now => gate.accept('scale', 'wheel_up', now)), [true, false, false, true]);
+  assert.equal(gate.accept('scale', 'wheel_down', 360), true);
+  assert.equal(gate.accept('quota', 'wheel_down', 370), true);
+  assert.equal(gate.accept('quota', 'wheel_down', 371), false);
+});
+
+test('TUI gates wheel bursts, logs input, and flushes scale on quit', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-wheel-tui-'));
+  try {
+    const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en'], {
+      env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames'), GEMINI_CHAN_DEBUG_INPUT: '1' }
+    });
+    let sent = false;
+    child.stdout.on('data', () => {
+      if (!sent) {
+        sent = true;
+        child.stdin.write(`x${'\x1b[<64;12;6M'.repeat(3)}q`);
+      }
+    });
+    const timeout = setTimeout(() => child.kill(), 10000);
+    const status = await new Promise(resolve => child.on('close', resolve));
+    clearTimeout(timeout);
+    assert.equal(status, 0);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).scale, '1x');
+    const entries = readFileSync(join(dir, 'input-debug.log'), 'utf8').trim().split('\n').map(line => JSON.parse(line));
+    const wheels = entries.filter(entry => entry.events.mouseEvents?.length);
+    assert.equal(wheels.length, 3);
+    assert.ok(wheels.every(entry => entry.raw === '\\x1b[<64;12;6M'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('pose picker wheel events are not gesture-gated', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-picker-wheel-'));
+  try {
+    const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en'], {
+      env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+    });
+    let sent = false;
+    child.stdout.on('data', () => {
+      if (!sent) {
+        sent = true;
+        child.stdin.write(`xm${'\x1b[<65;12;6M'.repeat(3)}\rq`);
+      }
+    });
+    const timeout = setTimeout(() => child.kill(), 10000);
+    const status = await new Promise(resolve => child.on('close', resolve));
+    clearTimeout(timeout);
+    assert.equal(status, 0);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).pinned, 'coding');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('input debug logger is opt-in, escapes control bytes, and respects its size cap', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-input-log-'));
+  try {
+    const path = join(dir, 'nested', 'input-debug.log');
+    createInputDebugLogger({ filePath: path }).log('\x1b[<0;1;1M', { actions: [] });
+    assert.equal(existsSync(join(dir, 'nested')), false);
+    const logger = createInputDebugLogger({ filePath: path, enabled: true, maxBytes: 1 });
+    logger.log('\x1b\n\x7f한', { actions: ['pet'] });
+    const lines = readFileSync(path, 'utf8').trim().split('\n');
+    assert.equal(lines.length, 1);
+    const record = JSON.parse(lines[0]);
+    assert.equal(record.raw, '\\x1b\\x0a\\x7f한');
+    assert.deepEqual(record.events, { actions: ['pet'] });
+    assert.equal(typeof record.t, 'number');
+    logger.log('extra', {});
+    createInputDebugLogger({ filePath: path, enabled: true, maxBytes: 1 }).log('again', {});
+    assert.equal(readFileSync(path, 'utf8').trim().split('\n').length, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('header hit regions track displayed badges and stay within width', async () => {
+  const f = loopFixture();
+  try {
+    const snap = (await createCompanionEngine({ paths: f.paths, language: 'en' })).tick();
+    for (const toy of ['feather', 'yarn']) for (const autoMode of [true, false]) for (const renderer of ['kitty', 'halfblock']) for (const scale of /** @type {const} */ (['auto', '4x'])) for (const language of /** @type {const} */ (['ko', 'en', 'ja', 'zh'])) {
+      const s = { ...snap, toy: { ...snap.toy, kind: /** @type {'feather' | 'yarn'} */ (toy) }, config: { ...snap.config, autoMode, renderer: /** @type {'kitty' | 'halfblock'} */ (renderer), scale, language } };
+      for (const enabled of [true, false]) for (let cols = 1; cols <= 80; cols++) {
+        const text = formatHeader(s, cols, true, enabled).replace(/\x1b\[[0-9;]*m/g, '');
+        assert.ok(displayWidth(text) <= cols);
+        const tags = { toy: toy === 'feather' ? '[WAND]' : '[YARN]', mode: autoMode ? '[AUTO]' : '[PIN]', renderer: renderer === 'kitty' ? '[KITTY]' : '[HALF]', scale: scale === 'auto' ? '[FIT]' : '[4X↓]', language: language.toUpperCase() };
+        for (const region of computeHeaderHitRegions(s, cols, true, enabled)) {
+          const tag = tags[region.id];
+          const pos = text.lastIndexOf(tag);
+          assert.ok(pos >= 0, `${region.id}: ${text}`);
+          assert.equal(region.startCol, displayWidth(text.slice(0, pos)) + 1);
+          assert.equal(region.endCol, region.startCol + displayWidth(tag) - 1);
+        }
+      }
+      assert.ok(formatHeader(s, 80, true, false).includes('[M:OFF]'));
+    }
+  } finally { f.cleanup(); }
+});
+
+test('mouse action resolution handles header, modal and screen regions', async () => {
+  const f = loopFixture();
+  try {
+    const snap = (await createCompanionEngine({ paths: f.paths, language: 'en' })).tick();
+    const s = { ...snap, toy: { ...snap.toy, kind: /** @type {const} */ ('feather') } };
+    const layout = computeLayout(80, 24);
+    const state = createPosePickerState();
+    const items = buildPosePickerItems([{ id: 'wave', oneShot: true }], 'en', key => translate('en', key));
+    /** @type {import('../src/types.d.ts').MouseInputEvent} */
+    const ev = { type: 'mouse', button: 'left', kind: 'press', row: 1, col: 1, shift: false, alt: false, ctrl: false };
+    /** @param {Partial<import('../src/types.d.ts').MouseInputEvent>} mouseEvent @param {Partial<Parameters<typeof resolveMouseAction>[0]>} [extra] */
+    const resolve = (mouseEvent, extra = {}) => resolveMouseAction({ mouseEvent: { ...ev, ...mouseEvent }, layout, snap: s, ...extra });
+    const expected = { toy: 'cycle_toy', mode: 'open_pose_picker', renderer: 'toggle_renderer', scale: 'cycle_scale', language: 'cycle_language' };
+    for (const region of computeHeaderHitRegions(s, 80)) assert.deepEqual(resolve({ col: region.startCol }), { type: 'action', action: expected[region.id] });
+    const pinnedSnap = { ...s, config: { ...s.config, autoMode: false } };
+    const mode = computeHeaderHitRegions(pinnedSnap, 80).find(r => r.id === 'mode');
+    assert.ok(mode);
+    assert.deepEqual(resolve({ col: mode.startCol }, { snap: pinnedSnap }), { type: 'action', action: 'auto' });
+    for (let row = 2; row <= 5; row++) for (const showBubble of [true, false]) assert.deepEqual(resolve({ row }, { snap: { ...s, config: { ...s.config, showBubble } } }), { type: 'action', action: 'toggle_bubbles' });
+    for (const [button, kind, action] of /** @type {[import('../src/types.d.ts').MouseButton, import('../src/types.d.ts').MouseEventKind, string][]} */ ([['left', 'press', 'pet'], ['right', 'press', 'play_toy'], ['middle', 'press', 'feed'], ['wheel_up', 'wheel', 'scale_up'], ['wheel_down', 'wheel', 'scale_down']])) assert.deepEqual(resolve({ row: layout.spriteStartRow, button, kind }), { type: 'action', action });
+    const quota = layout.spriteStartRow + layout.spriteRows + 1;
+    for (const [button, kind, action] of /** @type {[import('../src/types.d.ts').MouseButton, import('../src/types.d.ts').MouseEventKind, string][]} */ ([['left', 'press', 'cycle_quota_pool'], ['right', 'press', 'refresh_quota'], ['wheel_up', 'wheel', 'cycle_quota_pool'], ['wheel_down', 'wheel', 'cycle_quota_pool']])) assert.deepEqual(resolve({ row: quota, button, kind }), { type: 'action', action });
+    assert.equal(resolve({ kind: 'release' }), null);
+    assert.equal(resolve({}, { nameEditActive: true }), null);
+    assert.deepEqual(resolve({}, { showHelp: true }), { type: 'action', action: 'toggle_help' });
+    openPosePicker(state, items);
+    const extra = { posePickerState: state, posePickerItems: items };
+    assert.deepEqual(resolve({ kind: 'wheel', button: 'wheel_up' }, extra), { type: 'picker', event: { type: 'move', dir: 'up' } });
+    assert.deepEqual(resolve({ row: layout.spriteStartRow + 1, col: 15 }, extra), { type: 'picker', event: { type: 'enter_insert', position: 'end' } });
+    assert.deepEqual(resolve({ row: layout.spriteStartRow + 4, col: 15 }, extra), { type: 'picker', event: { type: 'select_index', index: 1, confirm: true } });
+    assert.deepEqual(resolve({ row: layout.spriteStartRow + 4, col: 15, button: 'right' }, extra), { type: 'picker_item_toggle', index: 1, item: items[1] });
+    assert.deepEqual(resolve({ row: 1 }, extra), { type: 'picker', event: { type: 'escape' } });
+  } finally { f.cleanup(); }
+});
+
+test('mouse help, CLI and terminal restoration sequences', () => {
+  assert.equal(MOUSE_ENABLE_SEQ, '\x1b[?1000h\x1b[?1002h\x1b[?1006h');
+  assert.equal(MOUSE_DISABLE_SEQ, '\x1b[?1006l\x1b[?1002l\x1b[?1000l');
+  assert.equal(TERMINAL_RESTORE_SEQ, `${MOUSE_DISABLE_SEQ}\x1b[?25h\x1b[?1049l\x1b[0m`);
+  for (const lang of ['ko', 'en', 'ja', 'zh']) {
+    const lines = formatHelpLines(40, 16, key => translate(lang, key));
+    assert.equal(lines.length, 16);
+    assert.ok(lines.every(line => displayWidth(line) <= 40));
+    for (const text of ['u / g', 'w / e', 'x ', 'q / Ctrl+C']) assert.ok(lines.some(line => line.includes(text)), `${lang}: ${text}`);
+  }
+  const help = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', '--help'], { encoding: 'utf8' });
+  assert.equal(help.status, 0);
+  assert.ok(help.stdout.includes('--no-mouse'));
+  assert.equal(spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', '--unknown-flag']).status, 2);
+});
+
+test('TUI buffers split ESC mouse input in name editing and restores terminal on exit', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-mouse-tui-'));
+  try {
+    const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en'], {
+      env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+    });
+    let output = '';
+    let started = false;
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', data => {
+      output += data;
+      if (!started) {
+        started = true;
+        child.stdin.write('xn\x1b');
+        setTimeout(() => child.stdin.write('[<0;12;8MAlice\rq'), 5);
+      }
+    });
+    const timeout = setTimeout(() => child.kill(), 10000);
+    const status = await new Promise(resolve => child.on('close', resolve));
+    clearTimeout(timeout);
+    assert.equal(status, 0);
+    assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).playerName, 'Alice');
+    assert.ok(output.includes(MOUSE_ENABLE_SEQ));
+    assert.ok(output.includes(TERMINAL_RESTORE_SEQ));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('SGR mouse events parse buttons, modifiers, wheel and split chunks', () => {
+  for (const [code, button] of /** @type {[number, import('../src/types.d.ts').MouseButton][]} */ ([[0, 'left'], [1, 'middle'], [2, 'right']])) {
+    for (const [suffix, kind] of /** @type {[string, import('../src/types.d.ts').MouseEventKind][]} */ ([['M', 'press'], ['m', 'release']])) {
+      assert.deepEqual(parseTerminalInput(`\x1b[<${code};12;8${suffix}`).mouseEvents, [{ type: 'mouse', button, kind, col: 12, row: 8, shift: false, alt: false, ctrl: false }]);
+    }
+  }
+  for (const [code, button] of /** @type {[number, import('../src/types.d.ts').MouseButton][]} */ ([[64, 'wheel_up'], [65, 'wheel_down']])) {
+    const event = parseTerminalInput(`\x1b[<${code + 28};7;4M`).mouseEvents[0];
+    assert.deepEqual(event, { type: 'mouse', button, kind: 'wheel', col: 7, row: 4, shift: true, alt: true, ctrl: true });
+  }
+  for (const [code, button] of /** @type {[number, import('../src/types.d.ts').MouseButton][]} */ ([[32, 'left'], [33, 'middle'], [34, 'right']])) {
+    assert.deepEqual(parseTerminalInput(`\x1b[<${code};10;5M`).mouseEvents, [{ type: 'mouse', button, kind: 'drag', col: 10, row: 5, shift: false, alt: false, ctrl: false }]);
+  }
+  for (const input of ['\x1b[<35;1;1M', '\x1b[<32;1;1m', '\x1b[<96;1;1M', '\x1b[<66;1;1M', '\x1b[<67;1;1M', '\x1b[<64;1;1m', '\x1b[<3;1;1m']) assert.deepEqual(parseTerminalInput(input).mouseEvents, []);
+  const parser = createTerminalInputParser();
+  assert.deepEqual(parser.feed('\x1b[<0;1').mouseEvents, []);
+  assert.equal(parser.feed('2;8M').mouseEvents[0].col, 12);
+  const picker = createTerminalInputParser();
+  assert.deepEqual(picker.feedPicker('\x1b[<1;3;4M', 'insert').mouseEvents.map(event => event.button), ['middle']);
+  const text = createTerminalInputParser();
+  assert.deepEqual(text.feedText('hi\x1b[<0;1').textEvents, [{ type: 'insert', text: 'hi' }]);
+  assert.deepEqual(text.feedText('2;8Mbye').textEvents, [{ type: 'insert', text: 'bye' }]);
+  assert.deepEqual(parseKeyInput('xXrR'), ['toggle_mouse', 'toggle_mouse']);
+});
+
+test('scale steps clamp and persist, and notices expire', async () => {
+  const f = loopFixture();
+  try {
+    const now = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en', scale: 'auto' });
+    assert.equal(engine.handleAction('scale_down', now).scale, 'auto');
+    for (const mode of ['1x', '2x', '3x', '4x', '4x']) assert.equal(engine.handleAction('scale_up', now).scale, mode);
+    for (const mode of ['3x', '2x', '1x', 'auto', 'auto']) assert.equal(engine.handleAction('scale_down', now).scale, mode);
+    assert.equal(existsSync(f.paths.tuiConfigPath), false);
+    engine.flushPersist?.();
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).scale, 'auto');
+    engine.showNotice('Mouse disabled', 'thought', now, 1000);
+    assert.equal(engine.tick(now + 1).bubble?.text, 'Mouse disabled');
+    assert.equal(engine.tick(now + 1).bubble?.style, 'thought');
+    assert.notEqual(engine.tick(now + 1001).bubble?.text, 'Mouse disabled');
+  } finally { f.cleanup(); }
+});
+
+test('scale persistence flushes once and immediate writes cancel pending debounce', async () => {
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    engine.handleAction('scale_up');
+    engine.handleAction('scale_up');
+    assert.equal(existsSync(f.paths.tuiConfigPath), false);
+    engine.flushPersist?.();
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).scale, '2x');
+    engine.handleAction('scale_up');
+    engine.handleAction('toggle_renderer');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).scale, '3x');
+    writeFileSync(f.paths.tuiConfigPath, 'sentinel');
+    engine.flushPersist?.();
+    await new Promise(resolve => setTimeout(resolve, 550));
+    assert.equal(readFileSync(f.paths.tuiConfigPath, 'utf8'), 'sentinel');
+  } finally { f.cleanup(); }
+});
+
+test('picker hit testing follows rendered geometry and select_index clamps and confirms', () => {
+  /** @type {import('../src/types.d.ts').PosePickerEntry[]} */
+  const items = [
+    { kind: 'auto', id: 'auto', label: 'Auto', icon: 'A', oneShot: false },
+    ...Array.from({ length: 12 }, (_, i) => ({ kind: /** @type {const} */ ('pose'), id: `pose${i}`, label: `Pose ${i}`, icon: 'P', oneShot: i === 3 }))
+  ];
+  const state = createPosePickerState();
+  openPosePicker(state, items);
+  const size = { cols: 80, rows: 8, spriteStartRow: 6 };
+  /** @param {number} col @param {number} row */
+  const hit = (col, row) => hitTestPosePicker(state, items, { ...size, col, row });
+  assert.equal(hit(13, 7).region, 'outside');
+  assert.equal(hit(15, 7).region, 'search');
+  assert.equal(hit(14, 7).region, 'chrome');
+  assert.equal(hit(15, 8).region, 'chrome');
+  const itemHit = hit(15, 9);
+  assert.equal(itemHit.region, 'item');
+  if (itemHit.region === 'item') assert.equal(itemHit.index, 0);
+  applyPosePickerEvent(state, { type: 'select_index', index: 4 }, items, 3);
+  assert.equal(state.selectedIndex, 4);
+  const scrolled = hit(15, 11);
+  assert.equal(scrolled.region, 'item');
+  if (scrolled.region === 'item') assert.equal(scrolled.index, 4);
+  assert.equal(hit(15, 12).region, 'chrome');
+  const result = applyPosePickerEvent(state, { type: 'select_index', index: 4, confirm: true }, items, 3);
+  assert.deepEqual(result.selection, { kind: 'pose', id: 'pose3', mode: 'once' });
+  assert.equal(state.active, false);
+  openPosePicker(state, items);
+  applyPosePickerEvent(state, { type: 'select_index', index: 999 }, items, 3);
+  assert.equal(state.selectedIndex, items.length - 1);
+  state.query = 'no match';
+  assert.equal(applyPosePickerEvent(state, { type: 'select_index', index: 0, confirm: true }, items, 3).result, 'none');
+  assert.equal(state.active, true);
+  for (const lang of ['ko', 'en', 'ja', 'zh']) {
+    assert.ok(displayWidth(translate(lang, 'tui.hint.narrow')) <= 40);
+    for (const key of ['tui.help.mouse', 'tui.mouse.enabled', 'tui.mouse.disabled']) assert.notEqual(translate(lang, key), key);
+  }
+});
 
 test('agent working status follows active hook and fresh non-error telemetry even when pinned', async () => {
   const f = loopFixture();
@@ -1062,18 +1606,19 @@ test('parseTerminalInput extracts Kitty ENOENT/ENOMEM errors with placement meta
 test('createTerminalInputParser reassembles chunk-split Kitty APC and CSI-u sequences', () => {
   const parser = createTerminalInputParser();
   const r1 = parser.feed('p\x1b_Gi=47,p=1;');
-  assert.deepEqual(r1, { actions: ['pet'], kittyErrors: [] });
+  assert.deepEqual(r1, { actions: ['pet'], mouseEvents: [], kittyErrors: [] });
   assert.ok(parser.pendingLength > 0);
 
   const r2 = parser.feed('ENOENT: image not found\x1b\\\x1b[97;');
   assert.deepEqual(r2, {
     actions: [],
+    mouseEvents: [],
     kittyErrors: [{ imageId: 47, message: 'ENOENT: image not found' }]
   });
   assert.ok(parser.pendingLength > 0);
 
   const r3 = parser.feed('3u');
-  assert.deepEqual(r3, { actions: ['toggle_renderer'], kittyErrors: [] });
+  assert.deepEqual(r3, { actions: ['toggle_renderer'], mouseEvents: [], kittyErrors: [] });
   assert.equal(parser.pendingLength, 0);
 });
 
@@ -1168,6 +1713,9 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
   checkWrappedPool('toy.selectYarn', koQuotes.toy.selectYarn);
   checkWrappedPool('toy.putAway', koQuotes.toy.putAway);
   checkWrappedPool('toy.busy', koQuotes.toy.busy);
+  checkWrappedPool('drag.grabbed.idle', koQuotes.drag.grabbed.idle);
+  checkWrappedPool('drag.grabbed.work', koQuotes.drag.grabbed.work);
+  checkWrappedPool('drag.dropped', koQuotes.drag.dropped);
 
   const tempDir = mkdtempSync(join(tmpdir(), 'gchan-ko-'));
   try {

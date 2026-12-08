@@ -486,13 +486,34 @@ export async function createCompanionEngine(options = {}) {
     quotaSelection: isQuotaSelection(savedConfig.quotaSelection) ? savedConfig.quotaSelection : null
   };
 
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let persistTimer = null;
+
   function persistConfig() {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
     try {
       const { transitionMode: _transitionMode, ...persisted } = config;
       writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
+  }
+
+  /** @param {number} [delayMs] */
+  function schedulePersist(delayMs = 500) {
+    if (persistTimer) clearTimeout(persistTimer);
+    persistTimer = setTimeout(() => {
+      persistTimer = null;
+      persistConfig();
+    }, delayMs);
+    persistTimer.unref?.();
+  }
+
+  function flushPersist() {
+    if (persistTimer) persistConfig();
   }
 
   if ((isLegacyEnDefault && !options.language) || (hasExplicitName && initialPlayerName !== savedPlayerName)) {
@@ -528,6 +549,22 @@ export async function createCompanionEngine(options = {}) {
   const lastSystemQuotes = new Map();
   /** @type {Map<string, string>} */
   const lastToyQuotes = new Map();
+  /** @type {Map<string, string>} */
+  const lastDragQuotes = new Map();
+
+  /** @param {'grabbedIdle' | 'grabbedWork' | 'dropped'} kind @returns {string} */
+  function pickDragQuote(kind) {
+    if (config.language !== 'ko') return t(config.language, `tui.drag.${kind}`);
+    const drag = localizedQuotes.ko.drag;
+    let pool = drag?.dropped;
+    if (kind === 'grabbedIdle') pool = drag?.grabbed?.idle;
+    else if (kind === 'grabbedWork') pool = drag?.grabbed?.work;
+    if (!pool?.length) return t('ko', `tui.drag.${kind}`);
+    const candidates = pool.length > 1 ? pool.filter(line => line !== lastDragQuotes.get(kind)) : pool;
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    lastDragQuotes.set(kind, chosen);
+    return formatPlayerDialogue(chosen, config.playerName);
+  }
 
   /** @param {string} key @returns {string} */
   function pickSystemQuote(key) {
@@ -610,6 +647,10 @@ export async function createCompanionEngine(options = {}) {
   let resetUntil = 0;
   /** @type {{ id: string; until: number; onceClip?: boolean; token?: number } | null} */
   let manualOneShot = null;
+  /** @type {{ id: string; token: number } | null} */
+  let manualHold = null;
+  let grabLastBubbleAt = 0;
+  let grabWasWorking = false;
   let manualOneShotSeq = 0;
   let activeOneShotToken = '';
   /** @type {import('./types.d.ts').BubbleState | null} */
@@ -869,8 +910,8 @@ export async function createCompanionEngine(options = {}) {
     toy.resolve('busy', now);
   }
 
-  /** @param {number} now */
-  function putAwayToy(now) {
+  /** @param {number} _now */
+  function putAwayToy(_now) {
     toy.select(null);
     activeToyBurst = null;
     toyCooldownUntil = 0;
@@ -895,6 +936,7 @@ export async function createCompanionEngine(options = {}) {
    * @returns {{ pose: string, source: string, token?: string }}
    */
   function computeEffectivePose(now, quotaInfo) {
+    if (manualHold) return { pose: manualHold.id, source: 'manual-hold', token: String(manualHold.token) };
     if (manualOneShot && manualOneShot.until > now) {
       return { pose: manualOneShot.id, source: 'manual-oneshot', token: manualOneShot.token === undefined ? undefined : String(manualOneShot.token) };
     }
@@ -1055,7 +1097,8 @@ export async function createCompanionEngine(options = {}) {
 
     /** @type {{pose: string, source: string, token?: string} | null} */
     let manual = null;
-    if (manualOneShot) manual = { pose: manualOneShot.id, source: 'manual-oneshot', token: String(manualOneShot.token) };
+    if (manualHold) manual = { pose: manualHold.id, source: 'manual-hold', token: String(manualHold.token) };
+    else if (manualOneShot) manual = { pose: manualOneShot.id, source: 'manual-oneshot', token: String(manualOneShot.token) };
     else if (manualPoke) manual = { pose: manualPoke.id, source: 'poke', token: manualPoke.token };
     else if (activeToyBurst) manual = { pose: activeToyBurst.action, source: 'toy', token: activeToyBurst.token };
     else if (!followTask && config.pinned && actionsById.has(config.pinned)) manual = { pose: config.pinned, source: 'pinned' };
@@ -1081,7 +1124,7 @@ export async function createCompanionEngine(options = {}) {
       return { pose: commit ? schedulePose(candidate, now, { work: null }) : schedulePose.peek(candidate, now, { work: null }), source: 'idle' };
     }
     // Started specials finish their current cycle even when a new automatic target arrives.
-    const playingSpecial = !loopCompleted && ['manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'token-reward', 'quota-reset'].includes(currentSource);
+    const playingSpecial = !loopCompleted && ['manual-hold', 'manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'token-reward', 'quota-reset'].includes(currentSource);
     const target = manual || autoTarget(canCommit && !playingSpecial);
     const manualChanged = Boolean(manual && (manual.pose !== currentPose || manual.source !== currentSource || (manual.token && manual.token !== currentToken)));
     const commit = manualChanged || (canCommit && (!playingSpecial || forceImmediateTransition));
@@ -1124,7 +1167,7 @@ export async function createCompanionEngine(options = {}) {
         lastFrameAdvance = poseStartedAt = now;
         if (target.source === 'token-reward') {
           showTokenRewardBubble(now);
-        } else if (config.language === 'ko') {
+        } else if (config.language === 'ko' && target.source !== 'manual-hold') {
           refreshPoseBubble(currentPose, now, { allowAmbient: false });
         }
       }
@@ -1233,7 +1276,7 @@ export async function createCompanionEngine(options = {}) {
       activeOneShotToken = isNewOneShot ? (resolved.token || '') : '';
       if (resolved.source === 'token-reward') {
         showTokenRewardBubble(now);
-      } else if (config.language === 'ko') {
+      } else if (config.language === 'ko' && resolved.source !== 'manual-hold') {
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
       }
     } else if (currentFrameInfo.paths.length > 1 && now - lastFrameAdvance >= currentFrameInfo.frameMs) {
@@ -1290,10 +1333,11 @@ export async function createCompanionEngine(options = {}) {
       };
     }
 
+    if (manualHold && manualBubble && manualBubble.expiresAt <= now) refreshGrabBubble(now);
     if (manualBubble && manualBubble.expiresAt <= now) manualBubble = null;
     if (eventBubble && eventBubble.expiresAt <= now) eventBubble = null;
 
-    if (config.language === 'ko' && config.showBubble) {
+    if (config.language === 'ko' && config.showBubble && !manualHold) {
       if (!poseBubble || poseBubble.id !== currentPose) {
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
       } else if (!manualBubble && !eventBubble && now >= poseBubble.nextRefreshAt) {
@@ -1359,6 +1403,17 @@ export async function createCompanionEngine(options = {}) {
     lastActivity = now;
 
     switch (name) {
+      case 'scale_up':
+      case 'scale_down': {
+        const index = SCALE_MODES.indexOf(config.scale);
+        const next = Math.max(0, Math.min(SCALE_MODES.length - 1, index + (name === 'scale_up' ? 1 : -1)));
+        if (next !== index) {
+          config.scale = SCALE_MODES[next];
+          persistedScale = config.scale;
+          schedulePersist();
+        }
+        return { scale: config.scale };
+      }
       case 'cycle_scale':
       case 'set_scale_auto':
       case 'set_scale_1x':
@@ -1461,7 +1516,9 @@ export async function createCompanionEngine(options = {}) {
           poseBubble = null;
         }
         if (manualBubble) {
-          manualBubble = { ...manualBubble, text: pickQuote(manualBubble.id, false) };
+          let text = pickQuote(manualBubble.id, false);
+          if (manualHold) text = pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle');
+          manualBubble = { ...manualBubble, text };
         }
         if (eventBubble) {
           eventBubble = { ...eventBubble, text: pickQuote(eventBubble.id, false) };
@@ -1470,6 +1527,10 @@ export async function createCompanionEngine(options = {}) {
       }
       case 'toggle_bubbles': {
         config.showBubble = !config.showBubble;
+        if (config.showBubble && manualHold) {
+          showBubble('dangling', pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle'), 'burst', now, 60_000);
+          grabLastBubbleAt = now;
+        }
         persistConfig();
         return { showBubble: config.showBubble };
       }
@@ -1634,6 +1695,45 @@ export async function createCompanionEngine(options = {}) {
     return firsts;
   }
 
+  /** @param {number} [now] @returns {{ grabbing: boolean }} */
+  function beginGrab(now = Date.now()) {
+    if (manualHold) return { grabbing: true };
+    refreshFiles(now);
+    const tel = resolveActiveTelemetryState(now);
+    grabWasWorking = Boolean(leasedWork(hookState, now) || (tel && tel !== 'error') || isWorking(currentPose));
+    lastActivity = now;
+    clearPendingTokenReward();
+    clearToyBurst(now);
+    manualPoke = null;
+    manualOneShot = null;
+    manualHold = { id: 'dangling', token: ++manualOneShotSeq };
+    forceImmediateTransition = true;
+    showBubble('dangling', pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle'), 'burst', now, 60_000);
+    grabLastBubbleAt = now;
+    return { grabbing: true };
+  }
+
+  /** @param {number} [now] @returns {boolean} */
+  function refreshGrabBubble(now = Date.now()) {
+    if (!manualHold || now - grabLastBubbleAt < 3000) return false;
+    grabLastBubbleAt = now;
+    showBubble('dangling', pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle'), 'burst', now, 60_000);
+    return true;
+  }
+
+  /** @param {number} [now] @returns {{ dropped: boolean }} */
+  function endGrab(now = Date.now()) {
+    if (!manualHold) return { dropped: false };
+    manualHold = null;
+    lastActivity = now;
+    const frames = resolveActionFrames(actionsById.get('pout_turn'), paths);
+    const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
+    manualOneShot = { id: 'pout_turn', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
+    forceImmediateTransition = true;
+    showBubble('pout_turn', pickDragQuote('dropped'), actionsById.get('pout_turn')?.bubbleStyle || 'burst', now);
+    return { dropped: true };
+  }
+
   /**
    * @param {string} rawName
    * @param {number} [now]
@@ -1654,6 +1754,16 @@ export async function createCompanionEngine(options = {}) {
     return { playerName: nextName };
   }
 
+  /**
+   * @param {string} text
+   * @param {import('./types.d.ts').BubbleStyle} [style]
+   * @param {number} [now]
+   * @param {number} [durationMs]
+   */
+  function showNotice(text, style = 'speech', now = Date.now(), durationMs = 3000) {
+    showBubble(currentPose, text, style, now, durationMs);
+  }
+
   function dispose() {
     quotaPoller.dispose();
   }
@@ -1661,6 +1771,11 @@ export async function createCompanionEngine(options = {}) {
   return {
     tick,
     handleAction,
+    beginGrab,
+    endGrab,
+    refreshGrabBubble,
+    flushPersist,
+    showNotice,
     selectPose,
     setPlayerName,
     getFirstFramePaths,

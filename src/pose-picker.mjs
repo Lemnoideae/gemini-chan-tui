@@ -93,6 +93,16 @@ export function applyPosePickerEvent(state, event, allItems, visibleRows) {
       if (chosen) result = { result: 'confirm', selection: { kind: chosen.kind, id: chosen.id, mode: chosen.oneShot ? state.oneShotMode : 'loop' } };
       else result = { result: 'close' };
       break;
+    case 'select_index': {
+      if (!filtered.length || !Number.isFinite(event.index)) break;
+      state.selectedIndex = Math.max(0, Math.min(filtered.length - 1, Math.floor(event.index)));
+      const item = filtered[state.selectedIndex];
+      if (event.confirm) {
+        result = { result: 'confirm', selection: { kind: item.kind, id: item.id, mode: item.oneShot ? state.oneShotMode : 'loop' } };
+        closePosePicker(state);
+      }
+      break;
+    }
     case 'move':
       if ((event.dir === 'up' || event.dir === 'down') && filtered.length) {
         state.selectedIndex = (state.selectedIndex + (event.dir === 'up' ? -1 : 1) + filtered.length) % filtered.length;
@@ -150,6 +160,42 @@ export function applyPosePickerEvent(state, event, allItems, visibleRows) {
   return result;
 }
 
+/** @param {number} cols @param {number} rows */
+function pickerGeometry(cols, rows) {
+  const width = Math.max(0, Math.floor(cols));
+  const height = Math.max(0, Math.floor(rows));
+  const boxW = Math.min(width, 54);
+  return { width, height, boxW, leftPad: Math.floor((width - boxW) / 2), listRows: getPickerListRows(height) };
+}
+
+/**
+ * @param {import('./types.d.ts').PosePickerState} state
+ * @param {import('./types.d.ts').PosePickerEntry[]} allItems
+ * @param {{ cols: number, rows: number, spriteStartRow: number, col: number, row: number }} options
+ * @returns {{ region: 'outside' | 'search' | 'chrome' } | { region: 'item'; index: number; item: import('./types.d.ts').PosePickerEntry }}
+ */
+export function hitTestPosePicker(state, allItems, { cols, rows, spriteStartRow, col, row }) {
+  const { width, height, boxW, leftPad, listRows } = pickerGeometry(cols, rows);
+  const relativeRow = row - spriteStartRow;
+  if (!Number.isInteger(col) || !Number.isInteger(row) || relativeRow < 0 || relativeRow >= height || col < leftPad + 1 || col > leftPad + boxW) return { region: 'outside' };
+  const filtered = filterPosePickerItems(allItems, state.query);
+  const view = { ...state };
+  clampSelectionAndScroll(view, filtered.length, listRows);
+  if (height < 4 || width < 4) {
+    if (relativeRow === 0) return { region: 'search' };
+    if (relativeRow === 1 && filtered[view.selectedIndex]) return { region: 'item', index: view.selectedIndex, item: filtered[view.selectedIndex] };
+    return { region: 'chrome' };
+  }
+  if (col === leftPad + 1 || col === leftPad + boxW) return { region: 'chrome' };
+  if (relativeRow === 1) return { region: 'search' };
+  const itemRow = relativeRow - (height >= 8 ? 3 : 2);
+  if (itemRow >= 0 && itemRow < listRows) {
+    const index = view.scrollOffset + itemRow;
+    if (filtered[index]) return { region: 'item', index, item: filtered[index] };
+  }
+  return { region: 'chrome' };
+}
+
 /**
  * @param {import('./types.d.ts').PosePickerState} state
  * @param {import('./types.d.ts').PosePickerEntry[]} allItems
@@ -157,13 +203,11 @@ export function applyPosePickerEvent(state, event, allItems, visibleRows) {
  * @returns {string[]}
  */
 export function formatPosePickerLines(state, allItems, { cols, rows, activePinnedId = null, autoMode = true, translate }) {
-  const width = Math.max(0, Math.floor(cols));
-  const height = Math.max(0, Math.floor(rows));
+  const { width, height, boxW, leftPad, listRows } = pickerGeometry(cols, rows);
   if (!height) return [];
   if (!width) return Array(height).fill('');
   const filtered = filterPosePickerItems(allItems, state.query);
   const view = { ...state };
-  const listRows = getPickerListRows(height);
   clampSelectionAndScroll(view, filtered.length, listRows);
   const graphemes = splitGraphemes(view.query);
   const cursor = Math.max(0, Math.min(graphemes.length, view.cursor));
@@ -199,9 +243,8 @@ export function formatPosePickerLines(state, allItems, { cols, rows, activePinne
     while (lines.length < height) lines.push('');
     return lines;
   }
-  const boxW = Math.min(width, 54);
   const innerW = boxW - 4;
-  const left = ' '.repeat(Math.floor((width - boxW) / 2));
+  const left = ' '.repeat(leftPad);
   const color = view.mode === 'insert' ? '\x1b[38;5;84m' : '\x1b[38;5;141m';
   const reset = '\x1b[0m';
   /** @param {string} content @param {boolean} [selected] @returns {string} */

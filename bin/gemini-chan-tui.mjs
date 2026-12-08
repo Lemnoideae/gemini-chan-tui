@@ -16,6 +16,8 @@ Options:
   --scale <auto|1x|2x|3x|4x>       Set sprite scale for this session (1–4 accepted)
   --lang <ko|en|ja|zh>               Select UI & quote language (default: ko)
   --name <name>                      Set/clear player name ("" to clear)
+  --no-mouse                         Disable mouse reporting for this session
+  --mouse                            Enable mouse reporting for this session
   --extract-frames                   Extract/refresh 24fps WebM frames and exit
   -h, --help                         Show this help
 
@@ -31,6 +33,7 @@ Keybindings inside TUI:
   n          Set player name
   l          Cycle language (KO / EN / JA / ZH)
   b          Toggle speech bubbles
+  x          Toggle mouse (drag to copy)
   ?          Toggle help overlay
   q / Ctrl+C Quit
 `
@@ -46,6 +49,8 @@ let scale;
 let language;
 /** @type {string | undefined} */
 let playerName;
+/** @type {boolean | undefined} */
+let mouse;
 let extractOnly = false;
 
 for (let i = 0; i < args.length; i++) {
@@ -53,6 +58,8 @@ for (let i = 0; i < args.length; i++) {
   if (arg === '-h' || arg === '--help') {
     printHelp();
     process.exit(0);
+  } else if (arg === '--no-mouse' || arg === '--mouse') {
+    mouse = arg === '--mouse';
   } else if (arg === '--extract-frames') {
     extractOnly = true;
   } else if (arg === '--renderer' && args[i + 1]) {
@@ -97,4 +104,4 @@ if (extractOnly) {
   process.exit(0);
 }
 
-await runTui({ renderer, scale, language, playerName });
+await runTui({ renderer, scale, language, playerName, mouse });
