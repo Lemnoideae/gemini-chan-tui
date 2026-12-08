@@ -8,13 +8,31 @@
 
 ---
 
+## 원본(`gemini-chan-antigravity-pet`)과의 차이점
+
+`gemini-chan-tui`는 원본 플러그인의 에셋·훅·설정 파일을 그대로 공유하면서, **Antigravity IDE나 Electron 창 없이 터미널 안에서 가볍게 함께 띄워둘 수 있도록 만든 터미널 전용 컴패니언**입니다.
+
+| 구분 | `gemini-chan-antigravity-pet` (원본) | `gemini-chan-tui` (이 프로젝트) |
+| :--- | :--- | :--- |
+| **실행 환경** | Antigravity IDE 사이드바 + 선택적 Electron 데스크톱 창 | 일반 터미널(Kitty, Ghostty, WezTerm, tmux/Herdr 분할 창 등)에서 Node.js만으로 실행 |
+| **기본 언어 & 호칭** | 영어(`EN`) · 중국어(`ZH`) · 일본어(`JA`) | **한국어(`KO`) 기본 지원**(`KO/EN/JA/ZH` 전환) + 플레이어 이름과 받침에 맞춘 한국어 조사 자동 적용 |
+| **조작 방식** | 마우스 클릭·드래그, 우클릭 메뉴, 사이드바 설정 중심 | 키보드 단축키(포즈 검색, 크기·배율, 장난감, 할당량 전환 등)와 터미널 마우스 조작 모두 지원 |
+| **화면 표시 & 크기** | 브라우저/Electron 투명 영상 + 원형 Quota/CTX 링 UI | 터미널 그래픽(Kitty) / Truecolor 텍스트 렌더러 전환, 좁은 창 자동 축약, 정수 배율 고정 크롭 모드 지원 |
+| **시간대·수면 연출** | 기본 수면(`sleeping`) 및 대기(`idle`) 대사 | 시각별 수면(`낮잠 자는 중` / `꾸벅꾸벅`), 졸릴 때 깨우기·대롱대롱·`화들짝 기상` 반응, 시간대별 대기·간식 대사 추가 |
+| **데스크톱 전용 기능** | 풍경/마림바 효과음(SFX), 링 전용 미니 위젯, 화면 자유 이동 | 효과음 및 플로팅 링 위젯 미지원 (대신 말풍선 테두리 색상과 작업 중 회전 테두리로 상태 표시) |
+
+> [!TIP]
+> 원본 플러그인 디렉터리(`~/.gemini/config/plugins/gemini-chan/`)는 수정하지 않고 읽기 전용으로만 참조하며, 런타임 상태·설정은 원본과 같은 경로(`~/.antigravity-gemini-chan/`)를 공유하므로 IDE와 터미널을 함께 사용해도 자연스럽게 연동됩니다.
+
+---
+
 ## 주요 기능
 
 - **듀얼 스프라이트 렌더러**: Kitty Graphics 프로토콜과 순수 JS PNG 디코더 기반 Unicode Truecolor 하프블록(`▀`/`▄`) 렌더러를 지원하며 실행 중 `Alt+A`로 즉시 전환
 - **24fps WebM 애니메이션 & 정적 폴백**: `ffmpeg`(`libvpx-vp9`, 알파 채널 보존)으로 24fps `256×256` 투명 PNG 시퀀스를 추출·캐싱하며, 캐시 부재 시 플러그인 2프레임 정적 PNG로 자동 폴백
-- **실시간 에이전트 연동**: 훅 상태(`state.json`)와 `statusLine` 브리지(`cli-telemetry.json`)를 결합해 29개 포즈, 컨텍스트 사용량(`CTX`), 모델 할당량(`Quota`) 표시
-- **한국어 기본 페르소나 & 호칭 엔진**: 기본 언어 `ko`(`KO → EN → JA → ZH`), 29개 동작별 한국어 대사 풀, 플레이어 이름 설정(`--name` / `n`) 및 받침 유무에 따른 조사(`아/야`, `은/는` 등) 자동 치환
-- **적응형 레이아웃 & 리사이즈 복구**: 터미널 높이에 따른 UI 크롬 단계적 축약, Herdr/Kitty 리사이즈 시 캐시 초기화·재배치 복구, `edge_peek` 우측 밀착 클리핑 지원
+- **실시간 에이전트·Quota·장난감 연동**: 훅(`state.json`), `statusLine` 브리지(`cli-telemetry.json`), `agy usage` 폴러를 결합해 29개 포즈·`CTX`·`Quota`(표시 풀 기준 저잔량·실제 회복 시 `reset_hype`)를 표시하고, 장난감 모드(`w`/`e`) 및 포즈별 말풍선 색상·작업 중 회전 테두리를 제공
+- **한국어 기본 페르소나 & 시각별 연출**: 기본 언어 `ko`(`KO → EN → JA → ZH`), 플레이어 이름/받침 조사 자동 치환, 시각별 수면(`낮잠 자는 중`/`꾸벅꾸벅`)·기상(`화들짝 기상` 포함)·시간대별 대기 및 식사 시간 간식 대사 지원
+- **적응형 레이아웃 & 고정 배율 크롭**: 터미널 높이에 따른 UI 축약, 리사이즈 캐시 복구, `edge_peek` 우측 클리핑, 창이 작아져도 정수 배율을 유지한 채 크롭하는 고정 배율 모드(`--fixed-scale` / `z`) 지원
 
 ---
 
@@ -39,14 +57,22 @@ node ./bin/gemini-chan-tui.mjs --extract-frames
 ### 2) TUI 실행
 
 ```bash
-node ./bin/gemini-chan-tui.mjs [--renderer <auto|kitty|halfblock>] [--lang <ko|en|ja|zh>] [--name <name>]
+node ./bin/gemini-chan-tui.mjs \
+  [--renderer <auto|kitty|halfblock>] \
+  [--scale <auto|1x|2x|3x|4x>] [--fixed-scale | --no-fixed-scale] \
+  [--lang <ko|en|ja|zh>] [--name <name>] \
+  [--mouse | --no-mouse]
 ```
 
 | 옵션 | 설명 |
 | :--- | :--- |
 | `--renderer <auto\|kitty\|halfblock>` | 스프라이트 렌더러 지정 (기본 `auto`: 환경 자동 감지) |
+| `--scale <auto\|1x\|2x\|3x\|4x>` | 이번 세션의 스프라이트 배율 지정 (`1`–`4` 숫자 입력도 허용, 저장 설정은 덮어쓰지 않음) |
+| `--fixed-scale` | 정수 배율(`1x`–`4x`)에서 창이 작아져도 축소하지 않고 영역에 맞춰 크롭 (세션 전용) |
+| `--no-fixed-scale` | 정수 배율이 창보다 크면 창 크기에 맞게 자동 축소 허용 (세션 전용) |
 | `--lang <ko\|en\|ja\|zh>` | UI 및 대사 언어 지정 (기본 `ko`) |
 | `--name <name>` | 플레이어 이름 설정 (`""` 전달 시 해제) |
+| `--mouse` / `--no-mouse` | 이번 세션의 터미널 마우스 입력 보고 켜기 / 끄기 |
 | `--extract-frames` | 24fps WebM 프레임 강제 추출 후 종료 |
 | `-h`, `--help` | CLI 도움말 및 TUI 단축키 안내 출력 |
 
@@ -61,16 +87,46 @@ node ./bin/gemini-chan-tui.mjs [--renderer <auto|kitty|halfblock>] [--lang <ko|e
 | 키 | 동작 |
 | :--- | :--- |
 | `Alt+A` | Kitty Graphics / Halfblock 렌더러 전환 |
+| `s` / `0`–`4` | 배율 순환 / `auto`(창 맞춤) 또는 `1x`–`4x` 직접 선택 |
+| `z` | 정수 배율 고정 크롭 모드(`fixed-scale`) 토글 |
 | `p` / `Space` | 쓰다듬기 (수면 중 깨우기 포함) |
 | `t` | 작업 중 콕 찌르기 |
 | `f` | 토큰 간식 주기 |
-| `m` / `]` / `[` | 다음 / 이전 포즈 고정 |
+| `w` / `e` | 장난감 전환(깃털 낚시대·실뭉치) / 장난감으로 놀아주기 |
+| `u` / `g` | 표시할 할당량(`Quota`) 풀 순환 / 할당량 수동 새로고침 |
+| `m` | 포즈 선택 피커 열기 (아래 조작 참고) |
+| `]` / `[` | 다음 / 이전 포즈 고정 |
 | `a` | 자동 모드 복귀 (에이전트 연동) |
 | `n` | 플레이어 이름 인라인 편집 (`Enter`: 저장, `Esc`: 취소, `Ctrl+U`: 비우기) |
 | `l` | 언어 순환 (`KO → EN → JA → ZH`) |
 | `b` | 말풍선 켜기 / 끄기 |
+| `x` | 터미널 마우스 입력 토글 (끄면 일반 드래그 텍스트 선택 가능) |
 | `?` | 단축키 도움말 오버레이 토글 |
 | `q` / `Ctrl+C` | 종료 |
+
+**포즈 선택 피커(`m`) 조작**:
+- **이동**: `h`/`j`/`k`/`l` 또는 화살표, `PageUp`/`PageDown`, `g`/`G`(처음/끝)
+- **검색**: `i`/`a`/`I`/`A`/`/`로 검색 입력 모드 진입 (`Esc`로 일반 모드 복귀, `Ctrl+U`로 검색어 지우기)
+- **적용**: `Space`/`Tab`으로 1회 재생·고정 모드 전환, `Enter`로 선택 확정, `Esc`/`q`/`m`으로 닫기
+
+---
+
+## 마우스 조작
+
+기본적으로 터미널 마우스 입력이 활성화되어 있으며, `x` 키 또는 `--no-mouse`로 끌 수 있습니다.
+
+| 영역 | 조작 | 동작 |
+| :--- | :--- | :--- |
+| **스프라이트** | 좌클릭 | 쓰다듬기 (수면 중에는 깨우기) |
+| **스프라이트** | 좌클릭 드래그 | 들어 올리기(`대롱대롱`) → 놓으면 내려놓기/삐짐 반응 |
+| **스프라이트** | 우클릭 / 중클릭 | 장난감 놀아주기 / 토큰 간식 주기 |
+| **스프라이트** | 휠 위 / 아래 | 배율 확대 / 축소 |
+| **상단 헤더 배지** | 좌클릭 | 배지별 전환 (장난감 · 자동/피커 · 렌더러 · 배율 · 언어) |
+| **상단 헤더 스케일 배지** | 우클릭 | 정수 배율 고정 크롭 모드 토글 |
+| **할당량(`Quota`) 줄** | 좌클릭·휠 / 우클릭 | 표시 할당량 풀 순환 / 할당량 즉시 새로고침 |
+| **말풍선** | 좌클릭 | 말풍선 켜기 / 끄기 |
+| **텍스트 영역(스프라이트 외)** | 좌클릭 드래그 | 드래그한 텍스트 자동 클립보드 복사 (`x`로 끄거나 `Shift`+드래그로 터미널 기본 선택도 가능) |
+| **포즈 피커 / 도움말** | 좌클릭·우클릭·휠 | 피커 항목 좌클릭 확정 · 우클릭 1회/고정 전환 · 휠 스크롤 · 바깥 클릭 닫기 (도움말은 좌클릭으로 닫기) |
 
 ---
 
@@ -78,7 +134,7 @@ node ./bin/gemini-chan-tui.mjs [--renderer <auto|kitty|halfblock>] [--lang <ko|e
 
 | 경로 | 역할 |
 | :--- | :--- |
-| [package.json](package.json) | Zero-dependency ESM 패키지 정의 및 `test`·`extract-frames` 스크립트 |
+| [package.json](package.json) | Zero-dependency ESM 패키지 정의 및 `test`·`typecheck`·`extract-frames` 스크립트 |
 | [bin/](bin) | CLI 진입점([gemini-chan-tui.mjs](bin/gemini-chan-tui.mjs)), 프레임 추출기([extract-frames.mjs](bin/extract-frames.mjs)), 상태줄 브리지([statusline-bridge.mjs](bin/statusline-bridge.mjs)) |
 | [src/](src) | 경로·프레임·상태 엔진·Kitty/Halfblock 렌더러·PNG 디코더·스트림 입력 파서·유니코드 폭·한국어 i18n/호칭 엔진·대사 풀 |
 | [tests/](tests) | `node --test` 기반 회귀 테스트 스위트([tui.test.mjs](tests/tui.test.mjs)) |
@@ -94,10 +150,13 @@ node ./bin/gemini-chan-tui.mjs [--renderer <auto|kitty|halfblock>] [--lang <ko|e
 | `GEMINI_CHAN_DATA_DIR` | 런타임 상태·설정 디렉터리 재정의 | `~/.antigravity-gemini-chan` |
 | `GEMINI_CHAN_CACHE_DIR` | 추출된 PNG 프레임 캐시 경로 재정의 | `~/.cache/gemini-chan-tui/frames` |
 | `GEMINI_CHAN_STATUSLINE_SILENT` | `1` 설정 시 상태줄 브리지 표준출력 억제 | 미설정 |
+| `GEMINI_CHAN_DEBUG_INPUT` | `1` 설정 시 원시 입력·마우스 로그 기록 (`input-debug.log`) | 미설정 |
+| `GEMINI_CHAN_DEBUG_BUBBLE` | `1` 설정 시 말풍선 전환 로그 기록 (`bubble-debug.log`) | 미설정 |
 
 ```bash
+npm run typecheck
 npm test
-# node --test tests/*.test.mjs (20개 테스트)
+# node --test tests/*.test.mjs (90개 테스트)
 ```
 
 ---
