@@ -638,7 +638,7 @@ export interface ToyPlayController {
 }
 
 export interface PluginInteractionsModule {
-  bubbleDurationMs: number;
+  bubbleDurationMs?: number;
   toyCooldownMs: number;
   toyKinds: ToyKind[];
   createEventBubbles(
@@ -653,6 +653,11 @@ export interface PluginInteractionsModule {
   createSleepTaps(): { reset(): void; tap(now: number): boolean };
   createToyPlay(random?: () => number): ToyPlayController;
   isWorking(state: string): boolean;
+}
+
+export interface PluginQuoteThrottleModule {
+  bubbleDurationMs?: number;
+  minDisplayMs?: number;
 }
 
 export interface PluginQuotesModule {

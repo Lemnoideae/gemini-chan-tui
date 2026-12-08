@@ -111,27 +111,81 @@ export function createWheelGate({ quietMs = 150 } = {}) {
 }
 
 /** @param {{ filePath: string; enabled?: boolean; maxBytes?: number }} options */
-export function createInputDebugLogger({ filePath, enabled = false, maxBytes = 1024 * 1024 }) {
+function createCappedJsonlWriter({ filePath, enabled = false, maxBytes = 1024 * 1024 }) {
   let initialized = false;
   let bytesWritten = 0;
+  /** @param {object} entry */
+  return entry => {
+    if (!enabled || bytesWritten >= maxBytes) return;
+    try {
+      if (!initialized) {
+        mkdirSync(dirname(filePath), { recursive: true });
+        try { bytesWritten = statSync(filePath).size; } catch {}
+        initialized = true;
+      }
+      if (bytesWritten >= maxBytes) return;
+      const line = JSON.stringify(entry) + '\n';
+      appendFileSync(filePath, line);
+      bytesWritten += Buffer.byteLength(line);
+    } catch {
+      // Logging is best effort and must not interrupt terminal UI or input.
+    }
+  };
+}
+
+/** @param {{ filePath: string; enabled?: boolean; maxBytes?: number }} options */
+export function createInputDebugLogger({ filePath, enabled = false, maxBytes = 1024 * 1024 }) {
+  const write = createCappedJsonlWriter({ filePath, enabled, maxBytes });
   return {
     /** @param {string} raw @param {object} events */
     log(raw, events) {
-      if (!enabled || bytesWritten >= maxBytes) return;
-      try {
-        if (!initialized) {
-          mkdirSync(dirname(filePath), { recursive: true });
-          try { bytesWritten = statSync(filePath).size; } catch {}
-          initialized = true;
-        }
-        if (bytesWritten >= maxBytes) return;
-        const escapedRaw = raw.replace(/[\x00-\x1f\x7f]/g, ch => `\\x${ch.charCodeAt(0).toString(16).padStart(2, '0')}`);
-        const line = JSON.stringify({ t: Date.now(), raw: escapedRaw, events }) + '\n';
-        appendFileSync(filePath, line);
-        bytesWritten += Buffer.byteLength(line);
-      } catch {
-        // Logging is best effort and must not interrupt terminal input.
-      }
+      if (!enabled) return;
+      const escapedRaw = raw.replace(/[\x00-\x1f\x7f]/g, ch => `\\x${ch.charCodeAt(0).toString(16).padStart(2, '0')}`);
+      write({ t: Date.now(), raw: escapedRaw, events });
+    }
+  };
+}
+
+/** @param {{ filePath: string; enabled?: boolean; maxBytes?: number }} options */
+export function createBubbleDebugLogger({ filePath, enabled = false, maxBytes = 1024 * 1024 }) {
+  const write = createCappedJsonlWriter({ filePath, enabled, maxBytes });
+  let lastSig = '';
+  return {
+    /** @param {import('./types.d.ts').CompanionSnapshot} snap */
+    log(snap) {
+      if (!enabled) return;
+      const bubbleExpiresAt = snap.bubble && 'expiresAt' in snap.bubble ? snap.bubble.expiresAt : null;
+      const bubbleNextRefreshAt = snap.bubble && 'nextRefreshAt' in snap.bubble ? snap.bubble.nextRefreshAt : null;
+      const sig = JSON.stringify([
+        snap.pose,
+        snap.bubble?.id ?? null,
+        snap.bubble?.text ?? null,
+        bubbleExpiresAt,
+        bubbleNextRefreshAt,
+        snap.quota?.selected?.id ?? null,
+        snap.quota?.selected?.percent ?? null,
+        Boolean(snap.quota?.lowQuota),
+        Boolean(snap.quota?.resetTriggered),
+        Boolean(snap.isAgentWorking),
+        Boolean(snap.config?.autoMode)
+      ]);
+      if (sig === lastSig) return;
+      lastSig = sig;
+      write({
+        t: Date.now(),
+        pose: snap.pose,
+        bubbleId: snap.bubble?.id ?? null,
+        bubbleText: snap.bubble?.text ?? null,
+        bubbleStyle: snap.bubble?.style ?? null,
+        bubbleExpiresAt,
+        bubbleNextRefreshAt,
+        quotaSelected: snap.quota?.selected?.id ?? null,
+        quotaPercent: snap.quota?.selected?.percent ?? null,
+        lowQuota: Boolean(snap.quota?.lowQuota),
+        resetTriggered: Boolean(snap.quota?.resetTriggered),
+        isAgentWorking: Boolean(snap.isAgentWorking),
+        autoMode: Boolean(snap.config?.autoMode)
+      });
     }
   };
 }
@@ -695,6 +749,10 @@ export async function runTui(options = {}) {
   }
   const inputDebugEnabled = process.env.GEMINI_CHAN_DEBUG_INPUT === '1';
   const inputDebugLogger = createInputDebugLogger({ filePath: join(engine.paths.runtimeDir, 'input-debug.log'), enabled: inputDebugEnabled });
+  const bubbleDebugLogger = createBubbleDebugLogger({
+    filePath: join(engine.paths.runtimeDir, 'bubble-debug.log'),
+    enabled: process.env.GEMINI_CHAN_DEBUG_BUBBLE === '1'
+  });
   let debugRaw = Buffer.alloc(0);
 
   /** @param {object} events @param {boolean} hasEvents */
@@ -821,6 +879,7 @@ export async function runTui(options = {}) {
     const { cols, rows, showBubble, metricsCount, showFooter, spriteRows, spriteStartRow } = layout;
     const now = Date.now();
     const snap = engine.tick(now);
+    bubbleDebugLogger.log(snap);
 
     let preOut = '';
     if (cols !== lastCols || rows !== lastRows) {
