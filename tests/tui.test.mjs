@@ -14,7 +14,7 @@ import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/pla
 import { decodePng } from '../src/png.mjs';
 import { renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
-import { createCompanionEngine, getPoseLayout } from '../src/state.mjs';
+import { createCompanionEngine, createFastPoseScheduler, createTokenReward, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
 import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
@@ -1353,4 +1353,209 @@ test('input parser maps n to edit_name and feedText handles split Korean UTF-8 a
   assert.notEqual(first, second);
   assert.match(first, /^지훈아, 라인 [AB]$/);
   assert.match(second, /^지훈아, 라인 [AB]$/);
+});
+
+test('createFastPoseScheduler matches v1.0.4 work pools, deterministic 5s rotation, and recovering mode', () => {
+  const schedule = createFastPoseScheduler();
+  const t = 100_000;
+  assert.equal(schedule('coding', t, { work: 'coding' }), 'coding');
+  assert.equal(schedule('coding', t + 4000, { work: 'coding' }), 'coding');
+  assert.equal(schedule('coding', t + 5000, { work: 'coding' }), 'holo_desk');
+  assert.equal(schedule('coding', t + 10_000, { work: 'coding' }), 'holo_panels');
+  assert.equal(schedule('coding', t + 15_000, { work: 'coding' }), 'thinking');
+  assert.equal(schedule('coding', t + 20_000, { work: 'coding' }), 'coding');
+
+  const wrenchSchedule = createFastPoseScheduler();
+  assert.equal(wrenchSchedule('wrench', t, { work: 'wrench' }), 'wrench');
+  assert.equal(wrenchSchedule('wrench', t + 5000, { work: 'wrench' }), 'holo_panels');
+  assert.equal(wrenchSchedule('wrench', t + 10_000, { work: 'wrench' }), 'coding');
+  assert.equal(wrenchSchedule('wrench', t + 15_000, { work: 'wrench' }), 'notes');
+  assert.equal(wrenchSchedule.peek('wrench', t + 20_000, { work: 'wrench', recovering: true }), 'sweat');
+  assert.equal(wrenchSchedule('wrench', t + 20_000, { work: 'wrench', recovering: true }), 'sweat');
+  assert.equal(wrenchSchedule('wrench', t + 25_000, { work: 'wrench', recovering: false }), 'wrench');
+  assert.equal(wrenchSchedule('wrench', t + 30_000, { work: 'wrench', recovering: false }), 'holo_panels');
+});
+
+test('180s terminal wrench lease outlasts 90s coding lease', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en', transitionMode: 'immediate' });
+    f.hook({ event: 'PreToolUse', state: 'wrench', tool: 'run_command', updatedAt: t, eventId: 'w-1', turnId: 'turn-1' });
+    const activeWrench = engine.tick(t + 120_000);
+    assert.equal(activeWrench.pose, 'wrench');
+    assert.equal(activeWrench.isAgentWorking, true);
+    const expiredWrench = engine.tick(t + 185_000);
+    assert.equal(expiredWrench.isAgentWorking, false);
+    assert.notEqual(expiredWrench.pose, 'wrench');
+
+    f.hook({ event: 'PreToolUse', state: 'coding', tool: 'edit_file', updatedAt: t + 200_000, eventId: 'c-1', turnId: 'turn-2' });
+    const activeCoding = engine.tick(t + 250_000);
+    assert.equal(activeCoding.pose, 'coding');
+    assert.equal(activeCoding.isAgentWorking, true);
+    const expiredCoding = engine.tick(t + 320_000);
+    assert.equal(expiredCoding.isAgentWorking, false);
+    assert.notEqual(expiredCoding.pose, 'coding');
+  } finally { f.cleanup(); }
+});
+
+test('post-error 5s sweat recovery returns to work in immediate and loop-end modes', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    const imm = await createCompanionEngine({ paths: f.paths, language: 'en', transitionMode: 'immediate' });
+    f.hook({
+      event: 'PostToolUseFailure',
+      state: 'error',
+      resumeState: 'coding',
+      updatedAt: t,
+      errorUntil: t + 3200,
+      recoveryUntil: t + 8200,
+      eventId: 'err-1',
+      turnId: 't1'
+    });
+    assert.equal(imm.tick(t + 100).pose, 'error');
+    assert.equal(imm.tick(t + 3500).pose, 'sweat');
+    assert.equal(imm.tick(t + 8500).pose, 'coding');
+
+    const loop = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 20_000, eventId: 'work-2', turnId: 't2' });
+    assert.equal(loop.tick(t + 20_000).pose, 'coding');
+    f.hook({
+      event: 'PostToolUseFailure',
+      state: 'error',
+      resumeState: 'coding',
+      updatedAt: t + 24_800,
+      errorUntil: t + 28_000,
+      recoveryUntil: t + 33_000,
+      eventId: 'err-2',
+      turnId: 't2'
+    });
+    assert.equal(loop.tick(t + 24_800).pendingPose, 'error');
+    assert.equal(loop.tick(t + 25_000).pose, 'error');
+    assert.equal(loop.tick(t + 29_900).frameIndex, 49);
+    assert.equal(loop.tick(t + 30_000).pose, 'sweat');
+    assert.equal(loop.tick(t + 33_100).pendingPose, 'coding');
+    assert.equal(loop.tick(t + 34_900).frameIndex, 49);
+    assert.equal(loop.tick(t + 35_000).pose, 'coding');
+  } finally { f.cleanup(); }
+});
+
+test('createTokenReward and engine eat_tokens auto-reward on >= 15,000 token delta', async () => {
+  const reward = createTokenReward();
+  assert.equal(reward({ turnId: 't1', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 10_000 }, state: 'coding' }), false);
+  assert.equal(reward({ turnId: null, completedTurnId: 't1', conversationId: 'c1', context: { conversationId: 'other', usedTokens: 30_000 }, state: 'done' }), false);
+  assert.equal(reward({ turnId: null, completedTurnId: 't1', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 24_999 }, state: 'done' }), false);
+  assert.equal(reward({ turnId: null, completedTurnId: 't1', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 25_000 }, state: 'done' }), true);
+  assert.equal(reward({ turnId: null, completedTurnId: 't1', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 35_000 }, state: 'done' }), false);
+
+  assert.equal(reward({ turnId: 't2', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 10_000 }, state: 'coding' }), false);
+  assert.equal(reward({ turnId: null, completedTurnId: 't2', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 30_000 }, state: 'error' }), false);
+  assert.equal(reward({ turnId: 't3', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 30_000 }, state: 'coding' }), false);
+  assert.equal(reward({ turnId: null, completedTurnId: 't3', conversationId: 'c1', context: { conversationId: 'c1', usedTokens: 40_000 }, state: 'done' }), false);
+
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: t,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 10_000 } }
+    });
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t, eventId: 'w1', turnId: 'turn-a' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+    assert.equal(engine.tick(t).pose, 'coding');
+
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: t + 4800,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 26_000 } }
+    });
+    f.hook({
+      event: 'Stop',
+      state: 'done',
+      updatedAt: t + 4800,
+      until: t + 20_000,
+      eventId: 's1',
+      turnId: null,
+      completedTurnId: 'turn-a'
+    });
+    assert.equal(engine.tick(t + 4800).pendingPose, 'done');
+    assert.equal(engine.tick(t + 5000).pose, 'done');
+
+    const doneMs = resolveActionFrames(engine.actions.find(a => a.id === 'done'), f.paths).frameMs;
+    const eatStartAt = t + 5000 + Math.ceil(doneMs * 50);
+    const eatSnap = engine.tick(eatStartAt);
+    assert.equal(eatSnap.pose, 'eat_tokens');
+    assert.equal(eatSnap.bubble?.style, 'love');
+
+    const eatMs = resolveActionFrames(engine.actions.find(a => a.id === 'eat_tokens'), f.paths).frameMs;
+    const afterEat = engine.tick(eatStartAt + Math.ceil(eatMs * 50));
+    assert.notEqual(afterEat.pose, 'eat_tokens');
+    assert.equal(afterEat.isAgentWorking, false);
+    assert.ok(afterEat.pose === 'idle' || afterEat.action?.idleAmbient === true);
+
+    // New work discards unstarted token reward after Stop.
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: t + 30_000,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 30_000 } }
+    });
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 30_000, eventId: 'w2', turnId: 'turn-b' });
+    assert.equal(engine.tick(t + 30_000).pose, 'coding');
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: t + 34_800,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 48_000 } }
+    });
+    f.hook({
+      event: 'Stop',
+      state: 'done',
+      updatedAt: t + 34_800,
+      until: t + 50_000,
+      eventId: 's2',
+      turnId: null,
+      completedTurnId: 'turn-b'
+    });
+    assert.equal(engine.tick(t + 35_000).pose, 'done');
+    f.hook({ event: 'PreToolUse', state: 'wrench', updatedAt: t + 35_100, eventId: 'w3', turnId: 'turn-c' });
+    assert.equal(engine.tick(t + 35_100).pose, 'done');
+    assert.equal(engine.tick(t + 35_100 + Math.ceil(doneMs * 50)).pose, 'wrench');
+  } finally { f.cleanup(); }
+});
+
+test('pinned sleeping wakes on incoming work and returns to sleeping without mutating pinned config', async () => {
+  const f = loopFixture();
+  try {
+    const sleepingDir = join(f.paths.frameCacheDir, 'sleeping');
+    mkdirSync(sleepingDir, { recursive: true });
+    const sleepFrames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
+    writeJsonAtomic(join(sleepingDir, '.manifest.json'), { version: 1, fps: 10, frames: sleepFrames });
+    for (const frame of sleepFrames) writeFileSync(join(sleepingDir, frame), 'frame');
+
+    const t = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    engine.selectPose('sleeping', {}, t);
+    const pinnedSnap = engine.tick(t);
+    assert.equal(pinnedSnap.pose, 'sleeping');
+    assert.equal(pinnedSnap.config.pinned, 'sleeping');
+    assert.equal(pinnedSnap.config.autoMode, false);
+
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 100, eventId: 'wake-work', turnId: 'turn-w' });
+    assert.equal(engine.tick(t + 100).pendingPose, 'coding');
+    const wokeSnap = engine.tick(t + 5000);
+    assert.equal(wokeSnap.pose, 'coding');
+    assert.equal(wokeSnap.config.pinned, 'sleeping');
+    assert.equal(wokeSnap.config.autoMode, false);
+
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 5100, eventId: 'sleep-stop', turnId: null });
+    const backToSleep = engine.tick(t + 5100);
+    assert.equal(backToSleep.pose, 'sleeping');
+    assert.equal(backToSleep.config.pinned, 'sleeping');
+    assert.equal(backToSleep.config.autoMode, false);
+
+    const saved = JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8'));
+    assert.equal(saved.pinned, 'sleeping');
+    assert.equal(saved.autoMode, false);
+  } finally { f.cleanup(); }
 });

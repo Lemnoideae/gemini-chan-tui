@@ -267,6 +267,7 @@ export interface ContextInfo {
   limitText: string;
   cacheHitPct: number | null;
   modelName?: string | null;
+  conversationId?: string | null;
 }
 
 export interface TelemetryQuotaEntry {
@@ -314,12 +315,16 @@ export interface HookSessionState {
   conversationId?: string;
   event?: string;
   state?: string;
+  resumeState?: string | null;
   tool?: string | null;
+  errorTool?: string | null;
   updatedAt?: number;
   until?: number;
   errorUntil?: number;
+  recoveryUntil?: number | null;
   eventId?: string;
   turnId?: string | null;
+  completedTurnId?: string | null;
   turnStartedAt?: number;
   turnToolCount?: number;
   turnHadError?: boolean;
@@ -463,6 +468,7 @@ export interface EventBubblePick {
 
 export interface FallbackContextRaw {
   available?: boolean;
+  conversationId?: string | null;
   usedTokens?: number;
   limit?: number;
   percent?: number;
@@ -473,7 +479,9 @@ export interface FallbackContextRaw {
 }
 
 export interface PluginPoseSchedulerModule {
+  workPoseMs?: number;
   leasedWork(hook: HookSessionState | null, now?: number): string | null;
+  isWorkRecovering?: (hook: HookSessionState | null, now?: number) => boolean;
 }
 
 export interface PluginRuntimePathsModule {
