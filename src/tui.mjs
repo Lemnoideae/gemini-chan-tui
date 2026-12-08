@@ -1,7 +1,7 @@
 import { mkdirSync, watch } from 'node:fs';
 import { createTerminalInputParser } from './input.mjs';
 import { applyPosePickerEvent, buildPosePickerItems, closePosePicker, createPosePickerState, formatPosePickerLines, getPickerListRows, openPosePicker } from './pose-picker.mjs';
-import { t } from './i18n-ko.mjs';
+import { quotaPoolLabel, t } from './i18n-ko.mjs';
 import { createHalfblockRenderer } from './render-halfblock.mjs';
 import { createKittyRenderer } from './render-kitty.mjs';
 import { createCompanionEngine } from './state.mjs';
@@ -295,7 +295,7 @@ export function formatHeader(snap, cols, scaleClamped = false) {
  * @param {number} cols
  * @returns {string[]}
  */
-function formatMetrics(snap, cols) {
+export function formatMetrics(snap, cols) {
   const barWidth = Math.max(4, Math.min(16, Math.floor(cols * 0.28)));
 
   let ctxLine;
@@ -313,8 +313,10 @@ function formatMetrics(snap, cols) {
   if (snap.quota?.available && snap.quota.selected) {
     const q = snap.quota.selected;
     const bar = progressBar(q.percent, barWidth, quotaColor(q.percent));
+    const label = quotaPoolLabel(snap.config.language, q.id);
     const cd = q.countdown && cols >= 46 ? ` · ${q.countdown}` : '';
-    const detail = `${q.percent}% ${q.id}${cd}`;
+    const staleTag = snap.quota.stale ? (cols >= 54 ? ` (${snap.t('tui.quota.stale')})` : '~') : '';
+    const detail = `${q.percent}% ${label}${cd}${staleTag}`;
     quotaLine = `Quota ${bar} ${truncateDisplay(detail, Math.max(1, cols - 7 - barWidth))}`;
   } else {
     quotaLine = `${DIM}${truncateDisplay(snap.t('tui.quotaWaiting'), cols)}${RESET}`;
@@ -336,12 +338,10 @@ function formatMetrics(snap, cols) {
  * @param {(key: string, values?: Record<string, string | number>) => string} translate
  * @returns {string[]}
  */
-function formatHelpLines(cols, rows, translate) {
+export function formatHelpLines(cols, rows, translate) {
   const boxW = Math.max(4, Math.min(cols, 46));
   const innerW = Math.max(1, boxW - 4);
-  const items = [
-    translate('tui.help.title'),
-    '───────────────────────────',
+  const shortcuts = [
     translate('tui.help.renderer'),
     translate('tui.help.scale'),
     translate('tui.help.pet'),
@@ -352,9 +352,13 @@ function formatHelpLines(cols, rows, translate) {
     translate('tui.help.name'),
     translate('tui.help.lang'),
     translate('tui.help.bubbles'),
+    translate('tui.help.quota'),
     translate('tui.help.help'),
     translate('tui.help.quit')
   ];
+  const fullItems = [translate('tui.help.title'), '───────────────────────────', ...shortcuts];
+  // Omit the title divider when vertical space is tight so Quit remains visible on 24-row terminals.
+  const items = rows >= fullItems.length + 2 ? fullItems : [translate('tui.help.title'), ...shortcuts];
 
   const lines = [];
   const topPad = Math.max(0, Math.floor((rows - (items.length + 2)) / 2));
@@ -402,14 +406,23 @@ export function preloadPoseLookahead(snap, kitty) {
  * @returns {Promise<void>}
  */
 export async function runTui(options = {}) {
-  const engine = await createCompanionEngine(options);
+  const userOnQuotaUpdate = options.onQuotaUpdate;
+  let cleanedUp = false;
+  /** @type {() => void} */
+  let renderFn = () => {};
+  const engine = await createCompanionEngine({
+    enableQuotaPolling: true,
+    ...options,
+    onQuotaUpdate: () => {
+      userOnQuotaUpdate?.();
+      if (!cleanedUp) renderFn();
+    }
+  });
   const halfblock = createHalfblockRenderer();
   const kitty = createKittyRenderer();
 
   const stdout = process.stdout;
   const stdin = process.stdin;
-
-  let cleanedUp = false;
   /** @type {ReturnType<typeof setInterval> | null} */
   let timer = null;
   /** @type {import('node:fs').FSWatcher | null} */
@@ -440,6 +453,7 @@ export async function runTui(options = {}) {
   function cleanup() {
     if (cleanedUp) return;
     cleanedUp = true;
+    engine.dispose?.();
     if (resizeSettleTimer) {
       clearTimeout(resizeSettleTimer);
       resizeSettleTimer = null;
@@ -514,7 +528,8 @@ export async function runTui(options = {}) {
       forceKittyPlace = true;
       lastChromeSig = '';
       lastSpriteSig = '';
-      render();
+      renderFn = render;
+  render();
     }, 120);
   }
 
@@ -776,7 +791,8 @@ export async function runTui(options = {}) {
         }
       }
       if (textEvents.length || kittyErrors.length) {
-        render();
+        renderFn = render;
+  render();
       }
       return;
     }
@@ -821,7 +837,8 @@ export async function runTui(options = {}) {
       engine.handleAction(action, Date.now());
     }
     if (actions.length || kittyErrors.length) {
-      render();
+      renderFn = render;
+  render();
     }
   }
 
@@ -830,7 +847,8 @@ export async function runTui(options = {}) {
     forceKittyPlace = true;
     lastSpriteSig = '';
     scheduleResizeSettle();
-    render();
+    renderFn = render;
+  render();
   });
 
   process.on('SIGINT', () => {
@@ -845,6 +863,7 @@ export async function runTui(options = {}) {
 
   const watchedNames = new Set([
     'state.json',
+    'quota-snapshot.json',
     'cli-telemetry.json',
     'active-conversation.json',
     'custom-quotes.json'
@@ -857,13 +876,15 @@ export async function runTui(options = {}) {
       if (watchDebounce) return;
       watchDebounce = setTimeout(() => {
         watchDebounce = null;
-        render();
+        renderFn = render;
+  render();
       }, 5);
     });
   } catch {
     // Fallback to 60Hz polling if fs.watch is unavailable on this filesystem.
   }
 
+  renderFn = render;
   render();
   timer = setInterval(render, 16);
 }

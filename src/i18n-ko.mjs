@@ -103,10 +103,16 @@ const TUI_UI_COPY = {
     zh: 'CTX   等待 agy 回合...'
   },
   'tui.quotaWaiting': {
-    ko: 'Quota statusLine 대기 중...',
-    en: 'Quota waiting for statusLine...',
-    ja: 'Quota statusLine 待機中...',
-    zh: 'Quota 等待 statusLine...'
+    ko: 'Quota agy / statusLine 대기 중...',
+    en: 'Quota waiting for agy / statusLine...',
+    ja: 'Quota agy / statusLine 待機中...',
+    zh: 'Quota 等待 agy / statusLine...'
+  },
+  'tui.quota.stale': {
+    ko: '이전 값',
+    en: 'stale',
+    ja: '前回値',
+    zh: '旧数据'
   },
   'tui.quotaLabel': {
     ko: 'Quota',
@@ -197,6 +203,12 @@ const TUI_UI_COPY = {
     en: 'b          Toggle speech bubbles',
     ja: 'b          吹き出しオン/オフ',
     zh: 'b          开关气泡'
+  },
+  'tui.help.quota': {
+    ko: 'u / g      할당량 풀 전환 / 새로고침',
+    en: 'u / g      Cycle quota pool / Refresh',
+    ja: 'u / g      クォータ切替 / 再取得',
+    zh: 'u / g      切换配额池 / 刷新'
   },
   'tui.help.help': {
     ko: '?          이 도움말 닫기',
@@ -311,6 +323,25 @@ export function quotaName(language, modelName) {
   const lang = normalizeLanguage(language);
   if (lang === 'ko') return modelName || '기본 모델';
   return pluginQuotaName(lang, modelName);
+}
+
+/** @type {Record<string, Record<import('./types.d.ts').SupportedLang, string>>} */
+const QUOTA_POOL_LABELS = {
+  'gemini:weekly': { ko: 'Gemini·주간', en: 'Gemini·Wk', ja: 'Gemini·週', zh: 'Gemini·周' },
+  'gemini:5h': { ko: 'Gemini·5h', en: 'Gemini·5h', ja: 'Gemini·5h', zh: 'Gemini·5h' },
+  'claude:weekly': { ko: 'Claude·주간', en: 'Claude·Wk', ja: 'Claude·週', zh: 'Claude·周' },
+  'claude:5h': { ko: 'Claude·5h', en: 'Claude·5h', ja: 'Claude·5h', zh: 'Claude·5h' }
+};
+
+/**
+ * Return compact localized label for a canonical quota pool ID.
+ * @param {string} language
+ * @param {string} poolId
+ * @returns {string}
+ */
+export function quotaPoolLabel(language, poolId) {
+  const lang = normalizeLanguage(language);
+  return QUOTA_POOL_LABELS[poolId]?.[lang] || poolId;
 }
 
 /**

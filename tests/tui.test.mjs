@@ -8,15 +8,16 @@ import test from 'node:test';
 import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
 import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, openPosePicker } from '../src/pose-picker.mjs';
 import { extractWebmFrames, resolveActionFrames } from '../src/frames.mjs';
-import { KO_ACTION_COPY, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
+import { KO_ACTION_COPY, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/player-name.mjs';
 import { decodePng } from '../src/png.mjs';
+import { createQuotaPoller } from '../src/quota-poller.mjs';
 import { renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, createFastPoseScheduler, createTokenReward, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
+import { computeLayout, formatBubbleBox, formatHeader, formatHelpLines, formatMetrics, formatScaleBadge, preloadPoseLookahead, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
@@ -24,7 +25,7 @@ const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
 /** Create deterministic five-second animation assets and isolated runtime files. */
 function loopFixture() {
   const dir = mkdtempSync(join(tmpdir(), 'gchan-loop-'));
-  const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
+  const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), quotaSnapshotPath: join(dir, 'quota-snapshot.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
   for (const id of ['idle', 'coding', 'reading', 'searching', 'wrench', 'error', 'done', 'petting', 'pout_turn', 'sweat', 'eat_tokens']) {
     const folder = join(paths.frameCacheDir, id);
     mkdirSync(folder, { recursive: true });
@@ -1558,4 +1559,277 @@ test('pinned sleeping wakes on incoming work and returns to sleeping without mut
     assert.equal(saved.pinned, 'sleeping');
     assert.equal(saved.autoMode, false);
   } finally { f.cleanup(); }
+});
+
+test('createQuotaPoller coalesces concurrent refreshes, retains last available quota, and expires after 20m', async () => {
+  const { freshQuota } = await import(`${PLUGIN_DIR}/sidecars/gemini_chan/quota.mjs`);
+  let now = 1_000_000;
+  let calls = 0;
+  /** @type {(v: any) => void} */
+  let resolveFetch = () => {};
+  /** @type {import('../src/types.d.ts').PluginQuotaData} */
+  let nextPayload = {
+    available: true,
+    windows: {
+      gemini5h: { fraction: 0.65, resetTime: new Date(now + 3600_000).toISOString() }
+    }
+  };
+  let updates = 0;
+  const poller = createQuotaPoller({
+    fetchQuota: () => {
+      calls += 1;
+      return new Promise(resolve => { resolveFetch = resolve; });
+    },
+    freshQuota,
+    refreshIntervalMs: 15 * 60_000,
+    clock: () => now,
+    enabled: false,
+    onUpdate: () => { updates += 1; }
+  });
+
+  const p1 = poller.refresh();
+  const p2 = poller.refresh();
+  assert.equal(calls, 1);
+  assert.equal(poller.isRefreshing, true);
+  resolveFetch(nextPayload);
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(r1.quota?.available, true);
+  assert.equal(r2.quota?.available, true);
+  assert.equal(r1.stale, false);
+  assert.equal(updates, 1);
+
+  // Subsequent failed/unavailable fetch retains previous quota within 20m and flags stale after 15m.
+  now += 16 * 60_000;
+  nextPayload = { available: false, windows: {} };
+  const p3 = poller.refresh();
+  resolveFetch(nextPayload);
+  const r3 = await p3;
+  assert.equal(r3.quota?.available, true);
+  assert.equal(r3.quota?.windows?.gemini5h?.fraction, 0.65);
+  assert.equal(r3.stale, true);
+
+  // Beyond 20m max age, freshQuota drops the stale quota.
+  now += 5 * 60_000;
+  const expired = poller.getCurrent(now);
+  assert.equal(expired.quota, null);
+  poller.dispose();
+});
+
+test('quota resolution prioritizes agy poller > quota-snapshot.json > cli-telemetry.json', async () => {
+  const f = loopFixture();
+  try {
+    let t = Date.now();
+    /** @type {any} */
+    let fetched = {
+      available: true,
+      windows: {
+        gemini5h: { fraction: 0.88, resetTime: new Date(t + 1800_000).toISOString() },
+        claude5h: { fraction: 0.42, resetTime: new Date(t + 3600_000).toISOString() }
+      }
+    };
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.55, resetTime: new Date(t + 1800_000).toISOString() }
+        }
+      }
+    });
+    writeJsonAtomic(f.paths.telemetryPath, {
+      updatedAt: t,
+      quota: {
+        'gemini-5h': { remaining_fraction: 0.31, reset_in_seconds: 900 }
+      }
+    });
+
+    const engine = await createCompanionEngine({
+      paths: f.paths,
+      language: 'en',
+      fetchQuota: async () => fetched
+    });
+
+    // Manually trigger agy refresh -> agy tier wins (42% lowest pool).
+    engine.handleAction('refresh_quota', t);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    const snapAgy = engine.tick(Date.now());
+    assert.equal(snapAgy.quota.source, 'agy');
+    assert.equal(snapAgy.quota.selected?.id, 'claude:5h');
+    assert.equal(snapAgy.quota.selected?.percent, 42);
+
+    // Advance past 20m so both agy poll and initial snapshot expire; refresh snapshot -> tier 2 wins.
+    const tSnap = t + 21 * 60_000;
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: tSnap,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.55, resetTime: new Date(tSnap + 1800_000).toISOString() }
+        }
+      }
+    });
+    const snapFile = engine.tick(tSnap);
+    assert.equal(snapFile.quota.source, 'snapshot');
+    assert.equal(snapFile.quota.selected?.id, 'gemini:5h');
+    assert.equal(snapFile.quota.selected?.percent, 55);
+
+    // Advance past another 20m so snapshot expires -> falls back to telemetry tier 3.
+    const tTel = tSnap + 21 * 60_000;
+    const snapTel = engine.tick(tTel);
+    assert.equal(snapTel.quota.source, 'telemetry');
+    assert.equal(snapTel.quota.selected?.id, 'gemini:5h');
+    assert.equal(snapTel.quota.selected?.percent, 31);
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
+
+test('per-pool quota reset triggers reset_hype when any pool recovers even if another stays low', async () => {
+  const f = loopFixture();
+  try {
+    const resetHypeDir = join(f.paths.frameCacheDir, 'reset_hype');
+    mkdirSync(resetHypeDir, { recursive: true });
+    const frames = Array.from({ length: 10 }, (_, i) => `${i}.png`);
+    writeJsonAtomic(join(resetHypeDir, '.manifest.json'), { version: 1, fps: 10, frames });
+    for (const frame of frames) writeFileSync(join(resetHypeDir, frame), 'frame');
+
+    const t = Date.now();
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.12, resetTime: new Date(t + 60_000).toISOString() },
+          claude5h: { fraction: 0.10, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+
+    const engine = await createCompanionEngine({
+      paths: f.paths,
+      transitionMode: 'immediate',
+      language: 'en'
+    });
+    const first = engine.tick(t);
+    assert.equal(first.quota.lowQuota, true);
+    assert.equal(first.quota.resetTriggered, false);
+
+    // gemini5h recovers to 100% while claude5h remains 10%.
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 1000,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 1.0, resetTime: new Date(t + 18000_000).toISOString() },
+          claude5h: { fraction: 0.10, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+    const recovered = engine.tick(t + 1000);
+    assert.equal(recovered.quota.resetTriggered, true);
+    assert.equal(recovered.pose, 'reset_hype');
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
+
+test('u/U cycles quota pool with persistence and g/Stop triggers refresh while r/R stay unbound', async () => {
+  const f = loopFixture();
+  try {
+    assert.deepEqual(parseKeyInput('u'), ['cycle_quota_pool']);
+    assert.deepEqual(parseKeyInput('U'), ['cycle_quota_pool']);
+    assert.deepEqual(parseKeyInput('g'), ['refresh_quota']);
+    assert.deepEqual(parseKeyInput('G'), ['refresh_quota']);
+    assert.deepEqual(parseKeyInput('r'), []);
+    assert.deepEqual(parseKeyInput('R'), []);
+
+    const t = Date.now();
+    let fetchCalls = 0;
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t,
+      quota: {
+        available: true,
+        windows: {
+          geminiWeekly: { fraction: 0.80, resetTime: new Date(t + 86400_000).toISOString() },
+          claude5h: { fraction: 0.30, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+
+    const engine = await createCompanionEngine({
+      paths: f.paths,
+      language: 'ko',
+      fetchQuota: async () => {
+        fetchCalls += 1;
+        return { available: false, windows: {} };
+      }
+    });
+    assert.equal(engine.tick(t).quota.selected?.id, 'claude:5h');
+
+    // Cycle from auto (null) -> gemini:weekly
+    const res1 = engine.handleAction('cycle_quota_pool', t + 10);
+    assert.equal(res1.quotaSelection, 'gemini:weekly');
+    assert.equal(engine.tick(t + 10).quota.selected?.id, 'gemini:weekly');
+
+    // Reload from persisted tui-config.json preserves selection.
+    const reloaded = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+    assert.equal(reloaded.config.quotaSelection, 'gemini:weekly');
+    assert.equal(reloaded.tick(t + 20).quota.selected?.id, 'gemini:weekly');
+    reloaded.dispose?.();
+
+    // Missing saved pool falls back gracefully to lowest available pool.
+    engine.handleAction('cycle_quota_pool', t + 30); // claude:5h
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 40,
+      quota: {
+        available: true,
+        windows: {
+          geminiWeekly: { fraction: 0.80, resetTime: new Date(t + 86400_000).toISOString() }
+        }
+      }
+    });
+    assert.equal(engine.tick(t + 40).quota.selected?.id, 'gemini:weekly');
+
+    // Stop hook triggers fetchQuota once per Stop event; g action also triggers refresh.
+    f.hook({ event: 'Stop', state: 'done', updatedAt: t + 50, until: t + 5000, eventId: 'stop-1' });
+    engine.tick(t + 50);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(fetchCalls, 1);
+
+    engine.handleAction('refresh_quota', t + 60);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.equal(fetchCalls, 2);
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
+
+test('narrow hint width <= 40, help overlay fits rows, and quota metric line respects terminal width', () => {
+  for (const lang of /** @type {const} */ (['ko', 'en', 'ja', 'zh'])) {
+    assert.ok(displayWidth(translate(lang, 'tui.hint.narrow')) <= 40, `narrow hint too wide for ${lang}`);
+  }
+  const helpLines = formatHelpLines(40, 16, key => translate('ko', key));
+  assert.equal(helpLines.length, 16);
+  /** @param {string} s */
+  const stripAnsi = s => s.replace(/\x1b\[[0-9;]*m/g, '');
+  for (const line of helpLines) {
+    assert.ok(displayWidth(stripAnsi(line)) <= 40);
+  }
+  assert.ok(helpLines.some(l => stripAnsi(l).includes('u / g')));
+  assert.ok(helpLines.some(l => stripAnsi(l).includes('q / Ctrl+C')));
+
+  assert.equal(quotaPoolLabel('ko', 'gemini:weekly'), 'Gemini·주간');
+  const metrics = formatMetrics(/** @type {any} */ ({
+    config: { language: 'ko', petCount: 3 },
+    modelName: 'gemini',
+    tool: null,
+    context: { available: false },
+    quota: {
+      available: true,
+      stale: true,
+      selected: { id: 'gemini:weekly', percent: 72, countdown: '4시간' }
+    },
+    /** @param {string} key @param {Record<string, string | number>} [vars] */
+    t: (key, vars) => translate('ko', key, vars)
+  }), 40);
+  assert.ok(displayWidth(stripAnsi(metrics[1])) <= 40);
+  assert.ok(stripAnsi(metrics[1]).includes('Gemini·주간'));
+  assert.ok(stripAnsi(metrics[1]).includes('~'));
 });

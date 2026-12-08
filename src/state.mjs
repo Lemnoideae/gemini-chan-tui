@@ -14,6 +14,7 @@ import {
 } from './i18n-ko.mjs';
 import { getPaths, readJson, writeJsonAtomic } from './paths.mjs';
 import { formatPlayerDialogue, sanitizePlayerName } from './player-name.mjs';
+import { createQuotaPoller } from './quota-poller.mjs';
 import { normalizeScale, SCALE_MODES } from './sprite-geometry.mjs';
 
 export const EDGE_PEEK_CLIP_RATIO_WIDE = 0.25;
@@ -206,23 +207,103 @@ function compactTokens(n) {
   return String(Math.round(n));
 }
 
+/** @type {ReadonlyMap<string, string>} */
+const TELEMETRY_BUCKET_TO_ID = new Map([
+  ['gemini-weekly', 'gemini:weekly'],
+  ['gemini-5h', 'gemini:5h'],
+  ['3p-weekly', 'claude:weekly'],
+  ['3p-5h', 'claude:5h']
+]);
+
+/**
+ * @param {import('./types.d.ts').QuotaPoolInfo[]} pools
+ * @param {string | null} selection
+ * @returns {import('./types.d.ts').QuotaPoolInfo}
+ */
+function selectQuotaPool(pools, selection) {
+  if (selection) {
+    const matched = pools.find(pool => pool.id === selection);
+    if (matched) return matched;
+  }
+  return pools[0];
+}
+
+/**
+ * @param {import('./types.d.ts').PluginQuotaData | null | undefined} quotaData
+ * @param {'agy' | 'snapshot'} source
+ * @param {number | null} updatedAt
+ * @param {boolean} stale
+ * @param {number} now
+ * @param {import('./types.d.ts').SupportedLang} language
+ * @param {(resetTime: string, now?: number, language?: string) => string | null} formatCountdown
+ * @param {import('./types.d.ts').PluginQuotaModule['quotaEntries']} quotaEntries
+ * @param {import('./types.d.ts').PluginQuotaModule['quotaPool']} quotaPool
+ * @param {string | null} selection
+ * @returns {import('./types.d.ts').QuotaInfo | null}
+ */
+function parsePluginQuota(quotaData, source, updatedAt, stale, now, language, formatCountdown, quotaEntries, quotaPool, selection) {
+  if (!quotaData?.available) return null;
+  /** @type {import('./types.d.ts').QuotaPoolInfo[]} */
+  const pools = [];
+  for (const entry of quotaEntries) {
+    const pool = quotaPool(quotaData, entry.id);
+    if (!pool) continue;
+    const fraction = Math.max(0, Math.min(1, pool.fraction));
+    const resetTime = pool.resetTime ?? null;
+    pools.push({
+      id: entry.id,
+      fraction,
+      percent: Math.round(fraction * 100),
+      resetTime,
+      countdown: resetTime ? formatCountdown(resetTime, now, language) : null
+    });
+  }
+  if (!pools.length) return null;
+  pools.sort((a, b) => a.fraction - b.fraction);
+  const selected = selectQuotaPool(pools, selection);
+  return {
+    available: true,
+    selected,
+    pools,
+    lowQuota: pools.some(pool => pool.fraction < 0.25),
+    resetTriggered: false,
+    source,
+    updatedAt,
+    stale,
+    selection
+  };
+}
+
 /**
  * @param {Record<string, import('./types.d.ts').TelemetryQuotaEntry> | undefined} quotaObj
  * @param {number} now
  * @param {import('./types.d.ts').SupportedLang} language
  * @param {(resetTime: string, now?: number, language?: string) => string | null} formatCountdown
+ * @param {string | null} [selection]
+ * @param {number | null} [updatedAt]
  * @returns {import('./types.d.ts').QuotaInfo}
  */
-function parseTelemetryQuota(quotaObj, now, language, formatCountdown) {
+function parseTelemetryQuota(quotaObj, now, language, formatCountdown, selection = null, updatedAt = null) {
   if (!quotaObj || typeof quotaObj !== 'object') {
-    return { available: false, selected: null, pools: [], lowQuota: false, resetTriggered: false };
+    return {
+      available: false,
+      selected: null,
+      pools: [],
+      lowQuota: false,
+      resetTriggered: false,
+      source: null,
+      updatedAt: null,
+      stale: false,
+      selection
+    };
   }
 
   /** @type {import('./types.d.ts').QuotaPoolInfo[]} */
   const pools = [];
-  for (const [id, entry] of Object.entries(quotaObj)) {
+  for (const [rawId, entry] of Object.entries(quotaObj)) {
     if (!entry || entry.disabled) continue;
     if (typeof entry.remaining_fraction !== 'number' || !Number.isFinite(entry.remaining_fraction)) continue;
+    const id = TELEMETRY_BUCKET_TO_ID.get(rawId) || rawId;
     const fraction = Math.max(0, Math.min(1, entry.remaining_fraction));
     const resetTime = entry.reset_time || (
       typeof entry.reset_in_seconds === 'number' && Number.isFinite(entry.reset_in_seconds)
@@ -239,16 +320,31 @@ function parseTelemetryQuota(quotaObj, now, language, formatCountdown) {
   }
 
   if (!pools.length) {
-    return { available: false, selected: null, pools: [], lowQuota: false, resetTriggered: false };
+    return {
+      available: false,
+      selected: null,
+      pools: [],
+      lowQuota: false,
+      resetTriggered: false,
+      source: null,
+      updatedAt: null,
+      stale: false,
+      selection
+    };
   }
 
   pools.sort((a, b) => a.fraction - b.fraction);
-  const selected = pools[0];
+  const selected = selectQuotaPool(pools, selection);
   return {
     available: true,
     selected,
     pools,
-    lowQuota: selected.fraction < 0.25
+    lowQuota: pools.some(pool => pool.fraction < 0.25),
+    resetTriggered: false,
+    source: 'telemetry',
+    updatedAt,
+    stale: false,
+    selection
   };
 }
 
@@ -310,7 +406,12 @@ function parseTelemetryContext(telemetry) {
  * @returns {Promise<import('./types.d.ts').CompanionEngine>}
  */
 export async function createCompanionEngine(options = {}) {
-  const paths = { ...getPaths(), ...options.paths };
+  const defaultPaths = getPaths();
+  const paths = { ...defaultPaths, ...options.paths };
+  if (options.paths?.runtimeDir && options.paths.runtimeDir !== defaultPaths.runtimeDir &&
+      (!options.paths.quotaSnapshotPath || options.paths.quotaSnapshotPath === defaultPaths.quotaSnapshotPath)) {
+    paths.quotaSnapshotPath = join(options.paths.runtimeDir, 'quota-snapshot.json');
+  }
   /** @param {string} rel @returns {string} */
   const pluginUrl = rel => pathToFileURL(join(paths.pluginDir, rel)).href;
 
@@ -320,21 +421,27 @@ export async function createCompanionEngine(options = {}) {
     { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs },
     { bubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, isWorking },
     { createQuotePicker, mergeLocalizedQuotes, mergeQuotes },
-    { createContextSource }
+    { createContextSource },
+    { quotaEntries, quotaPool, quotaRefreshIntervalMs, isQuotaSelection, freshQuota },
+    { fetchAgyQuota }
   ] = await /** @type {Promise<[
     import('./types.d.ts').PluginPoseSchedulerModule,
     import('./types.d.ts').PluginRuntimePathsModule,
     import('./types.d.ts').PluginIdleModule,
     import('./types.d.ts').PluginInteractionsModule,
     import('./types.d.ts').PluginQuotesModule,
-    import('./types.d.ts').PluginContextModule
+    import('./types.d.ts').PluginContextModule,
+    import('./types.d.ts').PluginQuotaModule,
+    import('./types.d.ts').PluginQuotaClientModule
   ]>} */ (Promise.all([
     import(pluginUrl('scripts/pose-scheduler.mjs')),
     import(pluginUrl('scripts/runtime-paths.mjs')),
     import(pluginUrl('sidecars/gemini_chan/idle.mjs')),
     import(pluginUrl('sidecars/gemini_chan/interactions.mjs')),
     import(pluginUrl('sidecars/gemini_chan/quotes.mjs')),
-    import(pluginUrl('sidecars/gemini_chan/context.mjs'))
+    import(pluginUrl('sidecars/gemini_chan/context.mjs')),
+    import(pluginUrl('sidecars/gemini_chan/quota.mjs')),
+    import(pluginUrl('sidecars/gemini_chan/quota-client.mjs'))
   ]));
 
   const actions = loadActions(paths.pluginDir);
@@ -375,7 +482,8 @@ export async function createCompanionEngine(options = {}) {
     showBubble: typeof savedConfig.showBubble === 'boolean' ? savedConfig.showBubble : true,
     quietBubbles: typeof savedConfig.quietBubbles === 'boolean' ? savedConfig.quietBubbles : true,
     autoMode: typeof savedConfig.autoMode === 'boolean' ? savedConfig.autoMode : true,
-    pinned: typeof savedConfig.pinned === 'string' && actionsById.has(savedConfig.pinned) ? savedConfig.pinned : null
+    pinned: typeof savedConfig.pinned === 'string' && actionsById.has(savedConfig.pinned) ? savedConfig.pinned : null,
+    quotaSelection: isQuotaSelection(savedConfig.quotaSelection) ? savedConfig.quotaSelection : null
   };
 
   function persistConfig() {
@@ -456,6 +564,14 @@ export async function createCompanionEngine(options = {}) {
   const sleepTaps = createSleepTaps();
   const petPokes = wrapPetPokes(createPetPokes(), localizedQuotes.ko, () => config.playerName);
   const contextSource = createContextSource({ pollMs: 1200 });
+  const quotaPoller = createQuotaPoller({
+    fetchQuota: options.fetchQuota ?? (options.enableQuotaPolling ? () => fetchAgyQuota() : null),
+    freshQuota,
+    refreshIntervalMs: options.quotaPollIntervalMs ?? quotaRefreshIntervalMs,
+    enabled: options.enableQuotaPolling === true,
+    onUpdate: options.onQuotaUpdate
+  });
+  quotaPoller.start();
 
   /** @type {string | null} */
   let hookFp = null;
@@ -465,11 +581,18 @@ export async function createCompanionEngine(options = {}) {
   let telemetryFp = null;
   /** @type {import('./types.d.ts').TelemetryPayload | null} */
   let telemetry = null;
+  /** @type {string | null} */
+  let quotaSnapshotFp = null;
+  /** @type {import('./types.d.ts').QuotaSnapshotFile | null} */
+  let quotaSnapshot = null;
 
   let lastActivity = Date.now();
   /** @type {string | null} */
   let lastHookEventId = null;
-  let lastLowQuota = false;
+  /** @type {string | null} */
+  let lastStopHookEventId = null;
+  /** @type {Map<string, number>} */
+  const prevPoolFractions = new Map();
   let resetUntil = 0;
   /** @type {{ id: string; until: number; onceClip?: boolean; token?: number } | null} */
   let manualOneShot = null;
@@ -543,6 +666,16 @@ export async function createCompanionEngine(options = {}) {
     refreshPoseBubble(currentPose, lastFrameAdvance, { allowAmbient: false });
   }
 
+  /** @param {import('./types.d.ts').HookSessionState | null} hook */
+  function maybeRefreshQuotaOnStop(hook) {
+    if (hook?.event !== 'Stop') return;
+    const stopKey = hook.eventId || (typeof hook.updatedAt === 'number' ? `stop:${hook.updatedAt}` : null);
+    if (stopKey && stopKey !== lastStopHookEventId) {
+      lastStopHookEventId = stopKey;
+      void quotaPoller.refresh();
+    }
+  }
+
   /** @param {number} now */
   function refreshFiles(now) {
     const nextHookFp = statFingerprint(paths.hookStatePath);
@@ -554,6 +687,15 @@ export async function createCompanionEngine(options = {}) {
         lastHookEventId = hookState.eventId;
         lastActivity = Math.max(lastActivity, hookState.updatedAt || now);
       }
+      maybeRefreshQuotaOnStop(hookState);
+    }
+
+    const nextSnapshotFp = paths.quotaSnapshotPath ? statFingerprint(paths.quotaSnapshotPath) : '';
+    if (nextSnapshotFp !== quotaSnapshotFp) {
+      quotaSnapshotFp = nextSnapshotFp;
+      quotaSnapshot = /** @type {import('./types.d.ts').QuotaSnapshotFile | null} */ (
+        paths.quotaSnapshotPath ? readJson(paths.quotaSnapshotPath) : null
+      );
     }
 
     const nextTelFp = statFingerprint(paths.telemetryPath);
@@ -571,8 +713,55 @@ export async function createCompanionEngine(options = {}) {
           now,
           telemetry.conversation_id || telemetry.session_id
         );
+        maybeRefreshQuotaOnStop(hookState);
       }
     }
+  }
+
+  /** @param {number} now @returns {import('./types.d.ts').QuotaInfo} */
+  function resolveQuotaInfo(now) {
+    const agyCurrent = quotaPoller.getCurrent(now);
+    const agyInfo = parsePluginQuota(
+      agyCurrent.quota,
+      'agy',
+      agyCurrent.quotaUpdatedAt,
+      agyCurrent.stale,
+      now,
+      config.language,
+      formatCountdown,
+      quotaEntries,
+      quotaPool,
+      config.quotaSelection ?? null
+    );
+    if (agyInfo) return agyInfo;
+
+    if (quotaSnapshot?.quota) {
+      const snapUpdatedAt = typeof quotaSnapshot.quotaUpdatedAt === 'number' ? quotaSnapshot.quotaUpdatedAt : null;
+      const freshSnap = freshQuota(quotaSnapshot.quota, snapUpdatedAt, now);
+      const snapStale = snapUpdatedAt !== null ? now - snapUpdatedAt >= quotaRefreshIntervalMs : false;
+      const snapInfo = parsePluginQuota(
+        freshSnap,
+        'snapshot',
+        snapUpdatedAt,
+        snapStale,
+        now,
+        config.language,
+        formatCountdown,
+        quotaEntries,
+        quotaPool,
+        config.quotaSelection ?? null
+      );
+      if (snapInfo) return snapInfo;
+    }
+
+    return parseTelemetryQuota(
+      telemetry?.quota,
+      now,
+      config.language,
+      formatCountdown,
+      config.quotaSelection ?? null,
+      typeof telemetry?.updatedAt === 'number' ? telemetry.updatedAt : null
+    );
   }
 
   /**
@@ -903,14 +1092,21 @@ export async function createCompanionEngine(options = {}) {
     refreshFiles(now);
     clips.expire(now);
 
-    const quotaInfo = parseTelemetryQuota(telemetry?.quota, now, config.language, formatCountdown);
-    if (quotaInfo.available && quotaInfo.selected) {
-      const maxFrac = Math.max(...quotaInfo.pools.map(p => p.fraction));
-      if (lastLowQuota && maxFrac >= 0.9) {
+    const quotaInfo = resolveQuotaInfo(now);
+    if (quotaInfo.available) {
+      let resetTriggered = false;
+      for (const pool of quotaInfo.pools) {
+        const prev = prevPoolFractions.get(pool.id);
+        if (typeof prev === 'number' && prev < 0.25 && pool.fraction >= 0.9) {
+          resetTriggered = true;
+        }
+        prevPoolFractions.set(pool.id, pool.fraction);
+      }
+      if (resetTriggered) {
+        quotaInfo.resetTriggered = true;
         resetUntil = now + 8000;
         pendingQuotaReset = { started: false, expiresAt: now + LATCH_TTL_MS };
       }
-      lastLowQuota = quotaInfo.lowQuota;
     }
 
     const ctxTelemetry = parseTelemetryContext(telemetry);
@@ -1198,6 +1394,28 @@ export async function createCompanionEngine(options = {}) {
         persistConfig();
         return { showBubble: config.showBubble };
       }
+      case 'cycle_quota_pool': {
+        refreshFiles(now);
+        const currentQuota = resolveQuotaInfo(now);
+        const availableIds = new Set(currentQuota.pools.map(pool => pool.id));
+        const canonicalIds = quotaEntries.map(entry => entry.id);
+        const poolIds = availableIds.size > 0
+          ? [
+              ...canonicalIds.filter(id => availableIds.has(id)),
+              ...currentQuota.pools.map(pool => pool.id).filter(id => !canonicalIds.includes(id))
+            ]
+          : canonicalIds;
+        /** @type {(string | null)[]} */
+        const cycle = [null, ...poolIds];
+        const currentIdx = cycle.indexOf(config.quotaSelection ?? null);
+        config.quotaSelection = cycle[(currentIdx + 1) % cycle.length];
+        persistConfig();
+        return { quotaSelection: config.quotaSelection };
+      }
+      case 'refresh_quota': {
+        void quotaPoller.refresh();
+        return { quotaRefreshed: true };
+      }
       case 'toggle_help': {
         showHelp = !showHelp;
         return { showHelp };
@@ -1278,12 +1496,17 @@ export async function createCompanionEngine(options = {}) {
     return { playerName: nextName };
   }
 
+  function dispose() {
+    quotaPoller.dispose();
+  }
+
   return {
     tick,
     handleAction,
     selectPose,
     setPlayerName,
     getFirstFramePaths,
+    dispose,
     get actions() { return actions.map(action => ({ ...action })); },
     get config() { return { ...config }; },
     get paths() { return paths; }
