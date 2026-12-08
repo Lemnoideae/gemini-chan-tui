@@ -1,5 +1,6 @@
 export type RendererKind = 'kitty' | 'halfblock';
 export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x';
+export type TransitionMode = 'loop-end' | 'immediate';
 export type CropKind = 'wide' | 'square';
 export type SupportedLang = 'ko' | 'en' | 'ja' | 'zh';
 export type PluginLang = 'en' | 'ja' | 'zh';
@@ -223,6 +224,7 @@ export interface TuiConfig {
   quietBubbles: boolean;
   autoMode: boolean;
   pinned: string | null;
+  transitionMode?: TransitionMode;
 }
 
 export interface BubbleState {
@@ -357,6 +359,8 @@ export interface CustomQuotesFile {
 
 export interface CompanionSnapshot {
   pose: string;
+  pendingPose: string | null;
+  pendingFramePaths: string[];
   poseLayout: PoseLayout;
   action: ActionDef | undefined;
   poseLabel: string;
@@ -375,6 +379,7 @@ export interface CompanionSnapshot {
 }
 
 export interface CompanionEngineOptions {
+  transitionMode?: TransitionMode;
   paths?: Partial<CompanionPaths>;
   renderer?: RendererKind | string;
   scale?: ScaleMode | string;
@@ -499,7 +504,10 @@ export interface PluginIdleModule {
   createIdleCycle(
     actions: ActionDef[],
     random?: () => number
-  ): (now: number, activityAt: number, ambientChatter: boolean, lowQuota: boolean) => string;
+  ): ((now: number, activityAt: number, ambientChatter: boolean, lowQuota: boolean) => string) & {
+    clipKey?: (id: string) => number | undefined;
+    finish?: (id: string, now: number, key?: number) => void;
+  };
 }
 
 export interface PluginInteractionsModule {
@@ -535,14 +543,20 @@ export interface PluginQuotesModule {
   ): { en: QuoteBook; zh: QuoteBook; ja: QuoteBook };
 }
 
+export interface ContextSelection {
+  id: string | null | undefined;
+  appDataDir: string | null;
+  brain?: string;
+}
+
 export interface PluginContextModule {
   createContextSource(options?: {
     activeConversationFile?: string;
     clock?: () => number;
     pollMs?: number;
   }): {
-    select(conversationId: string | undefined, hook: HookSessionState | null, appDataDir?: string): unknown;
-    read(selection: unknown, activity?: string | number | null): FallbackContextRaw | null;
+    select(conversationId: string | undefined, hook: HookSessionState | null, appDataDir?: string): ContextSelection;
+    read(selection: ContextSelection, activity?: string | number | null): FallbackContextRaw | null;
   };
 }
 

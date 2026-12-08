@@ -18,6 +18,7 @@ import { normalizeScale, SCALE_MODES } from './sprite-geometry.mjs';
 
 export const EDGE_PEEK_CLIP_RATIO_WIDE = 0.25;
 export const EDGE_PEEK_CLIP_RATIO_SQUARE = 0.20;
+const LATCH_TTL_MS = 15_000;
 
 /**
  * @param {string} pose
@@ -55,7 +56,7 @@ const WORK_POOLS = {
  * pose dwell and work-to-idle hold to 0ms for instant CLI transitions.
  *
  * @param {{ minPoseDwellMs?: number, workToIdleHoldMs?: number, random?: () => number }} [options]
- * @returns {(next: string, now: number, opts?: { work?: string | null, immediate?: boolean }) => string}
+ * @returns {((next: string, now: number, opts?: { work?: string | null, immediate?: boolean }) => string) & { peek: (next: string, now: number, opts?: { work?: string | null, immediate?: boolean }) => string }}
  */
 export function createFastPoseScheduler({
   minPoseDwellMs = 0,
@@ -70,6 +71,8 @@ export function createFastPoseScheduler({
   let rotateAt;
   /** @type {number | undefined} */
   let idleAt;
+  /** @type {string | undefined} */
+  let plannedRotationPose;
 
   /** @param {string} id @returns {boolean} */
   const isPhase = id => Object.hasOwn(WORK_POOLS, id);
@@ -85,6 +88,7 @@ export function createFastPoseScheduler({
   /** @param {string} next @param {number} now @returns {string} */
   function enter(next, now) {
     phase = next;
+    plannedRotationPose = undefined;
     rotateAt = now + rotationPeriod();
     return show(next, now);
   }
@@ -95,7 +99,7 @@ export function createFastPoseScheduler({
    * @param {{ work?: string | null, immediate?: boolean }} [opts]
    * @returns {string}
    */
-  return (next, now, { work = isPhase(next) ? next : null, immediate = false } = {}) => {
+  const schedule = (next, now, { work = isPhase(next) ? next : null, immediate = false } = {}) => {
     if (immediate || (!work && IMMEDIATE_POSES.has(next))) {
       phase = idleAt = undefined;
       return show(next, now);
@@ -119,15 +123,29 @@ export function createFastPoseScheduler({
       return enter(work, now);
     }
 
-    if (rotateAt !== undefined && now >= rotateAt && now - shownAt >= minPoseDwellMs) {
-      const choices = WORK_POOLS[phase].filter(id => id !== pose);
-      const nextPose = choices.length ? choices[Math.floor(random() * choices.length)] : pose;
+    if (rotateAt !== undefined && now + 50 >= rotateAt && now - shownAt >= minPoseDwellMs) {
+      const nextPose = schedule.peek(next, now, { work });
+      plannedRotationPose = undefined;
       rotateAt = now + rotationPeriod();
       return show(nextPose, now);
     }
 
     return pose;
   };
+  /** @param {string} next @param {number} now @param {{work?: string | null, immediate?: boolean}} [opts] @returns {string} */
+  schedule.peek = (next, now, { work = isPhase(next) ? next : null, immediate = false } = {}) => {
+    if (immediate || !work) return next;
+    if (!phase || phase !== work) {
+      return phase && minPoseDwellMs > 0 && now - shownAt < minPoseDwellMs ? pose : next;
+    }
+    if (rotateAt !== undefined && now + 50 >= rotateAt && now - shownAt >= minPoseDwellMs) {
+      const choices = WORK_POOLS[phase].filter(id => id !== pose);
+      plannedRotationPose ??= choices.length ? choices[Math.floor(random() * choices.length)] : pose;
+      return plannedRotationPose;
+    }
+    return pose;
+  };
+  return schedule;
 }
 
 /** @param {string} filePath @returns {string} */
@@ -319,6 +337,7 @@ export async function createCompanionEngine(options = {}) {
   const config = {
     configVersion: 2,
     renderer: initialRenderer,
+    transitionMode: options.transitionMode === 'immediate' ? 'immediate' : 'loop-end',
     scale: options.scale === undefined ? persistedScale : normalizeScale(options.scale),
     language: initialLanguage,
     playerName: initialPlayerName,
@@ -331,7 +350,8 @@ export async function createCompanionEngine(options = {}) {
 
   function persistConfig() {
     try {
-      writeJsonAtomic(paths.tuiConfigPath, { ...config, scale: persistedScale });
+      const { transitionMode: _transitionMode, ...persisted } = config;
+      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -434,6 +454,29 @@ export async function createCompanionEngine(options = {}) {
   let currentFrameInfo = resolveActionFrames(actionsById.get('idle'), paths);
   let frameIndex = 0;
   let lastFrameAdvance = Date.now();
+  let poseStartedAt = lastFrameAdvance;
+  let hasTicked = false;
+  let forceImmediateTransition = false;
+  let currentSource = 'idle';
+  let currentToken = '';
+  /** @type {{ key: string, started: boolean, expiresAt: number } | null} */
+  let latchedError = null;
+  /** @type {{ state: string, token: string, started: boolean, expiresAt: number } | null} */
+  let latchedHookOneShot = null;
+  /** @type {{ started: boolean, expiresAt: number } | null} */
+  let pendingQuotaReset = null;
+  /** @type {Map<string, number>} */
+  const consumedErrorKeys = new Map();
+  /** @type {Map<string, number>} */
+  const consumedHookKeys = new Map();
+  /** @type {string | null} */
+  let pendingPose = null;
+  /** @type {string[]} */
+  let pendingFramePaths = [];
+  /** @type {string | null} */
+  let pendingFramePose = null;
+  /** @type {import('./types.d.ts').PokeReaction | null} */
+  let manualPoke = null;
 
   /** @returns {number} */
   function nextPoseRefreshDelay() {
@@ -601,6 +644,148 @@ export async function createCompanionEngine(options = {}) {
     return { pose: schedulePose(idleCandidate, now, { work: null }), source: 'idle' };
   }
 
+  /**
+   * Advance the loop-boundary scheduler. Event observations are latched before
+   * completing the current clip, so a short event survives the wait.
+   * @param {number} now
+   * @param {import('./types.d.ts').QuotaInfo} quotaInfo
+   */
+  function advanceLoopPose(now, quotaInfo) {
+    const work = leasedWork(hookState, now);
+    for (const [key, expiry] of consumedErrorKeys) if (expiry <= now) consumedErrorKeys.delete(key);
+    for (const [key, expiry] of consumedHookKeys) if (expiry <= now) consumedHookKeys.delete(key);
+    if (latchedError && !latchedError.started && latchedError.expiresAt <= now) {
+      consumedErrorKeys.set(latchedError.key, Math.max(now + 60_000, hookState?.errorUntil || 0));
+      latchedError = null;
+    }
+    if (latchedHookOneShot && !latchedHookOneShot.started && latchedHookOneShot.expiresAt <= now) {
+      consumedHookKeys.set(latchedHookOneShot.token, now + 60_000);
+      hookOneShots.finish(latchedHookOneShot.token);
+      latchedHookOneShot = null;
+    }
+    if (pendingQuotaReset && !pendingQuotaReset.started && pendingQuotaReset.expiresAt <= now) pendingQuotaReset = null;
+    if (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) {
+      const key = hookState.eventId || `err:${hookState.errorUntil}`;
+      if (!consumedErrorKeys.has(key) && latchedError?.key !== key && !latchedError?.started) {
+        latchedError = { key, started: false, expiresAt: now + LATCH_TTL_MS };
+      }
+    }
+    if (work && latchedHookOneShot && !latchedHookOneShot.started) {
+      hookOneShots.finish(latchedHookOneShot.token);
+      consumedHookKeys.set(latchedHookOneShot.token, now + 60_000);
+      latchedHookOneShot = null;
+    } else if (!work) {
+      const offered = hookOneShots.resolve(hookState, now);
+      if (offered?.token && offered.state !== 'idle' && !consumedHookKeys.has(offered.token) &&
+          !latchedHookOneShot?.started && latchedHookOneShot?.token !== offered.token) {
+        latchedHookOneShot = { state: offered.state, token: offered.token, started: false, expiresAt: now + LATCH_TTL_MS };
+      }
+    }
+
+    const elapsed = now - lastFrameAdvance;
+    const count = currentFrameInfo.paths.length;
+    const steps = hasTicked && count > 1 && elapsed >= currentFrameInfo.frameMs
+      ? Math.max(1, Math.floor(elapsed / currentFrameInfo.frameMs)) : 0;
+    const nextIndex = frameIndex + steps;
+    const loopCompleted = hasTicked && (count > 1 ? nextIndex >= count : count === 0 || now - poseStartedAt >= Math.max(currentFrameInfo.frameMs, 450));
+    if (loopCompleted) {
+      if (currentSource === 'manual-oneshot' && String(manualOneShot?.token) === currentToken) manualOneShot = null;
+      if (currentSource === 'poke' && currentToken) {
+        petPokes.finish(currentToken);
+        if (manualPoke?.token === currentToken) manualPoke = null;
+      }
+      if (currentSource === 'hook-oneshot' && currentToken) {
+        hookOneShots.finish(currentToken);
+        consumedHookKeys.set(currentToken, now + 60_000);
+        clips.cancel(now);
+        if (latchedHookOneShot?.token === currentToken) latchedHookOneShot = null;
+      }
+      if (currentSource === 'hook-error' && latchedError?.started) {
+        consumedErrorKeys.set(latchedError.key, now + 60_000);
+        latchedError = null;
+      }
+      if (currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
+      if (currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
+    }
+    if (manualOneShot && manualOneShot.until <= now && currentSource !== 'manual-oneshot') manualOneShot = null;
+    if (manualPoke && manualPoke.until !== undefined && manualPoke.until <= now && currentSource !== 'poke') manualPoke = null;
+
+    /** @type {{pose: string, source: string, token?: string} | null} */
+    let manual = null;
+    if (manualOneShot) manual = { pose: manualOneShot.id, source: 'manual-oneshot', token: String(manualOneShot.token) };
+    else if (manualPoke) manual = { pose: manualPoke.id, source: 'poke', token: manualPoke.token };
+    else if (!config.autoMode && config.pinned && actionsById.has(config.pinned)) manual = { pose: config.pinned, source: 'pinned' };
+
+    const canCommit = !hasTicked || loopCompleted || forceImmediateTransition;
+    /** @param {boolean} commit @returns {{pose: string, source: string, token?: string}} */
+    function autoTarget(commit) {
+      if (latchedError) return { pose: 'error', source: 'hook-error', token: latchedError.key };
+      if (work) return { pose: commit ? schedulePose(work, now, { work }) : schedulePose.peek(work, now, { work }), source: 'hook-work' };
+      if (latchedHookOneShot) return { pose: latchedHookOneShot.state, source: 'hook-oneshot', token: latchedHookOneShot.token };
+      const tel = resolveTelemetryState();
+      if (tel && telemetry && typeof telemetry.updatedAt === 'number' && Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000) {
+        const opts = { work: tel === 'error' ? null : tel };
+        return { pose: commit ? schedulePose(tel, now, opts) : schedulePose.peek(tel, now, opts), source: 'telemetry' };
+      }
+      if (pendingQuotaReset) return { pose: 'reset_hype', source: 'quota-reset' };
+      const candidate = idleCycle(now, lastActivity, true, quotaInfo.lowQuota);
+      return { pose: commit ? schedulePose(candidate, now, { work: null }) : schedulePose.peek(candidate, now, { work: null }), source: 'idle' };
+    }
+    // Started specials finish their current cycle even when a new automatic target arrives.
+    const playingSpecial = !loopCompleted && ['manual-oneshot', 'poke', 'hook-oneshot', 'hook-error', 'quota-reset'].includes(currentSource);
+    const target = manual || autoTarget(canCommit && !playingSpecial);
+    const manualChanged = Boolean(manual && (manual.pose !== currentPose || manual.source !== currentSource || (manual.token && manual.token !== currentToken)));
+    const commit = manualChanged || (canCommit && (!playingSpecial || forceImmediateTransition));
+    pendingPose = !manual && !commit && target.pose !== currentPose ? target.pose : null;
+    if (pendingPose) {
+      if (pendingPose !== pendingFramePose) {
+        pendingFramePose = pendingPose;
+        pendingFramePaths = resolveActionFrames(actionsById.get(pendingPose), paths).paths;
+      }
+    } else { pendingFramePose = null; pendingFramePaths = []; }
+    if (commit) {
+      const nextPose = actionsById.has(target.pose) ? target.pose : 'idle';
+      const changed = nextPose !== currentPose || target.source !== currentSource || Boolean(target.token && target.token !== currentToken);
+      if (changed) {
+        const preempting = manualChanged || forceImmediateTransition;
+        if (preempting && currentSource === 'hook-error' && latchedError?.started) {
+          consumedErrorKeys.set(latchedError.key, now + 60_000);
+          latchedError = null;
+        }
+        if (preempting && currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
+        if (preempting && currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
+        if (preempting && currentSource === 'poke' && currentToken) petPokes.finish(currentToken);
+        if (currentSource === 'hook-oneshot' && latchedHookOneShot?.started && preempting) {
+          hookOneShots.finish(currentToken);
+          consumedHookKeys.set(currentToken, now + 60_000);
+          clips.cancel(now);
+          latchedHookOneShot = null;
+        }
+        currentPose = nextPose;
+        currentSource = target.source;
+        currentToken = target.token || '';
+        currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
+        frameIndex = 0;
+        lastFrameAdvance = poseStartedAt = now;
+        if (config.language === 'ko') refreshPoseBubble(currentPose, now, { allowAmbient: false });
+      }
+      if (target.source === 'hook-error' && latchedError) latchedError.started = true;
+      if (target.source === 'hook-oneshot' && latchedHookOneShot) {
+        latchedHookOneShot.started = true;
+        clips.resolve({ key: `hook:${latchedHookOneShot.token}`, state: target.pose }, now);
+      }
+      if (target.source === 'quota-reset' && pendingQuotaReset) pendingQuotaReset.started = true;
+      if (changed) { hasTicked = true; forceImmediateTransition = false; return; }
+    }
+    if (!hasTicked) lastFrameAdvance = poseStartedAt = now;
+    if (steps > 0 && count > 1) {
+      frameIndex = nextIndex % count;
+      lastFrameAdvance = elapsed > 1000 ? now : lastFrameAdvance + steps * currentFrameInfo.frameMs;
+    } else if (loopCompleted && count <= 1) poseStartedAt = now;
+    hasTicked = true;
+    forceImmediateTransition = false;
+  }
+
   /** @param {number} [now] @returns {import('./types.d.ts').CompanionSnapshot} */
   function tick(now = Date.now()) {
     refreshFiles(now);
@@ -611,10 +796,14 @@ export async function createCompanionEngine(options = {}) {
       const maxFrac = Math.max(...quotaInfo.pools.map(p => p.fraction));
       if (lastLowQuota && maxFrac >= 0.9) {
         resetUntil = now + 8000;
+        pendingQuotaReset = { started: false, expiresAt: now + LATCH_TTL_MS };
       }
       lastLowQuota = quotaInfo.lowQuota;
     }
 
+    if (config.transitionMode === 'loop-end') {
+      advanceLoopPose(now, quotaInfo);
+    } else {
     let resolved = computeEffectivePose(now, quotaInfo);
     if (resolved.source === 'manual-oneshot' && manualOneShot?.onceClip && currentPose === resolved.pose &&
         currentFrameInfo.paths.length > 1 && resolved.token === activeOneShotToken &&
@@ -649,6 +838,8 @@ export async function createCompanionEngine(options = {}) {
       }
       frameIndex = nextIdx % currentFrameInfo.paths.length;
       lastFrameAdvance = elapsed > 1000 ? now : lastFrameAdvance + steps * currentFrameInfo.frameMs;
+    }
+
     }
 
     // Event-driven bubbles
@@ -710,6 +901,8 @@ export async function createCompanionEngine(options = {}) {
 
     return {
       pose: currentPose,
+      pendingPose,
+      pendingFramePaths,
       poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale },
       action,
       poseLabel: actionLabel(config.language, action),
@@ -727,6 +920,16 @@ export async function createCompanionEngine(options = {}) {
       /** @type {(key: string, values?: Record<string, string | number>) => string} */
       t: (key, values) => t(config.language, key, values)
     };
+  }
+
+  /** @param {string} state @param {number} now */
+  function captureManualPoke(state, now) {
+    manualPoke = petPokes.resolve(state, now) || null;
+    if (manualPoke && currentToken !== manualPoke.token) {
+      const frames = resolveActionFrames(actionsById.get(manualPoke.id), paths);
+      manualPoke.until = Math.max(manualPoke.until || 0, now + frames.paths.length * frames.frameMs + 500);
+    }
+    manualOneShot = null;
   }
 
   /**
@@ -760,7 +963,9 @@ export async function createCompanionEngine(options = {}) {
         if (currentPose === 'sleeping') {
           const woke = sleepTaps.tap(now);
           if (woke) {
-            manualOneShot = { id: 'wave', until: now + oneShotMs, token: ++manualOneShotSeq };
+            const frames = resolveActionFrames(actionsById.get('wave'), paths);
+            const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
+            manualOneShot = { id: 'wave', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
             showBubble('wave', null, 'love', now);
           } else {
             showBubble('sleeping', null, 'thought', now, 3000);
@@ -770,26 +975,33 @@ export async function createCompanionEngine(options = {}) {
         config.petCount += 1;
         persistConfig();
         const res = petPokes.react(currentPose, now, config.language);
+        if (res && config.transitionMode === 'loop-end') captureManualPoke(currentPose, now);
         if (res) {
           showBubble(res.id, res.text ?? null, actionsById.get(res.id)?.bubbleStyle, now);
         }
         return { petted: true };
       }
       case 'poke': {
-        const res = petPokes.react(isWorking(currentPose) ? currentPose : 'coding', now, config.language);
+        const reactionState = isWorking(currentPose) ? currentPose : 'coding';
+        const res = petPokes.react(reactionState, now, config.language);
+        if (res && config.transitionMode === 'loop-end') captureManualPoke(reactionState, now);
         if (res) {
           showBubble(res.id, res.text ?? null, actionsById.get(res.id)?.bubbleStyle, now);
         }
         return { poked: true };
       }
       case 'feed': {
-        manualOneShot = { id: 'eat_tokens', until: now + oneShotMs, token: ++manualOneShotSeq };
+        manualPoke = null;
+        const frames = resolveActionFrames(actionsById.get('eat_tokens'), paths);
+        const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
+        manualOneShot = { id: 'eat_tokens', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
         showBubble('eat_tokens', null, 'love', now);
         return { fed: true };
       }
       case 'pin_next':
       case 'pin_prev': {
         manualOneShot = null;
+        manualPoke = null;
         const step = name === 'pin_next' ? 1 : -1;
         const currentIdx = pinnableActions.findIndex(a => a.id === (config.pinned || currentPose));
         const nextIdx = (Math.max(0, currentIdx) + step + pinnableActions.length) % pinnableActions.length;
@@ -802,6 +1014,8 @@ export async function createCompanionEngine(options = {}) {
       }
       case 'auto': {
         manualOneShot = null;
+        manualPoke = null;
+        forceImmediateTransition = true;
         config.autoMode = true;
         config.pinned = null;
         persistConfig();
@@ -861,12 +1075,14 @@ export async function createCompanionEngine(options = {}) {
     const mode = chosen.oneShot === true && options.mode === 'once' ? 'once' : 'loop';
     if (mode === 'loop') {
       manualOneShot = null;
+      manualPoke = null;
       config.autoMode = false;
       config.pinned = chosen.id;
       persistConfig();
       showBubble(chosen.id, null, chosen.bubbleStyle, now, 3800);
       return { pinned: chosen.id, mode: 'loop' };
     }
+    manualPoke = null;
     const frameInfo = resolveActionFrames(chosen, paths);
     const clipMs = frameInfo.paths.length * frameInfo.frameMs;
     const durationMs = Math.max(oneShotMs, clipMs + 500);
