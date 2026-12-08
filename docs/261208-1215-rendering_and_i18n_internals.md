@@ -1,6 +1,6 @@
 # Gemini-chan TUI 렌더링 · 입력 파이프라인 · 로컬라이제이션 상세
 
-Last updated: 2026-12-08 12:15 +0900
+Last updated: 2026-12-08 18:04 +0900
 
 이 문서는 `gemini-chan-tui`의 프레임 추출, Kitty/Halfblock 듀얼 렌더러, TUI 레이아웃과 리사이즈 복구, 터미널 입력·표시 폭 처리, 한국어 i18n 및 호칭/조사 엔진의 내부 구현을 정리합니다.
 
@@ -41,7 +41,7 @@ Last updated: 2026-12-08 12:15 +0900
   - `d=a` (소문자): 모든 배치를 숨기되 캐시 유지 (`clearPlacements`, [render-kitty.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/render-kitty.mjs#L65-L70)).
   - `d=I` (대문자): LRU 축출 시 배치와 터미널 RAM 이미지를 **함께 해제** ([render-kitty.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/render-kitty.mjs#L35-L44)).
   - `d=A` (대문자): 종료·리사이즈 정착 시 전체 캐시 및 배치 완전 해제 (`resetCache`, [render-kitty.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/render-kitty.mjs#L158-L164)).
-- **점진적 프리로딩 (`nextPreloadSequence`, [tui.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/tui.mjs#L304-L329))**: 틱당 최대 2개의 포즈 첫 프레임(`pin: true`)을 업로드하고, 이후 현재 활성 액션의 다음 최대 6프레임 중 미캐시 프레임 1개씩 선행 업로드해 프레임 드랍을 방지합니다.
+- **점진적 프리로딩 (`nextPreloadSequence`, [tui.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/tui.mjs#L407-L422) / `preloadPoseLookahead`, [tui.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/tui.mjs#L305-L318))**: 틱당 최대 2개의 포즈 첫 프레임(`pin: true`)을 우선 업로드합니다. 유휴 슬롯(`uploaded === 0`)에서는 먼저 현재 활성 액션의 다음 최대 6프레임 중 미캐시 프레임 1개를 업로드하고, 그 필요가 없을 때 `snap.pendingPose`가 존재하며 루프 종료 10프레임 미만(`len <= 1 || len - 1 - snap.frameIndex < 10`)이면 `snap.pendingFramePaths.slice(0, 6)` 중 첫 미캐시 프레임을 선행 업로드해 경계 전환 직후 프레임 드랍을 방지합니다.
 
 ### 2.2 순수 JS PNG 디코더 & Halfblock 샘플링 ([png.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/png.mjs#L19-L153), [render-halfblock.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/render-halfblock.mjs#L8-L114))
 

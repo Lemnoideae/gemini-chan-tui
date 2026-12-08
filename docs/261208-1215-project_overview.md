@@ -1,6 +1,6 @@
 # Gemini-chan TUI 프로젝트 개요 · 실행 및 연동 가이드
 
-Last updated: 2026-12-08 12:15 +0900
+Last updated: 2026-12-08 18:04 +0900
 
 `gemini-chan-tui`는 Antigravity의 `gemini-chan-antigravity-pet` 플러그인을 터미널에서 단독으로 실행할 수 있도록 구현한 **Zero-dependency Node.js(ESM) TUI 컴패니언**입니다([package.json](file:///home/lemn5584j/.local/share/gemini-chan-tui/package.json#L1-L14)).  
 원본 플러그인 디렉터리(`~/.gemini/config/plugins/gemini-chan/`)를 수정하지 않고 읽기 전용으로 유지한 채 에셋과 코어 스케줄링·컨텍스트 모듈을 재사용하며, Kitty Graphics / Unicode Truecolor 하프블록 듀얼 렌더러, 실시간 상태줄 브리지, 한국어 페르소나 및 호칭/조사 시스템을 제공합니다([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L219-L250), [PERSONA.md](file:///home/lemn5584j/.local/share/gemini-chan-tui/docs/PERSONA.md#L7-L8)).
@@ -129,7 +129,7 @@ Last updated: 2026-12-08 12:15 +0900
 
 ## 7. 테스트 현황 (Verified)
 
-`npm test` (`node --test tests/*.test.mjs`)는 외부 실행기 없이 Node 내장 테스트 러너로 동작하며, [tests/tui.test.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/tui.test.mjs#L1-L731)의 **20개 테스트**가 모두 통과함을 확인했습니다.
+`npm test` (`node --test tests/*.test.mjs`)는 외부 실행기 없이 Node 내장 테스트 러너로 동작하며, [tests/tui.test.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/tui.test.mjs#L1-L1223)의 **37개 테스트**가 모두 통과함을 확인했습니다.
 
 | 검증 영역 | 테스트 범위 |
 | :--- | :--- |
@@ -138,4 +138,4 @@ Last updated: 2026-12-08 12:15 +0900
 | **프레임 타이밍** | 24fps WebM 캐시 매니페스트 및 `playbackRate` 반영(`60ms` 상한 미적용) |
 | **입력 파서 & 폭 계산** | `Alt+A` ESC/CSI-u 변형 및 맨 `r`/`R` 미할당, 분할된 Kitty APC 에러·한글 UTF-8 재조합, `n` 키 및 `feedText`, VS16/ZWJ 이모지·좁은 힌트 폭(`<= 40` cols) |
 | **브리지 & 레이아웃** | `statusline-bridge.mjs` 원자적 파일 쓰기·단일 행 출력·잘못된 입력 시 `0` 종료, `computeLayout`의 모든 터미널 높이 경계 준수 |
-| **상태 엔진 & 한국어 페르소나** | 훅 포즈 전환(`0ms` dwell)·원샷 선점, 29개 동작 × 10개+ 고유 대사·`innerW = 36` 2줄 이내 개행·레거시 `en → ko` 마이그레이션, `player-name.mjs` 받침 조사·조건부 템플릿·`wrapPetPokes` |
+| **상태 엔진 & 한국어 페르소나** | 기본 1루프 경계 전환(최신 상태 병합, 짧은 `hook-error` 래치, 수동 즉시 선점, `pet` 연타 토큰 보존, Kitty 대기 포즈 프리로드), 명시적 `immediate`(`0ms` dwell)·원샷 선점, 29개 동작 × 10개+ 고유 대사·`innerW = 36` 2줄 이내 개행·레거시 `en → ko` 마이그레이션, `player-name.mjs` 받침 조사·조건부 템플릿·`wrapPetPokes` |
