@@ -175,11 +175,14 @@ const TUI_UI_COPY = {
     zh: 'Alt+A      切换 Kitty / Halfblock'
   },
   'tui.help.scale': {
-    ko: 's / 0–4    크기 순환 / 자동·1~4배',
-    en: 's / 0–4    Cycle scale / fit and 1x–4x',
-    ja: 's / 0–4    サイズ切替 / 自動・1〜4倍',
-    zh: 's / 0–4    切换大小 / 自动及1–4倍'
+    ko: 's/0-4/z  배율 / 정수 고정',
+    en: 's/0-4/z  Scale / fixed integer',
+    ja: 's/0-4/z  拡大率 / 整数固定',
+    zh: 's/0-4/z  缩放 / 整数固定'
   },
+  'tui.scale.fixedOn': { ko: '정수 배율 고정 켜짐 (작은 패인에서도 크기 유지)', en: 'Fixed integer scale on (size retained in small panes)', ja: '整数倍率固定オン (狭いペインでもサイズ維持)', zh: '固定整数缩放已开启 (小窗格中保持大小)' },
+  'tui.scale.fixedOnAuto': { ko: '정수 배율 고정 켜짐 (1x~4x 선택 시 적용)', en: 'Fixed integer scale on (applies at 1x–4x)', ja: '整数倍率固定オン (1x〜4xで適用)', zh: '固定整数缩放已开启 (选择1x–4x时生效)' },
+  'tui.scale.fixedOff': { ko: '정수 배율 고정 꺼짐 (패인 크기에 맞춰 축소 허용)', en: 'Fixed integer scale off (shrink to fit)', ja: '整数倍率固定オフ (ペインに合わせて縮小)', zh: '固定整数缩放已关闭 (允许缩小以适应窗格)' },
   'tui.help.pet': {
     ko: 'p / Space  쓰다듬기 (머리 쓰담)',
     en: 'p / Space  Pet (head pat)',

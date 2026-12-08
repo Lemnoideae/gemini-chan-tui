@@ -26,6 +26,7 @@ export type TuiActionName =
   | 'auto'
   | 'edit_name'
   | 'cycle_language'
+  | 'toggle_scale_fixed'
   | 'cycle_scale'
   | 'scale_up'
   | 'scale_down'
@@ -196,9 +197,23 @@ export interface DecodedPng {
 }
 
 export interface SpriteAnchor { col: number; row: number; }
+export interface SpritePlacement {
+  srcCropW: number;
+  srcX: number;
+  srcY: number;
+  srcW: number;
+  srcH: number;
+  imgRows: number;
+  imgCols: number;
+  topRow: number;
+  leftCol: number;
+  clamped: boolean;
+  clipped: boolean;
+}
 
 export interface PoseLayout {
   anchor?: SpriteAnchor | null;
+  fixedScale?: boolean;
   align: 'center' | 'right';
   clipRightRatio: number;
   scale?: ScaleMode;
@@ -274,6 +289,7 @@ export interface TuiConfig {
   configVersion: number;
   renderer: RendererKind;
   scale: ScaleMode;
+  fixedScale: boolean;
   language: SupportedLang;
   playerName: string;
   petCount: number;
@@ -477,6 +493,7 @@ export interface CompanionEngineOptions {
   paths?: Partial<CompanionPaths>;
   renderer?: RendererKind | string;
   scale?: ScaleMode | string;
+  fixedScale?: boolean;
   language?: string;
   playerName?: string;
   minPoseDwellMs?: number;
@@ -494,6 +511,7 @@ export interface RunTuiOptions extends CompanionEngineOptions {
 }
 
 export interface HandleActionResult {
+  fixedScale?: boolean;
   rendererChanged?: boolean;
   renderer?: RendererKind;
   scale?: ScaleMode;

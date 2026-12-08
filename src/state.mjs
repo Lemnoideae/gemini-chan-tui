@@ -487,12 +487,14 @@ export async function createCompanionEngine(options = {}) {
   const initialPlayerName = hasExplicitName ? sanitizePlayerName(options.playerName) : savedPlayerName;
 
   let persistedScale = normalizeScale(savedConfig.scale);
+  let persistedFixedScale = Boolean(savedConfig.fixedScale);
   /** @type {import('./types.d.ts').TuiConfig} */
   const config = {
     configVersion: 2,
     renderer: initialRenderer,
     transitionMode: options.transitionMode === 'immediate' ? 'immediate' : 'loop-end',
     scale: options.scale === undefined ? persistedScale : normalizeScale(options.scale),
+    fixedScale: typeof options.fixedScale === 'boolean' ? options.fixedScale : persistedFixedScale,
     language: initialLanguage,
     playerName: initialPlayerName,
     petCount: typeof savedConfig.petCount === 'number' && Number.isSafeInteger(savedConfig.petCount) && savedConfig.petCount >= 0 ? savedConfig.petCount : 0,
@@ -513,7 +515,7 @@ export async function createCompanionEngine(options = {}) {
     }
     try {
       const { transitionMode: _transitionMode, ...persisted } = config;
-      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale });
+      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale, fixedScale: persistedFixedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -1388,7 +1390,7 @@ export async function createCompanionEngine(options = {}) {
       pose: currentPose,
       pendingPose,
       pendingFramePaths,
-      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale },
+      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale, fixedScale: config.fixedScale },
       action,
       poseLabel: actionLabel(config.language, action),
       framePath: currentFrameInfo.paths[frameIndex] || currentFrameInfo.paths[0] || null,
@@ -1431,6 +1433,15 @@ export async function createCompanionEngine(options = {}) {
     lastActivity = now;
 
     switch (name) {
+      case 'toggle_scale_fixed': {
+        config.fixedScale = !config.fixedScale;
+        persistedFixedScale = config.fixedScale;
+        persistConfig();
+        let key = 'tui.scale.fixedOff';
+        if (config.fixedScale) key = config.scale === 'auto' ? 'tui.scale.fixedOnAuto' : 'tui.scale.fixedOn';
+        showNotice(t(config.language, key), 'speech', now, 2500);
+        return { fixedScale: config.fixedScale };
+      }
       case 'scale_up':
       case 'scale_down': {
         const index = SCALE_MODES.indexOf(config.scale);

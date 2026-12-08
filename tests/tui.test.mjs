@@ -1031,6 +1031,89 @@ test('selectPose pins, loops and replays one cycle before restoring pinned or au
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('fixed scale crops source pixels instead of shrinking and supports anchors', () => {
+  const box = { row: 1, col: 1, availCols: 12, availRows: 8, srcWidth: 256, srcHeight: 256, scale: /** @type {const} */ ('4x') };
+  const fixed = computeSpritePlacement({ ...box, fixedScale: true });
+  assert.deepEqual(fixed, { srcCropW: 64, srcX: 96, srcY: 85, srcW: 64, srcH: 85, imgRows: 8, imgCols: 12, topRow: 1, leftCol: 1, clamped: false, clipped: true });
+  assert.equal(computeSpritePlacement(box).clamped, true);
+  assert.deepEqual(computeSpritePlacement({ ...box, scale: 'auto', fixedScale: true }), computeSpritePlacement({ ...box, scale: 'auto' }));
+  const peek = computeSpritePlacement({ ...box, align: 'right', clipRightRatio: 0.5, fixedScale: true });
+  assert.equal(peek.srcX + peek.srcW, 128);
+  assert.equal(peek.leftCol + peek.imgCols, box.col + box.availCols);
+  const empty = computeSpritePlacement({ ...box, fixedScale: true, anchor: { col: 500, row: 500 } });
+  assert.deepEqual([empty.imgCols, empty.imgRows, empty.srcW, empty.srcH, empty.clipped], [0, 0, 0, 0, true]);
+  const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
+  const kittyBox = { row: 1, col: 1, cols: 12, rows: 8 };
+  const layout = { align: /** @type {const} */ ('center'), clipRightRatio: 0, scale: /** @type {const} */ ('4x'), fixedScale: true, srcWidth: 256, srcHeight: 256 };
+  const rendered = kitty.renderFrame('frame', kittyBox, { layout });
+  assert.match(rendered.sequence, /,x=96,y=85,w=64,h=85,c=12,r=8/);
+  const hidden = kitty.renderFrame('frame', kittyBox, { layout: { ...layout, anchor: { col: 500, row: 500 } } });
+  assert.equal(hidden.imgCols, 0); assert.match(hidden.sequence, /a=d,d=a/);
+  const png = decodePng(readFileSync(join(PLUGIN_DIR, 'assets/states/idle_01.png')));
+  const cropped = renderHalfblock(png, 12, 8, layout);
+  const fit = renderHalfblock(png, 12, 8, { ...layout, fixedScale: false });
+  assert.notDeepEqual(cropped, fit);
+  assert.ok(cropped.every(line => displayWidth(line) === 12));
+  assert.deepEqual(renderHalfblock(png, 12, 8, { ...layout, anchor: { col: 500, row: 500 } }), Array(8).fill(' '.repeat(12)));
+  const renderer = createHalfblockRenderer();
+  const image = join(PLUGIN_DIR, 'assets/states/idle_01.png');
+  assert.notDeepEqual(renderer.renderFrame(image, 12, 8, layout), renderer.renderFrame(image, 12, 8, { ...layout, fixedScale: false }));
+});
+
+test('fixed scale input, badges, right-click and persistent session overrides', async () => {
+  assert.deepEqual(parseKeyInput('zZrR'), ['toggle_scale_fixed', 'toggle_scale_fixed']);
+  assert.equal(formatScaleBadge('2x', true, true), '[2X=]');
+  assert.equal(formatScaleBadge('auto', true, true), '[FIT]');
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    engine.handleAction('set_scale_2x');
+    assert.equal(engine.handleAction('toggle_scale_fixed').fixedScale, true);
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, true);
+    assert.equal(engine.tick().poseLayout.fixedScale, true);
+    const override = await createCompanionEngine({ paths: f.paths, fixedScale: false });
+    override.handleAction('toggle_bubbles');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, true);
+    const snap = override.tick();
+    const layout = computeLayout(80, 24);
+    const hit = computeHeaderHitRegions(snap, 80).find(region => region.id === 'scale');
+    assert.ok(hit);
+    /** @type {import('../src/types.d.ts').MouseInputEvent} */
+    const ev = { type: 'mouse', button: 'right', kind: 'press', row: 1, col: hit.startCol, shift: false, alt: false, ctrl: false };
+    assert.deepEqual(resolveMouseAction({ mouseEvent: ev, layout, snap }), { type: 'action', action: 'toggle_scale_fixed' });
+    override.handleAction('toggle_scale_fixed');
+    override.handleAction('toggle_scale_fixed');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, false);
+    const on = await createCompanionEngine({ paths: f.paths, fixedScale: true });
+    on.handleAction('toggle_bubbles');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, false);
+    for (const flag of ['--fixed-scale', '--no-fixed-scale']) {
+      const help = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', flag, '--help'], { encoding: 'utf8' });
+      assert.equal(help.status, 0); assert.match(help.stdout, /--fixed-scale/);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('CLI fixed-scale flags override without persisting the session value', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-fixed-cli-'));
+  try {
+    for (const [flag, saved, badge] of /** @type {const} */ ([['--fixed-scale', false, '[2X=]'], ['--no-fixed-scale', true, '[2X]']])) {
+      writeJsonAtomic(join(dir, 'tui-config.json'), { fixedScale: saved });
+      const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en', '--scale', '2x', flag], {
+        env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+      });
+      let output = ''; let sent = false;
+      child.stdout.on('data', chunk => { output += chunk.toString(); if (!sent) { sent = true; child.stdin.write('bq'); } });
+      const timeout = setTimeout(() => child.kill(), 10000);
+      const status = await new Promise(resolve => child.on('close', resolve));
+      clearTimeout(timeout);
+      assert.equal(status, 0);
+      assert.ok(output.includes(badge), `${flag} should render ${badge}`);
+      assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).fixedScale, saved);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('scale rendering keeps peek at right edge and deletes old Kitty placement before resizing', () => {
   const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
   const png = { width: 392, height: 252, data: Buffer.alloc(392 * 252 * 4, 255) };
