@@ -10,6 +10,11 @@ const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
 const DIM = '\x1b[2m';
 
+/**
+ * @param {number} cols
+ * @param {number} rows
+ * @returns {import('./types.d.ts').TuiLayout}
+ */
 export function computeLayout(cols, rows) {
   const safeCols = Math.max(1, Math.floor(cols || 40));
   const safeRows = Math.max(1, Math.floor(rows || 24));
@@ -46,6 +51,11 @@ export function computeLayout(cols, rows) {
   };
 }
 
+/**
+ * @param {string} pose
+ * @param {string | undefined} style
+ * @returns {string}
+ */
 function stateBorderColor(pose, style) {
   if (pose === 'error' || style === 'burst') return '\x1b[38;5;203m';
   if (style === 'love' || pose === 'petting') return '\x1b[38;5;212m';
@@ -56,6 +66,12 @@ function stateBorderColor(pose, style) {
   return '\x1b[38;5;111m';
 }
 
+/**
+ * @param {number} percent
+ * @param {number} width
+ * @param {string} colorCode
+ * @returns {string}
+ */
 function progressBar(percent, width, colorCode) {
   const w = Math.max(4, width);
   const clamped = Math.max(0, Math.min(100, percent));
@@ -64,18 +80,32 @@ function progressBar(percent, width, colorCode) {
   return `${colorCode}${'█'.repeat(filled)}\x1b[38;5;238m${'░'.repeat(empty)}${RESET}`;
 }
 
+/**
+ * @param {number} percent
+ * @returns {string}
+ */
 function quotaColor(percent) {
   if (percent < 25) return '\x1b[38;5;203m';
   if (percent < 50) return '\x1b[38;5;221m';
   return '\x1b[38;5;114m';
 }
 
+/**
+ * @param {number} percent
+ * @returns {string}
+ */
 function ctxColor(percent) {
   if (percent >= 85) return '\x1b[38;5;203m';
   if (percent >= 65) return '\x1b[38;5;221m';
   return '\x1b[38;5;81m';
 }
 
+/**
+ * @param {import('./types.d.ts').CompanionSnapshot} snap
+ * @param {number} cols
+ * @param {import('./types.d.ts').NameEditState | null} [nameEdit]
+ * @returns {string[]}
+ */
 export function formatBubbleBox(snap, cols, nameEdit = null) {
   if (nameEdit?.active) {
     const color = '\x1b[38;5;141m';
@@ -142,6 +172,11 @@ export function formatBubbleBox(snap, cols, nameEdit = null) {
   return [top, ...mid, bot];
 }
 
+/**
+ * @param {import('./types.d.ts').CompanionSnapshot} snap
+ * @param {number} cols
+ * @returns {string}
+ */
 function formatHeader(snap, cols) {
   const icon = snap.action?.icon || '✦';
   const modeTag = snap.config.autoMode ? '[AUTO]' : '[PIN]';
@@ -163,6 +198,11 @@ function formatHeader(snap, cols) {
   return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET} ${DIM}${langTag}${RESET}`;
 }
 
+/**
+ * @param {import('./types.d.ts').CompanionSnapshot} snap
+ * @param {number} cols
+ * @returns {string[]}
+ */
 function formatMetrics(snap, cols) {
   const barWidth = Math.max(4, Math.min(16, Math.floor(cols * 0.28)));
 
@@ -198,6 +238,12 @@ function formatMetrics(snap, cols) {
   return [ctxLine, quotaLine, infoLine];
 }
 
+/**
+ * @param {number} cols
+ * @param {number} rows
+ * @param {(key: string, values?: Record<string, string | number>) => string} translate
+ * @returns {string[]}
+ */
 function formatHelpLines(cols, rows, translate) {
   const boxW = Math.max(4, Math.min(cols, 46));
   const innerW = Math.max(1, boxW - 4);
@@ -237,6 +283,9 @@ function formatHelpLines(cols, rows, translate) {
 
 /**
  * Launch the interactive Gemini-chan TUI loop.
+ *
+ * @param {import('./types.d.ts').CompanionEngineOptions} [options]
+ * @returns {Promise<void>}
  */
 export async function runTui(options = {}) {
   const engine = await createCompanionEngine(options);
@@ -247,8 +296,11 @@ export async function runTui(options = {}) {
   const stdin = process.stdin;
 
   let cleanedUp = false;
+  /** @type {ReturnType<typeof setInterval> | null} */
   let timer = null;
+  /** @type {import('node:fs').FSWatcher | null} */
   let watcher = null;
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let watchDebounce = null;
   let lastRenderer = engine.config.renderer;
   let lastHelp = false;
@@ -256,10 +308,12 @@ export async function runTui(options = {}) {
   let lastRows = stdout.rows || 24;
   let clearSpriteTextRows = true;
   let forceKittyPlace = true;
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let resizeSettleTimer = null;
   let lastChromeSig = '';
   let lastSpriteSig = '';
   const inputParser = createTerminalInputParser();
+  /** @type {import('./types.d.ts').NameEditState} */
   const nameEdit = { active: false, draft: '' };
 
   const pinnedQueue = engine.getFirstFramePaths();
@@ -297,10 +351,19 @@ export async function runTui(options = {}) {
     } catch {}
   }
 
+  /**
+   * @param {number} row1Based
+   * @param {string} text
+   * @returns {string}
+   */
   function writeLineAt(row1Based, text) {
     return `\x1b[${row1Based};1H\x1b[2K${text}`;
   }
 
+  /**
+   * @param {import('./types.d.ts').CompanionSnapshot} snap
+   * @returns {string}
+   */
   function nextPreloadSequence(snap) {
     if (snap.config.renderer !== 'kitty' || snap.showHelp) return '';
     let seq = '';
@@ -494,6 +557,10 @@ export async function runTui(options = {}) {
   }
   stdin.resume();
 
+  /**
+   * @param {import('./types.d.ts').KittyErrorEvent[]} kittyErrors
+   * @returns {boolean}
+   */
   function handleKittyErrors(kittyErrors) {
     if (!kittyErrors.length || engine.config.renderer !== 'kitty') return false;
     let invalidated = false;
@@ -545,7 +612,7 @@ export async function runTui(options = {}) {
             nameEdit.draft = graphemes.join('');
           }
         } else if (ev.type === 'insert') {
-          nameEdit.draft = sanitizePlayerName(nameEdit.draft + ev.text, { trim: false });
+          nameEdit.draft = sanitizePlayerName(nameEdit.draft + (ev.text ?? ''), { trim: false });
         }
       }
       if (textEvents.length || kittyErrors.length) {

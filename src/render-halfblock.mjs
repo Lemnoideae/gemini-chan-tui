@@ -5,6 +5,15 @@ const ALPHA_THRESHOLD = 40;
 const MAX_PNG_CACHE = 160;
 const MAX_FRAME_CACHE = 640;
 
+/**
+ * Compute premultiplied-alpha average RGBA over `[x0, x1) x [y0, y1)`.
+ * @param {import('./types.d.ts').DecodedPng} png
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} x1
+ * @param {number} y1
+ * @returns {{ r: number; g: number; b: number; a: number }}
+ */
 function sampleBoxPremul(png, x0, y0, x1, y1) {
   const { width, height, data } = png;
   const sx0 = Math.max(0, Math.floor(x0));
@@ -46,6 +55,11 @@ function sampleBoxPremul(png, x0, y0, x1, y1) {
 /**
  * Render an RGBA PNG object into exact `rows` lines of `cols` visible columns
  * using Unicode half-blocks (`▀` / `▄`) and 24-bit Truecolor ANSI escapes.
+ * @param {import('./types.d.ts').DecodedPng} png
+ * @param {number} cols
+ * @param {number} rows
+ * @param {import('./types.d.ts').PoseLayout | null} [layout=null]
+ * @returns {string[]}
  */
 export function renderHalfblock(png, cols, rows, layout = null) {
   const targetCols = Math.max(1, Math.floor(cols));
@@ -115,14 +129,21 @@ export function renderHalfblock(png, cols, rows, layout = null) {
 
 /**
  * Create a bounded cached renderer for half-block frames read from disk.
+ * @returns {import('./types.d.ts').HalfblockRenderer}
  */
 export function createHalfblockRenderer() {
+  /** @type {Map<string, import('./types.d.ts').DecodedPng>} */
   const pngCache = new Map();
+  /** @type {Map<string, string[]>} */
   const frameCache = new Map();
 
+  /**
+   * @param {string} framePath
+   * @returns {import('./types.d.ts').DecodedPng}
+   */
   function getPng(framePath) {
-    if (pngCache.has(framePath)) {
-      const cached = pngCache.get(framePath);
+    const cached = pngCache.get(framePath);
+    if (cached) {
       pngCache.delete(framePath);
       pngCache.set(framePath, cached);
       return cached;
@@ -131,7 +152,7 @@ export function createHalfblockRenderer() {
     pngCache.set(framePath, decoded);
     if (pngCache.size > MAX_PNG_CACHE) {
       const oldest = pngCache.keys().next().value;
-      pngCache.delete(oldest);
+      if (oldest !== undefined) pngCache.delete(oldest);
     }
     return decoded;
   }
@@ -141,8 +162,8 @@ export function createHalfblockRenderer() {
       const align = layout?.align === 'right' ? 'right' : 'center';
       const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
       const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}`;
-      if (frameCache.has(key)) {
-        const cached = frameCache.get(key);
+      const cached = frameCache.get(key);
+      if (cached) {
         frameCache.delete(key);
         frameCache.set(key, cached);
         return cached;
@@ -152,7 +173,7 @@ export function createHalfblockRenderer() {
       frameCache.set(key, lines);
       if (frameCache.size > MAX_FRAME_CACHE) {
         const oldest = frameCache.keys().next().value;
-        frameCache.delete(oldest);
+        if (oldest !== undefined) frameCache.delete(oldest);
       }
       return lines;
     },

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 /**
  * Resolve runtime, plugin, and cache paths using environment overrides when set.
+ * @returns {import('./types.d.ts').CompanionPaths}
  */
 export function getPaths() {
   const home = homedir();
@@ -24,6 +25,9 @@ export function getPaths() {
 
 /**
  * Safely parse a JSON file, returning null when missing or invalid.
+ * @template [T=unknown]
+ * @param {string} filePath
+ * @returns {T | null}
  */
 export function readJson(filePath) {
   try {
@@ -35,6 +39,9 @@ export function readJson(filePath) {
 
 /**
  * Atomically write JSON to disk with restrictive permissions.
+ * @param {string} filePath
+ * @param {unknown} value
+ * @returns {void}
  */
 export function writeJsonAtomic(filePath, value) {
   const dir = dirname(filePath);

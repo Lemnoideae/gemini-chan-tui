@@ -5,17 +5,29 @@ const REGIONAL_PAIR_RE = /^[\u{1F1E6}-\u{1F1FF}]{2}$/u;
 const KEYCAP_RE = /^[0-9#*]\uFE0F?\u20E3$/u;
 const GRAPHEME_SEGMENTER = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
+/**
+ * Strip ANSI CSI, APC, and OSC escape sequences from a string.
+ * @param {unknown} str
+ * @returns {string}
+ */
 export function stripAnsi(str) {
   return String(str ?? '').replace(ANSI_RE, '');
 }
 
 /**
  * Split a string into user-perceived grapheme clusters.
+ * @param {unknown} str
+ * @returns {string[]}
  */
 export function splitGraphemes(str) {
   return Array.from(GRAPHEME_SEGMENTER.segment(String(str ?? '')), s => s.segment);
 }
 
+/**
+ * Return true if a code point occupies two terminal columns.
+ * @param {number} cp
+ * @returns {boolean}
+ */
 function isWideCodePoint(cp) {
   return (
     cp >= 0x1100 && (
@@ -40,6 +52,8 @@ function isWideCodePoint(cp) {
 
 /**
  * Return terminal display width of a single Unicode code point.
+ * @param {string} ch
+ * @returns {number}
  */
 export function charWidth(ch) {
   if (!ch) return 0;
@@ -54,6 +68,8 @@ export function charWidth(ch) {
 
 /**
  * Return terminal display width of a single grapheme cluster.
+ * @param {string} segment
+ * @returns {number}
  */
 export function graphemeWidth(segment) {
   if (!segment) return 0;
@@ -76,6 +92,8 @@ export function graphemeWidth(segment) {
 
 /**
  * Compute visible terminal column width ignoring ANSI escapes.
+ * @param {unknown} str
+ * @returns {number}
  */
 export function displayWidth(str) {
   const clean = stripAnsi(str);
@@ -88,6 +106,9 @@ export function displayWidth(str) {
 
 /**
  * Truncate plain text to at most `maxWidth` visible columns.
+ * @param {unknown} str
+ * @param {number} maxWidth
+ * @returns {string}
  */
 export function truncateDisplay(str, maxWidth) {
   if (maxWidth <= 0) return '';
@@ -108,6 +129,9 @@ export function truncateDisplay(str, maxWidth) {
 
 /**
  * Pad plain or ANSI-styled text on the right to exact `targetWidth` visible columns.
+ * @param {string} str
+ * @param {number} targetWidth
+ * @returns {string}
  */
 export function padRight(str, targetWidth) {
   const w = displayWidth(str);
@@ -117,6 +141,10 @@ export function padRight(str, targetWidth) {
 
 /**
  * Wrap text into up to `maxLines` lines constrained to `maxWidth` visible columns.
+ * @param {unknown} str
+ * @param {number} maxWidth
+ * @param {number} [maxLines=3]
+ * @returns {string[]}
  */
 export function wrapText(str, maxWidth, maxLines = 3) {
   const width = Math.max(4, Math.floor(maxWidth));
