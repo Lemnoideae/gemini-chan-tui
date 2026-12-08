@@ -1,7 +1,10 @@
 # gemini-chan-tui
 
-`gemini-chan-antigravity-pet` 플러그인을 터미널에서 단독으로 실행할 수 있도록 구현한 **Zero-dependency Node.js(ESM) TUI 컴패니언**입니다.  
+[OrangeOrcaDraws/gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet) 플러그인을 터미널에서 실행할 수 있도록 구현한 **Zero-dependency Node.js(ESM) TUI 컴패니언**입니다.  
 원본 플러그인(`~/.gemini/config/plugins/gemini-chan/`)을 읽기 전용으로 유지한 채 에셋과 코어 스케줄링·컨텍스트 모듈을 재사용하며, Kitty Graphics / Unicode Truecolor 하프블록 듀얼 렌더러, 실시간 에이전트 상태줄 연동, 한국어(`ko`) 기본 페르소나 및 호칭/조사 시스템을 제공합니다.
+
+> [!IMPORTANT]
+> 이 프로그램은 원본 플러그인 없이 단독 실행할 수 없습니다. 실행을 위해서는 반드시 [OrangeOrcaDraws/gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet) 플러그인이 `~/.gemini/config/plugins/gemini-chan/`에 설치되어 있어야 합니다(WebM/PNG 에셋, `actions.json`, 코어 스케줄링·컨텍스트 모듈 의존).
 
 ---
 
@@ -17,9 +20,9 @@
 
 ## 요구 사항
 
-- **Node.js** (ESM, 외부 npm 런타임 의존성 없음)
-- **원본 `gemini-chan` 플러그인** (기본 경로 `~/.gemini/config/plugins/gemini-chan`)
-- **`ffmpeg`** (`libvpx-vp9` 지원 — 24fps WebM 프레임 추출 시에만 필요)
+- **[OrangeOrcaDraws/gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet) (필수)**: 실행 전 미리 설치되어 있어야 합니다(`agy plugin install https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet`, 기본 경로 `~/.gemini/config/plugins/gemini-chan`).
+- **Node.js (필수)**: ESM 지원, 외부 npm 런타임 의존성 없음
+- **`ffmpeg` (선택)**: `libvpx-vp9` 지원 — 24fps WebM 프레임 추출 시에만 필요
 
 ---
 
