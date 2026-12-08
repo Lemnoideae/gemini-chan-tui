@@ -1,0 +1,271 @@
+import { StringDecoder } from 'node:string_decoder';
+
+const SINGLE_KEY_MAP = new Map([
+  ['p', 'pet'],
+  ['P', 'pet'],
+  [' ', 'pet'],
+  ['t', 'poke'],
+  ['T', 'poke'],
+  ['f', 'feed'],
+  ['F', 'feed'],
+  ['m', 'pin_next'],
+  ['M', 'pin_next'],
+  [']', 'pin_next'],
+  ['[', 'pin_prev'],
+  ['a', 'auto'],
+  ['A', 'auto'],
+  ['n', 'edit_name'],
+  ['N', 'edit_name'],
+  ['l', 'cycle_language'],
+  ['L', 'cycle_language'],
+  ['b', 'toggle_bubbles'],
+  ['B', 'toggle_bubbles'],
+  ['?', 'toggle_help'],
+  ['q', 'quit'],
+  ['Q', 'quit'],
+  ['\x03', 'quit']
+]);
+
+// Matches Kitty CSI-u Alt+A sequences:
+// e.g. \x1b[97;3u, \x1b[65;3u, \x1b[97;3;97u, \x1b[65;3;65u, \x1b[97;11u, \x1b[65;11u
+const KITTY_ALT_A_RE = /^\x1b\[(?:97|65);(?:3|11)(?:;(?:97|65))?u/;
+
+// Kitty APC responses (\x1b_Gi=...,p=1;...\x1b\\), OSC (\x1b]...\x07 or \x1b\\), CSI (\x1b[...final), SS3 (\x1bO...)
+const KITTY_APC_STATUS_RE = /^\x1b_G([^;\x1b\x07]*);([^\x1b\x07]*)(?:\x1b\\|\x07)/;
+const KITTY_IMAGE_ID_RE = /(?:^|,)i=(\d+)(?:,|$)/;
+const APC_RE = /^\x1b_[\s\S]*?(?:\x1b\\|\x07)/;
+const OSC_RE = /^\x1b\][\s\S]*?(?:\x1b\\|\x07)/;
+const CSI_RE = /^\x1b\[[0-9:;<=>?]*[\x20-\x2f]*[\x40-\x7e]/;
+const INCOMPLETE_CSI_RE = /^\x1b\[[0-9:;<=>?\x20-\x2f]*$/;
+const SS3_RE = /^\x1bO[\x40-\x7e]/;
+const MAX_PENDING_BYTES = 4096;
+
+/**
+ * Consume APC/OSC/CSI/SS3 escape sequences while extracting Kitty APC errors.
+ * Returns null if `rest` is not a recognized structured escape prefix.
+ */
+function consumeStructuredEscape(rest, { allowPending, kittyErrors }) {
+  if (rest.startsWith('\x1b_')) {
+    const kittyStatus = rest.match(KITTY_APC_STATUS_RE);
+    if (kittyStatus) {
+      const meta = kittyStatus[1] || '';
+      const idMatch = meta.match(KITTY_IMAGE_ID_RE);
+      const imageId = idMatch ? Number(idMatch[1]) : null;
+      const message = kittyStatus[2] || '';
+      if (message && message !== 'OK') {
+        kittyErrors.push({ imageId, message });
+      }
+      return { consumed: kittyStatus[0].length, pending: '' };
+    }
+    const apc = rest.match(APC_RE);
+    if (apc) {
+      return { consumed: apc[0].length, pending: '' };
+    }
+    if (allowPending && rest.length < MAX_PENDING_BYTES) {
+      return { consumed: 0, pending: rest };
+    }
+    return { consumed: rest.length, pending: '' };
+  }
+
+  if (rest.startsWith('\x1b]')) {
+    const osc = rest.match(OSC_RE);
+    if (osc) {
+      return { consumed: osc[0].length, pending: '' };
+    }
+    if (allowPending && rest.length < MAX_PENDING_BYTES) {
+      return { consumed: 0, pending: rest };
+    }
+    return { consumed: rest.length, pending: '' };
+  }
+
+  if (rest.startsWith('\x1b[')) {
+    const csi = rest.match(CSI_RE);
+    if (csi) {
+      return { consumed: csi[0].length, pending: '' };
+    }
+    if (allowPending && INCOMPLETE_CSI_RE.test(rest) && rest.length < 256) {
+      return { consumed: 0, pending: rest };
+    }
+    return { consumed: 2, pending: '' };
+  }
+
+  if (rest.startsWith('\x1bO')) {
+    const ss3 = rest.match(SS3_RE);
+    if (ss3) {
+      return { consumed: ss3[0].length, pending: '' };
+    }
+    if (allowPending && rest.length === 2) {
+      return { consumed: 0, pending: rest };
+    }
+    return { consumed: 2, pending: '' };
+  }
+
+  return null;
+}
+
+function parseInputBuffer(input, { allowPending = false } = {}) {
+  const actions = [];
+  const kittyErrors = [];
+  let pending = '';
+  let i = 0;
+
+  while (i < input.length) {
+    const rest = input.slice(i);
+
+    if (rest.startsWith('\x1ba') || rest.startsWith('\x1bA')) {
+      actions.push('toggle_renderer');
+      i += 2;
+      continue;
+    }
+
+    const kittyAltA = rest.match(KITTY_ALT_A_RE);
+    if (kittyAltA) {
+      actions.push('toggle_renderer');
+      i += kittyAltA[0].length;
+      continue;
+    }
+
+    const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors });
+    if (structured) {
+      if (structured.pending) {
+        pending = structured.pending;
+        break;
+      }
+      i += structured.consumed;
+      continue;
+    }
+
+    if (rest[0] === '\x1b') {
+      if (allowPending && rest.length === 1) {
+        pending = rest;
+        break;
+      }
+      // Bare Escape or unknown 2-byte ESC sequence: consume safely.
+      i += rest.length >= 2 && rest[1] !== '\x1b' ? 2 : 1;
+      continue;
+    }
+
+    const mapped = SINGLE_KEY_MAP.get(rest[0]);
+    if (mapped) {
+      actions.push(mapped);
+    }
+    i += 1;
+  }
+
+  return { actions, kittyErrors, pending };
+}
+
+function parseTextBuffer(input, { allowPending = false } = {}) {
+  const textEvents = [];
+  const kittyErrors = [];
+  let pending = '';
+  let i = 0;
+
+  while (i < input.length) {
+    const rest = input.slice(i);
+
+    if (rest[0] === '\x1b') {
+      const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors });
+      if (structured) {
+        if (structured.pending) {
+          pending = structured.pending;
+          break;
+        }
+        i += structured.consumed;
+        continue;
+      }
+      textEvents.push({ type: 'cancel' });
+      i += 1;
+      continue;
+    }
+
+    const ch = rest[0];
+    if (ch === '\x03') {
+      textEvents.push({ type: 'quit' });
+      i += 1;
+      continue;
+    }
+    if (ch === '\r' || ch === '\n') {
+      textEvents.push({ type: 'confirm' });
+      i += ch === '\r' && rest[1] === '\n' ? 2 : 1;
+      continue;
+    }
+    if (ch === '\x7f' || ch === '\x08') {
+      textEvents.push({ type: 'backspace' });
+      i += 1;
+      continue;
+    }
+    if (ch === '\x15') {
+      textEvents.push({ type: 'clear' });
+      i += 1;
+      continue;
+    }
+
+    const code = ch.charCodeAt(0);
+    if (code < 0x20) {
+      i += 1;
+      continue;
+    }
+
+    let end = i + 1;
+    while (end < input.length) {
+      const nextCode = input.charCodeAt(end);
+      if (nextCode < 0x20 || nextCode === 0x7f) break;
+      end++;
+    }
+    textEvents.push({ type: 'insert', text: input.slice(i, end) });
+    i = end;
+  }
+
+  return { textEvents, kittyErrors, pending };
+}
+
+/**
+ * Stateful terminal input parser that buffers split UTF-8 bytes and ESC/APC/CSI sequences across stdin chunks.
+ */
+export function createTerminalInputParser() {
+  const decoder = new StringDecoder('utf8');
+  let pendingBuffer = '';
+
+  function decodeChunk(chunk) {
+    return Buffer.isBuffer(chunk) ? decoder.write(chunk) : String(chunk ?? '');
+  }
+
+  return {
+    feed(chunk) {
+      const combined = pendingBuffer + decodeChunk(chunk);
+      const { actions, kittyErrors, pending } = parseInputBuffer(combined, { allowPending: true });
+      pendingBuffer = pending;
+      return { actions, kittyErrors };
+    },
+
+    feedText(chunk) {
+      const combined = pendingBuffer + decodeChunk(chunk);
+      const { textEvents, kittyErrors, pending } = parseTextBuffer(combined, { allowPending: true });
+      pendingBuffer = pending;
+      return { textEvents, kittyErrors };
+    },
+
+    get pendingLength() {
+      return pendingBuffer.length;
+    }
+  };
+}
+
+/**
+ * Parse raw stdin terminal bytes/string into semantic actions and Kitty graphics error events.
+ * Note: Bare 'r' / 'R' is intentionally unbound to avoid key collisions;
+ * renderer toggling uses Alt+A only.
+ */
+export function parseTerminalInput(chunk) {
+  const input = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk ?? '');
+  const { actions, kittyErrors } = parseInputBuffer(input, { allowPending: false });
+  return { actions, kittyErrors };
+}
+
+/**
+ * Parse raw stdin terminal bytes/string into semantic TUI action names.
+ */
+export function parseKeyInput(chunk) {
+  return parseTerminalInput(chunk).actions;
+}

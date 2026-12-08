@@ -1,0 +1,164 @@
+import { readFileSync } from 'node:fs';
+import { decodePng } from './png.mjs';
+
+const ALPHA_THRESHOLD = 40;
+const MAX_PNG_CACHE = 160;
+const MAX_FRAME_CACHE = 640;
+
+function sampleBoxPremul(png, x0, y0, x1, y1) {
+  const { width, height, data } = png;
+  const sx0 = Math.max(0, Math.floor(x0));
+  const sy0 = Math.max(0, Math.floor(y0));
+  const sx1 = Math.min(width, Math.max(sx0 + 1, Math.ceil(x1)));
+  const sy1 = Math.min(height, Math.max(sy0 + 1, Math.ceil(y1)));
+
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  let sumA = 0;
+  let count = 0;
+
+  for (let py = sy0; py < sy1; py++) {
+    const rowOff = py * width * 4;
+    for (let px = sx0; px < sx1; px++) {
+      const idx = rowOff + px * 4;
+      const a = data[idx + 3];
+      sumR += data[idx] * a;
+      sumG += data[idx + 1] * a;
+      sumB += data[idx + 2] * a;
+      sumA += a;
+      count++;
+    }
+  }
+
+  if (!count || !sumA) {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+
+  return {
+    r: Math.min(255, Math.round(sumR / sumA)),
+    g: Math.min(255, Math.round(sumG / sumA)),
+    b: Math.min(255, Math.round(sumB / sumA)),
+    a: Math.round(sumA / count)
+  };
+}
+
+/**
+ * Render an RGBA PNG object into exact `rows` lines of `cols` visible columns
+ * using Unicode half-blocks (`▀` / `▄`) and 24-bit Truecolor ANSI escapes.
+ */
+export function renderHalfblock(png, cols, rows, layout = null) {
+  const targetCols = Math.max(1, Math.floor(cols));
+  const targetRows = Math.max(1, Math.floor(rows));
+  const targetPxW = targetCols;
+  const targetPxH = targetRows * 2;
+
+  const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
+  const align = layout?.align === 'right' ? 'right' : 'center';
+  const side = Math.max(2, Math.min(targetPxW, targetPxH));
+  const visibleW = clipRightRatio > 0
+    ? Math.max(1, Math.min(targetPxW, Math.round(side * (1 - clipRightRatio))))
+    : side;
+  const offsetX = align === 'right'
+    ? Math.max(0, targetPxW - visibleW)
+    : Math.floor((targetPxW - visibleW) / 2);
+  const offsetY = Math.floor((targetPxH - side) / 2);
+  const sampleWidth = png.width * (1 - clipRightRatio);
+
+  // Sample onto visible sprite region first, then place into targetCols x targetPxH.
+  const grid = new Array(targetPxH);
+  for (let py = 0; py < targetPxH; py++) {
+    const rowArr = new Array(targetPxW);
+    for (let px = 0; px < targetPxW; px++) {
+      const gx = px - offsetX;
+      const gy = py - offsetY;
+      if (gx < 0 || gx >= visibleW || gy < 0 || gy >= side) {
+        rowArr[px] = { r: 0, g: 0, b: 0, a: 0 };
+        continue;
+      }
+      const x0 = (gx / visibleW) * sampleWidth;
+      const x1 = ((gx + 1) / visibleW) * sampleWidth;
+      const y0 = (gy / side) * png.height;
+      const y1 = ((gy + 1) / side) * png.height;
+      rowArr[px] = sampleBoxPremul(png, x0, y0, x1, y1);
+    }
+    grid[py] = rowArr;
+  }
+
+  const lines = [];
+  for (let row = 0; row < targetRows; row++) {
+    const topRow = grid[row * 2];
+    const botRow = grid[row * 2 + 1];
+    let out = '';
+    for (let col = 0; col < targetCols; col++) {
+      const top = topRow[col];
+      const bot = botRow[col];
+      const topOn = top.a >= ALPHA_THRESHOLD;
+      const botOn = bot.a >= ALPHA_THRESHOLD;
+
+      if (!topOn && !botOn) {
+        out += '\x1b[0m ';
+      } else if (topOn && !botOn) {
+        out += `\x1b[49m\x1b[38;2;${top.r};${top.g};${top.b}m▀`;
+      } else if (!topOn && botOn) {
+        out += `\x1b[49m\x1b[38;2;${bot.r};${bot.g};${bot.b}m▄`;
+      } else {
+        out += `\x1b[38;2;${top.r};${top.g};${top.b};48;2;${bot.r};${bot.g};${bot.b}m▀`;
+      }
+    }
+    out += '\x1b[0m';
+    lines.push(out);
+  }
+
+  return lines;
+}
+
+/**
+ * Create a bounded cached renderer for half-block frames read from disk.
+ */
+export function createHalfblockRenderer() {
+  const pngCache = new Map();
+  const frameCache = new Map();
+
+  function getPng(framePath) {
+    if (pngCache.has(framePath)) {
+      const cached = pngCache.get(framePath);
+      pngCache.delete(framePath);
+      pngCache.set(framePath, cached);
+      return cached;
+    }
+    const decoded = decodePng(readFileSync(framePath));
+    pngCache.set(framePath, decoded);
+    if (pngCache.size > MAX_PNG_CACHE) {
+      const oldest = pngCache.keys().next().value;
+      pngCache.delete(oldest);
+    }
+    return decoded;
+  }
+
+  return {
+    renderFrame(framePath, cols, rows, layout = null) {
+      const align = layout?.align === 'right' ? 'right' : 'center';
+      const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
+      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}`;
+      if (frameCache.has(key)) {
+        const cached = frameCache.get(key);
+        frameCache.delete(key);
+        frameCache.set(key, cached);
+        return cached;
+      }
+      const png = getPng(framePath);
+      const lines = renderHalfblock(png, cols, rows, layout);
+      frameCache.set(key, lines);
+      if (frameCache.size > MAX_FRAME_CACHE) {
+        const oldest = frameCache.keys().next().value;
+        frameCache.delete(oldest);
+      }
+      return lines;
+    },
+    clearCache() {
+      pngCache.clear();
+      frameCache.clear();
+    }
+  };
+}

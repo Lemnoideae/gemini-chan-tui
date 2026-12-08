@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+import { extractWebmFrames } from '../src/frames.mjs';
+import { getPaths } from '../src/paths.mjs';
+import { runTui } from '../src/tui.mjs';
+
+function printHelp() {
+  process.stdout.write(
+`gemini-chan-tui — Terminal UI companion for gemini-chan-antigravity-pet
+
+Usage:
+  gemini-chan-tui [options]
+
+Options:
+  --renderer <auto|kitty|halfblock>  Select sprite renderer (default: auto)
+  --lang <ko|en|ja|zh>               Select UI & quote language (default: ko)
+  --name <name>                      Set/clear player name ("" to clear)
+  --extract-frames                   Extract/refresh 24fps WebM frames and exit
+  -h, --help                         Show this help
+
+Keybindings inside TUI:
+  Alt+A      Toggle Kitty Graphics / Unicode Truecolor half-block
+  p / Space  Pet Gemini-chan
+  t          Poke while working
+  f          Feed tokens snack
+  m / ] / [  Pin next / previous pose
+  a          Resume Auto mode
+  n          Set player name
+  l          Cycle language (KO / EN / JA / ZH)
+  b          Toggle speech bubbles
+  ?          Toggle help overlay
+  q / Ctrl+C Quit
+`
+  );
+}
+
+const args = process.argv.slice(2);
+let renderer;
+let language;
+let playerName;
+let extractOnly = false;
+
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '-h' || arg === '--help') {
+    printHelp();
+    process.exit(0);
+  } else if (arg === '--extract-frames') {
+    extractOnly = true;
+  } else if (arg === '--renderer' && args[i + 1]) {
+    renderer = args[++i];
+    if (renderer === 'auto') renderer = undefined;
+  } else if (arg.startsWith('--renderer=')) {
+    const val = arg.slice('--renderer='.length);
+    renderer = val === 'auto' ? undefined : val;
+  } else if (arg === '--lang' && args[i + 1]) {
+    language = args[++i];
+  } else if (arg.startsWith('--lang=')) {
+    language = arg.slice('--lang='.length);
+  } else if (arg === '--name' && i + 1 < args.length) {
+    playerName = args[++i];
+  } else if (arg.startsWith('--name=')) {
+    playerName = arg.slice('--name='.length);
+  } else {
+    process.stderr.write(`Unknown option: ${arg}\n`);
+    process.exit(2);
+  }
+}
+
+if (extractOnly) {
+  const { pluginDir, frameCacheDir } = getPaths();
+  const res = extractWebmFrames({
+    pluginDir,
+    cacheDir: frameCacheDir,
+    force: true,
+    onProgress: (index, total, id, frames) => {
+      process.stdout.write(`[${index}/${total}] ${id}: ${frames} frames\n`);
+    }
+  });
+  process.stdout.write(`Extracted ${res.length} actions into ${frameCacheDir}\n`);
+  process.exit(0);
+}
+
+await runTui({ renderer, language, playerName });

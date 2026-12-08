@@ -1,0 +1,620 @@
+import { mkdirSync, watch } from 'node:fs';
+import { createTerminalInputParser } from './input.mjs';
+import { createHalfblockRenderer } from './render-halfblock.mjs';
+import { createKittyRenderer } from './render-kitty.mjs';
+import { createCompanionEngine } from './state.mjs';
+import { sanitizePlayerName } from './player-name.mjs';
+import { displayWidth, padRight, splitGraphemes, truncateDisplay, wrapText } from './text.mjs';
+
+const RESET = '\x1b[0m';
+const BOLD = '\x1b[1m';
+const DIM = '\x1b[2m';
+
+export function computeLayout(cols, rows) {
+  const safeCols = Math.max(1, Math.floor(cols || 40));
+  const safeRows = Math.max(1, Math.floor(rows || 24));
+  let showBubble = false;
+  let metricsCount = 0;
+  let showFooter = false;
+
+  if (safeRows >= 18) {
+    showBubble = true;
+    metricsCount = 3;
+    showFooter = true;
+  } else if (safeRows >= 12) {
+    metricsCount = 3;
+    showFooter = true;
+  } else if (safeRows >= 8) {
+    metricsCount = 2;
+  }
+
+  const topUsed = 1 + (showBubble ? 4 : 0);
+  const bottomUsed = metricsCount + (showFooter ? 1 : 0);
+  const spriteRows = Math.max(0, safeRows - topUsed - bottomUsed);
+
+  return {
+    cols: safeCols,
+    rows: safeRows,
+    showHeader: true,
+    showBubble,
+    metricsCount,
+    showFooter,
+    topUsed,
+    bottomUsed,
+    spriteRows,
+    spriteStartRow: topUsed + 1
+  };
+}
+
+function stateBorderColor(pose, style) {
+  if (pose === 'error' || style === 'burst') return '\x1b[38;5;203m';
+  if (style === 'love' || pose === 'petting') return '\x1b[38;5;212m';
+  if (pose === 'low_quota') return '\x1b[38;5;214m';
+  if (pose === 'done' || pose === 'proud' || pose === 'spin' || pose === 'reset_hype') return '\x1b[38;5;114m';
+  if (pose === 'coding' || pose === 'holo_desk' || pose === 'wrench') return '\x1b[38;5;81m';
+  if (pose === 'thinking' || pose === 'brainstorm' || style === 'thought') return '\x1b[38;5;141m';
+  return '\x1b[38;5;111m';
+}
+
+function progressBar(percent, width, colorCode) {
+  const w = Math.max(4, width);
+  const clamped = Math.max(0, Math.min(100, percent));
+  const filled = Math.round((clamped / 100) * w);
+  const empty = w - filled;
+  return `${colorCode}${'█'.repeat(filled)}\x1b[38;5;238m${'░'.repeat(empty)}${RESET}`;
+}
+
+function quotaColor(percent) {
+  if (percent < 25) return '\x1b[38;5;203m';
+  if (percent < 50) return '\x1b[38;5;221m';
+  return '\x1b[38;5;114m';
+}
+
+function ctxColor(percent) {
+  if (percent >= 85) return '\x1b[38;5;203m';
+  if (percent >= 65) return '\x1b[38;5;221m';
+  return '\x1b[38;5;81m';
+}
+
+export function formatBubbleBox(snap, cols, nameEdit = null) {
+  if (nameEdit?.active) {
+    const color = '\x1b[38;5;141m';
+    if (cols < 6) {
+      const text = `> ${nameEdit.draft || ''}▏`;
+      const wrapped = wrapText(text, Math.max(1, cols), 4);
+      while (wrapped.length < 4) wrapped.push('');
+      return wrapped.map(line => truncateDisplay(line, cols));
+    }
+
+    const innerWidth = Math.max(1, cols - 4);
+    const fullTitle = snap.t('tui.namePrompt.title');
+    const title = displayWidth(fullTitle) <= innerWidth ? fullTitle : snap.t('tui.namePrompt.shortTitle');
+    const row1 = padRight(truncateDisplay(title, innerWidth), innerWidth);
+
+    let row2;
+    if (nameEdit.draft) {
+      row2 = padRight(truncateDisplay(`> ${nameEdit.draft}▏`, innerWidth), innerWidth);
+    } else if (innerWidth >= 5) {
+      const placeholder = truncateDisplay(snap.t('tui.namePrompt.placeholder'), Math.max(1, innerWidth - 3));
+      const pad = ' '.repeat(Math.max(0, innerWidth - 3 - displayWidth(placeholder)));
+      row2 = `> ▏${DIM}${placeholder}${RESET}${pad}`;
+    } else {
+      row2 = padRight(truncateDisplay('> ▏', innerWidth), innerWidth);
+    }
+
+    const top = `${color}╭${'─'.repeat(innerWidth + 2)}╮${RESET}`;
+    const bot = `${color}╰${'─'.repeat(innerWidth + 2)}╯${RESET}`;
+    return [
+      top,
+      `${color}│${RESET} ${row1} ${color}│${RESET}`,
+      `${color}│${RESET} ${row2} ${color}│${RESET}`,
+      bot
+    ];
+  }
+
+  const color = stateBorderColor(snap.pose, snap.bubble?.style);
+  if (!snap.config.showBubble) {
+    return [
+      `${DIM}${truncateDisplay(snap.t('tui.bubblesMuted'), cols)}${RESET}`,
+      '',
+      '',
+      ''
+    ];
+  }
+
+  const text = snap.bubble?.text || (snap.config.language === 'ko' ? '' : snap.poseLabel);
+  if (cols < 6) {
+    const wrapped = wrapText(text, Math.max(1, cols), 4);
+    while (wrapped.length < 4) wrapped.push('');
+    return wrapped.map(line => truncateDisplay(line, cols));
+  }
+
+  const innerWidth = Math.max(1, cols - 4);
+  const wrapped = wrapText(text, innerWidth, 2);
+  while (wrapped.length < 2) wrapped.push('');
+
+  const top = `${color}╭${'─'.repeat(innerWidth + 2)}╮${RESET}`;
+  const mid = wrapped.map(line => {
+    const padded = padRight(truncateDisplay(line, innerWidth), innerWidth);
+    return `${color}│${RESET} ${padded} ${color}│${RESET}`;
+  });
+  const bot = `${color}╰${'─'.repeat(innerWidth + 2)}╯${RESET}`;
+  return [top, ...mid, bot];
+}
+
+function formatHeader(snap, cols) {
+  const icon = snap.action?.icon || '✦';
+  const modeTag = snap.config.autoMode ? '[AUTO]' : '[PIN]';
+  const renTag = snap.config.renderer === 'kitty' ? '[KITTY]' : '[HALF]';
+  const langTag = snap.config.language.toUpperCase();
+  const right = `${modeTag} ${renTag} ${langTag}`;
+  const rightW = displayWidth(right);
+  const renColor = snap.config.renderer === 'kitty' ? '\x1b[38;5;141m' : '\x1b[38;5;81m';
+  const modeColor = snap.config.autoMode ? '\x1b[38;5;114m' : '\x1b[38;5;221m';
+
+  if (cols <= rightW + 2) {
+    const plain = truncateDisplay(`${icon} ${snap.poseLabel}`, cols);
+    return `${BOLD}\x1b[38;5;141m${plain}${RESET}`;
+  }
+
+  const leftBudget = Math.max(1, cols - rightW - 1);
+  const leftPlain = truncateDisplay(`${icon} Gemini-chan · ${snap.poseLabel}`, leftBudget);
+  const gap = Math.max(1, cols - displayWidth(leftPlain) - rightW);
+  return `${BOLD}\x1b[38;5;141m${leftPlain}${RESET}${' '.repeat(gap)}${modeColor}${modeTag}${RESET} ${renColor}${renTag}${RESET} ${DIM}${langTag}${RESET}`;
+}
+
+function formatMetrics(snap, cols) {
+  const barWidth = Math.max(4, Math.min(16, Math.floor(cols * 0.28)));
+
+  let ctxLine;
+  if (snap.context?.available) {
+    const pct = snap.context.percent;
+    const bar = progressBar(pct, barWidth, ctxColor(pct));
+    const detail = `${pct}% (${snap.context.usedText}/${snap.context.limitText})`;
+    const cache = snap.context.cacheHitPct !== null && cols >= 44 ? ` c:${snap.context.cacheHitPct}%` : '';
+    ctxLine = `CTX   ${bar} ${truncateDisplay(detail + cache, Math.max(1, cols - 7 - barWidth))}`;
+  } else {
+    ctxLine = `${DIM}${truncateDisplay(snap.t('tui.ctxWaiting'), cols)}${RESET}`;
+  }
+
+  let quotaLine;
+  if (snap.quota?.available && snap.quota.selected) {
+    const q = snap.quota.selected;
+    const bar = progressBar(q.percent, barWidth, quotaColor(q.percent));
+    const cd = q.countdown && cols >= 46 ? ` · ${q.countdown}` : '';
+    const detail = `${q.percent}% ${q.id}${cd}`;
+    quotaLine = `Quota ${bar} ${truncateDisplay(detail, Math.max(1, cols - 7 - barWidth))}`;
+  } else {
+    quotaLine = `${DIM}${truncateDisplay(snap.t('tui.quotaWaiting'), cols)}${RESET}`;
+  }
+
+  const toolStr = snap.tool ? ` · ${snap.tool}` : '';
+  const petStr = `♥ ${snap.config.petCount}`;
+  const modelBudget = Math.max(1, cols - displayWidth(petStr) - 3);
+  const modelText = truncateDisplay(`${snap.modelName}${toolStr}`, modelBudget);
+  const gap = Math.max(1, cols - displayWidth(modelText) - displayWidth(petStr));
+  const infoLine = `${DIM}${modelText}${RESET}${' '.repeat(gap)}\x1b[38;5;212m${petStr}${RESET}`;
+
+  return [ctxLine, quotaLine, infoLine];
+}
+
+function formatHelpLines(cols, rows, translate) {
+  const boxW = Math.max(4, Math.min(cols, 46));
+  const innerW = Math.max(1, boxW - 4);
+  const items = [
+    translate('tui.help.title'),
+    '───────────────────────────',
+    translate('tui.help.renderer'),
+    translate('tui.help.pet'),
+    translate('tui.help.poke'),
+    translate('tui.help.feed'),
+    translate('tui.help.pin'),
+    translate('tui.help.auto'),
+    translate('tui.help.name'),
+    translate('tui.help.lang'),
+    translate('tui.help.bubbles'),
+    translate('tui.help.help'),
+    translate('tui.help.quit')
+  ];
+
+  const lines = [];
+  const topPad = Math.max(0, Math.floor((rows - (items.length + 2)) / 2));
+  for (let i = 0; i < topPad; i++) lines.push('');
+
+  const leftPad = ' '.repeat(Math.max(0, Math.floor((cols - boxW) / 2)));
+  lines.push(`${leftPad}\x1b[38;5;141m╭${'─'.repeat(innerW + 2)}╮${RESET}`);
+  for (const row of items) {
+    if (lines.length >= rows - 1) break;
+    const text = padRight(truncateDisplay(row, innerW), innerW);
+    lines.push(`${leftPad}\x1b[38;5;141m│${RESET} ${text} \x1b[38;5;141m│${RESET}`);
+  }
+  if (lines.length < rows) {
+    lines.push(`${leftPad}\x1b[38;5;141m╰${'─'.repeat(innerW + 2)}╯${RESET}`);
+  }
+  while (lines.length < rows) lines.push('');
+  return lines.slice(0, rows);
+}
+
+/**
+ * Launch the interactive Gemini-chan TUI loop.
+ */
+export async function runTui(options = {}) {
+  const engine = await createCompanionEngine(options);
+  const halfblock = createHalfblockRenderer();
+  const kitty = createKittyRenderer();
+
+  const stdout = process.stdout;
+  const stdin = process.stdin;
+
+  let cleanedUp = false;
+  let timer = null;
+  let watcher = null;
+  let watchDebounce = null;
+  let lastRenderer = engine.config.renderer;
+  let lastHelp = false;
+  let lastCols = stdout.columns || 40;
+  let lastRows = stdout.rows || 24;
+  let clearSpriteTextRows = true;
+  let forceKittyPlace = true;
+  let resizeSettleTimer = null;
+  let lastChromeSig = '';
+  let lastSpriteSig = '';
+  const inputParser = createTerminalInputParser();
+  const nameEdit = { active: false, draft: '' };
+
+  const pinnedQueue = engine.getFirstFramePaths();
+  let pinnedCursor = 0;
+
+  function cleanup() {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    if (resizeSettleTimer) {
+      clearTimeout(resizeSettleTimer);
+      resizeSettleTimer = null;
+    }
+    if (watchDebounce) {
+      clearTimeout(watchDebounce);
+      watchDebounce = null;
+    }
+    if (watcher) {
+      try {
+        watcher.close();
+      } catch {}
+      watcher = null;
+    }
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    try {
+      if (stdin.isTTY && typeof stdin.setRawMode === 'function') {
+        stdin.setRawMode(false);
+      }
+      stdin.pause();
+    } catch {}
+    try {
+      stdout.write(kitty.resetCache() + '\x1b[?25h\x1b[?1049l\x1b[0m');
+    } catch {}
+  }
+
+  function writeLineAt(row1Based, text) {
+    return `\x1b[${row1Based};1H\x1b[2K${text}`;
+  }
+
+  function nextPreloadSequence(snap) {
+    if (snap.config.renderer !== 'kitty' || snap.showHelp) return '';
+    let seq = '';
+    let uploaded = 0;
+
+    while (pinnedCursor < pinnedQueue.length && uploaded < 2) {
+      const p = pinnedQueue[pinnedCursor++];
+      const wasCached = kitty.isCached(p);
+      seq += kitty.preloadFrame(p, { pin: true });
+      if (!wasCached) uploaded++;
+    }
+
+    if (uploaded === 0 && Array.isArray(snap.framePaths) && snap.framePaths.length > 1) {
+      const len = snap.framePaths.length;
+      const lookahead = Math.min(6, len - 1);
+      for (let offset = 1; offset <= lookahead; offset++) {
+        const nextPath = snap.framePaths[(snap.frameIndex + offset) % len];
+        if (!kitty.isCached(nextPath)) {
+          seq += kitty.preloadFrame(nextPath);
+          break;
+        }
+      }
+    }
+
+    return seq;
+  }
+
+  function scheduleResizeSettle() {
+    if (resizeSettleTimer) clearTimeout(resizeSettleTimer);
+    resizeSettleTimer = setTimeout(() => {
+      resizeSettleTimer = null;
+      if (cleanedUp) return;
+      let settleOut = '\x1b[2J';
+      if (engine.config.renderer === 'kitty') {
+        settleOut += kitty.resetCache();
+        pinnedCursor = 0;
+      }
+      stdout.write(settleOut);
+      clearSpriteTextRows = true;
+      forceKittyPlace = true;
+      lastChromeSig = '';
+      lastSpriteSig = '';
+      render();
+    }, 120);
+  }
+
+  function render() {
+    if (cleanedUp) return;
+    const layout = computeLayout(stdout.columns || 40, stdout.rows || 24);
+    const { cols, rows, showBubble, metricsCount, showFooter, spriteRows, spriteStartRow } = layout;
+    const snap = engine.tick(Date.now());
+
+    let preOut = '';
+    if (cols !== lastCols || rows !== lastRows) {
+      lastCols = cols;
+      lastRows = rows;
+      clearSpriteTextRows = true;
+      forceKittyPlace = true;
+      lastChromeSig = '';
+      lastSpriteSig = '';
+      if (snap.config.renderer === 'kitty') {
+        // Keep uploaded PNGs cached across resize; only clear placements.
+        preOut += kitty.clearPlacements();
+      }
+      scheduleResizeSettle();
+    }
+
+    if (snap.config.renderer !== lastRenderer) {
+      if (lastRenderer === 'kitty') {
+        preOut += kitty.clearPlacements();
+      } else {
+        clearSpriteTextRows = true;
+      }
+      lastChromeSig = '';
+      lastSpriteSig = '';
+      lastRenderer = snap.config.renderer;
+    }
+
+    if (snap.showHelp !== lastHelp) {
+      if (snap.showHelp && snap.config.renderer === 'kitty') {
+        preOut += kitty.clearPlacements();
+      }
+      clearSpriteTextRows = true;
+      lastChromeSig = '';
+      lastSpriteSig = '';
+      lastHelp = snap.showHelp;
+    }
+
+    const header = (nameEdit.active && !showBubble && !showFooter)
+      ? `${BOLD}\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
+      : formatHeader(snap, cols);
+    const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit) : [];
+    const metricLines = formatMetrics(snap, cols).slice(0, metricsCount);
+    const footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
+    const footer = showFooter
+      ? (nameEdit.active && !showBubble
+          ? `\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
+          : `${DIM}${truncateDisplay(footerPlain, cols)}${RESET}`)
+      : '';
+
+    const chromeSig = `${cols}x${rows}|${snap.config.renderer}|${snap.config.language}|${snap.showHelp}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
+    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${snap.showHelp}|${snap.pose}|${snap.framePath || ''}`;
+    const chromeDirty = chromeSig !== lastChromeSig;
+    const spriteDirty = spriteSig !== lastSpriteSig || clearSpriteTextRows || forceKittyPlace;
+
+    let frameOut = preOut;
+    if (chromeDirty) {
+      frameOut += writeLineAt(1, header);
+      for (let i = 0; i < bubbleLines.length; i++) {
+        frameOut += writeLineAt(2 + i, bubbleLines[i]);
+      }
+      const bottomStart = spriteStartRow + spriteRows;
+      for (let i = 0; i < metricLines.length; i++) {
+        frameOut += writeLineAt(bottomStart + i, metricLines[i]);
+      }
+      if (showFooter) {
+        frameOut += writeLineAt(bottomStart + metricLines.length, footer);
+      }
+      lastChromeSig = chromeSig;
+    }
+
+    if (spriteDirty) {
+      if (snap.showHelp && spriteRows > 0) {
+        const helpLines = formatHelpLines(cols, spriteRows, snap.t);
+        for (let i = 0; i < spriteRows; i++) {
+          frameOut += writeLineAt(spriteStartRow + i, helpLines[i] || '');
+        }
+        clearSpriteTextRows = false;
+        forceKittyPlace = false;
+      } else if (spriteRows < 2 || cols < 4) {
+        for (let i = 0; i < spriteRows; i++) {
+          const msg = i === Math.floor(spriteRows / 2) ? `${DIM}${truncateDisplay(snap.t('tui.tooSmall'), cols)}${RESET}` : '';
+          frameOut += writeLineAt(spriteStartRow + i, msg);
+        }
+        clearSpriteTextRows = false;
+        forceKittyPlace = false;
+      } else if (snap.config.renderer === 'kitty' && snap.framePath) {
+        const shouldForcePlace = forceKittyPlace || clearSpriteTextRows;
+        if (clearSpriteTextRows) {
+          for (let i = 0; i < spriteRows; i++) {
+            frameOut += writeLineAt(spriteStartRow + i, '');
+          }
+          clearSpriteTextRows = false;
+        }
+        const k = kitty.renderFrame(snap.framePath, {
+          row: spriteStartRow,
+          col: 1,
+          cols,
+          rows: spriteRows
+        }, {
+          forcePlace: shouldForcePlace,
+          layout: snap.poseLayout
+        });
+        frameOut += k.sequence;
+        forceKittyPlace = false;
+      } else if (snap.framePath) {
+        const spriteLines = halfblock.renderFrame(snap.framePath, cols, spriteRows, snap.poseLayout);
+        for (let i = 0; i < spriteRows; i++) {
+          frameOut += writeLineAt(spriteStartRow + i, spriteLines[i] || '');
+        }
+        clearSpriteTextRows = false;
+        forceKittyPlace = false;
+      } else {
+        for (let i = 0; i < spriteRows; i++) {
+          frameOut += writeLineAt(spriteStartRow + i, i === Math.floor(spriteRows / 2) ? '  (missing frame asset)' : '');
+        }
+        clearSpriteTextRows = false;
+        forceKittyPlace = false;
+      }
+      lastSpriteSig = spriteSig;
+    }
+
+    const preloadSeq = nextPreloadSequence(snap);
+    if (frameOut.length > 0 || preloadSeq.length > 0) {
+      let out = '';
+      if (frameOut.length > 0) {
+        out += `\x1b[?2026h${frameOut}\x1b[?2026l`;
+      }
+      if (preloadSeq.length > 0) {
+        out += preloadSeq;
+      }
+      stdout.write(out);
+    }
+  }
+
+  // Enter alternate screen & hide cursor
+  stdout.write('\x1b[?1049h\x1b[?25l\x1b[2J');
+
+  if (stdin.isTTY && typeof stdin.setRawMode === 'function') {
+    stdin.setRawMode(true);
+  }
+  stdin.resume();
+
+  function handleKittyErrors(kittyErrors) {
+    if (!kittyErrors.length || engine.config.renderer !== 'kitty') return false;
+    let invalidated = false;
+    for (const err of kittyErrors) {
+      if (err.imageId !== null && kitty.invalidateImageId(err.imageId)) {
+        invalidated = true;
+      }
+    }
+    const hasEnomem = kittyErrors.some(e => e.message.includes('ENOMEM'));
+    if (hasEnomem) {
+      const freeSeq = kitty.shrinkBudget();
+      if (freeSeq) {
+        stdout.write(freeSeq);
+      }
+    }
+    if (invalidated || hasEnomem || kittyErrors.some(e => e.message.includes('ENOENT'))) {
+      forceKittyPlace = true;
+      lastSpriteSig = '';
+    }
+    return true;
+  }
+
+  stdin.on('data', chunk => {
+    if (nameEdit.active) {
+      const { textEvents, kittyErrors } = inputParser.feedText(chunk);
+      handleKittyErrors(kittyErrors);
+      for (const ev of textEvents) {
+        if (ev.type === 'quit') {
+          cleanup();
+          process.exit(0);
+        }
+        if (ev.type === 'cancel') {
+          nameEdit.active = false;
+          nameEdit.draft = '';
+          break;
+        }
+        if (ev.type === 'confirm') {
+          engine.setPlayerName(nameEdit.draft, Date.now());
+          nameEdit.active = false;
+          nameEdit.draft = '';
+          break;
+        }
+        if (ev.type === 'clear') {
+          nameEdit.draft = '';
+        } else if (ev.type === 'backspace') {
+          const graphemes = splitGraphemes(nameEdit.draft);
+          if (graphemes.length > 0) {
+            graphemes.pop();
+            nameEdit.draft = graphemes.join('');
+          }
+        } else if (ev.type === 'insert') {
+          nameEdit.draft = sanitizePlayerName(nameEdit.draft + ev.text, { trim: false });
+        }
+      }
+      if (textEvents.length || kittyErrors.length) {
+        render();
+      }
+      return;
+    }
+
+    const { actions, kittyErrors } = inputParser.feed(chunk);
+    handleKittyErrors(kittyErrors);
+    for (const action of actions) {
+      if (action === 'quit') {
+        cleanup();
+        process.exit(0);
+      }
+      if (action === 'edit_name') {
+        if (lastHelp) {
+          engine.handleAction('toggle_help', Date.now());
+        }
+        nameEdit.active = true;
+        nameEdit.draft = engine.config.playerName || '';
+        continue;
+      }
+      engine.handleAction(action, Date.now());
+    }
+    if (actions.length || kittyErrors.length) {
+      render();
+    }
+  });
+
+  stdout.on('resize', () => {
+    clearSpriteTextRows = true;
+    forceKittyPlace = true;
+    lastSpriteSig = '';
+    scheduleResizeSettle();
+    render();
+  });
+
+  process.on('SIGINT', () => {
+    cleanup();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    cleanup();
+    process.exit(0);
+  });
+  process.on('exit', cleanup);
+
+  const watchedNames = new Set([
+    'state.json',
+    'cli-telemetry.json',
+    'active-conversation.json',
+    'custom-quotes.json'
+  ]);
+  try {
+    mkdirSync(engine.paths.runtimeDir, { recursive: true, mode: 0o755 });
+    watcher = watch(engine.paths.runtimeDir, { persistent: false }, (_eventType, filename) => {
+      if (cleanedUp) return;
+      if (filename && !watchedNames.has(String(filename))) return;
+      if (watchDebounce) return;
+      watchDebounce = setTimeout(() => {
+        watchDebounce = null;
+        render();
+      }, 5);
+    });
+  } catch {
+    // Fallback to 60Hz polling if fs.watch is unavailable on this filesystem.
+  }
+
+  render();
+  timer = setInterval(render, 16);
+}

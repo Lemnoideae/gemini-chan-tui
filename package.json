@@ -1,0 +1,14 @@
+{
+  "name": "gemini-chan-tui",
+  "version": "1.0.0",
+  "description": "Standalone TUI companion for gemini-chan-antigravity-pet with Kitty Graphics and Unicode Truecolor half-block renderers",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "gemini-chan-tui": "./bin/gemini-chan-tui.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "extract-frames": "node ./bin/extract-frames.mjs"
+  }
+}
