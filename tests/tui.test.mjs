@@ -16,7 +16,7 @@ import { renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead, stateBorderColor } from '../src/tui.mjs';
+import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge, preloadPoseLookahead, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
@@ -36,6 +36,100 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('agent working status follows active hook and fresh non-error telemetry even when pinned', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    assert.equal(engine.tick(t).isAgentWorking, false);
+    engine.selectPose('idle', {}, t + 1);
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 2, eventId: 'work' });
+    const pinned = engine.tick(t + 2);
+    assert.equal(pinned.pose, 'idle');
+    assert.equal(pinned.isAgentWorking, true);
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 3, eventId: 'stop', turnId: null });
+    assert.equal(engine.tick(t + 3).isAgentWorking, false);
+    for (const [i, state] of ['working', 'tool_use', 'reviewing'].entries()) {
+      const updatedAt = t + 10 + i * 20000;
+      writeJsonAtomic(f.paths.telemetryPath, { agent_state: state, updatedAt });
+      assert.equal(engine.tick(updatedAt).isAgentWorking, true, state);
+      assert.equal(engine.tick(updatedAt + 15000).isAgentWorking, false, `${state} stale`);
+    }
+    writeJsonAtomic(f.paths.telemetryPath, { agent_state: 'error', updatedAt: t + 70000 });
+    assert.equal(engine.tick(t + 70000).isAgentWorking, false);
+  } finally { f.cleanup(); }
+});
+
+/** Extract each visible ASCII/box cell and its active foreground escape. @param {string} line @returns {{char: string, color: string}[]} */
+function foregroundCells(line) {
+  const cells = [];
+  let color = '';
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '\x1b' && line[i + 1] === '[') {
+      const end = line.indexOf('m', i);
+      assert.ok(end >= 0);
+      const seq = line.slice(i, end + 1);
+      if (seq === '\x1b[0m') color = '';
+      else if (seq.startsWith('\x1b[38;')) color = seq;
+      i = end;
+    } else cells.push({ char: line[i], color });
+  }
+  return cells;
+}
+
+/** @param {string} color @returns {number} */
+function foregroundBrightness(color) {
+  assert.ok(color.startsWith('\x1b[38;2;'), color);
+  return color.slice(7, -1).split(';').map(Number).reduce((a, b) => a + b, 0);
+}
+
+test('working comet moves clockwise with a decaying gradient and bounded rows', async () => {
+  const f = loopFixture();
+  try {
+    const snap = { ...(await createCompanionEngine({ paths: f.paths, language: 'en' })).tick(), isAgentWorking: true };
+    const cols = 20;
+    /** @param {number} now */
+    const rowsAt = now => formatBubbleBox(snap, cols, null, now).map(foregroundCells);
+    for (const now of [0, 990, 1320, 1452, 2706]) {
+      for (const line of formatBubbleBox(snap, cols, null, now)) assert.equal(displayWidth(line), cols);
+    }
+    assert.equal(rowsAt(0)[0][0].color, '\x1b[38;2;241;245;255m');
+    const top = rowsAt(990)[0];
+    assert.ok(foregroundBrightness(top[15].color) > foregroundBrightness(top[14].color));
+    assert.ok(foregroundBrightness(top[14].color) > foregroundBrightness(top[13].color));
+    assert.equal(top[0].color, '\x1b[38;5;111m');
+    assert.ok(rowsAt(1320)[1][cols - 1].color.startsWith('\x1b[38;2;'));
+    assert.ok(rowsAt(1452)[3][cols - 1].color.startsWith('\x1b[38;2;'));
+    assert.ok(rowsAt(2706)[2][0].color.startsWith('\x1b[38;2;'));
+    assert.deepEqual(xterm256ToRgb(0), [0, 0, 0]);
+    assert.deepEqual(xterm256ToRgb(15), [255, 255, 255]);
+    assert.deepEqual(xterm256ToRgb(111), [135, 175, 255]);
+    assert.deepEqual(xterm256ToRgb(232), [8, 8, 8]);
+    assert.deepEqual(xterm256ToRgb(255), [238, 238, 238]);
+  } finally { f.cleanup(); }
+});
+
+test('working comet is suppressed for error, idle, name editing, missing time and muted bubbles', async () => {
+  const f = loopFixture();
+  try {
+    const snap = { ...(await createCompanionEngine({ paths: f.paths, language: 'en' })).tick(), isAgentWorking: true };
+    const active = formatBubbleBox(snap, 20, null, 990);
+    assert.ok(active.some(line => line.includes('\x1b[38;2;')));
+    assert.deepEqual(active, formatBubbleBox(snap, 20, null, 1000));
+    const suppressed = [
+      formatBubbleBox({ ...snap, pose: 'error' }, 20, null, 990),
+      formatBubbleBox({ ...snap, isAgentWorking: false }, 20, null, 990),
+      formatBubbleBox(snap, 20, { active: true, draft: 'name' }, 990),
+      formatBubbleBox(snap, 20, null, null),
+      formatBubbleBox({ ...snap, config: { ...snap.config, showBubble: false } }, 20, null, 990),
+      formatBubbleBox(snap, 5, null, 990),
+      formatBubbleBox(snap, 20, null, NaN)
+    ];
+    for (const lines of suppressed) assert.ok(lines.every(line => !line.includes('\x1b[38;2;')));
+    assert.deepEqual(formatBubbleBox(snap, 20, null, -1), formatBubbleBox(snap, 20, null, -33));
+  } finally { f.cleanup(); }
+});
 
 test('bubble border palette reserves red for error and preserves precedence', () => {
   /** @type {import('../src/types.d.ts').ActionDef[]} */

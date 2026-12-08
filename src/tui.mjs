@@ -12,6 +12,10 @@ import { displayWidth, padRight, splitGraphemes, truncateDisplay, wrapText } fro
 const RESET = '\x1b[0m';
 const BOLD = '\x1b[1m';
 const DIM = '\x1b[2m';
+const BORDER_SWEEP_PERIOD_MS = 2800;
+const BORDER_SWEEP_STEP_MS = 33;
+const BORDER_SWEEP_HEAD_MIX = 0.88;
+const BORDER_SWEEP_CURVE = 1.6;
 
 /**
  * @param {number} cols
@@ -65,16 +69,70 @@ const POSE_BORDER_COLORS = new Map([
 /**
  * @param {string} pose
  * @param {string | undefined} style
- * @returns {string}
+ * @returns {number}
  */
-export function stateBorderColor(pose, style) {
-  if (pose === 'error') return '\x1b[38;5;203m';
-  if (style === 'love' || pose === 'petting') return '\x1b[38;5;212m';
+function stateBorderColorCode(pose, style) {
+  if (pose === 'error') return 203;
+  if (style === 'love' || pose === 'petting') return 212;
   const color = POSE_BORDER_COLORS.get(pose);
-  if (color !== undefined) return `\x1b[38;5;${color}m`;
-  if (style === 'thought') return '\x1b[38;5;141m';
-  if (style === 'burst') return '\x1b[38;5;221m';
-  return '\x1b[38;5;111m';
+  if (color !== undefined) return color;
+  if (style === 'thought') return 141;
+  if (style === 'burst') return 221;
+  return 111;
+}
+
+/** @param {string} pose @param {string | undefined} style @returns {string} */
+export function stateBorderColor(pose, style) {
+  return `\x1b[38;5;${stateBorderColorCode(pose, style)}m`;
+}
+
+/** @param {number} code @returns {[number, number, number]} */
+export function xterm256ToRgb(code) {
+  const ansi = [
+    [0, 0, 0], [128, 0, 0], [0, 128, 0], [128, 128, 0],
+    [0, 0, 128], [128, 0, 128], [0, 128, 128], [192, 192, 192],
+    [128, 128, 128], [255, 0, 0], [0, 255, 0], [255, 255, 0],
+    [0, 0, 255], [255, 0, 255], [0, 255, 255], [255, 255, 255]
+  ];
+  if (code < 16) return /** @type {[number, number, number]} */ (ansi[code]);
+  if (code >= 232) {
+    const gray = 8 + (code - 232) * 10;
+    return [gray, gray, gray];
+  }
+  const levels = [0, 95, 135, 175, 215, 255];
+  const value = code - 16;
+  return [levels[Math.floor(value / 36)], levels[Math.floor(value / 6) % 6], levels[value % 6]];
+}
+
+/** @param {number} cols @param {number} code @param {number} nowMs @returns {(index: number) => string} */
+function createBorderSweep(cols, code, nowMs) {
+  const perimeter = 2 * cols + 4;
+  const tailLen = Math.max(6, Math.round(perimeter * 0.22));
+  const quantized = Math.floor(nowMs / BORDER_SWEEP_STEP_MS) * BORDER_SWEEP_STEP_MS;
+  const phase = ((quantized % BORDER_SWEEP_PERIOD_MS) + BORDER_SWEEP_PERIOD_MS) % BORDER_SWEEP_PERIOD_MS;
+  const head = phase / BORDER_SWEEP_PERIOD_MS * perimeter;
+  const base = xterm256ToRgb(code);
+  const baseColor = `\x1b[38;5;${code}m`;
+  return index => {
+    const distance = (head - index + perimeter) % perimeter;
+    if (distance >= tailLen) return baseColor;
+    const mix = Math.pow(1 - distance / tailLen, BORDER_SWEEP_CURVE) * BORDER_SWEEP_HEAD_MIX;
+    const rgb = base.map(channel => Math.round(channel + (255 - channel) * mix));
+    return `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m`;
+  };
+}
+
+/** @param {string} chars @param {(col: number) => number} index @param {(idx: number) => string} colorAt @returns {string} */
+function sweepHorizontal(chars, index, colorAt) {
+  let line = '';
+  let previous = '';
+  for (let col = 0; col < chars.length; col++) {
+    const color = colorAt(index(col));
+    if (color !== previous) line += color;
+    line += chars[col];
+    previous = color;
+  }
+  return line + RESET;
 }
 
 /**
@@ -115,9 +173,10 @@ function ctxColor(percent) {
  * @param {import('./types.d.ts').CompanionSnapshot} snap
  * @param {number} cols
  * @param {import('./types.d.ts').NameEditState | null} [nameEdit]
+ * @param {number | null} [nowMs]
  * @returns {string[]}
  */
-export function formatBubbleBox(snap, cols, nameEdit = null) {
+export function formatBubbleBox(snap, cols, nameEdit = null, nowMs = null) {
   if (nameEdit?.active) {
     const color = '\x1b[38;5;141m';
     if (cols < 6) {
@@ -174,12 +233,23 @@ export function formatBubbleBox(snap, cols, nameEdit = null) {
   const wrapped = wrapText(text, innerWidth, 2);
   while (wrapped.length < 2) wrapped.push('');
 
-  const top = `${color}╭${'─'.repeat(innerWidth + 2)}╮${RESET}`;
-  const mid = wrapped.map(line => {
+  const sweep = typeof nowMs === 'number' && Number.isFinite(nowMs) && snap.isAgentWorking && snap.pose !== 'error';
+  if (!sweep) {
+    const top = `${color}╭${'─'.repeat(innerWidth + 2)}╮${RESET}`;
+    const mid = wrapped.map(line => {
+      const padded = padRight(truncateDisplay(line, innerWidth), innerWidth);
+      return `${color}│${RESET} ${padded} ${color}│${RESET}`;
+    });
+    const bot = `${color}╰${'─'.repeat(innerWidth + 2)}╯${RESET}`;
+    return [top, ...mid, bot];
+  }
+  const colorAt = createBorderSweep(cols, stateBorderColorCode(snap.pose, snap.bubble?.style), nowMs);
+  const top = sweepHorizontal(`╭${'─'.repeat(cols - 2)}╮`, col => col, colorAt);
+  const mid = wrapped.map((line, row) => {
     const padded = padRight(truncateDisplay(line, innerWidth), innerWidth);
-    return `${color}│${RESET} ${padded} ${color}│${RESET}`;
+    return `${colorAt(2 * cols + 3 - row)}│${RESET} ${padded} ${colorAt(cols + row)}│${RESET}`;
   });
-  const bot = `${color}╰${'─'.repeat(innerWidth + 2)}╯${RESET}`;
+  const bot = sweepHorizontal(`╰${'─'.repeat(cols - 2)}╯`, col => 2 * cols + 1 - col, colorAt);
   return [top, ...mid, bot];
 }
 
@@ -452,7 +522,8 @@ export async function runTui(options = {}) {
     if (cleanedUp) return;
     const layout = computeLayout(stdout.columns || 40, stdout.rows || 24);
     const { cols, rows, showBubble, metricsCount, showFooter, spriteRows, spriteStartRow } = layout;
-    const snap = engine.tick(Date.now());
+    const now = Date.now();
+    const snap = engine.tick(now);
 
     let preOut = '';
     if (cols !== lastCols || rows !== lastRows) {
@@ -517,7 +588,7 @@ export async function runTui(options = {}) {
     const header = (nameEdit.active && !showBubble && !showFooter)
       ? `${BOLD}\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
       : formatHeader(snap, cols, scaleClamped);
-    const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit) : [];
+    const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit, now) : [];
     const metricLines = formatMetrics(snap, cols).slice(0, metricsCount);
     let footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
     if (posePicker.active && !nameEdit.active) {
