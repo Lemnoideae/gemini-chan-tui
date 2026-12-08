@@ -1,4 +1,6 @@
 export type RendererKind = 'kitty' | 'halfblock';
+export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x';
+export type CropKind = 'wide' | 'square';
 export type SupportedLang = 'ko' | 'en' | 'ja' | 'zh';
 export type PluginLang = 'en' | 'ja' | 'zh';
 
@@ -22,6 +24,12 @@ export type TuiActionName =
   | 'auto'
   | 'edit_name'
   | 'cycle_language'
+  | 'cycle_scale'
+  | 'set_scale_auto'
+  | 'set_scale_1x'
+  | 'set_scale_2x'
+  | 'set_scale_3x'
+  | 'set_scale_4x'
   | 'toggle_bubbles'
   | 'toggle_help'
   | 'quit';
@@ -65,7 +73,9 @@ export interface ActionDef {
 export interface FrameManifest {
   version: number;
   fps: number;
-  size: number;
+  width: number;
+  height: number;
+  crop?: { x: number; y: number; w: number; h: number };
   frames: string[];
 }
 
@@ -73,6 +83,9 @@ export interface ResolvedActionFrames {
   paths: string[];
   frameMs: number;
   source: 'webm-cache' | 'static-png';
+  width: number;
+  height: number;
+  cropKind: CropKind;
 }
 
 export interface ExtractFrameResult {
@@ -90,6 +103,7 @@ export interface DecodedPng {
 export interface PoseLayout {
   align: 'center' | 'right';
   clipRightRatio: number;
+  scale?: ScaleMode;
   srcWidth?: number;
   srcHeight?: number;
 }
@@ -160,6 +174,7 @@ export interface TerminalInputParser {
 export interface TuiConfig {
   configVersion: number;
   renderer: RendererKind;
+  scale: ScaleMode;
   language: SupportedLang;
   playerName: string;
   petCount: number;
@@ -321,6 +336,7 @@ export interface CompanionSnapshot {
 export interface CompanionEngineOptions {
   paths?: Partial<CompanionPaths>;
   renderer?: RendererKind | string;
+  scale?: ScaleMode | string;
   language?: string;
   playerName?: string;
   minPoseDwellMs?: number;
@@ -331,6 +347,7 @@ export interface CompanionEngineOptions {
 export interface HandleActionResult {
   rendererChanged?: boolean;
   renderer?: RendererKind;
+  scale?: ScaleMode;
   petted?: boolean;
   poked?: boolean;
   fed?: boolean;

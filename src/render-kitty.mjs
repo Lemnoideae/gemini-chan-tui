@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { computeSpritePlacement, normalizeScale } from './sprite-geometry.mjs';
 
 const CHUNK_SIZE = 4096;
-// 256x256 RGBA frames expand to 256 KiB each; 192 (~48 MiB) stays safely under 64 MiB terminal caps.
-export const DEFAULT_MAX_IMAGES = 192;
+// 392x252 RGBA frames at 128 images consume about 48 MiB.
+export const DEFAULT_MAX_IMAGES = 128;
 const MIN_BUDGET_IMAGES = 48;
 
 /**
@@ -125,30 +126,18 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
      */
     renderFrame(framePath, { row, col, cols, rows }, options = {}) {
       const { forcePlace = false, layout = null } = options || {};
-      const availCols = Math.max(2, Math.floor(cols));
+      const availCols = Math.max(1, Math.floor(cols));
       const availRows = Math.max(1, Math.floor(rows));
-      // Typical terminal cell aspect ratio is ~1:2 (width:height).
-      const imgRows = Math.max(1, Math.min(availRows, Math.floor(availCols / 2)));
-      const fullImgCols = Math.max(2, imgRows * 2);
       const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
-      const align = layout?.align === 'right' ? 'right' : 'center';
-      const imgCols = clipRightRatio > 0
-        ? Math.max(2, Math.min(availCols, Math.round(fullImgCols * (1 - clipRightRatio))))
-        : Math.max(2, Math.min(availCols, fullImgCols));
-      const topRow = row + Math.floor((availRows - imgRows) / 2);
-      const leftCol = align === 'right'
-        ? col + Math.max(0, availCols - imgCols)
-        : col + Math.floor((availCols - imgCols) / 2);
-
-      let cropParams = '';
-      if (clipRightRatio > 0) {
-        const srcWidth = Math.max(1, Number(layout?.srcWidth) || 256);
-        const srcHeight = Math.max(1, Number(layout?.srcHeight) || 256);
-        const srcW = Math.max(1, Math.round(srcWidth * (1 - clipRightRatio)));
-        cropParams = `,x=0,y=0,w=${srcW},h=${srcHeight}`;
-      }
-
-      const boxKey = `${topRow}:${leftCol}:${imgCols}:${imgRows}${cropParams}`;
+      const srcWidth = Math.max(1, Number(layout?.srcWidth) || 256);
+      const srcHeight = Math.max(1, Number(layout?.srcHeight) || 256);
+      const scale = normalizeScale(layout?.scale);
+      const { imgRows, imgCols, topRow, leftCol, srcCropW } = computeSpritePlacement({
+        row, col, availCols, availRows, srcWidth, srcHeight, clipRightRatio,
+        align: layout?.align === 'right' ? 'right' : 'center', scale
+      });
+      const cropParams = clipRightRatio > 0 ? `,x=0,y=0,w=${srcCropW},h=${srcHeight}` : '';
+      const boxKey = `${scale}:${topRow}:${leftCol}:${imgCols}:${imgRows}:${srcCropW}${cropParams}`;
 
       let seq = '';
       let imageId = pathToId.get(framePath);
@@ -164,6 +153,9 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
 
       if (activeId !== imageId || lastBoxKey !== boxKey || forcePlace) {
         const prevId = activeId;
+        if (prevId === imageId && lastBoxKey !== null && lastBoxKey !== boxKey) {
+          seq += `\x1b_Ga=d,d=i,i=${prevId},p=1,q=2\x1b\\`;
+        }
         seq += `\x1b[${topRow};${leftCol}H`;
         seq += `\x1b_Ga=p,i=${imageId},p=1${cropParams},c=${imgCols},r=${imgRows},C=1,q=1\x1b\\`;
         if (prevId !== null && prevId !== imageId) {

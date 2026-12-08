@@ -3,9 +3,12 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJsonAtomic } from './paths.mjs';
 
-const MANIFEST_VERSION = 1;
+const MANIFEST_VERSION = 2;
 export const DEFAULT_FPS = 24;
-export const DEFAULT_SIZE = 256;
+export const DEFAULT_WIDTH = 392;
+export const DEFAULT_HEIGHT = 252;
+// The legacy --size option specifies output width; preserve the wide aspect ratio.
+export const DEFAULT_SIZE = DEFAULT_WIDTH;
 
 /**
  * Load actions.json from the installed gemini-chan plugin.
@@ -29,6 +32,8 @@ export function loadActions(pluginDir) {
  *   cacheDir: string;
  *   fps?: number;
  *   size?: number;
+ *   width?: number;
+ *   height?: number;
  *   force?: boolean;
  *   onProgress?: (index: number, total: number, id: string, frames: number) => void;
  * }} options
@@ -38,7 +43,9 @@ export function extractWebmFrames({
   pluginDir,
   cacheDir,
   fps = DEFAULT_FPS,
-  size = DEFAULT_SIZE,
+  size,
+  width = size ?? DEFAULT_WIDTH,
+  height = Math.max(1, Math.round(width * DEFAULT_HEIGHT / DEFAULT_WIDTH)),
   force = false,
   onProgress
 }) {
@@ -64,7 +71,8 @@ export function extractWebmFrames({
       !force &&
       existing?.version === MANIFEST_VERSION &&
       existing?.fps === fps &&
-      existing?.size === size &&
+      existing?.width === width &&
+      existing?.height === height &&
       Array.isArray(existing.frames) &&
       existing.frames.length > 0 &&
       existing.frames.every(f => existsSync(join(actionCacheDir, f)))
@@ -79,7 +87,7 @@ export function extractWebmFrames({
     mkdirSync(actionCacheDir, { recursive: true, mode: 0o755 });
 
     const outPattern = join(actionCacheDir, '%03d.png');
-    const vf = `fps=${fps},crop=400:360:120:0,pad=400:400:0:20:color=0x00000000,scale=${size}:${size}:flags=lanczos`;
+    const vf = `fps=${fps},crop=560:360:40:0,scale=${width}:${height}:flags=lanczos`;
 
     execFileSync(
       'ffmpeg',
@@ -106,7 +114,9 @@ export function extractWebmFrames({
     writeJsonAtomic(manifestPath, {
       version: MANIFEST_VERSION,
       fps,
-      size,
+      width,
+      height,
+      crop: { x: 40, y: 0, w: 560, h: 360 },
       frames
     });
 
@@ -129,14 +139,15 @@ export function resolveActionFrames(action, { pluginDir, cacheDir, frameCacheDir
   if (resolvedCacheDir && action) {
     const actionCacheDir = join(resolvedCacheDir, action.id);
     const manifest = /** @type {import('./types.d.ts').FrameManifest | null} */ (readJson(join(actionCacheDir, '.manifest.json')));
-    if (manifest?.version === MANIFEST_VERSION && Array.isArray(manifest.frames) && manifest.frames.length > 0) {
+    if ((manifest?.version === 1 || manifest?.version === 2) && Array.isArray(manifest.frames) && manifest.frames.length > 0) {
       const paths = manifest.frames
         .map(name => join(actionCacheDir, name))
         .filter(filePath => existsSync(filePath));
       if (paths.length > 0) {
         const rate = action.playbackRate !== undefined && Number.isFinite(action.playbackRate) && action.playbackRate > 0 ? action.playbackRate : 1;
         const frameMs = Math.max(16, 1000 / ((manifest.fps || DEFAULT_FPS) * rate));
-        return { paths, frameMs, source: 'webm-cache' };
+        const wide = manifest.version === 2;
+        return { paths, frameMs, source: 'webm-cache', width: manifest.width || (wide ? DEFAULT_WIDTH : 256), height: manifest.height || (wide ? DEFAULT_HEIGHT : 256), cropKind: wide ? 'wide' : 'square' };
       }
     }
   }
@@ -149,6 +160,9 @@ export function resolveActionFrames(action, { pluginDir, cacheDir, frameCacheDir
   return {
     paths: fallback,
     frameMs: action?.frameMs || 450,
-    source: 'static-png'
+    source: 'static-png',
+    width: 512,
+    height: 512,
+    cropKind: 'square'
   };
 }

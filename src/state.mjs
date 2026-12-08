@@ -14,23 +14,27 @@ import {
 } from './i18n-ko.mjs';
 import { getPaths, readJson, writeJsonAtomic } from './paths.mjs';
 import { formatPlayerDialogue, sanitizePlayerName } from './player-name.mjs';
+import { normalizeScale, SCALE_MODES } from './sprite-geometry.mjs';
 
-export const EDGE_PEEK_CLIP_RATIO = 0.34;
+export const EDGE_PEEK_CLIP_RATIO_WIDE = 0.25;
+export const EDGE_PEEK_CLIP_RATIO_SQUARE = 0.20;
 
 /**
  * @param {string} pose
+ * @param {{width: number, height: number, cropKind: import('./types.d.ts').CropKind}} [frameMeta]
  * @returns {import('./types.d.ts').PoseLayout}
  */
-export function getPoseLayout(pose) {
+export function getPoseLayout(pose, frameMeta = { width: 256, height: 256, cropKind: 'square' }) {
+  let clipRightRatio = 0;
   if (pose === 'edge_peek') {
-    return {
-      align: 'right',
-      clipRightRatio: EDGE_PEEK_CLIP_RATIO,
-      srcWidth: 256,
-      srcHeight: 256
-    };
+    clipRightRatio = frameMeta.cropKind === 'wide' ? EDGE_PEEK_CLIP_RATIO_WIDE : EDGE_PEEK_CLIP_RATIO_SQUARE;
   }
-  return { align: 'center', clipRightRatio: 0 };
+  return {
+    align: pose === 'edge_peek' ? 'right' : 'center',
+    clipRightRatio,
+    srcWidth: frameMeta.width,
+    srcHeight: frameMeta.height
+  };
 }
 
 const IMMEDIATE_POSES = new Set(['error', 'done', 'proud', 'spin', 'wave', 'reset_hype']);
@@ -310,10 +314,12 @@ export async function createCompanionEngine(options = {}) {
   const savedPlayerName = sanitizePlayerName(savedConfig.playerName ?? '');
   const initialPlayerName = hasExplicitName ? sanitizePlayerName(options.playerName) : savedPlayerName;
 
+  let persistedScale = normalizeScale(savedConfig.scale);
   /** @type {import('./types.d.ts').TuiConfig} */
   const config = {
     configVersion: 2,
     renderer: initialRenderer,
+    scale: options.scale === undefined ? persistedScale : normalizeScale(options.scale),
     language: initialLanguage,
     playerName: initialPlayerName,
     petCount: typeof savedConfig.petCount === 'number' && Number.isSafeInteger(savedConfig.petCount) && savedConfig.petCount >= 0 ? savedConfig.petCount : 0,
@@ -325,7 +331,7 @@ export async function createCompanionEngine(options = {}) {
 
   function persistConfig() {
     try {
-      writeJsonAtomic(paths.tuiConfigPath, config);
+      writeJsonAtomic(paths.tuiConfigPath, { ...config, scale: persistedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -506,8 +512,8 @@ export async function createCompanionEngine(options = {}) {
     };
   }
 
-  /** @param {number} now @returns {import('./types.d.ts').ContextInfo | null} */
-  function resolveFallbackContext(now) {
+  /** @returns {import('./types.d.ts').ContextInfo | null} */
+  function resolveFallbackContext() {
     const convId = hookState?.conversationId || telemetry?.conversation_id || telemetry?.session_id;
     try {
       const ctx = contextSource.read(
@@ -530,8 +536,8 @@ export async function createCompanionEngine(options = {}) {
     }
   }
 
-  /** @param {number} now @returns {string | null} */
-  function resolveTelemetryState(now) {
+  /** @returns {string | null} */
+  function resolveTelemetryState() {
     if (!telemetry) return null;
     if (telemetry.agent_state === 'tool_use' || telemetry.agent_state === 'working') return 'thinking';
     if (telemetry.agent_state === 'error') return 'error';
@@ -581,7 +587,7 @@ export async function createCompanionEngine(options = {}) {
       }
     }
 
-    const telState = resolveTelemetryState(now);
+    const telState = resolveTelemetryState();
     if (telState && telemetry && typeof telemetry.updatedAt === 'number' && Number.isFinite(telemetry.updatedAt) && now - telemetry.updatedAt < 15_000) {
       return { pose: schedulePose(telState, now, { work: telState === 'error' ? null : telState }), source: 'telemetry' };
     }
@@ -680,7 +686,7 @@ export async function createCompanionEngine(options = {}) {
       : null;
     const action = actionsById.get(currentPose);
     const ctxTelemetry = parseTelemetryContext(telemetry);
-    const ctxFallback = ctxTelemetry ? null : resolveFallbackContext(now);
+    const ctxFallback = ctxTelemetry ? null : resolveFallbackContext();
     const context = ctxTelemetry || ctxFallback;
 
     const modelName = telemetry?.model?.display_name
@@ -690,7 +696,7 @@ export async function createCompanionEngine(options = {}) {
 
     return {
       pose: currentPose,
-      poseLayout: getPoseLayout(currentPose),
+      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale },
       action,
       poseLabel: actionLabel(config.language, action),
       framePath: currentFrameInfo.paths[frameIndex] || currentFrameInfo.paths[0] || null,
@@ -718,6 +724,19 @@ export async function createCompanionEngine(options = {}) {
     lastActivity = now;
 
     switch (name) {
+      case 'cycle_scale':
+      case 'set_scale_auto':
+      case 'set_scale_1x':
+      case 'set_scale_2x':
+      case 'set_scale_3x':
+      case 'set_scale_4x': {
+        config.scale = name === 'cycle_scale'
+          ? SCALE_MODES[(SCALE_MODES.indexOf(config.scale) + 1) % SCALE_MODES.length]
+          : normalizeScale(name.slice('set_scale_'.length));
+        persistedScale = config.scale;
+        persistConfig();
+        return { scale: config.scale };
+      }
       case 'toggle_renderer': {
         config.renderer = config.renderer === 'kitty' ? 'halfblock' : 'kitty';
         persistConfig();

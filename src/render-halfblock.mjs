@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { decodePng } from './png.mjs';
+import { computeSpritePlacement, normalizeScale } from './sprite-geometry.mjs';
 
 const ALPHA_THRESHOLD = 40;
 const MAX_PNG_CACHE = 160;
@@ -68,16 +69,19 @@ export function renderHalfblock(png, cols, rows, layout = null) {
   const targetPxH = targetRows * 2;
 
   const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
-  const align = layout?.align === 'right' ? 'right' : 'center';
-  const side = Math.max(2, Math.min(targetPxW, targetPxH));
-  const visibleW = clipRightRatio > 0
-    ? Math.max(1, Math.min(targetPxW, Math.round(side * (1 - clipRightRatio))))
-    : side;
-  const offsetX = align === 'right'
-    ? Math.max(0, targetPxW - visibleW)
-    : Math.floor((targetPxW - visibleW) / 2);
-  const offsetY = Math.floor((targetPxH - side) / 2);
-  const sampleWidth = png.width * (1 - clipRightRatio);
+  const srcWidth = Math.max(1, Number(layout?.srcWidth) || png.width);
+  const srcHeight = Math.max(1, Number(layout?.srcHeight) || png.height);
+  const placement = computeSpritePlacement({
+    row: 0, col: 0, availCols: targetCols, availRows: targetRows,
+    srcWidth, srcHeight, clipRightRatio,
+    align: layout?.align === 'right' ? 'right' : 'center',
+    scale: normalizeScale(layout?.scale)
+  });
+  const offsetX = placement.leftCol;
+  const offsetY = placement.topRow * 2;
+  const visibleW = placement.imgCols;
+  const visibleH = placement.imgRows * 2;
+  const sampleWidth = png.width * placement.srcCropW / srcWidth;
 
   // Sample onto visible sprite region first, then place into targetCols x targetPxH.
   const grid = new Array(targetPxH);
@@ -86,14 +90,14 @@ export function renderHalfblock(png, cols, rows, layout = null) {
     for (let px = 0; px < targetPxW; px++) {
       const gx = px - offsetX;
       const gy = py - offsetY;
-      if (gx < 0 || gx >= visibleW || gy < 0 || gy >= side) {
+      if (gx < 0 || gx >= visibleW || gy < 0 || gy >= visibleH) {
         rowArr[px] = { r: 0, g: 0, b: 0, a: 0 };
         continue;
       }
       const x0 = (gx / visibleW) * sampleWidth;
       const x1 = ((gx + 1) / visibleW) * sampleWidth;
-      const y0 = (gy / side) * png.height;
-      const y1 = ((gy + 1) / side) * png.height;
+      const y0 = (gy / visibleH) * png.height;
+      const y1 = ((gy + 1) / visibleH) * png.height;
       rowArr[px] = sampleBoxPremul(png, x0, y0, x1, y1);
     }
     grid[py] = rowArr;
@@ -161,7 +165,7 @@ export function createHalfblockRenderer() {
     renderFrame(framePath, cols, rows, layout = null) {
       const align = layout?.align === 'right' ? 'right' : 'center';
       const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
-      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}`;
+      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}:${normalizeScale(layout?.scale)}:${layout?.srcWidth ?? ''}:${layout?.srcHeight ?? ''}`;
       const cached = frameCache.get(key);
       if (cached) {
         frameCache.delete(key);
