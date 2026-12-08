@@ -20,6 +20,7 @@ import { normalizeScale, SCALE_MODES } from './sprite-geometry.mjs';
 export const EDGE_PEEK_CLIP_RATIO_WIDE = 0.25;
 export const EDGE_PEEK_CLIP_RATIO_SQUARE = 0.20;
 const LATCH_TTL_MS = 15_000;
+const DEFAULT_BUBBLE_DURATION_MS = 6_200;
 
 /**
  * @param {string} pose
@@ -265,7 +266,7 @@ function parsePluginQuota(quotaData, source, updatedAt, stale, now, language, fo
     available: true,
     selected,
     pools,
-    lowQuota: pools.some(pool => pool.fraction < 0.25),
+    lowQuota: Boolean(selected && selected.percent < 25),
     resetTriggered: false,
     source,
     updatedAt,
@@ -339,7 +340,7 @@ function parseTelemetryQuota(quotaObj, now, language, formatCountdown, selection
     available: true,
     selected,
     pools,
-    lowQuota: pools.some(pool => pool.fraction < 0.25),
+    lowQuota: Boolean(selected && selected.percent < 25),
     resetTriggered: false,
     source: 'telemetry',
     updatedAt,
@@ -419,11 +420,12 @@ export async function createCompanionEngine(options = {}) {
     { leasedWork, isWorkRecovering: pluginIsWorkRecovering, workPoseMs: pluginWorkPoseMs },
     { readHookState },
     { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs },
-    { bubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, createToyPlay, isWorking, toyCooldownMs, toyKinds },
+    { bubbleDurationMs: interactionBubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, createToyPlay, isWorking, toyCooldownMs, toyKinds },
     { createQuotePicker, mergeLocalizedQuotes, mergeQuotes },
     { createContextSource },
     { quotaEntries, quotaPool, quotaRefreshIntervalMs, isQuotaSelection, freshQuota },
-    { fetchAgyQuota }
+    { fetchAgyQuota },
+    quoteThrottleMod
   ] = await /** @type {Promise<[
     import('./types.d.ts').PluginPoseSchedulerModule,
     import('./types.d.ts').PluginRuntimePathsModule,
@@ -432,7 +434,8 @@ export async function createCompanionEngine(options = {}) {
     import('./types.d.ts').PluginQuotesModule,
     import('./types.d.ts').PluginContextModule,
     import('./types.d.ts').PluginQuotaModule,
-    import('./types.d.ts').PluginQuotaClientModule
+    import('./types.d.ts').PluginQuotaClientModule,
+    import('./types.d.ts').PluginQuoteThrottleModule
   ]>} */ (Promise.all([
     import(pluginUrl('scripts/pose-scheduler.mjs')),
     import(pluginUrl('scripts/runtime-paths.mjs')),
@@ -441,8 +444,22 @@ export async function createCompanionEngine(options = {}) {
     import(pluginUrl('sidecars/gemini_chan/quotes.mjs')),
     import(pluginUrl('sidecars/gemini_chan/context.mjs')),
     import(pluginUrl('sidecars/gemini_chan/quota.mjs')),
-    import(pluginUrl('sidecars/gemini_chan/quota-client.mjs'))
+    import(pluginUrl('sidecars/gemini_chan/quota-client.mjs')),
+    import(pluginUrl('desktop/quote-throttle.mjs')).catch(() => ({}))
   ]));
+
+  /** @param {unknown} duration @returns {number} */
+  function resolveBubbleDuration(duration) {
+    return typeof duration === 'number' && Number.isFinite(duration) && duration > 0
+      ? duration
+      : DEFAULT_BUBBLE_DURATION_MS;
+  }
+  const bubbleDurationMs = resolveBubbleDuration(quoteThrottleMod?.bubbleDurationMs ?? interactionBubbleDurationMs);
+
+  /** @param {import('./types.d.ts').BubbleState | null | undefined} bubble @param {number} now */
+  function isBubbleExpired(bubble, now) {
+    return !bubble || !Number.isFinite(bubble.expiresAt) || bubble.expiresAt <= now;
+  }
 
   const actions = loadActions(paths.pluginDir);
   const actionsById = new Map(actions.map(action => [action.id, action]));
@@ -643,7 +660,7 @@ export async function createCompanionEngine(options = {}) {
   /** @type {string | null} */
   let lastStopHookEventId = null;
   /** @type {Map<string, number>} */
-  const prevPoolFractions = new Map();
+  const prevPoolPercents = new Map();
   let resetUntil = 0;
   /** @type {{ id: string; until: number; onceClip?: boolean; token?: number } | null} */
   let manualOneShot = null;
@@ -839,7 +856,7 @@ export async function createCompanionEngine(options = {}) {
       id,
       text: resolvedText,
       style: style || actionsById.get(id)?.bubbleStyle || 'speech',
-      expiresAt: now + duration
+      expiresAt: now + resolveBubbleDuration(duration)
     };
   }
 
@@ -921,7 +938,7 @@ export async function createCompanionEngine(options = {}) {
   /** @param {number} now */
   function showTokenRewardBubble(now) {
     if (!config.showBubble) return;
-    if (manualBubble && manualBubble.expiresAt > now) return;
+    if (manualBubble && !isBubbleExpired(manualBubble, now)) return;
     eventBubble = {
       id: 'eat_tokens',
       text: pickQuote('eat_tokens', false),
@@ -1159,6 +1176,7 @@ export async function createCompanionEngine(options = {}) {
           clips.cancel(now);
           latchedHookOneShot = null;
         }
+        const prevPose = currentPose;
         currentPose = nextPose;
         currentSource = target.source;
         currentToken = target.token || '';
@@ -1168,6 +1186,9 @@ export async function createCompanionEngine(options = {}) {
         if (target.source === 'token-reward') {
           showTokenRewardBubble(now);
         } else if (config.language === 'ko' && target.source !== 'manual-hold') {
+          if (nextPose !== prevPose && eventBubble && eventBubble.id !== currentPose) {
+            eventBubble = null;
+          }
           refreshPoseBubble(currentPose, now, { allowAmbient: false });
         }
       }
@@ -1198,11 +1219,11 @@ export async function createCompanionEngine(options = {}) {
     if (quotaInfo.available) {
       let resetTriggered = false;
       for (const pool of quotaInfo.pools) {
-        const prev = prevPoolFractions.get(pool.id);
-        if (typeof prev === 'number' && prev < 0.25 && pool.fraction >= 0.9) {
+        const prev = prevPoolPercents.get(pool.id);
+        if (typeof prev === 'number' && prev < 25 && pool.percent >= 90) {
           resetTriggered = true;
         }
-        prevPoolFractions.set(pool.id, pool.fraction);
+        prevPoolPercents.set(pool.id, pool.percent);
       }
       if (resetTriggered) {
         quotaInfo.resetTriggered = true;
@@ -1269,6 +1290,7 @@ export async function createCompanionEngine(options = {}) {
     if (resolved.source !== 'manual-oneshot') activeOneShotToken = '';
 
     if (nextPose !== currentPose || isNewOneShot) {
+      const prevPose = currentPose;
       currentPose = nextPose;
       currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
       frameIndex = 0;
@@ -1277,6 +1299,9 @@ export async function createCompanionEngine(options = {}) {
       if (resolved.source === 'token-reward') {
         showTokenRewardBubble(now);
       } else if (config.language === 'ko' && resolved.source !== 'manual-hold') {
+        if (nextPose !== prevPose && eventBubble && eventBubble.id !== currentPose) {
+          eventBubble = null;
+        }
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
       }
     } else if (currentFrameInfo.paths.length > 1 && now - lastFrameAdvance >= currentFrameInfo.frameMs) {
@@ -1298,7 +1323,10 @@ export async function createCompanionEngine(options = {}) {
     }
 
     // Event-driven bubbles
-    const quotaAlert = quotaInfo.lowQuota && quotaInfo.selected
+    if (!quotaInfo.lowQuota && eventBubble?.id === 'low_quota') {
+      eventBubble = null;
+    }
+    const quotaAlert = config.language !== 'ko' && quotaInfo.lowQuota && quotaInfo.selected
       ? `${quotaInfo.selected.id}: ${quotaInfo.selected.percent}%`
       : null;
 
@@ -1315,10 +1343,10 @@ export async function createCompanionEngine(options = {}) {
       },
       now,
       config.quietBubbles,
-      { enabled: config.showBubble, ready: !manualBubble || manualBubble.expiresAt <= now }
+      { enabled: config.showBubble, ready: isBubbleExpired(manualBubble, now) }
     );
 
-    if (bubblePick && !(eventBubble && eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens' && eventBubble.expiresAt > now)) {
+    if (bubblePick && !(eventBubble && eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens' && !isBubbleExpired(eventBubble, now))) {
       let resolvedText;
       if (bubblePick.text) {
         resolvedText = config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text;
@@ -1333,9 +1361,9 @@ export async function createCompanionEngine(options = {}) {
       };
     }
 
-    if (manualHold && manualBubble && manualBubble.expiresAt <= now) refreshGrabBubble(now);
-    if (manualBubble && manualBubble.expiresAt <= now) manualBubble = null;
-    if (eventBubble && eventBubble.expiresAt <= now) eventBubble = null;
+    if (manualHold && manualBubble && isBubbleExpired(manualBubble, now)) refreshGrabBubble(now);
+    if (manualBubble && isBubbleExpired(manualBubble, now)) manualBubble = null;
+    if (eventBubble && isBubbleExpired(eventBubble, now)) eventBubble = null;
 
     if (config.language === 'ko' && config.showBubble && !manualHold) {
       if (!poseBubble || poseBubble.id !== currentPose) {
@@ -1630,7 +1658,7 @@ export async function createCompanionEngine(options = {}) {
         const text = config.language === 'ko'
           ? (pickToyQuote(/** @type {'feather' | 'yarn'} */ (toy.kind)) || pickQuote(play.action, false))
           : (play.text || pickQuote(play.action, false));
-        showBubble(play.action, text, 'love', now, Math.max(bubbleDurationMs, clipMs));
+        showBubble(play.action, text, 'love', now, Math.max(bubbleDurationMs, Number.isFinite(clipMs) ? clipMs : 0));
         return { toy: toy.kind, toyAction: play.action };
       }
       case 'toggle_help': {

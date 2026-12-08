@@ -19,7 +19,7 @@ import { createHalfblockRenderer, renderHalfblock } from '../src/render-halfbloc
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
 import { createCompanionEngine, createFastPoseScheduler, createTokenReward, getPoseLayout } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
-import { computeHeaderHitRegions, computeLayout, createInputDebugLogger, createMouseGestureController, createWheelGate, formatBubbleBox, formatHeader, formatHelpLines, formatMetrics, formatScaleBadge, MOUSE_DISABLE_SEQ, MOUSE_ENABLE_SEQ, TERMINAL_RESTORE_SEQ, preloadPoseLookahead, resolveMouseAction, resolveMouseZone, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
+import { computeHeaderHitRegions, computeLayout, createBubbleDebugLogger, createInputDebugLogger, createMouseGestureController, createWheelGate, formatBubbleBox, formatHeader, formatHelpLines, formatMetrics, formatScaleBadge, MOUSE_DISABLE_SEQ, MOUSE_ENABLE_SEQ, TERMINAL_RESTORE_SEQ, preloadPoseLookahead, resolveMouseAction, resolveMouseZone, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 import { normalizeSelection, extractSelectedText, highlightRowLine, buildOsc52Sequence, copyToClipboard } from '../src/selection.mjs';
 
@@ -2577,4 +2577,354 @@ test('PR 3: header toy badges, narrow hint width <= 40 across all languages, and
   assert.ok(helpLines.some(l => stripAnsi(l).includes('u / g')));
   assert.ok(helpLines.some(l => stripAnsi(l).includes('w / e')));
   assert.ok(helpLines.some(l => stripAnsi(l).includes('q / Ctrl+C')));
+});
+
+test('lowQuota follows displayed quota pool, skips raw quota alert in ko, and triggers reset_hype only on actual recovery', async () => {
+  const f = loopFixture();
+  try {
+    for (const extra of ['reset_hype', 'low_quota']) {
+      const dir = join(f.paths.frameCacheDir, extra);
+      mkdirSync(dir, { recursive: true });
+      writeJsonAtomic(join(dir, '.manifest.json'), { version: 1, fps: 10, frames: ['0.png'] });
+      writeFileSync(join(dir, '0.png'), 'frame');
+    }
+
+    const koQuotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+    const t = Date.now();
+
+    // Telemetry quota path: selected gemini:5h (91%) must NOT trigger lowQuota even when claude:5h is 0%.
+    writeJsonAtomic(f.paths.tuiConfigPath, { quotaSelection: 'gemini:5h' });
+    writeJsonAtomic(f.paths.telemetryPath, {
+      updatedAt: t,
+      quota: {
+        'gemini-5h': { remaining_fraction: 0.91, reset_in_seconds: 3600 },
+        '3p-5h': { remaining_fraction: 0.0, reset_in_seconds: 3600 }
+      }
+    });
+    const telEngine = await createCompanionEngine({
+      paths: f.paths,
+      transitionMode: 'immediate',
+      language: 'ko'
+    });
+    const telHigh = telEngine.tick(t);
+    assert.equal(telHigh.quota.selected?.id, 'gemini:5h');
+    assert.equal(telHigh.quota.selected?.percent, 91);
+    assert.equal(telHigh.quota.lowQuota, false);
+
+    telEngine.handleAction('cycle_quota_pool', t + 100);
+    const telLow = telEngine.tick(t + 100);
+    assert.equal(telLow.quota.selected?.id, 'claude:5h');
+    assert.equal(telLow.quota.selected?.percent, 0);
+    assert.equal(telLow.quota.lowQuota, true);
+    assert.equal(telLow.quota.resetTriggered, false);
+    telEngine.dispose?.();
+
+    // Snapshot quota path: test boundary rounding (24% vs 25%), cycling via u, ko quote vs raw English string, and real recovery.
+    writeJsonAtomic(f.paths.tuiConfigPath, { quotaSelection: 'gemini:5h' });
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.91, resetTime: new Date(t + 3600_000).toISOString() },
+          claude5h: { fraction: 0.0, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+    const engine = await createCompanionEngine({
+      paths: f.paths,
+      transitionMode: 'immediate',
+      language: 'ko'
+    });
+
+    const snapHigh = engine.tick(t);
+    assert.equal(snapHigh.quota.selected?.id, 'gemini:5h');
+    assert.equal(snapHigh.quota.lowQuota, false);
+    assert.equal(snapHigh.quota.resetTriggered, false);
+
+    // Cycle displayed pool to claude:5h (0%) -> lowQuota turns true without reset_hype; eventBubble shows KO persona low_quota line.
+    engine.handleAction('cycle_quota_pool', t + 200);
+    const snapLow = engine.tick(t + 35_000);
+    assert.equal(snapLow.quota.selected?.id, 'claude:5h');
+    assert.equal(snapLow.quota.lowQuota, true);
+    assert.equal(snapLow.quota.resetTriggered, false);
+    assert.notEqual(snapLow.pose, 'reset_hype');
+    assert.ok(snapLow.bubble?.text);
+    assert.doesNotMatch(snapLow.bubble.text, /^claude:5h:\s*0%$/);
+    if (snapLow.bubble.id === 'low_quota') {
+      assert.ok(koQuotes.states.low_quota.includes(snapLow.bubble.text), `unexpected low_quota quote: ${snapLow.bubble.text}`);
+    }
+
+    // Cycle through null (auto -> lowest claude:5h) and back to gemini:5h: switching displayed pool must NOT trigger reset_hype, and clearing lowQuota removes low_quota bubble.
+    engine.handleAction('cycle_quota_pool', t + 35_100);
+    const snapAuto = engine.tick(t + 35_100);
+    assert.equal(snapAuto.quota.resetTriggered, false);
+    assert.notEqual(snapAuto.pose, 'reset_hype');
+
+    engine.handleAction('cycle_quota_pool', t + 35_200);
+    const snapBack = engine.tick(t + 35_200);
+    assert.equal(snapBack.quota.selected?.id, 'gemini:5h');
+    assert.equal(snapBack.quota.lowQuota, false);
+    assert.equal(snapBack.quota.resetTriggered, false);
+    assert.notEqual(snapBack.pose, 'reset_hype');
+    assert.notEqual(snapBack.bubble?.id, 'low_quota');
+
+    // Boundary rounding matches quotaColor (< 25 -> low, >= 25 -> ok).
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 36_000,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.244, resetTime: new Date(t + 3600_000).toISOString() },
+          claude5h: { fraction: 0.50, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+    const border24 = engine.tick(t + 36_000);
+    assert.equal(border24.quota.selected?.percent, 24);
+    assert.equal(border24.quota.lowQuota, true);
+
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 37_000,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.246, resetTime: new Date(t + 3600_000).toISOString() },
+          claude5h: { fraction: 0.50, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+    const border25 = engine.tick(t + 37_000);
+    assert.equal(border25.quota.selected?.percent, 25);
+    assert.equal(border25.quota.lowQuota, false);
+
+    // Drop gemini5h below 25%, then recover to 95% -> triggers reset_hype once.
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 38_000,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.15, resetTime: new Date(t + 3600_000).toISOString() },
+          claude5h: { fraction: 0.50, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+    const dropped = engine.tick(t + 38_000);
+    assert.equal(dropped.quota.lowQuota, true);
+    assert.equal(dropped.quota.resetTriggered, false);
+
+    // Real pool recovery (< 25% -> >= 90%) triggers reset_hype.
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 39_000,
+      quota: {
+        available: true,
+        windows: {
+          gemini5h: { fraction: 0.95, resetTime: new Date(t + 18000_000).toISOString() },
+          claude5h: { fraction: 0.50, resetTime: new Date(t + 3600_000).toISOString() }
+        }
+      }
+    });
+    const recovered = engine.tick(t + 39_000);
+    assert.equal(recovered.quota.resetTriggered, true);
+    assert.equal(recovered.pose, 'reset_hype');
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
+
+test('ko autoMode bubbles have finite expiry, recover periodic refresh, and clear stale eventBubble across pose changes', async () => {
+  const f = loopFixture();
+  try {
+    const t = Date.now();
+    const engine = await createCompanionEngine({
+      paths: f.paths,
+      transitionMode: 'immediate',
+      language: 'ko',
+      poseBubbleRefreshMs: 5000,
+      random: () => 0
+    });
+
+    // Interactions must set finite expiresAt and expire cleanly back to poseBubble.
+    let stepNow = t + 1000;
+    for (const action of /** @type {const} */ (['pet', 'poke', 'feed'])) {
+      engine.handleAction(action, stepNow);
+      const during = engine.tick(stepNow + 10);
+      assert.ok(during.bubble && 'expiresAt' in during.bubble, `${action} expected manualBubble`);
+      assert.ok(Number.isFinite(during.bubble.expiresAt), `${action} expiresAt must be finite`);
+
+      const expired = engine.tick(during.bubble.expiresAt + 10);
+      assert.ok(
+        !expired.bubble || !('expiresAt' in expired.bubble) || expired.bubble.expiresAt > during.bubble.expiresAt,
+        `${action} manualBubble should expire`
+      );
+      const settled = expired.bubble && 'expiresAt' in expired.bubble
+        ? engine.tick(expired.bubble.expiresAt + 10)
+        : expired;
+      assert.ok(settled.bubble && 'nextRefreshAt' in settled.bubble, `${action} should restore poseBubble after expiry`);
+      assert.equal(settled.bubble.id, settled.pose);
+      stepNow += 20_000;
+    }
+
+    // Grab release & toy play also produce finite expiry bubbles.
+    engine.beginGrab(stepNow);
+    engine.endGrab(stepNow + 200);
+    const afterGrab = engine.tick(stepNow + 210);
+    assert.ok(afterGrab.bubble && 'expiresAt' in afterGrab.bubble);
+    assert.ok(Number.isFinite(afterGrab.bubble.expiresAt));
+    const afterGrabExpired = engine.tick(afterGrab.bubble.expiresAt + 10);
+    const settledGrab = afterGrabExpired.bubble && 'expiresAt' in afterGrabExpired.bubble
+      ? engine.tick(afterGrabExpired.bubble.expiresAt + 10)
+      : afterGrabExpired;
+    assert.ok(settledGrab.bubble && 'nextRefreshAt' in settledGrab.bubble);
+
+    stepNow += 20_000;
+    engine.handleAction('cycle_toy', stepNow);
+    engine.handleAction('play_toy', stepNow + 10);
+    const duringToy = engine.tick(stepNow + 20);
+    assert.ok(duringToy.bubble && 'expiresAt' in duringToy.bubble);
+    assert.ok(Number.isFinite(duringToy.bubble.expiresAt));
+    const afterToyExpired = engine.tick(duringToy.bubble.expiresAt + 10);
+    const settledToy = afterToyExpired.bubble && 'expiresAt' in afterToyExpired.bubble
+      ? engine.tick(afterToyExpired.bubble.expiresAt + 10)
+      : afterToyExpired;
+    assert.ok(settledToy.bubble && 'nextRefreshAt' in settledToy.bubble);
+
+    // Work pose transitions update poseBubble cleanly and clear stale eventBubble from prior pose.
+    const tWork = stepNow + 20_000;
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: tWork,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 10_000 } }
+    });
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: tWork, eventId: 'w1', turnId: 'turn-w1' });
+    const codingSnap = engine.tick(tWork);
+    assert.equal(codingSnap.pose, 'coding');
+    assert.equal(codingSnap.bubble?.id, 'coding');
+
+    // Simulate turn completion -> Stop with >= 15k token delta -> immediate eat_tokens reward -> transition into reading work pose.
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: tWork + 1000,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 30_000 } }
+    });
+    f.hook({
+      event: 'Stop',
+      state: 'idle',
+      completedTurnId: 'turn-w1',
+      until: tWork + 20_000,
+      updatedAt: tWork + 1000,
+      eventId: 's1',
+      turnId: null
+    });
+    const rewardSnap = engine.tick(tWork + 1000);
+    assert.equal(rewardSnap.pose, 'eat_tokens');
+    assert.equal(rewardSnap.bubble?.id, 'eat_tokens');
+    assert.ok('expiresAt' in rewardSnap.bubble && Number.isFinite(rewardSnap.bubble.expiresAt));
+
+    // Immediately transitioning to another work pose clears prior eventBubble so new pose quote renders.
+    f.hook({ event: 'PreToolUse', state: 'reading', updatedAt: tWork + 1200, eventId: 'w2', turnId: 'turn-w2' });
+    const readingSnap = engine.tick(tWork + 1200);
+    assert.equal(readingSnap.pose, 'reading');
+    assert.equal(readingSnap.bubble?.id, 'reading');
+
+    // Idle pose periodic refresh updates nextRefreshAt once poseBubbleRefreshMs elapses.
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: tWork + 2000, eventId: 's2', turnId: null });
+    const idle1 = engine.tick(tWork + 2000);
+    assert.equal(idle1.pose, 'idle');
+    assert.equal(idle1.bubble?.id, 'idle');
+    const prevNextRefresh = 'nextRefreshAt' in idle1.bubble ? idle1.bubble.nextRefreshAt : 0;
+    const idle2 = engine.tick(prevNextRefresh + 10);
+    assert.ok(idle2.bubble && 'nextRefreshAt' in idle2.bubble);
+    assert.ok(idle2.bubble.nextRefreshAt > prevNextRefresh);
+
+    // Loop-end mode also clears stale eventBubble when advancing to a new work pose.
+    const loopEngine = await createCompanionEngine({
+      paths: f.paths,
+      transitionMode: 'loop-end',
+      language: 'ko',
+      poseBubbleRefreshMs: 5000,
+      random: () => 0
+    });
+    const tLoop = tWork + 30_000;
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: tLoop,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 35_000 } }
+    });
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: tLoop, eventId: 'lw1', turnId: 'turn-lw1' });
+    assert.equal(loopEngine.tick(tLoop).pose, 'coding');
+    writeJsonAtomic(f.paths.telemetryPath, {
+      conversation_id: 'conv',
+      updatedAt: tLoop + 4800,
+      context_window: { context_window_size: 200_000, current_usage: { input_tokens: 55_000 } }
+    });
+    f.hook({
+      event: 'Stop',
+      state: 'idle',
+      completedTurnId: 'turn-lw1',
+      until: tLoop + 25_000,
+      updatedAt: tLoop + 4800,
+      eventId: 'ls1',
+      turnId: null
+    });
+    assert.equal(loopEngine.tick(tLoop + 4800).pendingPose, 'eat_tokens');
+    const loopEat = loopEngine.tick(tLoop + 5000);
+    assert.equal(loopEat.pose, 'eat_tokens');
+    assert.equal(loopEat.bubble?.id, 'eat_tokens');
+
+    f.hook({ event: 'PreToolUse', state: 'wrench', updatedAt: tLoop + 5100, eventId: 'lw2', turnId: 'turn-lw2' });
+    assert.equal(loopEngine.tick(tLoop + 5100).pendingPose, 'wrench');
+    const eatMs = resolveActionFrames(loopEngine.actions.find(a => a.id === 'eat_tokens'), f.paths).frameMs;
+    const loopWrench = loopEngine.tick(tLoop + 5000 + Math.ceil(eatMs * 50));
+    assert.equal(loopWrench.pose, 'wrench');
+    assert.equal(loopWrench.bubble?.id, 'wrench');
+    loopEngine.dispose?.();
+
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
+
+test('createBubbleDebugLogger writes deduplicated JSONL on transitions and respects cap and enabled flag', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-bdbg-'));
+  try {
+    const disabledPath = join(dir, 'disabled.log');
+    const disabled = createBubbleDebugLogger({ filePath: disabledPath, enabled: false });
+    const baseSnap = /** @type {any} */ ({
+      pose: 'idle',
+      bubble: { id: 'idle', text: '대기 중', style: 'speech', updatedAt: 100, nextRefreshAt: 5000 },
+      quota: { selected: { id: 'gemini:5h', percent: 91 }, lowQuota: false, resetTriggered: false },
+      isAgentWorking: false,
+      config: { autoMode: true }
+    });
+    disabled.log(baseSnap);
+    assert.equal(existsSync(disabledPath), false);
+
+    const logPath = join(dir, 'bubble-debug.log');
+    const logger = createBubbleDebugLogger({ filePath: logPath, enabled: true, maxBytes: 420 });
+    logger.log(baseSnap);
+    logger.log(baseSnap); // Duplicate signature skipped
+    assert.equal(readFileSync(logPath, 'utf8').trim().split('\n').length, 1);
+
+    logger.log({
+      ...baseSnap,
+      pose: 'coding',
+      bubble: { id: 'coding', text: '코딩 중', style: 'speech', updatedAt: 200, nextRefreshAt: 5200 },
+      isAgentWorking: true
+    });
+    const lines = readFileSync(logPath, 'utf8').trim().split('\n').map(l => JSON.parse(l));
+    assert.equal(lines.length, 2);
+    assert.equal(lines[0].pose, 'idle');
+    assert.equal(lines[1].pose, 'coding');
+    assert.equal(lines[1].bubbleText, '코딩 중');
+
+    // Further writes beyond maxBytes cap are ignored cleanly.
+    for (let i = 0; i < 10; i++) {
+      logger.log({
+        ...baseSnap,
+        pose: `pose-${i}`,
+        bubble: { id: `pose-${i}`, text: 'x'.repeat(120), style: 'speech', expiresAt: 1000 + i }
+      });
+    }
+    const finalSize = readFileSync(logPath, 'utf8').length;
+    assert.ok(finalSize < 850);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
