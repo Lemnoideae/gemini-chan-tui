@@ -6,6 +6,8 @@ import {
   actionLabel,
   DEFAULT_LANG,
   formatCountdown,
+  getSleepVariant,
+  getIdleTimeSlot,
   mergeQuotesWithKo,
   normalizeLanguage,
   SUPPORTED_LANGS,
@@ -487,12 +489,14 @@ export async function createCompanionEngine(options = {}) {
   const initialPlayerName = hasExplicitName ? sanitizePlayerName(options.playerName) : savedPlayerName;
 
   let persistedScale = normalizeScale(savedConfig.scale);
+  let persistedFixedScale = Boolean(savedConfig.fixedScale);
   /** @type {import('./types.d.ts').TuiConfig} */
   const config = {
     configVersion: 2,
     renderer: initialRenderer,
     transitionMode: options.transitionMode === 'immediate' ? 'immediate' : 'loop-end',
     scale: options.scale === undefined ? persistedScale : normalizeScale(options.scale),
+    fixedScale: typeof options.fixedScale === 'boolean' ? options.fixedScale : persistedFixedScale,
     language: initialLanguage,
     playerName: initialPlayerName,
     petCount: typeof savedConfig.petCount === 'number' && Number.isSafeInteger(savedConfig.petCount) && savedConfig.petCount >= 0 ? savedConfig.petCount : 0,
@@ -513,7 +517,7 @@ export async function createCompanionEngine(options = {}) {
     }
     try {
       const { transitionMode: _transitionMode, ...persisted } = config;
-      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale });
+      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale, fixedScale: persistedFixedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -569,14 +573,19 @@ export async function createCompanionEngine(options = {}) {
   /** @type {Map<string, string>} */
   const lastDragQuotes = new Map();
 
-  /** @param {'grabbedIdle' | 'grabbedWork' | 'dropped'} kind @returns {string} */
+  /** @param {'grabbedIdle' | 'grabbedWork' | 'grabbedSleeping' | 'dropped' | 'droppedSleeping'} kind @returns {string} */
   function pickDragQuote(kind) {
-    if (config.language !== 'ko') return t(config.language, `tui.drag.${kind}`);
+    let fallback = kind;
+    if (kind === 'grabbedSleeping') fallback = 'grabbedIdle';
+    else if (kind === 'droppedSleeping') fallback = 'dropped';
+    if (config.language !== 'ko') return t(config.language, `tui.drag.${fallback}`);
     const drag = localizedQuotes.ko.drag;
     let pool = drag?.dropped;
     if (kind === 'grabbedIdle') pool = drag?.grabbed?.idle;
     else if (kind === 'grabbedWork') pool = drag?.grabbed?.work;
-    if (!pool?.length) return t('ko', `tui.drag.${kind}`);
+    else if (kind === 'grabbedSleeping') pool = drag?.grabbed?.sleeping?.length ? drag.grabbed.sleeping : drag?.grabbed?.idle;
+    else if (kind === 'droppedSleeping') pool = drag?.droppedSleeping?.length ? drag.droppedSleeping : drag?.dropped;
+    if (!pool?.length) return t('ko', `tui.drag.${fallback}`);
     const candidates = pool.length > 1 ? pool.filter(line => line !== lastDragQuotes.get(kind)) : pool;
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
     lastDragQuotes.set(kind, chosen);
@@ -605,11 +614,47 @@ export async function createCompanionEngine(options = {}) {
     return formatPlayerDialogue(chosen, config.playerName);
   }
 
-  /** @param {string} actionId @param {boolean} [allowAmbient] @returns {string} */
-  function pickQuote(actionId, allowAmbient = false) {
+  /** @type {Map<string, string>} */
+  const lastTimeQuotes = new Map();
+  /** @param {string} key @param {string[] | undefined} pool */
+  function pickTimePool(key, pool) {
+    if (!pool?.length) return '';
+    const available = pool.filter(line => line !== lastTimeQuotes.get(key));
+    const choices = available.length ? available : pool;
+    const chosen = choices[Math.floor(Math.random() * choices.length)];
+    lastTimeQuotes.set(key, chosen);
+    return formatPlayerDialogue(chosen, config.playerName);
+  }
+  /** @param {'doze' | 'wakeNap' | 'wakeDoze' | 'startledWork'} kind @param {number} [now] */
+  function pickSleepQuote(kind, now = Date.now()) {
+    void now;
+    const sleep = localizedQuotes.ko.sleep;
+    const pools = { doze: sleep?.doze, wakeNap: sleep?.wake?.nap, wakeDoze: sleep?.wake?.doze, startledWork: sleep?.startledWork };
+    return pickTimePool(kind, pools[kind]);
+  }
+  /** @param {number} now */
+  function pickIdleTimeQuote(now) {
+    const slot = getIdleTimeSlot(now);
+    return pickTimePool(`idle:${slot}`, localizedQuotes.ko.idleByTime?.[slot]);
+  }
+  /** @param {string} id */
+  function hasCustomKoState(id) {
+    const pool = customQuotes?.languages?.ko?.states?.[id];
+    return Array.isArray(pool) && pool.length > 0;
+  }
+  /** @param {string} actionId @param {boolean} [allowAmbient] @param {number} [now] @returns {string} */
+  function pickQuote(actionId, allowAmbient = false, now = Date.now()) {
     reloadQuotesIfChanged();
     const picker = pickers[config.language] || pickers.en;
     if (config.language === 'ko') {
+      if (actionId === 'sleeping' && getSleepVariant(now) === 'doze' && !hasCustomKoState('sleeping')) {
+        const text = pickSleepQuote('doze', now);
+        if (text) return text;
+      }
+      if (actionId === 'idle' && !hasCustomKoState('idle') && Math.random() < 0.4) {
+        const text = pickIdleTimeQuote(now);
+        if (text) return text;
+      }
       const raw = picker(actionId, allowAmbient) || picker('idle', true) || '';
       return formatPlayerDialogue(raw, config.playerName);
     }
@@ -668,6 +713,12 @@ export async function createCompanionEngine(options = {}) {
   let manualHold = null;
   let grabLastBubbleAt = 0;
   let grabWasWorking = false;
+  let grabWasSleeping = false;
+  /** @returns {'grabbedSleeping' | 'grabbedWork' | 'grabbedIdle'} */
+  function currentGrabKind() {
+    if (grabWasSleeping) return 'grabbedSleeping';
+    return grabWasWorking ? 'grabbedWork' : 'grabbedIdle';
+  }
   let manualOneShotSeq = 0;
   let activeOneShotToken = '';
   /** @type {import('./types.d.ts').BubbleState | null} */
@@ -690,6 +741,9 @@ export async function createCompanionEngine(options = {}) {
   let currentToken = '';
   /** @type {{ key: string, started: boolean, expiresAt: number } | null} */
   let latchedError = null;
+  /** @type {{ started: boolean; expiresAt: number } | null} */
+  let pendingSleepStartle = null;
+  let immediateSleepStartleUntil = 0;
   /** @type {{ state: string, token: string, started: boolean, expiresAt: number } | null} */
   let latchedHookOneShot = null;
   /** @type {{ started: boolean, expiresAt: number } | null} */
@@ -731,7 +785,8 @@ export async function createCompanionEngine(options = {}) {
   function refreshPoseBubble(pose, now, { allowAmbient = false } = {}) {
     poseBubble = {
       id: pose,
-      text: pickQuote(pose, allowAmbient),
+      text: pickQuote(pose, allowAmbient, now),
+      sleepVariant: pose === 'sleeping' ? getSleepVariant(now) : undefined,
       style: actionsById.get(pose)?.bubbleStyle || 'speech',
       updatedAt: now,
       nextRefreshAt: now + nextPoseRefreshDelay()
@@ -851,7 +906,7 @@ export async function createCompanionEngine(options = {}) {
     if (!config.showBubble) return;
     let resolvedText;
     if (text) resolvedText = config.language === 'ko' ? formatPlayerDialogue(text, config.playerName) : text;
-    else resolvedText = pickQuote(id, false);
+    else resolvedText = pickQuote(id, false, now);
     manualBubble = {
       id,
       text: resolvedText,
@@ -941,7 +996,7 @@ export async function createCompanionEngine(options = {}) {
     if (manualBubble && !isBubbleExpired(manualBubble, now)) return;
     eventBubble = {
       id: 'eat_tokens',
-      text: pickQuote('eat_tokens', false),
+      text: pickQuote('eat_tokens', false, now),
       style: 'love',
       expiresAt: now + bubbleDurationMs
     };
@@ -979,6 +1034,8 @@ export async function createCompanionEngine(options = {}) {
       clips.cancel(now);
       return { pose: 'error', source: 'hook-error' };
     }
+
+    if (immediateSleepStartleUntil > now) return { pose: 'error', source: 'sleep-startle' };
 
     if (activeWork) {
       // Preempt any previous turn's lingering one-shot clip immediately when new work starts.
@@ -1051,6 +1108,7 @@ export async function createCompanionEngine(options = {}) {
       hookOneShots.finish(latchedHookOneShot.token);
       latchedHookOneShot = null;
     }
+    if (pendingSleepStartle && !pendingSleepStartle.started && pendingSleepStartle.expiresAt <= now) pendingSleepStartle = null;
     if (pendingQuotaReset && !pendingQuotaReset.started && pendingQuotaReset.expiresAt <= now) pendingQuotaReset = null;
     if (pendingTokenReward && !pendingTokenReward.started && pendingTokenReward.expiresAt <= now) pendingTokenReward = null;
     if (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) {
@@ -1104,6 +1162,7 @@ export async function createCompanionEngine(options = {}) {
         consumedErrorKeys.set(latchedError.key, now + 60_000);
         latchedError = null;
       }
+      if (currentSource === 'sleep-startle') pendingSleepStartle = null;
       if (currentSource === 'token-reward' && pendingTokenReward?.started) pendingTokenReward = null;
       if (currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
       if (currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
@@ -1120,10 +1179,15 @@ export async function createCompanionEngine(options = {}) {
     else if (activeToyBurst) manual = { pose: activeToyBurst.action, source: 'toy', token: activeToyBurst.token };
     else if (!followTask && config.pinned && actionsById.has(config.pinned)) manual = { pose: config.pinned, source: 'pinned' };
 
+    if (!manual && !latchedError && !pendingSleepStartle && currentPose === 'sleeping' && followTask && (work || (tel && tel !== 'error'))) {
+      pendingSleepStartle = { started: false, expiresAt: now + LATCH_TTL_MS };
+      forceImmediateTransition = true;
+    }
     const canCommit = !hasTicked || loopCompleted || forceImmediateTransition;
     /** @param {boolean} commit @returns {{pose: string, source: string, token?: string}} */
     function autoTarget(commit) {
       if (latchedError) return { pose: 'error', source: 'hook-error', token: latchedError.key };
+      if (pendingSleepStartle) return { pose: 'error', source: 'sleep-startle' };
       if (work) {
         return {
           pose: commit ? schedulePose(work, now, { work, recovering }) : schedulePose.peek(work, now, { work, recovering }),
@@ -1141,7 +1205,7 @@ export async function createCompanionEngine(options = {}) {
       return { pose: commit ? schedulePose(candidate, now, { work: null }) : schedulePose.peek(candidate, now, { work: null }), source: 'idle' };
     }
     // Started specials finish their current cycle even when a new automatic target arrives.
-    const playingSpecial = !loopCompleted && ['manual-hold', 'manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'token-reward', 'quota-reset'].includes(currentSource);
+    const playingSpecial = !loopCompleted && ['manual-hold', 'manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'sleep-startle', 'token-reward', 'quota-reset'].includes(currentSource);
     const target = manual || autoTarget(canCommit && !playingSpecial);
     const manualChanged = Boolean(manual && (manual.pose !== currentPose || manual.source !== currentSource || (manual.token && manual.token !== currentToken)));
     const commit = manualChanged || (canCommit && (!playingSpecial || forceImmediateTransition));
@@ -1161,6 +1225,7 @@ export async function createCompanionEngine(options = {}) {
           consumedErrorKeys.set(latchedError.key, now + 60_000);
           latchedError = null;
         }
+        if (preempting && currentSource === 'sleep-startle') pendingSleepStartle = null;
         if (preempting && currentSource === 'token-reward' && pendingTokenReward?.started) pendingTokenReward = null;
         if (preempting && currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
         if (preempting && currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
@@ -1186,11 +1251,15 @@ export async function createCompanionEngine(options = {}) {
         if (target.source === 'token-reward') {
           showTokenRewardBubble(now);
         } else if (config.language === 'ko' && target.source !== 'manual-hold') {
-          if (nextPose !== prevPose && eventBubble && eventBubble.id !== currentPose) {
+          if (nextPose !== prevPose && eventBubble && eventBubble.id !== currentPose && eventBubble.id !== 'sleep-startle') {
             eventBubble = null;
           }
           refreshPoseBubble(currentPose, now, { allowAmbient: false });
         }
+      }
+      if (changed && target.source === 'sleep-startle' && pendingSleepStartle) {
+        pendingSleepStartle.started = true;
+        showSleepStartleBubble(now);
       }
       if (target.source === 'hook-error' && latchedError) latchedError.started = true;
       if (target.source === 'hook-oneshot' && latchedHookOneShot) {
@@ -1208,6 +1277,12 @@ export async function createCompanionEngine(options = {}) {
     } else if (loopCompleted && count <= 1) poseStartedAt = now;
     hasTicked = true;
     forceImmediateTransition = false;
+  }
+
+  /** @param {number} now */
+  function showSleepStartleBubble(now) {
+    manualBubble = null;
+    eventBubble = { id: 'sleep-startle', text: config.language === 'ko' ? pickSleepQuote('startledWork', now) : pickQuote('error', false, now), style: 'burst', expiresAt: now + bubbleDurationMs };
   }
 
   /** @param {number} [now] @returns {import('./types.d.ts').CompanionSnapshot} */
@@ -1257,6 +1332,13 @@ export async function createCompanionEngine(options = {}) {
     if (config.transitionMode === 'loop-end') {
       advanceLoopPose(now, quotaInfo);
     } else {
+    const work = leasedWork(hookState, now);
+    const tel = resolveActiveTelemetryState(now);
+    if (currentPose === 'sleeping' && !manualHold && !manualOneShot && shouldFollowTask(work, tel) && (work || (tel && tel !== 'error')) && !hookErrorActive && immediateSleepStartleUntil <= now) {
+      const frames = resolveActionFrames(actionsById.get('error'), paths);
+      immediateSleepStartleUntil = now + Math.max(800, frames.paths.length * frames.frameMs);
+      showSleepStartleBubble(now);
+    }
     let resolved = computeEffectivePose(now, quotaInfo);
     if (resolved.source === 'manual-oneshot' && manualOneShot?.onceClip && currentPose === resolved.pose &&
         currentFrameInfo.paths.length > 1 && resolved.token === activeOneShotToken &&
@@ -1299,7 +1381,7 @@ export async function createCompanionEngine(options = {}) {
       if (resolved.source === 'token-reward') {
         showTokenRewardBubble(now);
       } else if (config.language === 'ko' && resolved.source !== 'manual-hold') {
-        if (nextPose !== prevPose && eventBubble && eventBubble.id !== currentPose) {
+        if (nextPose !== prevPose && eventBubble && eventBubble.id !== currentPose && eventBubble.id !== 'sleep-startle') {
           eventBubble = null;
         }
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
@@ -1346,12 +1428,12 @@ export async function createCompanionEngine(options = {}) {
       { enabled: config.showBubble, ready: isBubbleExpired(manualBubble, now) }
     );
 
-    if (bubblePick && !(eventBubble && eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens' && !isBubbleExpired(eventBubble, now))) {
+    if (bubblePick && !(eventBubble && !isBubbleExpired(eventBubble, now) && (eventBubble.id === 'sleep-startle' || (eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens')))) {
       let resolvedText;
       if (bubblePick.text) {
         resolvedText = config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text;
       } else {
-        resolvedText = pickQuote(bubblePick.id, bubblePick.ambient === true);
+        resolvedText = pickQuote(bubblePick.id, bubblePick.ambient === true, now);
       }
       eventBubble = {
         id: bubblePick.id,
@@ -1366,7 +1448,7 @@ export async function createCompanionEngine(options = {}) {
     if (eventBubble && isBubbleExpired(eventBubble, now)) eventBubble = null;
 
     if (config.language === 'ko' && config.showBubble && !manualHold) {
-      if (!poseBubble || poseBubble.id !== currentPose) {
+      if (!poseBubble || poseBubble.id !== currentPose || (currentPose === 'sleeping' && poseBubble.sleepVariant !== getSleepVariant(now))) {
         refreshPoseBubble(currentPose, now, { allowAmbient: false });
       } else if (!manualBubble && !eventBubble && now >= poseBubble.nextRefreshAt) {
         refreshPoseBubble(currentPose, now, { allowAmbient: currentPose === 'idle' });
@@ -1376,6 +1458,8 @@ export async function createCompanionEngine(options = {}) {
     const defaultBubble = config.language === 'ko' ? poseBubble : null;
     const activeBubble = config.showBubble ? (manualBubble || eventBubble || defaultBubble) : null;
     const action = actionsById.get(currentPose);
+    const activeSource = config.transitionMode === 'loop-end' ? currentSource : lastImmediateSource;
+    const poseLabel = activeSource === 'sleep-startle' && config.language === 'ko' ? '화들짝 기상!' : actionLabel(config.language, action, now);
     const activeTelState = resolveActiveTelemetryState(now);
     const isAgentWorking = Boolean(leasedWork(hookState, now)) || Boolean(activeTelState && activeTelState !== 'error');
     const modelName = telemetry?.model?.display_name
@@ -1388,9 +1472,9 @@ export async function createCompanionEngine(options = {}) {
       pose: currentPose,
       pendingPose,
       pendingFramePaths,
-      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale },
+      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale, fixedScale: config.fixedScale },
       action,
-      poseLabel: actionLabel(config.language, action),
+      poseLabel,
       framePath: currentFrameInfo.paths[frameIndex] || currentFrameInfo.paths[0] || null,
       framePaths: currentFrameInfo.paths,
       frameIndex,
@@ -1431,6 +1515,15 @@ export async function createCompanionEngine(options = {}) {
     lastActivity = now;
 
     switch (name) {
+      case 'toggle_scale_fixed': {
+        config.fixedScale = !config.fixedScale;
+        persistedFixedScale = config.fixedScale;
+        persistConfig();
+        let key = 'tui.scale.fixedOff';
+        if (config.fixedScale) key = config.scale === 'auto' ? 'tui.scale.fixedOnAuto' : 'tui.scale.fixedOn';
+        showNotice(t(config.language, key), 'speech', now, 2500);
+        return { fixedScale: config.fixedScale };
+      }
       case 'scale_up':
       case 'scale_down': {
         const index = SCALE_MODES.indexOf(config.scale);
@@ -1463,15 +1556,14 @@ export async function createCompanionEngine(options = {}) {
       case 'pet': {
         clearToyBurst(now);
         if (currentPose === 'sleeping') {
-          const woke = sleepTaps.tap(now);
-          if (woke) {
-            const frames = resolveActionFrames(actionsById.get('wave'), paths);
-            const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
-            manualOneShot = { id: 'wave', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
-            showBubble('wave', null, 'love', now);
-          } else {
-            showBubble('sleeping', null, 'thought', now, 3000);
-          }
+          sleepTaps.reset();
+          const frames = resolveActionFrames(actionsById.get('wave'), paths);
+          const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
+          manualOneShot = { id: 'wave', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
+          forceImmediateTransition = true;
+          let text = null;
+          if (config.language === 'ko') text = pickSleepQuote(getSleepVariant(now) === 'doze' ? 'wakeDoze' : 'wakeNap', now);
+          showBubble('wave', text, 'love', now);
           return { petted: true };
         }
         config.petCount += 1;
@@ -1528,7 +1620,7 @@ export async function createCompanionEngine(options = {}) {
         config.pinned = null;
         persistConfig();
         if (config.language === 'ko') {
-          showBubble('idle', pickSystemQuote('autoResume') || pickQuote('idle', false), 'speech', now, 3500);
+          showBubble('idle', pickSystemQuote('autoResume') || pickQuote('idle', false, now), 'speech', now, 3500);
         } else {
           showBubble('idle', t(config.language, 'Auto · Follow Agent'), 'speech', now, 3000);
         }
@@ -1544,19 +1636,19 @@ export async function createCompanionEngine(options = {}) {
           poseBubble = null;
         }
         if (manualBubble) {
-          let text = pickQuote(manualBubble.id, false);
-          if (manualHold) text = pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle');
+          let text = pickQuote(manualBubble.id, false, now);
+          if (manualHold) text = pickDragQuote(currentGrabKind());
           manualBubble = { ...manualBubble, text };
         }
         if (eventBubble) {
-          eventBubble = { ...eventBubble, text: pickQuote(eventBubble.id, false) };
+          eventBubble = { ...eventBubble, text: pickQuote(eventBubble.id, false, now) };
         }
         return { language: config.language };
       }
       case 'toggle_bubbles': {
         config.showBubble = !config.showBubble;
         if (config.showBubble && manualHold) {
-          showBubble('dangling', pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle'), 'burst', now, 60_000);
+          showBubble('dangling', pickDragQuote(currentGrabKind()), 'burst', now, 60_000);
           grabLastBubbleAt = now;
         }
         persistConfig();
@@ -1656,8 +1748,8 @@ export async function createCompanionEngine(options = {}) {
         };
         toyCooldownUntil = Math.max(toyCooldownUntil, now + (toy.kind === 'feather' ? toyCooldownMs : 6800));
         const text = config.language === 'ko'
-          ? (pickToyQuote(/** @type {'feather' | 'yarn'} */ (toy.kind)) || pickQuote(play.action, false))
-          : (play.text || pickQuote(play.action, false));
+          ? (pickToyQuote(/** @type {'feather' | 'yarn'} */ (toy.kind)) || pickQuote(play.action, false, now))
+          : (play.text || pickQuote(play.action, false, now));
         showBubble(play.action, text, 'love', now, Math.max(bubbleDurationMs, Number.isFinite(clipMs) ? clipMs : 0));
         return { toy: toy.kind, toyAction: play.action };
       }
@@ -1728,6 +1820,7 @@ export async function createCompanionEngine(options = {}) {
     if (manualHold) return { grabbing: true };
     refreshFiles(now);
     const tel = resolveActiveTelemetryState(now);
+    grabWasSleeping = currentPose === 'sleeping';
     grabWasWorking = Boolean(leasedWork(hookState, now) || (tel && tel !== 'error') || isWorking(currentPose));
     lastActivity = now;
     clearPendingTokenReward();
@@ -1736,7 +1829,7 @@ export async function createCompanionEngine(options = {}) {
     manualOneShot = null;
     manualHold = { id: 'dangling', token: ++manualOneShotSeq };
     forceImmediateTransition = true;
-    showBubble('dangling', pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle'), 'burst', now, 60_000);
+    showBubble('dangling', pickDragQuote(currentGrabKind()), 'burst', now, 60_000);
     grabLastBubbleAt = now;
     return { grabbing: true };
   }
@@ -1745,7 +1838,7 @@ export async function createCompanionEngine(options = {}) {
   function refreshGrabBubble(now = Date.now()) {
     if (!manualHold || now - grabLastBubbleAt < 3000) return false;
     grabLastBubbleAt = now;
-    showBubble('dangling', pickDragQuote(grabWasWorking ? 'grabbedWork' : 'grabbedIdle'), 'burst', now, 60_000);
+    showBubble('dangling', pickDragQuote(currentGrabKind()), 'burst', now, 60_000);
     return true;
   }
 
@@ -1758,7 +1851,8 @@ export async function createCompanionEngine(options = {}) {
     const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
     manualOneShot = { id: 'pout_turn', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
     forceImmediateTransition = true;
-    showBubble('pout_turn', pickDragQuote('dropped'), actionsById.get('pout_turn')?.bubbleStyle || 'burst', now);
+    showBubble('pout_turn', pickDragQuote(grabWasSleeping ? 'droppedSleeping' : 'dropped'), actionsById.get('pout_turn')?.bubbleStyle || 'burst', now);
+    grabWasSleeping = false;
     return { dropped: true };
   }
 

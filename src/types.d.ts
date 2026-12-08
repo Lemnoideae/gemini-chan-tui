@@ -1,6 +1,8 @@
 export type RendererKind = 'kitty' | 'halfblock';
 export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x';
 export type TransitionMode = 'loop-end' | 'immediate';
+export type SleepVariant = 'nap' | 'doze';
+export type IdleTimeSlot = 'midnight' | 'dawn' | 'morning' | 'forenoon' | 'noon' | 'lunch' | 'afternoon' | 'evening' | 'night';
 export type CropKind = 'wide' | 'square';
 export type SupportedLang = 'ko' | 'en' | 'ja' | 'zh';
 export type PluginLang = 'en' | 'ja' | 'zh';
@@ -26,6 +28,7 @@ export type TuiActionName =
   | 'auto'
   | 'edit_name'
   | 'cycle_language'
+  | 'toggle_scale_fixed'
   | 'cycle_scale'
   | 'scale_up'
   | 'scale_down'
@@ -196,9 +199,23 @@ export interface DecodedPng {
 }
 
 export interface SpriteAnchor { col: number; row: number; }
+export interface SpritePlacement {
+  srcCropW: number;
+  srcX: number;
+  srcY: number;
+  srcW: number;
+  srcH: number;
+  imgRows: number;
+  imgCols: number;
+  topRow: number;
+  leftCol: number;
+  clamped: boolean;
+  clipped: boolean;
+}
 
 export interface PoseLayout {
   anchor?: SpriteAnchor | null;
+  fixedScale?: boolean;
   align: 'center' | 'right';
   clipRightRatio: number;
   scale?: ScaleMode;
@@ -274,6 +291,7 @@ export interface TuiConfig {
   configVersion: number;
   renderer: RendererKind;
   scale: ScaleMode;
+  fixedScale: boolean;
   language: SupportedLang;
   playerName: string;
   petCount: number;
@@ -293,6 +311,7 @@ export interface BubbleState {
 }
 
 export interface PoseBubbleState {
+  sleepVariant?: SleepVariant;
   id: string;
   text: string;
   style: string;
@@ -432,7 +451,9 @@ export interface KoQuoteFile {
   };
   workPoke?: Record<string, string[]>;
   system?: Record<string, string[]>;
-  drag?: { grabbed?: { idle?: string[]; work?: string[] }; dropped?: string[] };
+  drag?: { grabbed?: { idle?: string[]; work?: string[]; sleeping?: string[] }; dropped?: string[]; droppedSleeping?: string[] };
+  sleep?: { doze?: string[]; wake?: { nap?: string[]; doze?: string[] }; startledWork?: string[] };
+  idleByTime?: Partial<Record<IdleTimeSlot, string[]>>;
   toy?: {
     feather?: string[];
     yarn?: string[];
@@ -477,6 +498,7 @@ export interface CompanionEngineOptions {
   paths?: Partial<CompanionPaths>;
   renderer?: RendererKind | string;
   scale?: ScaleMode | string;
+  fixedScale?: boolean;
   language?: string;
   playerName?: string;
   minPoseDwellMs?: number;
@@ -494,6 +516,7 @@ export interface RunTuiOptions extends CompanionEngineOptions {
 }
 
 export interface HandleActionResult {
+  fixedScale?: boolean;
   rendererChanged?: boolean;
   renderer?: RendererKind;
   scale?: ScaleMode;

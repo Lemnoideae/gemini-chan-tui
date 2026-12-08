@@ -75,13 +75,17 @@ export function renderHalfblock(png, cols, rows, layout = null) {
     row: 0, col: 0, availCols: targetCols, availRows: targetRows,
     srcWidth, srcHeight, clipRightRatio,
     align: layout?.align === 'right' ? 'right' : 'center',
-    scale: normalizeScale(layout?.scale), anchor: layout?.anchor ?? null
+    scale: normalizeScale(layout?.scale), fixedScale: Boolean(layout?.fixedScale), anchor: layout?.anchor ?? null
   });
   const offsetX = placement.leftCol;
   const offsetY = placement.topRow * 2;
   const visibleW = placement.imgCols;
   const visibleH = placement.imgRows * 2;
-  const sampleWidth = png.width * placement.srcCropW / srcWidth;
+  if (visibleW <= 0 || visibleH <= 0) return Array(targetRows).fill(' '.repeat(targetCols));
+  const sampleX = png.width * placement.srcX / srcWidth;
+  const sampleWidth = png.width * placement.srcW / srcWidth;
+  const sampleY = png.height * placement.srcY / srcHeight;
+  const sampleHeight = png.height * placement.srcH / srcHeight;
 
   // Sample onto visible sprite region first, then place into targetCols x targetPxH.
   const grid = new Array(targetPxH);
@@ -94,10 +98,10 @@ export function renderHalfblock(png, cols, rows, layout = null) {
         rowArr[px] = { r: 0, g: 0, b: 0, a: 0 };
         continue;
       }
-      const x0 = (gx / visibleW) * sampleWidth;
-      const x1 = ((gx + 1) / visibleW) * sampleWidth;
-      const y0 = (gy / visibleH) * png.height;
-      const y1 = ((gy + 1) / visibleH) * png.height;
+      const x0 = sampleX + (gx / visibleW) * sampleWidth;
+      const x1 = sampleX + ((gx + 1) / visibleW) * sampleWidth;
+      const y0 = sampleY + (gy / visibleH) * sampleHeight;
+      const y1 = sampleY + ((gy + 1) / visibleH) * sampleHeight;
       rowArr[px] = sampleBoxPremul(png, x0, y0, x1, y1);
     }
     grid[py] = rowArr;
@@ -166,7 +170,7 @@ export function createHalfblockRenderer() {
       const align = layout?.align === 'right' ? 'right' : 'center';
       const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
       const anchorKey = layout?.anchor ? `${layout.anchor.col},${layout.anchor.row}` : '';
-      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}:${normalizeScale(layout?.scale)}:${layout?.srcWidth ?? ''}:${layout?.srcHeight ?? ''}:${anchorKey}`;
+      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}:${normalizeScale(layout?.scale)}:${Boolean(layout?.fixedScale)}:${layout?.srcWidth ?? ''}:${layout?.srcHeight ?? ''}:${anchorKey}`;
       const cached = frameCache.get(key);
       if (cached) {
         frameCache.delete(key);

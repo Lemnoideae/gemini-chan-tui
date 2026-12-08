@@ -10,7 +10,7 @@ import test from 'node:test';
 import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
 import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, hitTestPosePicker, openPosePicker } from '../src/pose-picker.mjs';
 import { extractWebmFrames, resolveActionFrames } from '../src/frames.mjs';
-import { KO_ACTION_COPY, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
+import { KO_ACTION_COPY, actionLabel, getSleepVariant, getIdleTimeSlot, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/player-name.mjs';
 import { decodePng } from '../src/png.mjs';
@@ -40,6 +40,144 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('local sleep and idle time boundaries and picker aliases', async () => {
+  const at = (/** @type {number} */ h, /** @type {number} */ m) => new Date(2026, 5, 8, h, m).getTime();
+  for (const [h, m, variant] of /** @type {const} */ ([[5,59,'doze'],[6,0,'nap'],[17,59,'nap'],[18,0,'doze']])) assert.equal(getSleepVariant(at(h,m)), variant);
+  for (const [h, m, slot] of /** @type {const} */ ([[0,0,'midnight'],[0,59,'midnight'],[1,0,'dawn'],[5,59,'dawn'],[6,0,'morning'],[8,59,'morning'],[9,0,'forenoon'],[11,59,'forenoon'],[12,0,'noon'],[12,29,'noon'],[12,30,'lunch'],[13,59,'lunch'],[14,0,'afternoon'],[17,59,'afternoon'],[18,0,'evening'],[20,59,'evening'],[21,0,'night'],[23,59,'night']])) assert.equal(getIdleTimeSlot(at(h,m)), slot);
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths });
+    const action = engine.actions.find(a => a.id === 'sleeping');
+    assert.ok(action);
+    assert.equal(actionLabel('ko', action, at(6,0)), '낮잠 자는 중');
+    assert.equal(actionLabel('ko', action, at(18,0)), '꾸벅꾸벅');
+    const items = buildPosePickerItems(engine.actions, 'ko', key => key, at(18,0));
+    for (const query of ['낮잠', '꾸벅', '꾸벅꾸벅']) assert.ok(filterPosePickerItems(items, query).some(item => item.id === 'sleeping'));
+  } finally { f.cleanup(); }
+});
+
+test('sleep wake and drag use sleep-specific dialogues at both times', async () => {
+  const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+  for (const hour of [10, 22]) {
+    const f = loopFixture();
+    try {
+      const t = new Date(2030, 5, 8, hour, 0).getTime();
+      const engine = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+      engine.selectPose('sleeping', {}, t);
+      assert.equal(engine.tick(t).pose, 'sleeping');
+      engine.handleAction('pet', t + 10);
+      const wake = engine.tick(t + 10);
+      assert.equal(wake.pose, 'wave');
+      const wakePool = hour === 10 ? quotes.sleep.wake.nap : quotes.sleep.wake.doze;
+      assert.ok(wakePool.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(wake.bubble?.text));
+      engine.selectPose('sleeping', {}, t + 20);
+      engine.tick(t + 20);
+      engine.beginGrab(t + 21);
+      let held = engine.tick(t + 21);
+      assert.equal(held.pose, 'dangling');
+      assert.ok(quotes.drag.grabbed.sleeping.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(held.bubble?.text));
+      assert.equal(engine.refreshGrabBubble(t + 3021), true);
+      held = engine.tick(t + 3021);
+      assert.ok(quotes.drag.grabbed.sleeping.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(held.bubble?.text));
+      engine.endGrab(t + 3022);
+      const drop = engine.tick(t + 3022);
+      assert.equal(drop.pose, 'pout_turn');
+      assert.ok(quotes.drag.droppedSleeping.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(drop.bubble?.text));
+      engine.selectPose('idle', {}, t + 3023);
+      engine.tick(t + 3023); engine.beginGrab(t + 3024);
+      assert.ok(quotes.drag.grabbed.idle.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(engine.tick(t + 3024).bubble?.text));
+    } finally { f.cleanup(); }
+  }
+});
+
+test('sleep startle plays one error loop for work in both modes and pin states', async () => {
+  const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+  for (const mode of /** @type {const} */ (['immediate', 'loop-end'])) for (const pinned of [false, true]) for (const hour of [10, 22]) {
+    const f = loopFixture();
+    try {
+      const base = new Date(2030, 5, 8, hour, 0).getTime();
+      const engine = await createCompanionEngine({ paths: f.paths, language: 'ko', transitionMode: mode });
+      if (pinned) { engine.selectPose('sleeping', {}, base); engine.tick(base); }
+      else { engine.tick(base); engine.tick(base + 301000); engine.tick(base + 306000); }
+      const t = pinned ? base + 100 : base + 306100;
+      assert.equal(engine.tick(t - 1).pose, 'sleeping');
+      f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t, eventId: 'work', turnId: 'turn' });
+      const startled = engine.tick(t);
+      assert.equal(startled.pose, 'error'); assert.equal(startled.poseLabel, '화들짝 기상!');
+      assert.ok(quotes.sleep.startledWork.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(startled.bubble?.text));
+      assert.equal(engine.tick(t + 4900).pose, 'error');
+      const working = engine.tick(t + 5000);
+      assert.ok(['coding', 'holo_desk', 'holo_panels'].includes(working.pose));
+      assert.equal(working.bubble?.id, 'sleep-startle');
+    } finally { f.cleanup(); }
+  }
+});
+
+test('sleep pose and quote update across the nap-to-doze boundary', async () => {
+  const f = loopFixture();
+  try {
+    const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+    const nap = new Date(2030, 5, 8, 17, 59).getTime();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+    engine.selectPose('sleeping', {}, nap);
+    engine.tick(nap);
+    const day = engine.tick(nap + 5000);
+    assert.equal(day.poseLabel, '낮잠 자는 중');
+    const night = engine.tick(nap + 60000);
+    assert.equal(night.poseLabel, '꾸벅꾸벅');
+    assert.ok(quotes.sleep.doze.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(night.bubble?.text));
+  } finally { f.cleanup(); }
+});
+
+test('idle time selection uses 40 percent and respects Korean custom states', async () => {
+  const f = loopFixture();
+  const originalRandom = Math.random;
+  try {
+    const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+    const now = new Date(2030, 5, 8, 10, 0).getTime();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'ko' });
+    engine.selectPose('sleeping', {}, now); engine.tick(now);
+    Math.random = () => 0;
+    engine.selectPose('idle', {}, now + 1);
+    const timed = engine.tick(now + 1);
+    assert.ok(quotes.idleByTime.forenoon.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(timed.bubble?.text));
+    engine.selectPose('sleeping', {}, now + 2); engine.tick(now + 2);
+    Math.random = () => 0.4;
+    engine.selectPose('idle', {}, now + 3);
+    assert.ok(quotes.states.idle.map((/** @type {string} */ q) => formatPlayerDialogue(q, '')).includes(engine.tick(now + 3).bubble?.text));
+    writeJsonAtomic(f.paths.customQuotesPath, { languages: { ko: { states: { idle: ['고유 대기'], sleeping: ['고유 수면'] } } } });
+    Math.random = () => 0;
+    const night = new Date(2030, 5, 8, 22, 0).getTime();
+    const sleepingLines = new Set();
+    const idleLines = new Set();
+    for (let i = 0; i < 40; i++) {
+      engine.selectPose('sleeping', {}, night + i * 2);
+      sleepingLines.add(engine.tick(night + i * 2).bubble?.text);
+      engine.selectPose('idle', {}, night + i * 2 + 1);
+      idleLines.add(engine.tick(night + i * 2 + 1).bubble?.text);
+    }
+    assert.ok(sleepingLines.has('고유 수면'));
+    assert.ok(idleLines.has('고유 대기'));
+    for (const line of quotes.sleep.doze) assert.ok(!sleepingLines.has(formatPlayerDialogue(line, '')));
+    for (const line of quotes.idleByTime.night) assert.ok(!idleLines.has(formatPlayerDialogue(line, '')));
+  } finally { Math.random = originalRandom; f.cleanup(); }
+});
+
+test('actual hook errors do not trigger sleep startle', async () => {
+  for (const mode of /** @type {const} */ (['immediate', 'loop-end'])) {
+    const f = loopFixture();
+    try {
+      const now = Date.now();
+      const engine = await createCompanionEngine({ paths: f.paths, language: 'ko', transitionMode: mode });
+      engine.selectPose('sleeping', {}, now); engine.tick(now);
+      f.hook({ event: 'PostToolUseFailure', state: 'error', updatedAt: now + 1, errorUntil: now + 10000, eventId: 'error' });
+      const snap = engine.tick(now + 1);
+      assert.notEqual(snap.poseLabel, '화들짝 기상!');
+      assert.notEqual(snap.bubble?.id, 'sleep-startle');
+    } finally { f.cleanup(); }
+  }
+});
 
 test('selection uses linear display columns, skips sprite rows and preserves graphemes', () => {
   assert.deepEqual(normalizeSelection(9, 4, 2, 1), { startCol: 2, startRow: 1, endCol: 9, endRow: 4 });
@@ -272,15 +410,14 @@ test('release-routed pet clicks retain pet streak and sleeping wake behavior', a
       const sleeping = await createCompanionEngine({ paths: f2.paths, language: 'en' });
       sleeping.selectPose('sleeping', {}, t);
       assert.equal(sleeping.tick(t).pose, 'sleeping');
-      for (const at of [t + 10, t + 200]) {
-        gesture.handleEvent(press, layout);
-        for (const effect of gesture.handleEvent({ ...press, kind: 'release' }, layout)) {
-          if (effect.type !== 'click') continue;
-          const result = resolveMouseAction({ mouseEvent: effect.event, layout, snap: sleeping.tick(at) });
-          if (result?.type === 'action') sleeping.handleAction(result.action, at);
-        }
+      const at = t + 10;
+      gesture.handleEvent(press, layout);
+      for (const effect of gesture.handleEvent({ ...press, kind: 'release' }, layout)) {
+        if (effect.type !== 'click') continue;
+        const result = resolveMouseAction({ mouseEvent: effect.event, layout, snap: sleeping.tick(at) });
+        if (result?.type === 'action') sleeping.handleAction(result.action, at);
       }
-      assert.equal(sleeping.tick(t + 200).pose, 'wave');
+      assert.equal(sleeping.tick(at).pose, 'wave');
     } finally { f2.cleanup(); }
   } finally { f.cleanup(); }
 });
@@ -1031,6 +1168,89 @@ test('selectPose pins, loops and replays one cycle before restoring pinned or au
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('fixed scale crops source pixels instead of shrinking and supports anchors', () => {
+  const box = { row: 1, col: 1, availCols: 12, availRows: 8, srcWidth: 256, srcHeight: 256, scale: /** @type {const} */ ('4x') };
+  const fixed = computeSpritePlacement({ ...box, fixedScale: true });
+  assert.deepEqual(fixed, { srcCropW: 64, srcX: 96, srcY: 85, srcW: 64, srcH: 85, imgRows: 8, imgCols: 12, topRow: 1, leftCol: 1, clamped: false, clipped: true });
+  assert.equal(computeSpritePlacement(box).clamped, true);
+  assert.deepEqual(computeSpritePlacement({ ...box, scale: 'auto', fixedScale: true }), computeSpritePlacement({ ...box, scale: 'auto' }));
+  const peek = computeSpritePlacement({ ...box, align: 'right', clipRightRatio: 0.5, fixedScale: true });
+  assert.equal(peek.srcX + peek.srcW, 128);
+  assert.equal(peek.leftCol + peek.imgCols, box.col + box.availCols);
+  const empty = computeSpritePlacement({ ...box, fixedScale: true, anchor: { col: 500, row: 500 } });
+  assert.deepEqual([empty.imgCols, empty.imgRows, empty.srcW, empty.srcH, empty.clipped], [0, 0, 0, 0, true]);
+  const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
+  const kittyBox = { row: 1, col: 1, cols: 12, rows: 8 };
+  const layout = { align: /** @type {const} */ ('center'), clipRightRatio: 0, scale: /** @type {const} */ ('4x'), fixedScale: true, srcWidth: 256, srcHeight: 256 };
+  const rendered = kitty.renderFrame('frame', kittyBox, { layout });
+  assert.match(rendered.sequence, /,x=96,y=85,w=64,h=85,c=12,r=8/);
+  const hidden = kitty.renderFrame('frame', kittyBox, { layout: { ...layout, anchor: { col: 500, row: 500 } } });
+  assert.equal(hidden.imgCols, 0); assert.match(hidden.sequence, /a=d,d=a/);
+  const png = decodePng(readFileSync(join(PLUGIN_DIR, 'assets/states/idle_01.png')));
+  const cropped = renderHalfblock(png, 12, 8, layout);
+  const fit = renderHalfblock(png, 12, 8, { ...layout, fixedScale: false });
+  assert.notDeepEqual(cropped, fit);
+  assert.ok(cropped.every(line => displayWidth(line) === 12));
+  assert.deepEqual(renderHalfblock(png, 12, 8, { ...layout, anchor: { col: 500, row: 500 } }), Array(8).fill(' '.repeat(12)));
+  const renderer = createHalfblockRenderer();
+  const image = join(PLUGIN_DIR, 'assets/states/idle_01.png');
+  assert.notDeepEqual(renderer.renderFrame(image, 12, 8, layout), renderer.renderFrame(image, 12, 8, { ...layout, fixedScale: false }));
+});
+
+test('fixed scale input, badges, right-click and persistent session overrides', async () => {
+  assert.deepEqual(parseKeyInput('zZrR'), ['toggle_scale_fixed', 'toggle_scale_fixed']);
+  assert.equal(formatScaleBadge('2x', true, true), '[2X=]');
+  assert.equal(formatScaleBadge('auto', true, true), '[FIT]');
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    engine.handleAction('set_scale_2x');
+    assert.equal(engine.handleAction('toggle_scale_fixed').fixedScale, true);
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, true);
+    assert.equal(engine.tick().poseLayout.fixedScale, true);
+    const override = await createCompanionEngine({ paths: f.paths, fixedScale: false });
+    override.handleAction('toggle_bubbles');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, true);
+    const snap = override.tick();
+    const layout = computeLayout(80, 24);
+    const hit = computeHeaderHitRegions(snap, 80).find(region => region.id === 'scale');
+    assert.ok(hit);
+    /** @type {import('../src/types.d.ts').MouseInputEvent} */
+    const ev = { type: 'mouse', button: 'right', kind: 'press', row: 1, col: hit.startCol, shift: false, alt: false, ctrl: false };
+    assert.deepEqual(resolveMouseAction({ mouseEvent: ev, layout, snap }), { type: 'action', action: 'toggle_scale_fixed' });
+    override.handleAction('toggle_scale_fixed');
+    override.handleAction('toggle_scale_fixed');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, false);
+    const on = await createCompanionEngine({ paths: f.paths, fixedScale: true });
+    on.handleAction('toggle_bubbles');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, false);
+    for (const flag of ['--fixed-scale', '--no-fixed-scale']) {
+      const help = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', flag, '--help'], { encoding: 'utf8' });
+      assert.equal(help.status, 0); assert.match(help.stdout, /--fixed-scale/);
+    }
+  } finally { f.cleanup(); }
+});
+
+test('CLI fixed-scale flags override without persisting the session value', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-fixed-cli-'));
+  try {
+    for (const [flag, saved, badge] of /** @type {const} */ ([['--fixed-scale', false, '[2X=]'], ['--no-fixed-scale', true, '[2X]']])) {
+      writeJsonAtomic(join(dir, 'tui-config.json'), { fixedScale: saved });
+      const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en', '--scale', '2x', flag], {
+        env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+      });
+      let output = ''; let sent = false;
+      child.stdout.on('data', chunk => { output += chunk.toString(); if (!sent) { sent = true; child.stdin.write('bq'); } });
+      const timeout = setTimeout(() => child.kill(), 10000);
+      const status = await new Promise(resolve => child.on('close', resolve));
+      clearTimeout(timeout);
+      assert.equal(status, 0);
+      assert.ok(output.includes(badge), `${flag} should render ${badge}`);
+      assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).fixedScale, saved);
+    }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('scale rendering keeps peek at right edge and deletes old Kitty placement before resizing', () => {
   const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
   const png = { width: 392, height: 252, data: Buffer.alloc(392 * 252 * 4, 255) };
@@ -1716,6 +1936,17 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
   checkWrappedPool('drag.grabbed.idle', koQuotes.drag.grabbed.idle);
   checkWrappedPool('drag.grabbed.work', koQuotes.drag.grabbed.work);
   checkWrappedPool('drag.dropped', koQuotes.drag.dropped);
+  for (const [name, pool, count] of [
+    ['sleep.doze', koQuotes.sleep.doze, 10], ['sleep.wake.nap', koQuotes.sleep.wake.nap, 5],
+    ['sleep.wake.doze', koQuotes.sleep.wake.doze, 5], ['sleep.startledWork', koQuotes.sleep.startledWork, 10],
+    ['drag.grabbed.sleeping', koQuotes.drag.grabbed.sleeping, 5], ['drag.droppedSleeping', koQuotes.drag.droppedSleeping, 5],
+    ...Object.entries(koQuotes.idleByTime).map(([key, value]) => [`idleByTime.${key}`, value, ['morning', 'lunch', 'evening'].includes(key) ? 8 : 5])
+  ]) {
+    assert.ok(Array.isArray(pool));
+    assert.equal(pool.length, count);
+    assert.equal(new Set(pool).size, count);
+    checkWrappedPool(String(name), pool);
+  }
 
   const tempDir = mkdtempSync(join(tmpdir(), 'gchan-ko-'));
   try {
@@ -2097,14 +2328,14 @@ test('pinned sleeping wakes on incoming work and returns to sleeping without mut
     assert.equal(pinnedSnap.config.autoMode, false);
 
     f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 100, eventId: 'wake-work', turnId: 'turn-w' });
-    assert.equal(engine.tick(t + 100).pendingPose, 'coding');
-    const wokeSnap = engine.tick(t + 5000);
+    assert.equal(engine.tick(t + 100).pose, 'error');
+    const wokeSnap = engine.tick(t + 5100);
     assert.equal(wokeSnap.pose, 'coding');
     assert.equal(wokeSnap.config.pinned, 'sleeping');
     assert.equal(wokeSnap.config.autoMode, false);
 
-    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 5100, eventId: 'sleep-stop', turnId: null });
-    const backToSleep = engine.tick(t + 5100);
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 5200, eventId: 'sleep-stop', turnId: null });
+    const backToSleep = engine.tick(t + 5200);
     assert.equal(backToSleep.pose, 'sleeping');
     assert.equal(backToSleep.config.pinned, 'sleeping');
     assert.equal(backToSleep.config.autoMode, false);

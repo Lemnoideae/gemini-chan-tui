@@ -175,11 +175,14 @@ const TUI_UI_COPY = {
     zh: 'Alt+A      切换 Kitty / Halfblock'
   },
   'tui.help.scale': {
-    ko: 's / 0–4    크기 순환 / 자동·1~4배',
-    en: 's / 0–4    Cycle scale / fit and 1x–4x',
-    ja: 's / 0–4    サイズ切替 / 自動・1〜4倍',
-    zh: 's / 0–4    切换大小 / 自动及1–4倍'
+    ko: 's/0-4/z  배율 / 정수 고정',
+    en: 's/0-4/z  Scale / fixed integer',
+    ja: 's/0-4/z  拡大率 / 整数固定',
+    zh: 's/0-4/z  缩放 / 整数固定'
   },
+  'tui.scale.fixedOn': { ko: '정수 배율 고정 켜짐 (작은 패인에서도 크기 유지)', en: 'Fixed integer scale on (size retained in small panes)', ja: '整数倍率固定オン (狭いペインでもサイズ維持)', zh: '固定整数缩放已开启 (小窗格中保持大小)' },
+  'tui.scale.fixedOnAuto': { ko: '정수 배율 고정 켜짐 (1x~4x 선택 시 적용)', en: 'Fixed integer scale on (applies at 1x–4x)', ja: '整数倍率固定オン (1x〜4xで適用)', zh: '固定整数缩放已开启 (选择1x–4x时生效)' },
+  'tui.scale.fixedOff': { ko: '정수 배율 고정 꺼짐 (패인 크기에 맞춰 축소 허용)', en: 'Fixed integer scale off (shrink to fit)', ja: '整数倍率固定オフ (ペインに合わせて縮小)', zh: '固定整数缩放已关闭 (允许缩小以适应窗格)' },
   'tui.help.pet': {
     ko: 'p / Space  쓰다듬기 (머리 쓰담)',
     en: 'p / Space  Pet (head pat)',
@@ -345,15 +348,38 @@ export function t(language, key, values = {}) {
   return pluginT(lang === 'ko' ? 'en' : lang, key, values);
 }
 
+/** @param {number} [now] @returns {import('./types.d.ts').SleepVariant} */
+export function getSleepVariant(now = Date.now()) {
+  const hour = new Date(now).getHours();
+  return hour >= 6 && hour < 18 ? 'nap' : 'doze';
+}
+
+/** @param {number} [now] @returns {import('./types.d.ts').IdleTimeSlot} */
+export function getIdleTimeSlot(now = Date.now()) {
+  const date = new Date(now);
+  const mins = date.getHours() * 60 + date.getMinutes();
+  if (mins < 60) return 'midnight';
+  if (mins < 360) return 'dawn';
+  if (mins < 540) return 'morning';
+  if (mins < 720) return 'forenoon';
+  if (mins < 750) return 'noon';
+  if (mins < 840) return 'lunch';
+  if (mins < 1080) return 'afternoon';
+  if (mins < 1260) return 'evening';
+  return 'night';
+}
+
 /**
  * Return localized short label for an action pose.
  * @param {string} language
  * @param {import('./types.d.ts').ActionDef | undefined | null} action
+ * @param {number} [now]
  * @returns {string}
  */
-export function actionLabel(language, action) {
+export function actionLabel(language, action, now = Date.now()) {
   const lang = normalizeLanguage(language);
   if (lang === 'ko') {
+    if (action?.id === 'sleeping') return getSleepVariant(now) === 'doze' ? '꾸벅꾸벅' : '낮잠 자는 중';
     return (action?.id ? KO_ACTION_COPY[action.id] : undefined) ?? action?.label ?? '대기 중';
   }
   return pluginActionLabel(lang, action);

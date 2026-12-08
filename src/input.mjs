@@ -21,6 +21,8 @@ const SINGLE_KEY_MAP = new Map([
   ['L', 'cycle_language'],
   ['s', 'cycle_scale'],
   ['S', 'cycle_scale'],
+  ['z', 'toggle_scale_fixed'],
+  ['Z', 'toggle_scale_fixed'],
   ['x', 'toggle_mouse'],
   ['X', 'toggle_mouse'],
   ['0', 'set_scale_auto'],

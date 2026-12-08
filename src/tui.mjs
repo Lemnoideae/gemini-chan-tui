@@ -434,10 +434,11 @@ export function formatBubbleBox(snap, cols, nameEdit = null, nowMs = null) {
   return [top, ...mid, bot];
 }
 
-/** @param {import('./types.d.ts').ScaleMode} scale @param {boolean} clamped @returns {string} */
-export function formatScaleBadge(scale, clamped) {
+/** @param {import('./types.d.ts').ScaleMode} scale @param {boolean} clamped @param {boolean} [fixedScale] @returns {string} */
+export function formatScaleBadge(scale, clamped, fixedScale = false) {
   const mode = normalizeScale(scale);
   if (mode === 'auto') return '[FIT]';
+  if (fixedScale) return `[${mode.toUpperCase()}=]`;
   return `[${mode.toUpperCase()}${clamped ? '↓' : ''}]`;
 }
 
@@ -453,7 +454,7 @@ function buildHeaderLayout(snap, cols, scaleClamped, mouseEnabled) {
   const modeTag = snap.config.autoMode ? '[AUTO]' : '[PIN]';
   const renTag = snap.config.renderer === 'kitty' ? '[KITTY]' : '[HALF]';
   const langTag = snap.config.language.toUpperCase();
-  const scaleTag = formatScaleBadge(snap.config.scale, scaleClamped);
+  const scaleTag = formatScaleBadge(snap.config.scale, scaleClamped, snap.config.fixedScale);
   const toyTag = snap.toy?.kind === 'feather' ? '[WAND]' : snap.toy?.kind === 'yarn' ? '[YARN]' : '';
   const baseRight = `${modeTag} ${renTag} ${langTag}`;
   const showScale = cols > displayWidth(baseRight) + displayWidth(scaleTag) + 3;
@@ -618,9 +619,10 @@ export function resolveMouseAction({ mouseEvent: ev, layout, snap, scaleClamped 
     if (hit.region === 'item' && ev.button === 'right') return { type: 'picker_item_toggle', index: hit.index, item: hit.item };
     return null;
   }
-  if (ev.row === 1 && left) {
+  if (ev.row === 1 && (left || (ev.kind === 'press' && ev.button === 'right'))) {
     const hit = computeHeaderHitRegions(snap, layout.cols, scaleClamped, mouseEnabled).find(region => ev.col >= region.startCol && ev.col <= region.endCol);
     if (!hit) return null;
+    if (!left) return hit.id === 'scale' ? { type: 'action', action: 'toggle_scale_fixed' } : null;
     /** @type {Record<import('./types.d.ts').HeaderHitRegion['id'], import('./types.d.ts').TuiActionName>} */
     const actions = { toy: 'cycle_toy', mode: snap.config.autoMode ? 'open_pose_picker' : 'auto', renderer: 'toggle_renderer', scale: 'cycle_scale', language: 'cycle_language' };
     return { type: 'action', action: actions[hit.id] };
@@ -695,6 +697,7 @@ export async function runTui(options = {}) {
   let watchDebounce = null;
   let lastRenderer = engine.config.renderer;
   let lastScale = engine.config.scale;
+  let lastFixedScale = engine.config.fixedScale;
   let lastHelp = false;
   let lastPickerActive = false;
   const posePicker = createPosePickerState();
@@ -908,13 +911,14 @@ export async function runTui(options = {}) {
       lastRenderer = snap.config.renderer;
     }
 
-    if (snap.config.scale !== lastScale) {
+    if (snap.config.scale !== lastScale || snap.config.fixedScale !== lastFixedScale) {
       if (snap.config.renderer === 'kitty') {
         preOut += kitty.clearPlacements();
       }
       clearSpriteTextRows = true;
       forceKittyPlace = true;
       lastScale = snap.config.scale;
+      lastFixedScale = snap.config.fixedScale;
     }
 
     if (snap.showHelp !== lastHelp) {
@@ -939,9 +943,9 @@ export async function runTui(options = {}) {
     const { align, clipRightRatio, srcWidth = 256, srcHeight = 256 } = snap.poseLayout;
     const scaleClamped = computeSpritePlacement({
       row: spriteStartRow, col: 1, availCols: cols, availRows: Math.max(1, spriteRows),
-      srcWidth, srcHeight, align, clipRightRatio, scale: snap.config.scale
+      srcWidth, srcHeight, align, clipRightRatio, scale: snap.config.scale, fixedScale: snap.config.fixedScale
     }).clamped;
-    const geometrySig = `${snap.config.scale}|${scaleClamped}|${align}|${clipRightRatio}|${srcWidth}|${srcHeight}`;
+    const geometrySig = `${snap.config.scale}|${snap.config.fixedScale}|${scaleClamped}|${align}|${clipRightRatio}|${srcWidth}|${srcHeight}`;
     const header = (nameEdit.active && !showBubble && !showFooter)
       ? `${BOLD}\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
       : formatHeader(snap, cols, scaleClamped, mouseEnabled);
@@ -1174,7 +1178,7 @@ export async function runTui(options = {}) {
       const layout = computeLayout(stdout.columns || 40, stdout.rows || 24);
       const snap = engine.tick(now);
       const { align, clipRightRatio, srcWidth = 256, srcHeight = 256 } = snap.poseLayout;
-      const scaleClamped = computeSpritePlacement({ row: layout.spriteStartRow, col: 1, availCols: layout.cols, availRows: Math.max(1, layout.spriteRows), srcWidth, srcHeight, align, clipRightRatio, scale: snap.config.scale }).clamped;
+      const scaleClamped = computeSpritePlacement({ row: layout.spriteStartRow, col: 1, availCols: layout.cols, availRows: Math.max(1, layout.spriteRows), srcWidth, srcHeight, align, clipRightRatio, scale: snap.config.scale, fixedScale: snap.config.fixedScale }).clamped;
       const modal = posePicker.active || snap.showHelp || nameEdit.active;
       /** @type {import('./types.d.ts').MouseGestureOutput[]} */
       let effects;
