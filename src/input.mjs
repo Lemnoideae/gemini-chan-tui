@@ -9,8 +9,8 @@ const SINGLE_KEY_MAP = new Map([
   ['T', 'poke'],
   ['f', 'feed'],
   ['F', 'feed'],
-  ['m', 'pin_next'],
-  ['M', 'pin_next'],
+  ['m', 'open_pose_picker'],
+  ['M', 'open_pose_picker'],
   [']', 'pin_next'],
   ['[', 'pin_prev'],
   ['a', 'auto'],
@@ -245,6 +245,112 @@ function parseTextBuffer(input, { allowPending = false } = {}) {
   return { textEvents, kittyErrors, pending };
 }
 
+/** @type {Record<string, import('./types.d.ts').PosePickerEvent>} */
+const PICKER_NORMAL_KEYS = {
+  h: { type: 'move', dir: 'left' }, j: { type: 'move', dir: 'down' },
+  k: { type: 'move', dir: 'up' }, l: { type: 'move', dir: 'right' },
+  i: { type: 'enter_insert', position: 'before' }, a: { type: 'enter_insert', position: 'after' },
+  I: { type: 'enter_insert', position: 'start' }, A: { type: 'enter_insert', position: 'end' },
+  '/': { type: 'enter_insert', position: 'end' },
+  g: { type: 'jump', target: 'top' }, G: { type: 'jump', target: 'bottom' },
+  ' ': { type: 'toggle_oneshot_mode' }, q: { type: 'escape' },
+  m: { type: 'escape' }, M: { type: 'escape' }
+};
+
+/** @type {Record<string, 'up' | 'down' | 'left' | 'right'>} */
+const PICKER_DIRECTIONS = { A: 'up', B: 'down', C: 'right', D: 'left' };
+
+/**
+ * @param {string} input
+ * @param {import('./types.d.ts').PosePickerMode} [mode]
+ * @param {{ allowPending?: boolean }} [options]
+ * @returns {{ pickerEvents: import('./types.d.ts').PosePickerEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[]; pending: string }}
+ */
+function parsePickerBuffer(input, mode = 'normal', { allowPending = false } = {}) {
+  /** @type {import('./types.d.ts').PosePickerEvent[]} */
+  const pickerEvents = [];
+  /** @type {import('./types.d.ts').KittyErrorEvent[]} */
+  const kittyErrors = [];
+  let pending = '';
+  let i = 0;
+  while (i < input.length) {
+    const rest = input.slice(i);
+    if (rest[0] === '\x1b') {
+      const arrow = rest.match(/^\x1b(?:\[(?:1;[0-9:]+)?|O)([A-D])/);
+      if (arrow) {
+        const dir = PICKER_DIRECTIONS[arrow[1]];
+        if (mode === 'insert' && (dir === 'left' || dir === 'right')) pickerEvents.push({ type: 'cursor', dir });
+        else pickerEvents.push({ type: 'move', dir });
+        i += arrow[0].length;
+        continue;
+      }
+      const nav = rest.match(/^\x1b(?:\[([HF])|O([HF])|\[([13456])~)/);
+      if (nav) {
+        const key = nav[1] || nav[2] || nav[3];
+        if (key === '3') pickerEvents.push({ type: 'delete' });
+        else if (key === '5' || key === '6') pickerEvents.push({ type: 'page', dir: key === '5' ? 'up' : 'down' });
+        else if (mode === 'normal') pickerEvents.push({ type: 'jump', target: key === 'H' || key === '1' ? 'top' : 'bottom' });
+        i += nav[0].length;
+        continue;
+      }
+      const csiU = rest.match(/^\x1b\[(27|13|127|9)(?:;[0-9:]+)?u/);
+      if (csiU) {
+        if (csiU[1] === '27') pickerEvents.push({ type: 'escape' });
+        else if (csiU[1] === '13') pickerEvents.push({ type: 'confirm' });
+        else if (csiU[1] === '9') pickerEvents.push({ type: 'toggle_oneshot_mode' });
+        else pickerEvents.push({ type: mode === 'normal' ? 'clear_query' : 'backspace' });
+        i += csiU[0].length;
+        continue;
+      }
+      if (rest.startsWith('\x1ba') || rest.startsWith('\x1bA')) {
+        i += 2;
+        continue;
+      }
+      const structured = consumeStructuredEscape(rest, { allowPending, kittyErrors });
+      if (structured) {
+        if (structured.pending) { pending = structured.pending; break; }
+        i += structured.consumed;
+        continue;
+      }
+      pickerEvents.push({ type: 'escape' });
+      i++;
+      continue;
+    }
+    const ch = rest[0];
+    if (ch === '\x03') pickerEvents.push({ type: 'quit' });
+    else if (ch === '\r' || ch === '\n') {
+      pickerEvents.push({ type: 'confirm' });
+      if (ch === '\r' && rest[1] === '\n') i++;
+    } else if (ch === '\t') pickerEvents.push({ type: 'toggle_oneshot_mode' });
+    else if (ch === '\x15') pickerEvents.push({ type: 'clear_query' });
+    else if (ch === '\x7f' || ch === '\x08') pickerEvents.push({ type: mode === 'normal' ? 'clear_query' : 'backspace' });
+    else if (mode === 'normal') {
+      const event = PICKER_NORMAL_KEYS[ch];
+      if (event) pickerEvents.push(event);
+    } else if (ch.charCodeAt(0) >= 0x20) {
+      let end = i + 1;
+      while (end < input.length && input.charCodeAt(end) >= 0x20 && input.charCodeAt(end) !== 0x7f) end++;
+      pickerEvents.push({ type: 'insert', text: input.slice(i, end) });
+      i = end;
+      continue;
+    }
+    i++;
+  }
+  return { pickerEvents, kittyErrors, pending };
+}
+
+/**
+ * Parse a complete picker input chunk without retaining a pending buffer.
+ * @param {Buffer | string} chunk
+ * @param {import('./types.d.ts').PosePickerMode} [mode]
+ * @returns {{ pickerEvents: import('./types.d.ts').PosePickerEvent[]; kittyErrors: import('./types.d.ts').KittyErrorEvent[] }}
+ */
+export function parsePickerInput(chunk, mode = 'normal') {
+  const input = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk ?? '');
+  const { pickerEvents, kittyErrors } = parsePickerBuffer(input, mode);
+  return { pickerEvents, kittyErrors };
+}
+
 /**
  * Stateful terminal input parser that buffers split UTF-8 bytes and ESC/APC/CSI sequences across stdin chunks.
  * @returns {import('./types.d.ts').TerminalInputParser}
@@ -274,6 +380,13 @@ export function createTerminalInputParser() {
       const { textEvents, kittyErrors, pending } = parseTextBuffer(combined, { allowPending: true });
       pendingBuffer = pending;
       return { textEvents, kittyErrors };
+    },
+
+    feedPicker(chunk, mode = 'normal') {
+      const combined = pendingBuffer + decodeChunk(chunk);
+      const { pickerEvents, kittyErrors, pending } = parsePickerBuffer(combined, mode, { allowPending: true });
+      pendingBuffer = pending;
+      return { pickerEvents, kittyErrors };
     },
 
     get pendingLength() {

@@ -25,7 +25,8 @@ Keybindings inside TUI:
   p / Space  Pet Gemini-chan
   t          Poke while working
   f          Feed tokens snack
-  m / ] / [  Pin next / previous pose
+  m          Open pose picker (hjkl move, i/a search)
+  ] / [      Pin next / previous pose
   a          Resume Auto mode
   n          Set player name
   l          Cycle language (KO / EN / JA / ZH)

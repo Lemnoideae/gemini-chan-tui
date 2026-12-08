@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { createTerminalInputParser, parseKeyInput, parseTerminalInput } from '../src/input.mjs';
+import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
+import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, openPosePicker } from '../src/pose-picker.mjs';
 import { extractWebmFrames, resolveActionFrames } from '../src/frames.mjs';
 import { KO_ACTION_COPY, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
@@ -19,6 +20,134 @@ import { computeLayout, formatBubbleBox, formatHeader, formatScaleBadge } from '
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 
 const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
+
+test('picker parser handles modal keys, UTF-8 and Kitty responses', () => {
+  const normal = parsePickerInput('hjkliaIA/gG \t\r\x1b\x7f\x1b[3~\x1b[127u\x1b[A').pickerEvents;
+  assert.deepEqual(normal.slice(0, 4), [
+    { type: 'move', dir: 'left' }, { type: 'move', dir: 'down' },
+    { type: 'move', dir: 'up' }, { type: 'move', dir: 'right' }
+  ]);
+  assert.deepEqual(normal.slice(4, 9).map(e => e.type), Array(5).fill('enter_insert'));
+  assert.deepEqual(normal.slice(9).map(e => e.type), ['jump', 'jump', 'toggle_oneshot_mode', 'toggle_oneshot_mode', 'confirm', 'escape', 'clear_query', 'delete', 'clear_query', 'move']);
+  const parser = createTerminalInputParser();
+  const korean = Buffer.from('한글abc');
+  const events = [];
+  for (const byte of korean) events.push(...parser.feedPicker(Buffer.from([byte]), 'insert').pickerEvents);
+  assert.equal(events.map(e => e.type === 'insert' ? e.text : '').join(''), '한글abc');
+  assert.deepEqual(parsePickerInput('\x1b[D\x7f\r\x1b', 'insert').pickerEvents.map(e => e.type), ['cursor', 'backspace', 'confirm', 'escape']);
+  const mixed = parsePickerInput('\x1b_Gi=7;ENOMEM\x1b\\j', 'normal');
+  assert.deepEqual(mixed.kittyErrors, [{ imageId: 7, message: 'ENOMEM' }]);
+  assert.deepEqual(mixed.pickerEvents, [{ type: 'move', dir: 'down' }]);
+  const split = createTerminalInputParser();
+  assert.equal(split.feedPicker('\x1b[', 'normal').pickerEvents.length, 0);
+  assert.deepEqual(split.feedPicker('B', 'normal').pickerEvents, [{ type: 'move', dir: 'down' }]);
+});
+
+test('pose picker filters, navigates, selects and fits small terminals', () => {
+  const actions = JSON.parse(readFileSync(join(PLUGIN_DIR, 'sidecars/gemini_chan/actions.json'), 'utf8'));
+  const items = buildPosePickerItems(actions, 'ko', key => translate('ko', key));
+  assert.equal(items.length, 30);
+  assert.equal(items.filter(item => item.oneShot).length, 4);
+  assert.ok(filterPosePickerItems(items, 'wave').some(item => item.id === 'wave'));
+  assert.ok(filterPosePickerItems(items, 'edge').some(item => item.id === 'edge_peek'));
+  const koreanLabel = items.find(item => item.id === 'wave')?.label;
+  assert.ok(koreanLabel);
+  assert.ok(filterPosePickerItems(items, koreanLabel).some(item => item.id === 'wave'));
+  assert.equal(filterPosePickerItems(items, '').length, 30);
+  const state = createPosePickerState();
+  openPosePicker(state, items);
+  /** @param {import('../src/types.d.ts').PosePickerEvent} event */
+  const apply = event => applyPosePickerEvent(state, event, items, 3);
+  assert.equal(apply({ type: 'confirm' }).selection?.kind, 'auto');
+  apply({ type: 'move', dir: 'up' });
+  assert.equal(state.selectedIndex, 29);
+  assert.equal(state.scrollOffset, 27);
+  apply({ type: 'move', dir: 'down' });
+  assert.equal(state.selectedIndex, 0);
+  apply({ type: 'page', dir: 'up' });
+  assert.equal(state.selectedIndex, 0);
+  apply({ type: 'jump', target: 'bottom' });
+  assert.equal(state.selectedIndex, 29);
+  apply({ type: 'enter_insert', position: 'end' });
+  apply({ type: 'insert', text: 'wave' });
+  assert.equal(state.mode, 'insert');
+  assert.equal(state.selectedIndex, 0);
+  assert.equal(apply({ type: 'confirm' }).selection?.mode, 'once');
+  apply({ type: 'toggle_oneshot_mode' });
+  assert.equal(apply({ type: 'confirm' }).selection?.mode, 'loop');
+  apply({ type: 'escape' });
+  assert.equal(state.mode, 'normal');
+  assert.equal(apply({ type: 'escape' }).result, 'close');
+  openPosePicker(state, items, { pinnedId: 'idle', autoMode: false });
+  assert.deepEqual(apply({ type: 'confirm' }).selection, { kind: 'pose', id: 'idle', mode: 'loop' });
+  for (const [cols, rows] of [[54, 20], [24, 6], [18, 3]]) {
+    const lines = formatPosePickerLines(state, items, { cols, rows, translate: key => translate('ko', key) });
+    assert.equal(lines.length, rows);
+    for (const line of lines) assert.ok(displayWidth(line) <= cols);
+    assert.ok(!lines[0].includes('\x1b[0m─'));
+  }
+});
+
+test('TUI routes a combined picker search and selection without leaking keys', async () => {
+  for (const renderer of ['kitty', 'halfblock']) {
+    const dir = mkdtempSync(join(tmpdir(), 'gchan-picker-tui-'));
+    try {
+      const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', renderer, '--lang', 'en'], {
+        env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
+      });
+      let output = '';
+      let sent = false;
+      let quit = false;
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data', data => {
+        output += data;
+        if (!sent) { sent = true; child.stdin.write('miidle\r'); }
+        if (!quit && output.includes('Select Pose')) { quit = true; child.stdin.write('q'); }
+      });
+      const timeout = setTimeout(() => child.kill(), 10000);
+      const status = await new Promise(resolve => child.on('close', resolve));
+      clearTimeout(timeout);
+      assert.equal(status, 0);
+      assert.ok(output.includes('Select Pose'));
+      const config = JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8'));
+      assert.equal(config.pinned, 'idle');
+      assert.equal(config.autoMode, false);
+      if (renderer === 'kitty') assert.ok(output.includes('\x1b_Ga=d,d=a,q=2\x1b\\'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test('selectPose pins, loops and replays one cycle before restoring pinned or auto', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-picker-'));
+  try {
+    const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
+    const frameDir = join(paths.frameCacheDir, 'wave');
+    mkdirSync(frameDir, { recursive: true });
+    writeJsonAtomic(join(frameDir, '.manifest.json'), { version: 1, fps: 10, frames: ['001.png', '002.png'] });
+    writeFileSync(join(frameDir, '001.png'), 'a');
+    writeFileSync(join(frameDir, '002.png'), 'b');
+    const engine = await createCompanionEngine({ paths });
+    let now = Date.now();
+    assert.equal(engine.selectPose('idle', {}, now).pinned, 'idle');
+    assert.equal(engine.tick(now).pose, 'idle');
+    assert.equal(engine.selectPose('wave', { mode: 'loop' }, now).pinned, 'wave');
+    assert.equal(engine.tick(now + 100000).pose, 'wave');
+    engine.selectPose('idle', {}, now + 100001);
+    now += 100010;
+    engine.selectPose('wave', { mode: 'once' }, now);
+    assert.equal(engine.tick(now).frameIndex, 0);
+    assert.equal(engine.tick(now + 100).frameIndex, 1);
+    engine.selectPose('wave', { mode: 'once' }, now + 100);
+    assert.equal(engine.tick(now + 100).frameIndex, 0);
+    assert.equal(engine.tick(now + 300).pose, 'idle');
+    engine.selectPose('auto', {}, now + 301);
+    assert.equal(engine.config.autoMode, true);
+    assert.equal(engine.config.pinned, null);
+    engine.selectPose('wave', { mode: 'once' }, now + 302);
+    assert.equal(engine.tick(now + 302).pose, 'wave');
+    assert.notEqual(engine.tick(now + 502).pose, 'wave');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 
 test('scale rendering keeps peek at right edge and deletes old Kitty placement before resizing', () => {
   const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
@@ -294,8 +423,9 @@ test('parseKeyInput maps Alt+A variants to toggle_renderer and leaves bare r/R u
 
   // Other bindings + Kitty APC ignored
   assert.deepEqual(parseKeyInput('\x1b_Gi=1;OK\x1b\\pfmalq'), [
-    'pet', 'feed', 'pin_next', 'auto', 'cycle_language', 'quit'
+    'pet', 'feed', 'open_pose_picker', 'auto', 'cycle_language', 'quit'
   ]);
+  assert.deepEqual(parseKeyInput('mM]['), ['open_pose_picker', 'open_pose_picker', 'pin_next', 'pin_prev']);
   assert.deepEqual(parseKeyInput('\x03'), ['quit']);
 });
 

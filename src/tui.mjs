@@ -1,5 +1,7 @@
 import { mkdirSync, watch } from 'node:fs';
 import { createTerminalInputParser } from './input.mjs';
+import { applyPosePickerEvent, buildPosePickerItems, closePosePicker, createPosePickerState, formatPosePickerLines, getPickerListRows, openPosePicker } from './pose-picker.mjs';
+import { t } from './i18n-ko.mjs';
 import { createHalfblockRenderer } from './render-halfblock.mjs';
 import { createKittyRenderer } from './render-kitty.mjs';
 import { createCompanionEngine } from './state.mjs';
@@ -318,6 +320,9 @@ export async function runTui(options = {}) {
   let lastRenderer = engine.config.renderer;
   let lastScale = engine.config.scale;
   let lastHelp = false;
+  let lastPickerActive = false;
+  const posePicker = createPosePickerState();
+  const getPickerItems = () => buildPosePickerItems(engine.actions, engine.config.language, key => t(engine.config.language, key));
   let lastCols = stdout.columns || 40;
   let lastRows = stdout.rows || 24;
   let clearSpriteTextRows = true;
@@ -379,7 +384,7 @@ export async function runTui(options = {}) {
    * @returns {string}
    */
   function nextPreloadSequence(snap) {
-    if (snap.config.renderer !== 'kitty' || snap.showHelp) return '';
+    if (snap.config.renderer !== 'kitty' || snap.showHelp || nameEdit.active || posePicker.active) return '';
     let seq = '';
     let uploaded = 0;
 
@@ -475,6 +480,15 @@ export async function runTui(options = {}) {
       lastHelp = snap.showHelp;
     }
 
+    if (posePicker.active !== lastPickerActive) {
+      if (snap.config.renderer === 'kitty') preOut += kitty.clearPlacements();
+      clearSpriteTextRows = true;
+      forceKittyPlace = true;
+      lastChromeSig = '';
+      lastSpriteSig = '';
+      lastPickerActive = posePicker.active;
+    }
+
     const { align, clipRightRatio, srcWidth = 256, srcHeight = 256 } = snap.poseLayout;
     const scaleClamped = computeSpritePlacement({
       row: spriteStartRow, col: 1, availCols: cols, availRows: Math.max(1, spriteRows),
@@ -486,15 +500,22 @@ export async function runTui(options = {}) {
       : formatHeader(snap, cols, scaleClamped);
     const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit) : [];
     const metricLines = formatMetrics(snap, cols).slice(0, metricsCount);
-    const footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
-    const footer = showFooter
-      ? (nameEdit.active && !showBubble
-          ? `\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
-          : `${DIM}${truncateDisplay(footerPlain, cols)}${RESET}`)
-      : '';
+    let footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
+    if (posePicker.active && !nameEdit.active) {
+      const hintMode = posePicker.mode === 'insert' ? 'hintInsert' : 'hintNormal';
+      const hintWidth = cols >= 54 ? 'wide' : 'narrow';
+      footerPlain = snap.t(`tui.picker.${hintMode}.${hintWidth}`);
+    }
+    let footer = '';
+    if (showFooter) {
+      footer = nameEdit.active && !showBubble
+        ? `\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
+        : `${DIM}${truncateDisplay(footerPlain, cols)}${RESET}`;
+    }
 
-    const chromeSig = `${cols}x${rows}|${snap.config.renderer}|${snap.config.language}|${geometrySig}|${snap.showHelp}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
-    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${geometrySig}|${snap.showHelp}|${snap.pose}|${snap.framePath || ''}`;
+    const pickerSig = posePicker.active ? JSON.stringify(posePicker) : '';
+    const chromeSig = `${cols}x${rows}|${snap.config.renderer}|${snap.config.language}|${geometrySig}|${snap.showHelp}|${pickerSig}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
+    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${geometrySig}|${snap.showHelp}|${pickerSig}|${snap.pose}|${snap.framePath || ''}`;
     const chromeDirty = chromeSig !== lastChromeSig;
     const spriteDirty = spriteSig !== lastSpriteSig || clearSpriteTextRows || forceKittyPlace;
 
@@ -515,7 +536,14 @@ export async function runTui(options = {}) {
     }
 
     if (spriteDirty) {
-      if (snap.showHelp && spriteRows > 0) {
+      if (posePicker.active) {
+        const lines = formatPosePickerLines(posePicker, getPickerItems(), {
+          cols, rows: spriteRows, activePinnedId: snap.config.pinned, autoMode: snap.config.autoMode, translate: snap.t
+        });
+        for (let i = 0; i < spriteRows; i++) frameOut += writeLineAt(spriteStartRow + i, lines[i] || '');
+        clearSpriteTextRows = false;
+        forceKittyPlace = false;
+      } else if (snap.showHelp && spriteRows > 0) {
         const helpLines = formatHelpLines(cols, spriteRows, snap.t);
         for (let i = 0; i < spriteRows; i++) {
           frameOut += writeLineAt(spriteStartRow + i, helpLines[i] || '');
@@ -613,6 +641,19 @@ export async function runTui(options = {}) {
   }
 
   stdin.on('data', chunk => {
+    // Dispatch incrementally so mode-changing keys affect subsequent bytes in the same read.
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    for (let i = 0; i < bytes.length; i++) {
+      let end = i + 1;
+      if (bytes[i] === 0x1b && !inputParser.pendingLength && i + 1 < bytes.length && [0x5b, 0x4f, 0x5f, 0x5d, 0x61, 0x41].includes(bytes[i + 1])) end++;
+      const part = bytes.subarray(i, end);
+      i = end - 1;
+      dispatchInput(part);
+    }
+  });
+
+  /** @param {Buffer} chunk */
+  function dispatchInput(chunk) {
     if (nameEdit.active) {
       const { textEvents, kittyErrors } = inputParser.feedText(chunk);
       handleKittyErrors(kittyErrors);
@@ -650,12 +691,34 @@ export async function runTui(options = {}) {
       return;
     }
 
+    if (posePicker.active) {
+      const { pickerEvents, kittyErrors } = inputParser.feedPicker(chunk, posePicker.mode);
+      handleKittyErrors(kittyErrors);
+      for (const event of pickerEvents) {
+        if (event.type === 'quit') { cleanup(); process.exit(0); }
+        const rows = computeLayout(stdout.columns || 40, stdout.rows || 24).spriteRows;
+        const result = applyPosePickerEvent(posePicker, event, getPickerItems(), getPickerListRows(rows));
+        if (result.result === 'confirm' && result.selection) {
+          engine.selectPose(result.selection.kind === 'auto' ? null : result.selection.id, { mode: result.selection.mode }, Date.now());
+        }
+        if (result.result !== 'none') closePosePicker(posePicker);
+      }
+      if (pickerEvents.length || kittyErrors.length) render();
+      return;
+    }
+
     const { actions, kittyErrors } = inputParser.feed(chunk);
     handleKittyErrors(kittyErrors);
     for (const action of actions) {
       if (action === 'quit') {
         cleanup();
         process.exit(0);
+      }
+      if (action === 'open_pose_picker') {
+        if (engine.tick().showHelp) engine.handleAction('toggle_help', Date.now());
+        const config = engine.config;
+        openPosePicker(posePicker, getPickerItems(), { pinnedId: config.pinned, autoMode: config.autoMode });
+        continue;
       }
       if (action === 'edit_name') {
         if (lastHelp) {
@@ -670,7 +733,7 @@ export async function runTui(options = {}) {
     if (actions.length || kittyErrors.length) {
       render();
     }
-  });
+  }
 
   stdout.on('resize', () => {
     clearSpriteTextRows = true;
