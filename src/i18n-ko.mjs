@@ -114,6 +114,30 @@ const TUI_UI_COPY = {
     ja: '前回値',
     zh: '旧数据'
   },
+  'tui.toy.selectFeather': {
+    ko: '깃털 낚시대 준비 완료! e 키로 흔들어 줘',
+    en: 'Feather Wand ready! Press e to play',
+    ja: '猫じゃらし準備OK！eキーで遊ぼう',
+    zh: '羽毛逗猫棒准备好啦！按 e 一起玩'
+  },
+  'tui.toy.selectYarn': {
+    ko: '털실 공 꺼냈다! e 키로 굴려 줘',
+    en: 'Yarn Ball out! Press e to roll',
+    ja: '毛糸玉を出したよ！eキーで転がそう',
+    zh: '毛线球拿出来啦！按 e 滚动它'
+  },
+  'tui.toy.putAway': {
+    ko: '장난감 정리 끝! 다시 작업 대기 중',
+    en: 'Toy put away! Back on standby',
+    ja: 'おもちゃを片付けたよ！待機に戻るね',
+    zh: '玩具收好啦！回到待机状态'
+  },
+  'tui.toy.busy': {
+    ko: '지금은 작업 중이라 끝나고 놀자!',
+    en: 'Busy right now — let’s play after this!',
+    ja: '今は作業中だから終わってから遊ぼうね！',
+    zh: '现在正忙着干活，等会儿再陪我玩呀！'
+  },
   'tui.quotaLabel': {
     ko: 'Quota',
     en: 'Quota',
@@ -209,6 +233,12 @@ const TUI_UI_COPY = {
     en: 'u / g      Cycle quota pool / Refresh',
     ja: 'u / g      クォータ切替 / 再取得',
     zh: 'u / g      切换配额池 / 刷新'
+  },
+  'tui.help.toy': {
+    ko: 'w / e      장난감 전환 / 놀아주기',
+    en: 'w / e      Cycle toy / Play with toy',
+    ja: 'w / e      おもちゃ切替 / 遊ぶ',
+    zh: 'w / e      切换玩具 / 逗猫玩'
   },
   'tui.help.help': {
     ko: '?          이 도움말 닫기',

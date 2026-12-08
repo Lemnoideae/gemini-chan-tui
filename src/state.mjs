@@ -419,7 +419,7 @@ export async function createCompanionEngine(options = {}) {
     { leasedWork, isWorkRecovering: pluginIsWorkRecovering, workPoseMs: pluginWorkPoseMs },
     { readHookState },
     { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs },
-    { bubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, isWorking },
+    { bubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, createToyPlay, isWorking, toyCooldownMs, toyKinds },
     { createQuotePicker, mergeLocalizedQuotes, mergeQuotes },
     { createContextSource },
     { quotaEntries, quotaPool, quotaRefreshIntervalMs, isQuotaSelection, freshQuota },
@@ -526,6 +526,8 @@ export async function createCompanionEngine(options = {}) {
 
   /** @type {Map<string, string>} */
   const lastSystemQuotes = new Map();
+  /** @type {Map<string, string>} */
+  const lastToyQuotes = new Map();
 
   /** @param {string} key @returns {string} */
   function pickSystemQuote(key) {
@@ -535,6 +537,17 @@ export async function createCompanionEngine(options = {}) {
     const candidates = pool.length > 1 ? pool.filter(line => line !== prev) : pool;
     const chosen = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length || pool.length))];
     lastSystemQuotes.set(key, chosen);
+    return formatPlayerDialogue(chosen, config.playerName);
+  }
+
+  /** @param {'feather' | 'yarn' | 'selectFeather' | 'selectYarn' | 'putAway' | 'busy'} key @returns {string} */
+  function pickToyQuote(key) {
+    const pool = localizedQuotes.ko?.toy?.[key];
+    if (!Array.isArray(pool) || pool.length === 0) return '';
+    const prev = lastToyQuotes.get(key);
+    const candidates = pool.length > 1 ? pool.filter(line => line !== prev) : pool;
+    const chosen = (candidates.length ? candidates : pool)[Math.floor(Math.random() * (candidates.length || pool.length))];
+    lastToyQuotes.set(key, chosen);
     return formatPlayerDialogue(chosen, config.playerName);
   }
 
@@ -563,6 +576,7 @@ export async function createCompanionEngine(options = {}) {
   const eventBubbles = createEventBubbles();
   const sleepTaps = createSleepTaps();
   const petPokes = wrapPetPokes(createPetPokes(), localizedQuotes.ko, () => config.playerName);
+  const toy = createToyPlay(options.random);
   const contextSource = createContextSource({ pollMs: 1200 });
   const quotaPoller = createQuotaPoller({
     fetchQuota: options.fetchQuota ?? (options.enableQuotaPolling ? () => fetchAgyQuota() : null),
@@ -638,6 +652,10 @@ export async function createCompanionEngine(options = {}) {
   let pendingFramePose = null;
   /** @type {import('./types.d.ts').PokeReaction | null} */
   let manualPoke = null;
+  /** @type {{ action: string; token: string; until: number } | null} */
+  let activeToyBurst = null;
+  let toyCooldownUntil = 0;
+  let lastImmediateSource = 'idle';
 
   /** @returns {number} */
   function nextPoseRefreshDelay() {
@@ -846,6 +864,20 @@ export async function createCompanionEngine(options = {}) {
   }
 
   /** @param {number} now */
+  function clearToyBurst(now) {
+    activeToyBurst = null;
+    toy.resolve('busy', now);
+  }
+
+  /** @param {number} now */
+  function putAwayToy(now) {
+    toy.select(null);
+    activeToyBurst = null;
+    toyCooldownUntil = 0;
+    if (currentSource === 'toy') forceImmediateTransition = true;
+  }
+
+  /** @param {number} now */
   function showTokenRewardBubble(now) {
     if (!config.showBubble) return;
     if (manualBubble && manualBubble.expiresAt > now) return;
@@ -884,6 +916,7 @@ export async function createCompanionEngine(options = {}) {
 
     if (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) {
       clearPendingTokenReward();
+      clearToyBurst(now);
       clips.cancel(now);
       return { pose: 'error', source: 'hook-error' };
     }
@@ -891,9 +924,19 @@ export async function createCompanionEngine(options = {}) {
     if (activeWork) {
       // Preempt any previous turn's lingering one-shot clip immediately when new work starts.
       clearPendingTokenReward();
+      clearToyBurst(now);
       clips.cancel(now);
       const recovering = isWorkRecovering(hookState, now);
       return { pose: schedulePose(activeWork, now, { work: activeWork, recovering }), source: 'hook-work' };
+    }
+
+    if (activeToyBurst) {
+      if (activeToyBurst.until > now) {
+        return { pose: activeToyBurst.action, source: 'toy', token: activeToyBurst.token };
+      }
+      toy.finish(activeToyBurst.token, now);
+      toyCooldownUntil = Math.max(toyCooldownUntil, now + toyCooldownMs);
+      activeToyBurst = null;
     }
 
     const hookOneShot = hookOneShots.resolve(hookState, now);
@@ -915,6 +958,7 @@ export async function createCompanionEngine(options = {}) {
     }
 
     if (telState) {
+      clearToyBurst(now);
       return { pose: schedulePose(telState, now, { work: telState === 'error' ? null : telState }), source: 'telemetry' };
     }
 
@@ -922,7 +966,7 @@ export async function createCompanionEngine(options = {}) {
       return { pose: schedulePose('reset_hype', now, { immediate: true }), source: 'quota-reset' };
     }
 
-    const idleCandidate = idleCycle(now, lastActivity, true, quotaInfo.lowQuota);
+    const idleCandidate = idleCycle(now, lastActivity, !toy.kind, quotaInfo.lowQuota);
     return { pose: schedulePose(idleCandidate, now, { work: null }), source: 'idle' };
   }
 
@@ -970,6 +1014,9 @@ export async function createCompanionEngine(options = {}) {
     if (work && pendingTokenReward && !pendingTokenReward.started) {
       pendingTokenReward = null;
     }
+    if (work || latchedError || tel) {
+      clearToyBurst(now);
+    }
 
     const elapsed = now - lastFrameAdvance;
     const count = currentFrameInfo.paths.length;
@@ -982,6 +1029,11 @@ export async function createCompanionEngine(options = {}) {
       if (currentSource === 'poke' && currentToken) {
         petPokes.finish(currentToken);
         if (manualPoke?.token === currentToken) manualPoke = null;
+      }
+      if (currentSource === 'toy' && currentToken) {
+        toy.finish(currentToken, now);
+        toyCooldownUntil = Math.max(toyCooldownUntil, now + toyCooldownMs);
+        if (activeToyBurst?.token === currentToken) activeToyBurst = null;
       }
       if (currentSource === 'hook-oneshot' && currentToken) {
         hookOneShots.finish(currentToken);
@@ -999,11 +1051,13 @@ export async function createCompanionEngine(options = {}) {
     }
     if (manualOneShot && manualOneShot.until <= now && currentSource !== 'manual-oneshot') manualOneShot = null;
     if (manualPoke && manualPoke.until !== undefined && manualPoke.until <= now && currentSource !== 'poke') manualPoke = null;
+    if (activeToyBurst && activeToyBurst.until <= now && currentSource !== 'toy') activeToyBurst = null;
 
     /** @type {{pose: string, source: string, token?: string} | null} */
     let manual = null;
     if (manualOneShot) manual = { pose: manualOneShot.id, source: 'manual-oneshot', token: String(manualOneShot.token) };
     else if (manualPoke) manual = { pose: manualPoke.id, source: 'poke', token: manualPoke.token };
+    else if (activeToyBurst) manual = { pose: activeToyBurst.action, source: 'toy', token: activeToyBurst.token };
     else if (!followTask && config.pinned && actionsById.has(config.pinned)) manual = { pose: config.pinned, source: 'pinned' };
 
     const canCommit = !hasTicked || loopCompleted || forceImmediateTransition;
@@ -1023,11 +1077,11 @@ export async function createCompanionEngine(options = {}) {
         return { pose: commit ? schedulePose(tel, now, opts) : schedulePose.peek(tel, now, opts), source: 'telemetry' };
       }
       if (pendingQuotaReset) return { pose: 'reset_hype', source: 'quota-reset' };
-      const candidate = idleCycle(now, lastActivity, true, quotaInfo.lowQuota);
+      const candidate = idleCycle(now, lastActivity, !toy.kind, quotaInfo.lowQuota);
       return { pose: commit ? schedulePose(candidate, now, { work: null }) : schedulePose.peek(candidate, now, { work: null }), source: 'idle' };
     }
     // Started specials finish their current cycle even when a new automatic target arrives.
-    const playingSpecial = !loopCompleted && ['manual-oneshot', 'poke', 'hook-oneshot', 'hook-error', 'token-reward', 'quota-reset'].includes(currentSource);
+    const playingSpecial = !loopCompleted && ['manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'token-reward', 'quota-reset'].includes(currentSource);
     const target = manual || autoTarget(canCommit && !playingSpecial);
     const manualChanged = Boolean(manual && (manual.pose !== currentPose || manual.source !== currentSource || (manual.token && manual.token !== currentToken)));
     const commit = manualChanged || (canCommit && (!playingSpecial || forceImmediateTransition));
@@ -1051,6 +1105,11 @@ export async function createCompanionEngine(options = {}) {
         if (preempting && currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
         if (preempting && currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
         if (preempting && currentSource === 'poke' && currentToken) petPokes.finish(currentToken);
+        if (preempting && currentSource === 'toy' && currentToken) {
+          toy.finish(currentToken, now);
+          toyCooldownUntil = Math.max(toyCooldownUntil, now + toyCooldownMs);
+          if (activeToyBurst?.token === currentToken) activeToyBurst = null;
+        }
         if (currentSource === 'hook-oneshot' && latchedHookOneShot?.started && preempting) {
           hookOneShots.finish(currentToken);
           consumedHookKeys.set(currentToken, now + 60_000);
@@ -1151,7 +1210,17 @@ export async function createCompanionEngine(options = {}) {
         immediateTokenRewardUntil = 0;
         resolved = computeEffectivePose(now, quotaInfo);
       }
+    } else if (resolved.source === 'toy' && activeToyBurst && currentPose === resolved.pose &&
+        currentFrameInfo.paths.length > 1 && now - lastFrameAdvance >= currentFrameInfo.frameMs) {
+      const steps = Math.max(1, Math.floor((now - lastFrameAdvance) / currentFrameInfo.frameMs));
+      if (frameIndex + steps >= currentFrameInfo.paths.length) {
+        toy.finish(activeToyBurst.token, now);
+        toyCooldownUntil = Math.max(toyCooldownUntil, now + toyCooldownMs);
+        activeToyBurst = null;
+        resolved = computeEffectivePose(now, quotaInfo);
+      }
     }
+    lastImmediateSource = resolved.source;
     const nextPose = actionsById.has(resolved.pose) ? resolved.pose : 'idle';
     const isNewOneShot = resolved.source === 'manual-oneshot' && Boolean(resolved.token) && resolved.token !== activeOneShotToken;
     if (resolved.source !== 'manual-oneshot') activeOneShotToken = '';
@@ -1257,6 +1326,11 @@ export async function createCompanionEngine(options = {}) {
       bubble: activeBubble,
       context,
       quota: quotaInfo,
+      toy: {
+        kind: toy.kind,
+        playing: Boolean(activeToyBurst && (config.transitionMode === 'loop-end' ? currentSource === 'toy' : lastImmediateSource === 'toy')),
+        cooldownRemainingMs: activeToyBurst ? 0 : Math.max(0, toyCooldownUntil - now)
+      },
       modelName,
       tool: hookState?.tool || null,
       config: { ...config },
@@ -1304,6 +1378,7 @@ export async function createCompanionEngine(options = {}) {
         return { rendererChanged: true, renderer: config.renderer };
       }
       case 'pet': {
+        clearToyBurst(now);
         if (currentPose === 'sleeping') {
           const woke = sleepTaps.tap(now);
           if (woke) {
@@ -1326,6 +1401,7 @@ export async function createCompanionEngine(options = {}) {
         return { petted: true };
       }
       case 'poke': {
+        clearToyBurst(now);
         const reactionState = isWorking(currentPose) ? currentPose : 'coding';
         const res = petPokes.react(reactionState, now, config.language);
         if (res && config.transitionMode === 'loop-end') captureManualPoke(reactionState, now);
@@ -1336,6 +1412,7 @@ export async function createCompanionEngine(options = {}) {
       }
       case 'feed': {
         clearPendingTokenReward();
+        clearToyBurst(now);
         manualPoke = null;
         const frames = resolveActionFrames(actionsById.get('eat_tokens'), paths);
         const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
@@ -1346,6 +1423,7 @@ export async function createCompanionEngine(options = {}) {
       case 'pin_next':
       case 'pin_prev': {
         clearPendingTokenReward();
+        putAwayToy(now);
         manualOneShot = null;
         manualPoke = null;
         const step = name === 'pin_next' ? 1 : -1;
@@ -1359,6 +1437,7 @@ export async function createCompanionEngine(options = {}) {
         return { pinned: chosen.id };
       }
       case 'auto': {
+        putAwayToy(now);
         manualOneShot = null;
         manualPoke = null;
         forceImmediateTransition = true;
@@ -1416,6 +1495,83 @@ export async function createCompanionEngine(options = {}) {
         void quotaPoller.refresh();
         return { quotaRefreshed: true };
       }
+      case 'cycle_toy': {
+        /** @type {(import('./types.d.ts').ToyKind | null)[]} */
+        const cycle = [null, ...toyKinds];
+        const nextKind = cycle[(cycle.indexOf(toy.kind) + 1) % cycle.length];
+        activeToyBurst = null;
+        toyCooldownUntil = 0;
+        if (nextKind !== null) {
+          if (currentPose === 'sleeping') {
+            lastActivity = now;
+            sleepTaps.reset();
+          }
+          if (!config.autoMode) {
+            config.autoMode = true;
+            config.pinned = null;
+            persistConfig();
+          }
+          toy.select(nextKind);
+          forceImmediateTransition = true;
+          const selectKey = nextKind === 'feather' ? 'selectFeather' : 'selectYarn';
+          const text = config.language === 'ko'
+            ? (pickToyQuote(selectKey) || t('ko', `tui.toy.${selectKey}`))
+            : t(config.language, `tui.toy.${selectKey}`);
+          showBubble(currentPose, text, 'love', now, 3500);
+        } else {
+          putAwayToy(now);
+          const text = config.language === 'ko'
+            ? (pickToyQuote('putAway') || t('ko', 'tui.toy.putAway'))
+            : t(config.language, 'tui.toy.putAway');
+          showBubble(currentPose, text, 'speech', now, 3000);
+        }
+        return { toy: toy.kind };
+      }
+      case 'play_toy': {
+        refreshFiles(now);
+        const activeWork = leasedWork(hookState, now);
+        const activeTel = resolveActiveTelemetryState(now);
+        const isError = (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) || activeTel === 'error';
+        if (activeWork || activeTel || isError) {
+          const text = config.language === 'ko'
+            ? (pickToyQuote('busy') || t('ko', 'tui.toy.busy'))
+            : t(config.language, 'tui.toy.busy');
+          showBubble(currentPose, text, 'speech', now, 3000);
+          return { toy: toy.kind, toyBusy: true };
+        }
+        if (!toy.kind) {
+          toy.select('feather');
+        }
+        if (currentPose === 'sleeping') {
+          lastActivity = now;
+          sleepTaps.reset();
+        }
+        if (!config.autoMode) {
+          config.autoMode = true;
+          config.pinned = null;
+          persistConfig();
+        }
+        const play = toy.approach('idle', now, true, config.language);
+        if (!play) {
+          return { toy: toy.kind };
+        }
+        clearPendingTokenReward();
+        manualOneShot = null;
+        manualPoke = null;
+        const frames = resolveActionFrames(actionsById.get(play.action), paths);
+        const clipMs = frames.paths.length * frames.frameMs;
+        activeToyBurst = {
+          action: play.action,
+          token: toy.playbackToken || `toy:${toy.burst}`,
+          until: now + Math.max(oneShotMs, clipMs + 500)
+        };
+        toyCooldownUntil = Math.max(toyCooldownUntil, now + (toy.kind === 'feather' ? toyCooldownMs : 6800));
+        const text = config.language === 'ko'
+          ? (pickToyQuote(/** @type {'feather' | 'yarn'} */ (toy.kind)) || pickQuote(play.action, false))
+          : (play.text || pickQuote(play.action, false));
+        showBubble(play.action, text, 'love', now, Math.max(bubbleDurationMs, clipMs));
+        return { toy: toy.kind, toyAction: play.action };
+      }
       case 'toggle_help': {
         showHelp = !showHelp;
         return { showHelp };
@@ -1434,12 +1590,14 @@ export async function createCompanionEngine(options = {}) {
   function selectPose(poseId, options = {}, now = Date.now()) {
     lastActivity = now;
     if (!poseId || poseId === 'auto') {
+      putAwayToy(now);
       manualOneShot = null;
       handleAction('auto', now);
       return { auto: true };
     }
     const chosen = actionsById.get(poseId);
     if (!chosen) return {};
+    putAwayToy(now);
     const mode = chosen.oneShot === true && options.mode === 'once' ? 'once' : 'loop';
     if (mode === 'loop') {
       clearPendingTokenReward();

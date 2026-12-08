@@ -26,7 +26,7 @@ const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
 function loopFixture() {
   const dir = mkdtempSync(join(tmpdir(), 'gchan-loop-'));
   const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), quotaSnapshotPath: join(dir, 'quota-snapshot.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
-  for (const id of ['idle', 'coding', 'reading', 'searching', 'wrench', 'error', 'done', 'petting', 'pout_turn', 'sweat', 'eat_tokens']) {
+  for (const id of ['idle', 'coding', 'reading', 'searching', 'wrench', 'error', 'done', 'petting', 'pout_turn', 'sweat', 'eat_tokens', 'running', 'spin', 'magic', 'proud']) {
     const folder = join(paths.frameCacheDir, id);
     mkdirSync(folder, { recursive: true });
     const frames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
@@ -1162,6 +1162,12 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
   checkWrappedPool('system.autoResume', koQuotes.system.autoResume);
   checkWrappedPool('system.nameCleared', koQuotes.system.nameCleared);
   checkWrappedPool('system.nameSet', koQuotes.system.nameSet, ['지훈', '알렉스']);
+  checkWrappedPool('toy.feather', koQuotes.toy.feather);
+  checkWrappedPool('toy.yarn', koQuotes.toy.yarn);
+  checkWrappedPool('toy.selectFeather', koQuotes.toy.selectFeather);
+  checkWrappedPool('toy.selectYarn', koQuotes.toy.selectYarn);
+  checkWrappedPool('toy.putAway', koQuotes.toy.putAway);
+  checkWrappedPool('toy.busy', koQuotes.toy.busy);
 
   const tempDir = mkdtempSync(join(tmpdir(), 'gchan-ko-'));
   try {
@@ -1832,4 +1838,195 @@ test('narrow hint width <= 40, help overlay fits rows, and quota metric line res
   assert.ok(displayWidth(stripAnsi(metrics[1])) <= 40);
   assert.ok(stripAnsi(metrics[1]).includes('Gemini·주간'));
   assert.ok(stripAnsi(metrics[1]).includes('~'));
+});
+
+test('PR 3: toy mode keybindings map w/W and e/E while leaving r/R unbound', () => {
+  assert.deepEqual(parseKeyInput('wWeE'), ['cycle_toy', 'cycle_toy', 'play_toy', 'play_toy']);
+  assert.deepEqual(parseKeyInput('rR'), []);
+});
+
+test('PR 3: toy cycling, yarn running pose, 5s loop completion, and 3200ms cooldown', async () => {
+  const f = loopFixture();
+  try {
+    const t0 = Date.now();
+    const engine1 = await createCompanionEngine({ paths: f.paths, language: 'ko', random: () => 0 });
+    assert.equal(engine1.tick(t0).toy.kind, null);
+
+    assert.equal(engine1.handleAction('cycle_toy', t0 + 10).toy, 'feather');
+    assert.equal(engine1.tick(t0 + 10).toy.kind, 'feather');
+    assert.equal(engine1.handleAction('cycle_toy', t0 + 20).toy, 'yarn');
+    assert.equal(engine1.handleAction('cycle_toy', t0 + 30).toy, null);
+
+    const autoFeather = engine1.handleAction('play_toy', t0 + 40);
+    assert.equal(autoFeather.toy, 'feather');
+    assert.ok(autoFeather.toyAction);
+    assert.equal(engine1.tick(t0 + 40).toy.kind, 'feather');
+
+    const t1 = t0 + 20_000;
+    const engine2 = await createCompanionEngine({ paths: f.paths, language: 'ko', random: () => 0 });
+    engine2.tick(t1);
+    assert.equal(engine2.handleAction('cycle_toy', t1 + 10).toy, 'feather');
+    assert.equal(engine2.handleAction('cycle_toy', t1 + 20).toy, 'yarn');
+
+    const playYarn = engine2.handleAction('play_toy', t1 + 100);
+    assert.equal(playYarn.toy, 'yarn');
+    assert.equal(playYarn.toyAction, 'running');
+
+    const activeSnap = engine2.tick(t1 + 200);
+    assert.equal(activeSnap.pose, 'running');
+    assert.equal(activeSnap.toy.kind, 'yarn');
+    assert.equal(activeSnap.toy.playing, true);
+
+    // 50-frame clip at 10fps completes at +5000ms (t1 + 5100) and triggers toy.finish cooldown
+    const finishedSnap = engine2.tick(t1 + 5100);
+    assert.equal(finishedSnap.pose, 'idle');
+    assert.equal(finishedSnap.toy.kind, 'yarn');
+    assert.equal(finishedSnap.toy.playing, false);
+    assert.ok(finishedSnap.toy.cooldownRemainingMs > 0);
+
+    // Within 3200ms cooldown window: play_toy stays idle and does not emit toyAction
+    const duringCooldown = engine2.handleAction('play_toy', t1 + 6500);
+    assert.equal(duringCooldown.toy, 'yarn');
+    assert.equal(duringCooldown.toyAction, undefined);
+    assert.equal(engine2.tick(t1 + 6500).pose, 'idle');
+
+    // Past 3200ms cooldown after clip completion: yarn plays again (alternates from 'running' to 'spin')
+    const afterCooldown = engine2.handleAction('play_toy', t1 + 8301);
+    assert.equal(afterCooldown.toyAction, 'spin');
+    assert.equal(engine2.tick(t1 + 8301).pose, 'spin');
+  } finally { f.cleanup(); }
+});
+
+test('PR 3: toy busy/error protection, work/error preemption, sleeping wake, and put-away on pose commands', async () => {
+  const f = loopFixture();
+  try {
+    const sleepingDir = join(f.paths.frameCacheDir, 'sleeping');
+    mkdirSync(sleepingDir, { recursive: true });
+    const sleepFrames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
+    writeJsonAtomic(join(sleepingDir, '.manifest.json'), { version: 1, fps: 10, frames: sleepFrames });
+    for (const frame of sleepFrames) writeFileSync(join(sleepingDir, frame), 'frame');
+
+    const t = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'ko', random: () => 0 });
+    engine.handleAction('cycle_toy', t); // feather
+    engine.handleAction('cycle_toy', t + 10); // yarn
+
+    // Busy protection during active coding
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 20, eventId: 'busy-1', turnId: 'turn-1' });
+    assert.equal(engine.tick(t + 20).pose, 'coding');
+    const busyRes = engine.handleAction('play_toy', t + 30);
+    assert.equal(busyRes.toyBusy, true);
+    assert.equal(busyRes.toyAction, undefined);
+    const busySnap = engine.tick(t + 30);
+    assert.equal(busySnap.pose, 'coding');
+    assert.ok(busySnap.bubble?.text);
+
+    // Error protection (advance across coding 5s loop boundary)
+    f.hook({ event: 'PostToolUseFailure', state: 'error', updatedAt: t + 5020, errorUntil: t + 8500, eventId: 'err-1' });
+    assert.equal(engine.tick(t + 5020).pose, 'error');
+    const errRes = engine.handleAction('play_toy', t + 5030);
+    assert.equal(errRes.toyBusy, true);
+    assert.equal(engine.tick(t + 5030).pose, 'error');
+
+    // Return to idle (advance across error 5s loop boundary), start toy play, then preempt with work
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 10_020, eventId: 'idle-1', turnId: null });
+    assert.equal(engine.tick(t + 10_020).pose, 'idle');
+    const started = engine.handleAction('play_toy', t + 10_070);
+    assert.equal(started.toyAction, 'running');
+    assert.equal(engine.tick(t + 10_080).pose, 'running');
+
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 10_100, eventId: 'preempt-work', turnId: 'turn-2' });
+    const preemptWorkSnap = engine.tick(t + 10_100);
+    assert.equal(preemptWorkSnap.pendingPose, 'coding');
+    assert.equal(preemptWorkSnap.toy.kind, 'yarn');
+    assert.equal(preemptWorkSnap.toy.playing, false);
+    assert.equal(engine.tick(t + 15_070).pose, 'coding');
+
+    // Sleeping wake on w (cycle_toy) and e (play_toy)
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 20_070, eventId: 'idle-3', turnId: null });
+    assert.equal(engine.tick(t + 20_070).pose, 'idle');
+    engine.selectPose('sleeping', {}, t + 20_100);
+    assert.equal(engine.tick(t + 20_100).pose, 'sleeping');
+    engine.handleAction('cycle_toy', t + 20_150); // yarn -> null while waking from sleep
+    assert.equal(engine.tick(t + 20_150).pose, 'idle');
+
+    engine.selectPose('sleeping', {}, t + 20_200);
+    assert.equal(engine.tick(t + 20_200).pose, 'sleeping');
+    const wakePlay = engine.handleAction('play_toy', t + 30_000);
+    assert.equal(wakePlay.toy, 'feather');
+    assert.ok(wakePlay.toyAction);
+    assert.notEqual(engine.tick(t + 30_000).pose, 'sleeping');
+
+    // Manual pose commands (auto, pin_next, selectPose) put away active toy
+    engine.handleAction('auto', t + 30_100);
+    assert.equal(engine.tick(t + 30_100).toy.kind, null);
+
+    engine.handleAction('cycle_toy', t + 30_200);
+    assert.equal(engine.tick(t + 30_200).toy.kind, 'feather');
+    engine.handleAction('pin_next', t + 30_300);
+    assert.equal(engine.tick(t + 30_300).toy.kind, null);
+
+    engine.handleAction('cycle_toy', t + 30_400);
+    assert.equal(engine.tick(t + 30_400).toy.kind, 'feather');
+    engine.selectPose('idle', {}, t + 30_500);
+    assert.equal(engine.tick(t + 30_500).toy.kind, null);
+
+    // Immediate preemption on work and error in immediate transitionMode
+    const imm = await createCompanionEngine({ paths: f.paths, language: 'ko', transitionMode: 'immediate', random: () => 0 });
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 50_000, eventId: 'imm-idle', turnId: null });
+    assert.equal(imm.tick(t + 50_000).pose, 'idle');
+    imm.handleAction('cycle_toy', t + 50_010); // feather
+    imm.handleAction('cycle_toy', t + 50_020); // yarn
+    assert.equal(imm.handleAction('play_toy', t + 50_100).toyAction, 'running');
+    assert.equal(imm.tick(t + 50_100).pose, 'running');
+
+    f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 50_200, eventId: 'imm-work', turnId: 'turn-imm' });
+    const immWork = imm.tick(t + 50_200);
+    assert.equal(immWork.pose, 'coding');
+    assert.equal(immWork.toy.kind, 'yarn');
+    assert.equal(immWork.toy.playing, false);
+
+    f.hook({ event: 'Stop', state: 'idle', updatedAt: t + 60_000, eventId: 'imm-idle-2', turnId: null });
+    assert.equal(imm.tick(t + 60_000).pose, 'idle');
+    assert.ok(imm.handleAction('play_toy', t + 60_100).toyAction);
+    assert.equal(imm.tick(t + 60_100).toy.playing, true);
+    f.hook({ event: 'PostToolUseFailure', state: 'error', updatedAt: t + 60_200, errorUntil: t + 65_000, eventId: 'imm-err' });
+    const immErr = imm.tick(t + 60_200);
+    assert.equal(immErr.pose, 'error');
+    assert.equal(immErr.toy.kind, 'yarn');
+    assert.equal(immErr.toy.playing, false);
+  } finally { f.cleanup(); }
+});
+
+test('PR 3: header toy badges, narrow hint width <= 40 across all languages, and compact help visibility', () => {
+  /** @param {string} s */
+  const stripAnsi = s => s.replace(/\x1b\[[0-9;]*m/g, '');
+  const baseSnap = /** @type {any} */ ({
+    pose: 'idle',
+    config: { language: 'ko', scale: 'auto', scalePx: null, pinned: null, autoMode: true, petCount: 0 },
+    modelName: 'gemini',
+    toy: { kind: 'feather', playing: false, cooldownRemainingMs: 0 },
+    t: (/** @type {string} */ key) => translate('ko', key)
+  });
+
+  for (let cols = 1; cols <= 80; cols++) {
+    assert.ok(displayWidth(stripAnsi(formatHeader(baseSnap, cols, true))) <= cols);
+  }
+  assert.match(stripAnsi(formatHeader(baseSnap, 60, true)), /\[WAND\]/);
+  const yarnSnap = { ...baseSnap, toy: { ...baseSnap.toy, kind: 'yarn' } };
+  assert.match(stripAnsi(formatHeader(yarnSnap, 60, true)), /\[YARN\]/);
+
+  for (const lang of /** @type {const} */ (['ko', 'en', 'ja', 'zh'])) {
+    const hint = translate(lang, 'tui.hint.narrow');
+    assert.ok(displayWidth(hint) <= 40, `${lang} tui.hint.narrow exceeds 40 cols: ${hint}`);
+  }
+
+  const helpLines = formatHelpLines(40, 16, key => translate('ko', key));
+  assert.equal(helpLines.length, 16);
+  for (const line of helpLines) {
+    assert.ok(displayWidth(stripAnsi(line)) <= 40);
+  }
+  assert.ok(helpLines.some(l => stripAnsi(l).includes('u / g')));
+  assert.ok(helpLines.some(l => stripAnsi(l).includes('w / e')));
+  assert.ok(helpLines.some(l => stripAnsi(l).includes('q / Ctrl+C')));
 });
