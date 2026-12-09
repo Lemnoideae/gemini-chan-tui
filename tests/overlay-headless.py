@@ -182,7 +182,7 @@ class OverlayHeadlessTest(unittest.TestCase):
                 ring.drag_end(None, 0, 0)
                 self.assertTrue(ring.card_open)
                 width, height = ring.dimensions()
-                self.assertEqual(width, 232)
+                self.assertEqual(width, 252)
                 ring.update_region()
                 region = ring.window.get_surface.return_value.set_input_region.call_args.args[0]
                 badge, card = ring.rectangles()
@@ -382,6 +382,294 @@ class OverlayHeadlessTest(unittest.TestCase):
             self.assertEqual(name, expected)
             self.assertEqual(tooltip[0], expected)
 
+    PRESET_ORDER = ('soft', 'medium', 'strong')
+
+    @staticmethod
+    def alpha_at(surface, x, y):
+        surface.flush()
+        return bytes(surface.get_data())[y * surface.get_stride() + x * 4 + 3]
+
+    def test_clamp_overlay_margins_uses_bubble_box_for_all_anchors(self):
+        width, height, monitor = 284, 330, (1707, 1067)
+        bx, by, bw, bh = module.bubble_rect(width)
+        self.assertEqual((bx, by, bw, bh), (8, module.BUBBLE_TOP_PAD, 268, module.BUBBLE_H))
+        self.assertEqual(module.SPRITE_TOP, 86)
+        self.assertEqual(module.overlay_height(220), 330)
+        self.assertEqual(module.overlay_width(100), 284)
+        clamp = lambda mx, my, anchor, mon=monitor: module.clamp_overlay_margins(mx, my, anchor, width, height, mon)
+        self.assertEqual(clamp(-999, -999, 'bottom-right'), (-8, 0))
+        self.assertEqual(clamp(99999, 99999, 'bottom-right'), (1707 - (width - bx), 1067 - (height - by)))
+        self.assertEqual(clamp(-999, -999, 'bottom-left'), (-8, 0))
+        self.assertEqual(clamp(99999, 99999, 'bottom-left'), (1707 - (bx + bw), 1067 - (height - by)))
+        self.assertEqual(clamp(-999, -999, 'top-right'), (-8, -by))
+        self.assertEqual(clamp(99999, 99999, 'top-right'), (1707 - (width - bx), 1067 - height))
+        self.assertEqual(clamp(-999, -999, 'top-left'), (-8, -by))
+        self.assertEqual(clamp(99999, 99999, 'top-left'), (1707 - (bx + bw), 1067 - height))
+        self.assertEqual(clamp(-5, 7, 'bottom-right'), (-5, 7))
+        self.assertEqual(clamp(99999, 99999, 'bottom-right', None), (99999, 99999))
+        self.assertEqual(module.clamp_overlay_margins(0, 0, 'top-left', 284, 330, (100, 100)), (-8, -10))
+
+    def test_right_edge_metrics_and_edge_docked_dedup(self):
+        self.assertEqual(module.right_edge_metrics(-8, 'bottom-right', 284), (True, 276))
+        self.assertEqual(module.right_edge_metrics(-4, 'top-right', 284), (True, 280))
+        self.assertEqual(module.right_edge_metrics(-3, 'top-right', 284)[0], False)
+        self.assertEqual(module.right_edge_metrics(0, 'bottom-right', 284), (False, 284))
+        self.assertEqual(module.right_edge_metrics(1431, 'bottom-left', 284, (1707, 1067)), (True, 276))
+        self.assertEqual(module.right_edge_metrics(100, 'bottom-left', 284, (1707, 1067))[0], False)
+        self.assertEqual(module.right_edge_metrics(1431, 'bottom-left', 284), (False, None))
+        shell = self.fake_shell()
+        overlay = module.Overlay.__new__(module.Overlay)
+        overlay.snap = {'overlayConfig': {'anchor': 'bottom-right', 'size': 160}}
+        overlay.window = Mock()
+        overlay.current_margin = (24, 24)
+        with patch.object(module, 'Gtk4LayerShell', shell), patch.object(module, 'monitor_geometry', return_value=(1707, 1067)), patch.object(module, 'send') as send:
+            overlay.set_margins(100, 30)
+            send.assert_not_called()
+            overlay.set_margins(-50, 30)
+            self.assertEqual(overlay.current_margin, (-8, 30))
+            shell.set_margin.assert_any_call(overlay.window, 'right', -8)
+            send.assert_called_once_with({'type': 'set_edge_docked', 'docked': True})
+            overlay.set_margins(-8, 40)
+            overlay.set_margins(-6, 40)
+            self.assertEqual(send.call_count, 1)
+            overlay.set_margins(60, 40)
+            self.assertEqual(send.call_args_list[-1], call({'type': 'set_edge_docked', 'docked': False}))
+            overlay.set_margins(70, 40)
+            self.assertEqual(send.call_count, 2)
+
+    def test_apply_config_reclamps_when_size_shrinks(self):
+        shell = self.fake_shell()
+        overlay = module.Overlay.__new__(module.Overlay)
+        overlay.snap = {'overlayConfig': {'anchor': 'bottom-right', 'size': 280, 'marginX': -90, 'marginY': 24}}
+        overlay.window = Mock()
+        overlay.area = Mock()
+        overlay.dragging = False
+        overlay.layout_key = None
+        overlay.margin_key = None
+        overlay.current_margin = (0, 0)
+        overlay.cache = module.OrderedDict()
+        with patch.object(module, 'Gtk4LayerShell', shell), patch.object(module, 'monitor_geometry', return_value=(1707, 1067)), patch.object(module, 'send'):
+            overlay.apply_config()
+            self.assertEqual(overlay.current_margin[0], -90)
+            overlay.snap['overlayConfig']['size'] = 160
+            overlay.apply_config()
+            self.assertEqual(overlay.current_margin[0], -8)
+
+    def test_docked_edge_peek_aligns_clipped_edge_to_desktop_edge(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = str(Path(directory) / 'peek.png')
+            cairo.ImageSurface(cairo.FORMAT_ARGB32, 392, 252).write_to_png(path)
+            for shadow in ('off', 'medium'):
+                overlay = module.Overlay.__new__(module.Overlay)
+                overlay.cache = module.OrderedDict()
+                overlay.boxes = {}
+                overlay.snap = {'overlayConfig': {'size': 220, 'shadow': shadow}, 'framePath': path, 'poseLayout': {'align': 'right', 'clipRightRatio': 0.25}}
+                surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 366, 330)
+                overlay.draw(None, cairo.Context(surface), 366, 330)
+                x, _y, w, _h = overlay.boxes['sprite']
+                self.assertLessEqual(abs(x + w - (12 + 342)), 1)  # undocked keeps the sprite's own right edge
+                overlay.edge_docked = True
+                overlay.edge_right_x = 300
+                overlay.draw(None, cairo.Context(surface), 366, 330)
+                x, _y, w, _h = overlay.boxes['sprite']
+                self.assertLessEqual(abs(x + w - 300), 1)
+                self.assertEqual(self.alpha_at(surface, 301, 200), 0)
+
+    def test_shadow_presets_produce_ordered_pixel_alpha(self):
+        self.assertIsNone(module.SHADOW_PRESETS['off'])
+        self.assertIsNone(module.shadow_preset({'shadow': 'off'}))
+        self.assertIs(module.shadow_preset({}), module.SHADOW_PRESETS['medium'])
+        sprite = cairo.ImageSurface(cairo.FORMAT_ARGB32, 60, 60)
+        sc = cairo.Context(sprite)
+        sc.set_source_rgba(1, 1, 1, 1)
+        sc.paint()
+        self.assertIsNone(module.make_sprite_shadow(sprite, 60, 60, 1.0, 1.0, None))
+        centre, below = {}, {}
+        for name in self.PRESET_ORDER:
+            preset = module.SHADOW_PRESETS[name]
+            result = module.make_sprite_shadow(sprite, 60, 60, 1.0, 1.0, preset)
+            self.assertIsNotNone(result)
+            shadow, pad = result
+            self.assertEqual(shadow.get_width(), 60 + 2 * pad)
+            centre[name] = self.alpha_at(shadow, pad + 30, pad + 30)
+            below[name] = self.alpha_at(shadow, pad + 30, pad + 60 + 2)
+            self.assertGreater(centre[name], 0)
+            self.assertAlmostEqual(centre[name], preset['alpha'] * 255, delta=12)
+        self.assertLess(centre['soft'], centre['medium'])
+        self.assertLess(centre['medium'], centre['strong'])
+        self.assertGreater(below['strong'], 0)
+        scaled = cairo.ImageSurface(cairo.FORMAT_ARGB32, 90, 90)
+        scaled.set_device_scale(1.5, 1.5)
+        cairo.Context(scaled).paint_with_alpha(1)
+        shadow, pad = module.make_sprite_shadow(scaled, 60, 60, 1.5, 1.5, module.SHADOW_PRESETS['medium'])
+        self.assertEqual(shadow.get_device_scale(), (1.5, 1.5))
+        self.assertGreater(shadow.get_width(), 90)
+
+    def test_bubble_toy_ring_and_card_shadows_respect_preset(self):
+        def render(draw, preset):
+            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 260, 220)
+            draw(cairo.Context(surface), preset)
+            return surface
+        box = lambda cr, preset: module.draw_rounded_shadow(cr, 40, 40, 100, 60, 12, preset)
+        circle = lambda cr, preset: module.draw_circle_shadow(cr, 100, 100, 31, preset)
+        ring = lambda cr, preset: module.draw_ring_badge(cr, 100, 100, 50, 'CTX', (0.5, 0.8, 0.9), (0.2, 0.2, 0.2), None, preset)
+        card = lambda cr, preset: self.card_for(preset).draw_card(cr, (40, 40, 100, 60))
+        probes = ((box, 90, 40 + 60 + 4), (circle, 100, 100 + 31 + 4), (ring, 100, 100 + 31 + 4), (card, 90, 40 + 60 + 4))
+        for draw, px, py in probes:
+            self.assertEqual(self.alpha_at(render(draw, None), px, py), 0, draw)
+            levels = [self.alpha_at(render(draw, module.SHADOW_PRESETS[name]), px, py) for name in self.PRESET_ORDER]
+            self.assertTrue(all(level > 0 for level in levels), (draw, levels))
+            self.assertLess(levels[0], levels[2], (draw, levels))
+        hud_overlay = module.Overlay.__new__(module.Overlay)
+        for preset, expect in ((None, False), (module.SHADOW_PRESETS['strong'], True)):
+            hud, _boxes = hud_overlay._render_hud(284, 330, 220, 1.0, 1.0, True, 'hello', 'normal', 'yarn', preset)
+            bx, by, bw, bh = module.bubble_rect(284)
+            self.assertEqual(self.alpha_at(hud, bx + 20, by + bh + 3) > 0, expect)
+            self.assertEqual(self.alpha_at(hud, 142 - 46 + 2, module.SPRITE_TOP + 220 + 2 + 16 + 3) > 0, expect)
+
+    def card_for(self, preset):
+        name = next((key for key, value in module.SHADOW_PRESETS.items() if value is preset), 'off')
+        ring = self.make_ring('ctx', {'overlayConfig': {'shadow': name}, 'context': {'available': False}})
+        return ring
+
+    def test_ring_window_geometry_has_shadow_padding_but_tight_input_region(self):
+        snap = {'overlayConfig': {'anchor': 'bottom-right'}, 'quota': {'pools': []}}
+        ring = self.make_ring('ctx', snap)
+        self.assertEqual(ring.dimensions(), (92, 92))
+        badge, card = ring.rectangles()
+        self.assertEqual(badge, (8, 8, 76, 76))
+        self.assertIsNone(card)
+        ring.card_open = True
+        width, height = ring.dimensions()
+        self.assertEqual((width, height), (252, 92 + 8 + 150 + 10))
+        badge, card = ring.rectangles()
+        self.assertEqual(badge, (width - 92 + 8, height - 92 + 8, 76, 76))
+        self.assertEqual(card, (10, 10, 232, 150))
+        snap['overlayConfig']['anchor'] = 'top-left'
+        badge, card = ring.rectangles()
+        self.assertEqual(badge, (8, 8, 76, 76))
+        self.assertEqual(card, (10, 100, 232, 150))
+        # Shadow changes force a redraw; identical snapshots do not.
+        shell = self.fake_shell()
+        with patch.object(module, 'Gtk4LayerShell', shell), patch.object(module.GLib, 'idle_add'):
+            fresh = self.make_ring('ctx', {'characterVisible': True, 'overlayConfig': {'shadow': 'soft'}})
+            fresh.sync(fresh.snap, 24, 30, 300, 316)
+            fresh.area.queue_draw.reset_mock()
+            fresh.sync(fresh.snap, 24, 30, 300, 316)
+            fresh.area.queue_draw.assert_not_called()
+            fresh.sync({'characterVisible': True, 'overlayConfig': {'shadow': 'strong'}}, 24, 30, 300, 316)
+            fresh.area.queue_draw.assert_called_once()
+
+    def test_shadow_menu_is_one_level_in_tray_and_popover(self):
+        snap = {'labels': {'shadow': 'Shadow', 'shadow.soft': 'Soft'}, 'overlayConfig': {'shadow': 'soft'}, 'config': {}}
+        for spec in (module.build_menu_spec(snap), module.build_tray_menu_spec(snap)):
+            entry = next(item for item in spec if item['id'] == 'shadow')
+            self.assertEqual(entry['kind'], 'submenu')
+            self.assertEqual(entry['label'], 'Shadow')
+            self.assertEqual([child['id'] for child in entry['children']], ['shadow.off', 'shadow.soft', 'shadow.medium', 'shadow.strong'])
+            self.assertEqual(next(child for child in entry['children'] if child['checked'])['id'], 'shadow.soft')
+            self.assertEqual(entry['children'][3]['command'], {'type': 'set_config', 'patch': {'shadow': 'strong'}})
+            self.assertEqual(entry['children'][1]['label'], 'Soft')
+        for item in module.build_tray_menu_spec(snap):
+            if item['kind'] == 'submenu':
+                self.assertFalse(any(child['kind'] == 'submenu' for child in item['children']), item['id'])
+
+    def test_clamp_ring_margins_across_all_anchors_and_card_states(self):
+        ring_snap = {'overlayConfig': {'anchor': 'bottom-right'}, 'quota': {'pools': []}}
+        ring = self.make_ring('ctx', ring_snap)
+        closed_rect = module.ring_visible_rect(*ring.rectangles())
+        self.assertEqual(closed_rect, (15, 15, 62, 62))
+        for anchor in ('bottom-right', 'bottom-left', 'top-right', 'top-left'):
+            self.assertEqual(module.clamp_ring_margins(-99, -99, anchor, 92, 92, closed_rect, (1707, 1067)), (-15, -15))
+            self.assertEqual(module.clamp_ring_margins(9999, 9999, anchor, 92, 92, closed_rect, (1707, 1067)), (1630, 990))
+            self.assertEqual(module.clamp_ring_margins(-99, 9999, anchor, 92, 92, closed_rect, None), (-15, 9999))
+        ring.card_open = True
+        w, h = ring.dimensions()
+        open_rect = module.ring_visible_rect(*ring.rectangles())
+        self.assertEqual(open_rect, (10, 10, 232, 235))
+        self.assertEqual(module.clamp_ring_margins(-99, -99, 'bottom-right', w, h, open_rect, (1707, 1067)), (-10, -15))
+        self.assertEqual(module.clamp_ring_margins(9999, 9999, 'bottom-right', w, h, open_rect, (1707, 1067)), (1465, 817))
+        self.assertEqual(module.clamp_ring_margins(-99, -99, 'top-left', w, h, open_rect, (1707, 1067)), (-10, -10))
+        self.assertEqual(module.clamp_ring_margins(9999, 9999, 'top-left', w, h, open_rect, (1707, 1067)), (1465, 822))
+
+    def test_ring_edge_drag_clamps_without_runaway_and_reverses_without_deadzone(self):
+        shell = self.fake_shell()
+        snap = {'characterVisible': True, 'overlayConfig': {'anchor': 'bottom-right', 'ctxPos': {'marginX': 1620, 'marginY': 24}}, 'context': {'available': True, 'percent': 40}}
+        with patch.object(module, 'Gtk4LayerShell', shell), patch.object(module, 'monitor_geometry', return_value=(1707, 1067)), patch.object(module.GLib, 'idle_add'), patch.object(module, 'send'):
+            ring = self.make_ring('ctx', snap)
+            ring.sync(snap, 24, 30, 300, 316)
+            self.assertEqual(ring.current_margin, (1620, 24))
+            ring.drag_begin(None, 20, 20)
+            # Push past the left desktop edge (1630 limit): margin stays capped at 1630, never 7612.
+            ring.drag_update(None, -11, 0)
+            self.assertEqual(ring.current_margin[0], 1630)
+            ring.drag_update(None, -11, 0)
+            self.assertEqual(ring.current_margin[0], 1630)
+            # Reversing from clamped dx=-11 to dx=-6 moves right immediately without deadzone.
+            ring.drag_update(None, -6, 0)
+            self.assertEqual(ring.current_margin[0], 1625)
+            ring.drag_end(None, 0, 0)
+            # Push past the anchored right edge (-15 limit) and reverse.
+            snap['overlayConfig']['ctxPos'] = {'marginX': -5, 'marginY': 24}
+            ring.sync(snap, 24, 30, 300, 316)
+            ring.drag_begin(None, 20, 20)
+            ring.drag_update(None, 12, 0)
+            self.assertEqual(ring.current_margin[0], -15)
+            ring.drag_update(None, 12, 0)
+            ring.drag_update(None, 7, 0)
+            self.assertEqual(ring.current_margin[0], -10)
+            ring.drag_end(None, 0, 0)
+            # Unclamped sub-pixel moves still accumulate instead of getting eaten by residual.
+            snap['overlayConfig']['ctxPos'] = {'marginX': 500, 'marginY': 100}
+            ring.sync(snap, 24, 30, 300, 316)
+            ring.drag_begin(None, 20, 20)
+            ring.drag_update(None, -6, 0)
+            self.assertEqual(ring.current_margin[0], 506)
+            ring.drag_update(None, -0.4, 0)
+            self.assertEqual(ring.current_margin[0], 506)
+            ring.drag_update(None, -0.8, 0)
+            self.assertEqual(ring.current_margin[0], 507)
+
+    def test_ring_realized_and_card_toggle_clamp_and_restore(self):
+        shell = self.fake_shell()
+        snap = {'characterVisible': True, 'overlayConfig': {'anchor': 'bottom-right', 'ctxPos': {'marginX': 7612, 'marginY': 0}}, 'context': {'available': True, 'percent': 50}}
+        with patch.object(module, 'Gtk4LayerShell', shell), patch.object(module, 'monitor_geometry', side_effect=[None, (1707, 1067), (1707, 1067), (1707, 1067)]), patch.object(module.GLib, 'idle_add'), patch.object(module, 'send'):
+            ring = self.make_ring('ctx', snap)
+            ring.sync(snap, 24, 30, 300, 316)
+            self.assertEqual(ring.current_margin, (7612, 0))
+            ring.realized()
+            self.assertEqual(ring.current_margin, (1630, 0))
+            snap['overlayConfig']['ctxPos'] = {'marginX': 1630, 'marginY': 0}
+            ring.drag_begin(None, 10, 10)
+            ring.drag_end(None, 0, 0)
+            self.assertTrue(ring.card_open)
+            self.assertEqual(ring.current_margin, (1465, 0))
+            ring.drag_begin(None, 10, 10)
+            ring.drag_end(None, 0, 0)
+            self.assertFalse(ring.card_open)
+            self.assertEqual(ring.current_margin, (1630, 0))
+
+    def test_overlay_clamped_drag_reversal_has_no_deadzone(self):
+        shell = self.fake_shell()
+        overlay = module.Overlay.__new__(module.Overlay)
+        overlay.snap = {'overlayConfig': {'anchor': 'bottom-right', 'size': 160, 'marginX': 0, 'marginY': 24}}
+        overlay.window = Mock()
+        overlay.area = Mock()
+        overlay.dragging = False
+        overlay.grab_active = False
+        overlay.layout_key = None
+        overlay.margin_key = None
+        overlay.current_margin = (0, 24)
+        overlay.drag_residual = (0.0, 0.0)
+        overlay.cache = module.OrderedDict()
+        with patch.object(module, 'Gtk4LayerShell', shell), patch.object(module, 'monitor_geometry', return_value=(1707, 1067)), patch.object(module, 'send'):
+            overlay.drag_begin(None, 10, 10)
+            overlay.drag_update(None, 15, 0)
+            self.assertEqual(overlay.current_margin[0], -8)
+            overlay.drag_update(None, 15, 0)
+            overlay.drag_update(None, 10, 0)
+            self.assertEqual(overlay.current_margin[0], -3)
+
     def test_ring_visibility_and_attached_follow_character(self):
         shell = self.fake_shell()
         snap = {'characterVisible': False, 'overlayConfig': {'showCharacter': False, 'showCtx': True, 'showQuota': True, 'size': 220}}
@@ -484,7 +772,7 @@ class OverlayHeadlessTest(unittest.TestCase):
         with patch.object(module.cairo, 'ImageSurface', side_effect=create_surface):
             ring.draw(widget, cairo.Context(recording), 80, 90)
         self.assertEqual(len(surfaces), 1)
-        self.assertEqual((surfaces[0].get_width(), surfaces[0].get_height()), (120, 135))
+        self.assertEqual((surfaces[0].get_width(), surfaces[0].get_height()), (138, 138))
         self.assertEqual(surfaces[0].get_device_scale(), (1.5, 1.5))
         self.assertGreater(recording.ink_extents()[2], 0)
 
@@ -598,7 +886,7 @@ class OverlayHeadlessTest(unittest.TestCase):
             surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 260, 390)
             overlay.draw(None, cairo.Context(surface), 260, 390)
             self.assertEqual(set(overlay.boxes), {'sprite', 'bubble'})
-            self.assertEqual(overlay.boxes['sprite'], (75, 78, 165, 220))
+            self.assertEqual(overlay.boxes['sprite'], (75, 86, 165, 220))
             overlay.snap['bubble']['style'] = 'thought'
             overlay.draw(None, cairo.Context(surface), 260, 390)
             self.assertEqual(set(overlay.boxes), {'sprite', 'bubble'})
@@ -636,7 +924,7 @@ class OverlayHeadlessTest(unittest.TestCase):
             }
             surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 366, 390)
             overlay.draw(None, cairo.Context(surface), 366, 390)
-            self.assertEqual(overlay.boxes['sprite'], (12, 78, 342, 220))
+            self.assertEqual(overlay.boxes['sprite'], (12, 86, 342, 220))
             with patch.object(module.PangoCairo, 'create_layout', wraps=module.PangoCairo.create_layout) as mock_layout:
                 overlay.draw(None, cairo.Context(surface), 366, 390)
                 self.assertEqual(mock_layout.call_count, 0)

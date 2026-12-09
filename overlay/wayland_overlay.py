@@ -59,6 +59,233 @@ def sprite_dimensions(size, src_w, src_h, max_width=None):
     return max(1, round(src_w * scale)), max(1, round(src_h * scale))
 
 
+BUBBLE_TOP_PAD = 10
+BUBBLE_H = 66
+SPRITE_TOP = BUBBLE_TOP_PAD + BUBBLE_H + 10
+BOTTOM_PAD = 24
+RING_SHADOW_PAD = 10
+RING_BADGE = 76
+RING_CELL = RING_BADGE + 16
+RING_CIRCLE_INSET = 7
+RING_CARD_W = 232
+RING_CARD_GAP = 8
+EDGE_DOCK_TOLERANCE = 4
+SHADOW_PRESETS = {
+    'off': None,
+    'soft': {'alpha': 0.24, 'offset_y': 3, 'radius': 6, 'layers': 4, 'downscale': 3},
+    'medium': {'alpha': 0.40, 'offset_y': 5, 'radius': 10, 'layers': 6, 'downscale': 4},
+    'strong': {'alpha': 0.58, 'offset_y': 7, 'radius': 14, 'layers': 8, 'downscale': 5},
+}
+SHADOW_COLOR = (10 / 255, 14 / 255, 24 / 255)
+
+
+def shadow_preset(cfg):
+    name = (cfg or {}).get('shadow', 'medium')
+    return SHADOW_PRESETS[name] if name in SHADOW_PRESETS else SHADOW_PRESETS['medium']
+
+
+def overlay_width(sprite_w):
+    return max(284, sprite_w + 24)
+
+
+def overlay_height(size):
+    return size + SPRITE_TOP + BOTTOM_PAD
+
+
+def bubble_rect(width):
+    bw = min(width - 16, 268)
+    return (width - bw) // 2, BUBBLE_TOP_PAD, bw, BUBBLE_H
+
+
+def monitor_geometry(window):
+    try:
+        surface = window.get_surface()
+        display = Gdk.Display.get_default()
+        if surface is None or display is None:
+            return None
+        monitor = display.get_monitor_at_surface(surface)
+        if monitor is None:
+            return None
+        geometry = monitor.get_geometry()
+        return (geometry.width, geometry.height) if geometry.width > 0 and geometry.height > 0 else None
+    except (AttributeError, TypeError, GLib.Error):
+        return None
+
+
+def clamp_overlay_margins(margin_x, margin_y, anchor, width, height, monitor_size=None):
+    """Clamp so the speech-bubble box (left/right/top) and the window bottom stay on the desktop."""
+    bx, by, bw, _bh = bubble_rect(width)
+    right_pad = width - (bx + bw)
+    mon_w, mon_h = monitor_size if monitor_size else (None, None)
+    if anchor.endswith('right'):
+        min_x, max_x = -right_pad, (mon_w - (width - bx) if mon_w is not None else None)
+    else:
+        min_x, max_x = -bx, (mon_w - (bx + bw) if mon_w is not None else None)
+    if anchor.startswith('top'):
+        min_y, max_y = -by, (mon_h - height if mon_h is not None else None)
+    else:
+        min_y, max_y = 0, (mon_h - (height - by) if mon_h is not None else None)
+    if max_x is not None:
+        max_x = max(min_x, max_x)
+    if max_y is not None:
+        max_y = max(min_y, max_y)
+    x = max(min_x, round(margin_x))
+    y = max(min_y, round(margin_y))
+    if max_x is not None:
+        x = min(max_x, x)
+    if max_y is not None:
+        y = min(max_y, y)
+    return x, y
+
+
+def ring_visible_rect(ring, card=None):
+    """Tight bounding box around the visible ring circle (and open detail card), excluding transparent padding."""
+    rx, ry, rw, rh = ring
+    cx0, cy0 = rx + RING_CIRCLE_INSET, ry + RING_CIRCLE_INSET
+    cx1, cy1 = rx + rw - RING_CIRCLE_INSET, ry + rh - RING_CIRCLE_INSET
+    if card is None:
+        return cx0, cy0, cx1 - cx0, cy1 - cy0
+    kx, ky, kw, kh = card
+    x0, y0 = min(cx0, kx), min(cy0, ky)
+    return x0, y0, max(cx1, kx + kw) - x0, max(cy1, ky + kh) - y0
+
+
+def clamp_ring_margins(margin_x, margin_y, anchor, width, height, visible_rect, monitor_size=None):
+    """Clamp ring margins so the visible badge/card stays inside desktop edges across all four anchors."""
+    vx, vy, vw, vh = visible_rect
+    right_pad = width - (vx + vw)
+    bottom_pad = height - (vy + vh)
+    mon_w, mon_h = monitor_size if monitor_size else (None, None)
+    if anchor.endswith('right'):
+        min_x, max_x = -right_pad, (mon_w - (width - vx) if mon_w is not None else None)
+    else:
+        min_x, max_x = -vx, (mon_w - (vx + vw) if mon_w is not None else None)
+    if anchor.startswith('top'):
+        min_y, max_y = -vy, (mon_h - (vy + vh) if mon_h is not None else None)
+    else:
+        min_y, max_y = -bottom_pad, (mon_h - (height - vy) if mon_h is not None else None)
+    if max_x is not None:
+        max_x = max(min_x, max_x)
+    if max_y is not None:
+        max_y = max(min_y, max_y)
+    x = max(min_x, round(margin_x))
+    y = max(min_y, round(margin_y))
+    if max_x is not None:
+        x = min(max_x, x)
+    if max_y is not None:
+        y = min(max_y, y)
+    return x, y
+
+
+def apply_clamped_drag_delta(current_margin, residual, dx, dy, anchor, set_margins):
+    """Apply GtkGestureDrag (dx, dy) without accumulating clamped overhang into margins or residuals."""
+    old_x, old_y = current_margin
+    rx, ry = residual
+    sign_x = -1 if anchor.endswith('right') else 1
+    sign_y = -1 if anchor.startswith('bottom') else 1
+    desired_x = round(old_x + sign_x * (dx - rx))
+    desired_y = round(old_y + sign_y * (dy - ry))
+    result = set_margins(desired_x, desired_y)
+    new_x, new_y = (desired_x, desired_y) if result is None else result
+    next_rx = dx - sign_x * (new_x - old_x) if new_x != desired_x else 0.0
+    next_ry = dy - sign_y * (new_y - old_y) if new_y != desired_y else 0.0
+    return (next_rx, next_ry)
+
+
+def right_edge_metrics(margin_x, anchor, width, monitor_size=None, tolerance=EDGE_DOCK_TOLERANCE):
+    """Return (docked, desktop_right_x in window-local coordinates)."""
+    bx, _by, bw, _bh = bubble_rect(width)
+    if anchor.endswith('right'):
+        dist_right = margin_x + (width - (bx + bw))
+        desktop_right_x = width + margin_x
+    elif monitor_size:
+        dist_right = monitor_size[0] - (margin_x + bx + bw)
+        desktop_right_x = monitor_size[0] - margin_x
+    else:
+        return False, None
+    return dist_right <= tolerance, desktop_right_x
+
+
+def draw_rounded_shadow(cr, x, y, w, h, r, preset):
+    if not preset:
+        return
+    layers = preset['layers']
+    radius = preset['radius']
+    cr.save()
+    for i in range(layers):
+        grow = radius * (i / max(1, layers - 1)) - radius * 0.35
+        gx, gy, gw, gh = x - grow, y + preset['offset_y'] - grow, w + 2 * grow, h + 2 * grow
+        if gw <= 0 or gh <= 0:
+            continue
+        rounded(cr, gx, gy, gw, gh, max(0, r + grow))
+        cr.set_source_rgba(*SHADOW_COLOR, preset['alpha'] / layers * 1.6)
+        cr.fill()
+    cr.restore()
+    cr.new_path()
+
+
+def draw_circle_shadow(cr, cx, cy, r, preset):
+    if not preset:
+        return
+    layers = preset['layers']
+    radius = preset['radius']
+    cr.save()
+    for i in range(layers):
+        grow = radius * (i / max(1, layers - 1)) - radius * 0.35
+        if r + grow <= 0:
+            continue
+        cr.new_path()
+        cr.arc(cx, cy + preset['offset_y'], r + grow, 0, 2 * math.pi)
+        cr.set_source_rgba(*SHADOW_COLOR, preset['alpha'] / layers * 1.6)
+        cr.fill()
+    cr.restore()
+    cr.new_path()
+
+
+def make_sprite_shadow(surface, draw_w, draw_h, scale_x, scale_y, preset):
+    """Soft silhouette shadow of a scaled sprite; returns (surface, pad) in logical units, or None."""
+    if not preset or surface is None:
+        return None
+    pad = math.ceil(preset['radius'] + preset['offset_y'])
+    pad_px_x, pad_px_y = math.ceil(pad * scale_x), math.ceil(pad * scale_y)
+    src_w, src_h = surface.get_width(), surface.get_height()
+    full_w, full_h = src_w + 2 * pad_px_x, src_h + 2 * pad_px_y
+    down = max(1, int(preset['downscale']))
+    small_w, small_h = max(1, math.ceil(full_w / down)), max(1, math.ceil(full_h / down))
+    try:
+        small = cairo.ImageSurface(cairo.FORMAT_ARGB32, small_w, small_h)
+        sc = cairo.Context(small)
+        sc.scale(small_w / full_w, small_h / full_h)
+        sc.translate(pad_px_x, pad_px_y)
+        # The sprite carries a device scale; undo it so we sample raw pixels.
+        sc.scale(*surface.get_device_scale())
+        sc.set_source_surface(surface, 0, 0)
+        sc.get_source().set_filter(cairo.FILTER_BILINEAR)
+        sc.paint()
+        blurred = small
+        for _ in range(2):
+            previous, blurred = blurred, cairo.ImageSurface(cairo.FORMAT_ARGB32, small_w, small_h)
+            bc = cairo.Context(blurred)
+            bc.set_operator(cairo.OPERATOR_ADD)
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                bc.set_source_surface(previous, dx, dy)
+                bc.paint_with_alpha(0.25)
+        shadow = cairo.ImageSurface(cairo.FORMAT_ARGB32, full_w, full_h)
+        fc = cairo.Context(shadow)
+        fc.scale(full_w / small_w, full_h / small_h)
+        fc.set_source_surface(blurred, 0, 0)
+        fc.get_source().set_filter(cairo.FILTER_BILINEAR)
+        fc.paint()
+        fc.identity_matrix()
+        fc.set_operator(cairo.OPERATOR_IN)
+        fc.set_source_rgba(*SHADOW_COLOR, preset['alpha'])
+        fc.paint()
+    except cairo.Error:
+        return None
+    shadow.set_device_scale(scale_x, scale_y)
+    return shadow, pad
+
+
 def resolve_scale_factor(widget, cr=None):
     if cr is not None:
         try:
@@ -140,7 +367,7 @@ def build_menu_spec(snap):
 
     def choices(key, values, current, field):
         return submenu(key, [item(f'{key}.{value}', 'radio', patch(field, value), current == value,
-                                  title=label(f'{key}.{value}') if key == 'anchor' else str(value)) for value in values])
+                                  title=label(f'{key}.{value}') if key in ('anchor', 'shadow') else str(value)) for value in values])
 
     visible = snap.get('characterVisible', True)
     widgets = [item(key, 'check', patch(field, not cfg.get(field, True)), cfg.get(field, True))
@@ -166,6 +393,7 @@ def build_menu_spec(snap):
             submenu('quotaPool', pools),
             submenu('ctxReadout', [item(value, 'radio', patch('ctxReadout', value), cfg.get('ctxReadout', 'percent') == value) for value in ('percent', 'tokens')]),
             choices('size', (160, 220, 280, 360), cfg.get('size', 220), 'size'),
+            choices('shadow', ('off', 'soft', 'medium', 'strong'), cfg.get('shadow', 'medium'), 'shadow'),
             choices('anchor', ('bottom-right', 'bottom-left', 'top-right', 'top-left'), cfg.get('anchor', 'bottom-right'), 'anchor'),
             submenu('layer', [item(value, 'radio', patch('layer', value), cfg.get('layer', 'top') == value) for value in ('top', 'overlay')]),
             item('resetPositions', command={'type': 'reset_positions'}), submenu('language', languages),
@@ -319,12 +547,9 @@ def default_ring_margins(kind, anchor, char_margin_x, char_margin_y, char_w, cha
     return (max(0, round(char_margin_x + char_w + 10 + (ring_w + 10 if kind == 'quota' else 0))), max(0, round(char_margin_y + 8)))
 
 
-def draw_ring_badge(cr, cx, cy, percent, title, accent_color, track_color, value_text=None):
+def draw_ring_badge(cr, cx, cy, percent, title, accent_color, track_color, value_text=None, shadow=None):
     cr.save()
-    cr.new_path()
-    cr.arc(cx, cy + 2, 33, 0, 2 * math.pi)
-    cr.set_source_rgba(0, 0, 0, 0.3)
-    cr.fill()
+    draw_circle_shadow(cr, cx, cy, 31, shadow)
     cr.new_path()
     cr.arc(cx, cy, 31, 0, 2 * math.pi)
     cr.set_source_rgb(22 / 255, 26 / 255, 35 / 255)
@@ -379,6 +604,7 @@ class RingWindow(PopoverHost):
         self.drag_tick_id = 0
         self.draw_key = None
         self.drag_origin = (0, 0)
+        self.drag_residual = (0.0, 0.0)
         self.window = Gtk.Window()
         Gtk4LayerShell.init_for_window(self.window)
         Gtk4LayerShell.set_namespace(self.window, 'gemini-chan-overlay-' + kind)
@@ -387,7 +613,7 @@ class RingWindow(PopoverHost):
         self.area = Gtk.DrawingArea()
         self.area.set_draw_func(self.draw)
         self.window.set_child(self.area)
-        self.window.connect('realize', self.update_region)
+        self.window.connect('realize', self.realized)
         self._connect_popover_focus()
         drag = Gtk.GestureDrag.new()
         drag.set_button(1)
@@ -407,21 +633,23 @@ class RingWindow(PopoverHost):
 
     def dimensions(self):
         if not self.card_open:
-            return 76, 76
+            return RING_CELL, RING_CELL
         pools = (self.snap.get('quota') or {}).get('pools') or []
         card_h = 150 if self.kind == 'ctx' else max(100, 52 + len(pools) * 42)
-        return 232, 76 + 8 + card_h
+        return RING_CARD_W + 2 * RING_SHADOW_PAD, RING_CELL + RING_CARD_GAP + card_h + RING_SHADOW_PAD
 
     def rectangles(self):
+        """Input-sensitive boxes (badge body and card body), excluding transparent shadow padding."""
         width, height = self.dimensions()
         anchor = (self.snap.get('overlayConfig') or {}).get('anchor', 'bottom-right')
-        x = width - 76 if anchor.endswith('right') else 0
-        y = height - 76 if anchor.startswith('bottom') else 0
-        ring = (x, y, 76, 76)
+        inset = (RING_CELL - RING_BADGE) // 2
+        x = width - RING_CELL + inset if anchor.endswith('right') else inset
+        y = height - RING_CELL + inset if anchor.startswith('bottom') else inset
+        ring = (x, y, RING_BADGE, RING_BADGE)
         card = None
         if self.card_open:
-            card_h = height - 84
-            card = (0, 0 if anchor.startswith('bottom') else 84, width, card_h)
+            card_h = height - (RING_CELL + RING_CARD_GAP + RING_SHADOW_PAD)
+            card = (RING_SHADOW_PAD, RING_SHADOW_PAD if anchor.startswith('bottom') else RING_CELL + RING_CARD_GAP, RING_CARD_W, card_h)
         return ring, card
 
     def update_region(self, *_args):
@@ -454,19 +682,28 @@ class RingWindow(PopoverHost):
         labels = snap.get('labels') or {}
         if self.kind == 'ctx':
             context = snap.get('context') or {}
-            return (self.card_open, anchor, cfg.get('ctxReadout', 'percent'), context.get('available'), context.get('percent'), context.get('usedText'), context.get('limitText'), context.get('cacheHitPct'), snap.get('modelName'), context.get('modelName'), labels.get('ctxCardTitle'), labels.get('noData'), labels.get('cacheHit'))
+            return (self.card_open, anchor, cfg.get('shadow', 'medium'), cfg.get('ctxReadout', 'percent'), context.get('available'), context.get('percent'), context.get('usedText'), context.get('limitText'), context.get('cacheHitPct'), snap.get('modelName'), context.get('modelName'), labels.get('ctxCardTitle'), labels.get('noData'), labels.get('cacheHit'))
         quota = snap.get('quota') or {}
         selected = quota.get('selected') or {}
-        return (self.card_open, anchor, quota.get('lowQuota'), selected.get('id'), selected.get('percent'), tuple((pool.get('id'), pool.get('percent'), pool.get('countdown')) for pool in (quota.get('pools') or [])), labels.get('quotaCardTitle'), labels.get('noData'))
+        return (self.card_open, anchor, cfg.get('shadow', 'medium'), quota.get('lowQuota'), selected.get('id'), selected.get('percent'), tuple((pool.get('id'), pool.get('percent'), pool.get('countdown')) for pool in (quota.get('pools') or [])), labels.get('quotaCardTitle'), labels.get('noData'))
+
+    def realized(self, *_args):
+        self.update_region()
+        if not self.dragging:
+            self.margin_layout = None
+            self.set_margins(*self.current_margin)
 
     def set_margins(self, x, y):
         anchor = (self.snap.get('overlayConfig') or {}).get('anchor', 'bottom-right')
-        x, y = max(0, round(x)), max(0, round(y))
+        width, height = self.dimensions()
+        visible = ring_visible_rect(*self.rectangles())
+        x, y = clamp_ring_margins(x, y, anchor, width, height, visible, monitor_geometry(self.window))
         if (anchor, x, y) != self.margin_layout:
             Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.RIGHT if anchor.endswith('right') else Gtk4LayerShell.Edge.LEFT, x)
             Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.BOTTOM if anchor.startswith('bottom') else Gtk4LayerShell.Edge.TOP, y)
             self.margin_layout = (anchor, x, y)
         self.current_margin = (x, y)
+        return self.current_margin
 
     def observe_snapshot(self, snap):
         if self.pending_position is not None and (snap.get('overlayConfig') or {}).get(self.pos_field) == self.pending_position:
@@ -502,9 +739,14 @@ class RingWindow(PopoverHost):
 
     def _apply_drag_delta(self, dx, dy):
         anchor = (self.snap.get('overlayConfig') or {}).get('anchor', 'bottom-right')
-        nx = max(0, round(self.current_margin[0] + (-dx if anchor.endswith('right') else dx)))
-        ny = max(0, round(self.current_margin[1] + (-dy if anchor.startswith('bottom') else dy)))
-        self.set_margins(nx, ny)
+        self.drag_residual = apply_clamped_drag_delta(
+            self.current_margin,
+            getattr(self, 'drag_residual', (0.0, 0.0)),
+            dx,
+            dy,
+            anchor,
+            self.set_margins,
+        )
 
     def _flush_drag(self, _widget, _clock):
         self.drag_tick_id = 0
@@ -533,6 +775,7 @@ class RingWindow(PopoverHost):
         self._begin_pointer_press()
         self.dragging = False
         self.pending_drag = None
+        self.drag_residual = (0.0, 0.0)
         self.old_position = (self.snap.get('overlayConfig') or {}).get(self.pos_field)
 
     def drag_update(self, _gesture, dx, dy):
@@ -560,6 +803,11 @@ class RingWindow(PopoverHost):
         else:
             self.card_open = not self.card_open
             self.resize(force_draw=True)
+            pos = (self.snap.get('overlayConfig') or {}).get(self.pos_field)
+            if isinstance(pos, dict) and 'marginX' in pos and 'marginY' in pos:
+                self.set_margins(pos['marginX'], pos['marginY'])
+            else:
+                self.set_margins(*self.current_margin)
 
     def drag_cancel(self, *_args):
         self._finish_drag_motion()
@@ -602,7 +850,7 @@ class RingWindow(PopoverHost):
             percent = selected.get('percent')
             accent = (0.95, 0.55, 0.51) if quota.get('lowQuota') else (0.54, 0.71, 0.97)
             value = None
-        draw_ring_badge(offscreen, ring[0] + 38, ring[1] + 38, percent, 'CTX' if self.kind == 'ctx' else 'Quota', accent, (0.27, 0.30, 0.36), value)
+        draw_ring_badge(offscreen, ring[0] + 38, ring[1] + 38, percent, 'CTX' if self.kind == 'ctx' else 'Quota', accent, (0.27, 0.30, 0.36), value, shadow_preset(self.snap.get('overlayConfig')))
         if card:
             self.draw_card(offscreen, card)
         cr.set_source_surface(surface, 0, 0)
@@ -613,6 +861,7 @@ class RingWindow(PopoverHost):
         labels = self.snap.get('labels') or {}
         context = self.snap.get('context') or {}
         quota = self.snap.get('quota') or {}
+        draw_rounded_shadow(cr, x + 1, y + 1, width - 2, height - 2, 12, shadow_preset(self.snap.get('overlayConfig')))
         rounded(cr, x + 1, y + 1, width - 2, height - 2, 12)
         cr.set_source_rgb(0.09, 0.11, 0.15)
         cr.fill_preserve()
@@ -676,9 +925,12 @@ class Overlay(PopoverHost):
         self.pending_drag = None
         self.drag_tick_id = 0
         self.drag_start = (0, 0)
+        self.drag_residual = (0.0, 0.0)
         self.current_margin = (0, 0)
         self.layout_key = None
         self.margin_key = None
+        self.edge_docked = False
+        self.edge_right_x = None
         self.popover = None
         self.tray = StatusNotifierTray(on_activate=lambda: send({'type': 'set_visibility', 'mode': 'toggle'}), on_command=send, on_secondary=lambda: send({'type': 'action', 'name': 'feed'}))
         self.window = Gtk.Window()
@@ -751,6 +1003,8 @@ class Overlay(PopoverHost):
         if not getattr(self, 'region_pending', False):
             self.region_pending = True
             GLib.idle_add(self.update_region)
+        if not self.dragging:
+            self.margin_key = None
 
     def apply_config(self):
         cfg = self.snap.get('overlayConfig', {})
@@ -772,15 +1026,21 @@ class Overlay(PopoverHost):
             Gtk4LayerShell.set_layer(self.window, Gtk4LayerShell.Layer.OVERLAY if layer == 'overlay' else Gtk4LayerShell.Layer.TOP)
             for edge, enabled in ((Gtk4LayerShell.Edge.TOP, anchor.startswith('top')), (Gtk4LayerShell.Edge.BOTTOM, anchor.startswith('bottom')), (Gtk4LayerShell.Edge.LEFT, anchor.endswith('left')), (Gtk4LayerShell.Edge.RIGHT, anchor.endswith('right'))):
                 Gtk4LayerShell.set_anchor(self.window, edge, enabled)
-            width = max(260, sprite_w + 24)
+            width = overlay_width(sprite_w)
             self.area.set_content_width(width)
-            self.area.set_content_height(size + 96)
-            self.window.set_default_size(width, size + 96)
+            self.area.set_content_height(overlay_height(size))
+            self.window.set_default_size(width, overlay_height(size))
             self.layout_key = layout_key
+            layout_changed = True
+        else:
+            layout_changed = False
         margin_key = (int(cfg.get('marginX', 24)), int(cfg.get('marginY', 24)), anchor)
-        if not self.dragging and margin_key != self.margin_key:
+        if not self.dragging and (margin_key != self.margin_key or layout_changed):
+            # Re-clamp on size/anchor changes so the bubble box never ends up off-screen.
             self.set_margins(margin_key[0], margin_key[1])
             self.margin_key = margin_key
+        else:
+            self._update_edge_docked()
         self.sync_rings()
 
     def sync_rings(self):
@@ -788,16 +1048,35 @@ class Overlay(PopoverHost):
         layout = self.snap.get('poseLayout') or {}
         size = int(cfg.get('size', 220))
         sprite_w, _ = sprite_dimensions(size, int(layout.get('srcWidth') or 392), int(layout.get('srcHeight') or 252))
-        width = max(260, sprite_w + 24)
+        width = overlay_width(sprite_w)
         for ring in (getattr(self, 'ctx_window', None), getattr(self, 'quota_window', None)):
             if ring:
-                ring.sync(self.snap, *self.current_margin, width, size + 96)
+                ring.sync(self.snap, *self.current_margin, width, overlay_height(size))
+
+    def _layout_size(self):
+        cfg = self.snap.get('overlayConfig') or {}
+        layout = self.snap.get('poseLayout') or {}
+        size = int(cfg.get('size', 220))
+        sprite_w, _ = sprite_dimensions(size, int(layout.get('srcWidth') or 392), int(layout.get('srcHeight') or 252))
+        return overlay_width(sprite_w), overlay_height(size)
+
+    def _update_edge_docked(self):
+        anchor = (self.snap.get('overlayConfig') or {}).get('anchor', 'bottom-right')
+        width, _height = self._layout_size()
+        docked, self.edge_right_x = right_edge_metrics(self.current_margin[0], anchor, width, monitor_geometry(self.window))
+        if docked != getattr(self, 'edge_docked', False):
+            self.edge_docked = docked
+            send({'type': 'set_edge_docked', 'docked': docked})
 
     def set_margins(self, x, y):
         anchor = self.snap.get('overlayConfig', {}).get('anchor', 'bottom-right')
-        Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.RIGHT if anchor.endswith('right') else Gtk4LayerShell.Edge.LEFT, max(0, x))
-        Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.BOTTOM if anchor.startswith('bottom') else Gtk4LayerShell.Edge.TOP, max(0, y))
-        self.current_margin = (max(0, x), max(0, y))
+        width, height = self._layout_size()
+        x, y = clamp_overlay_margins(x, y, anchor, width, height, monitor_geometry(self.window))
+        Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.RIGHT if anchor.endswith('right') else Gtk4LayerShell.Edge.LEFT, x)
+        Gtk4LayerShell.set_margin(self.window, Gtk4LayerShell.Edge.BOTTOM if anchor.startswith('bottom') else Gtk4LayerShell.Edge.TOP, y)
+        self.current_margin = (x, y)
+        self._update_edge_docked()
+        return self.current_margin
 
     def read_input(self, _source, _condition):
         try:
@@ -902,6 +1181,24 @@ class Overlay(PopoverHost):
             cache.popitem(last=False)
         return surface
 
+    def shadow_image(self, path, draw_w, draw_h, scale_x, scale_y, orig_w, orig_h, shadow_name, image=None):
+        cache = getattr(self, 'cache', None)
+        if cache is None:
+            cache = OrderedDict()
+            self.cache = cache
+        key = ('shadow', path, draw_w, draw_h, round(scale_x, 3), round(scale_y, 3), shadow_name)
+        if key in cache:
+            cache.move_to_end(key)
+            return cache[key]
+        image = image or self.image(path, draw_w, draw_h, scale_x, scale_y, orig_w, orig_h)
+        result = make_sprite_shadow(image, draw_w, draw_h, scale_x, scale_y, SHADOW_PRESETS.get(shadow_name))
+        if result is None:
+            return None
+        cache[key] = result
+        if len(cache) > MAX_CACHE:
+            cache.popitem(last=False)
+        return result
+
     def update_region(self):
         self.region_pending = False
         surface = self.window.get_surface()
@@ -916,15 +1213,14 @@ class Overlay(PopoverHost):
             self.region_key = key
         return False
 
-    def _render_hud(self, width, surface_h, size, scale_x, scale_y, show_bubble, bubble_text, bubble_style, toy_kind):
+    def _render_hud(self, width, surface_h, size, scale_x, scale_y, show_bubble, bubble_text, bubble_style, toy_kind, shadow=None):
         hud = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, round(width * scale_x)), max(1, round(surface_h * scale_y)))
         hud.set_device_scale(scale_x, scale_y)
         cr = cairo.Context(hud)
         boxes = {}
         if show_bubble and bubble_text:
-            bw = min(width - 16, 268)
-            bx = (width - bw) // 2
-            by, bh = 4, 66
+            bx, by, bw, bh = bubble_rect(width)
+            draw_rounded_shadow(cr, bx, by, bw, bh, 12, shadow)
             rounded(cr, bx, by, bw, bh, 12)
             fill = cairo.LinearGradient(0, by, 0, by + bh)
             fill.add_color_stop_rgb(0, 36 / 255, 45 / 255, 61 / 255)
@@ -957,7 +1253,8 @@ class Overlay(PopoverHost):
             boxes['bubble'] = (bx, by, bw, bh + 10)
         if toy_kind:
             pill_w = 92
-            px, py = (width - pill_w) // 2, size + 80
+            px, py = (width - pill_w) // 2, SPRITE_TOP + size + 2
+            draw_rounded_shadow(cr, px, py, pill_w, 16, 8, shadow)
             rounded(cr, px, py, pill_w, 16, 8)
             cr.set_source_rgba(0.12, 0.15, 0.2, 0.94)
             cr.fill()
@@ -978,10 +1275,12 @@ class Overlay(PopoverHost):
         bubble_style = str(bubble.get('style') or '') if show_bubble else ''
 
         toy_kind = (self.snap.get('toy') or {}).get('kind') if show_char else None
-        surface_h = max(int(height), size + 96)
-        hud_key = (width, surface_h, size, scale_x, scale_y, show_bubble, bubble_text, bubble_style, toy_kind)
+        surface_h = max(int(height), overlay_height(size))
+        shadow_name = cfg.get('shadow', 'medium')
+        preset = shadow_preset(cfg)
+        hud_key = (width, surface_h, size, scale_x, scale_y, show_bubble, bubble_text, bubble_style, toy_kind, shadow_name)
         if getattr(self, 'hud_surface', None) is None or hud_key != getattr(self, 'hud_key', None):
-            hud_surface, hud_boxes = self._render_hud(width, surface_h, size, scale_x, scale_y, show_bubble, bubble_text, bubble_style, toy_kind)
+            hud_surface, hud_boxes = self._render_hud(width, surface_h, size, scale_x, scale_y, show_bubble, bubble_text, bubble_style, toy_kind, preset)
             self.hud_surface = hud_surface
             self.hud_boxes = hud_boxes
             self.hud_key = hud_key
@@ -1002,8 +1301,22 @@ class Overlay(PopoverHost):
                     ratio = max(0, min(0.95, float(layout.get('clipRightRatio', 0))))
                     visible_width = draw_w * (1 - ratio)
                     x = (width - draw_w) // 2
-                    sy = 78 + (size - draw_h) // 2
+                    sy = SPRITE_TOP + (size - draw_h) // 2
                     sx = x + draw_w - visible_width if layout.get('align') == 'right' else x
+                    edge_x = getattr(self, 'edge_right_x', None)
+                    if layout.get('align') == 'right' and getattr(self, 'edge_docked', False) and edge_x is not None:
+                        # Docked at the desktop's right edge: the clipped edge sits exactly on the desktop edge.
+                        sx = edge_x - visible_width
+                    if preset:
+                        shadow = self.shadow_image(frame_path, draw_w, draw_h, scale_x, scale_y, orig_w, orig_h, shadow_name, image)
+                        if shadow:
+                            shadow_surface, pad = shadow
+                            cr.save()
+                            cr.rectangle(sx - pad, sy - pad, visible_width + pad + (0 if ratio > 0 else pad), draw_h + 2 * pad + preset['offset_y'])
+                            cr.clip()
+                            cr.set_source_surface(shadow_surface, sx - pad, sy - pad + preset['offset_y'])
+                            cr.paint()
+                            cr.restore()
                     cr.save()
                     cr.rectangle(sx, sy, visible_width, draw_h)
                     cr.clip()
@@ -1023,9 +1336,14 @@ class Overlay(PopoverHost):
 
     def _apply_drag_delta(self, dx, dy):
         anchor = self.snap.get('overlayConfig', {}).get('anchor', 'bottom-right')
-        nx = max(0, round(self.current_margin[0] + (-dx if anchor.endswith('right') else dx)))
-        ny = max(0, round(self.current_margin[1] + (-dy if anchor.startswith('bottom') else dy)))
-        self.set_margins(nx, ny)
+        self.drag_residual = apply_clamped_drag_delta(
+            self.current_margin,
+            getattr(self, 'drag_residual', (0.0, 0.0)),
+            dx,
+            dy,
+            anchor,
+            self.set_margins,
+        )
         self.sync_rings()
 
     def _flush_drag(self, _widget, _clock):
@@ -1050,6 +1368,7 @@ class Overlay(PopoverHost):
         self.dragging = False
         self.grab_active = False
         self.pending_drag = None
+        self.drag_residual = (0.0, 0.0)
 
     def drag_update(self, _gesture, dx, dy):
         if not self.dragging:

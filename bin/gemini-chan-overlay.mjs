@@ -25,6 +25,7 @@ Usage: gemini-chan-overlay [options]
   --anchor <bottom-right|bottom-left|top-right|top-left>
   --margin-x <px> --margin-y <px>  Distance from anchored edges
   --layer <top|overlay>      Wayland layer
+  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)
   --no-bubble --no-ctx --no-quota  Hide overlay components
   --always-show              Show even when Antigravity is absent
   --lang <ko|en|ja|zh> --name <name>
@@ -53,10 +54,10 @@ async function main(args) {
     if (arg === '--no-bubble') { options.showBubble = false; continue; }
     if (arg === '--no-ctx') { options.showCtx = false; continue; }
     if (arg === '--no-quota') { options.showQuota = false; continue; }
-    if (!['--size','--anchor','--margin-x','--margin-y','--layer','--lang','--name'].includes(arg) || i+1 >= args.length) throw new Error(`Invalid option: ${arg}`);
+    if (!['--size','--anchor','--margin-x','--margin-y','--layer','--shadow','--lang','--name'].includes(arg) || i+1 >= args.length) throw new Error(`Invalid option: ${arg}`);
     const value = args[++i];
     if (arg === '--size' || arg === '--margin-x' || arg === '--margin-y') {
-      if (!/^\d+$/.test(value)) throw new Error(`Invalid value for ${arg}`);
+      if (!(arg === '--size' ? /^\d+$/ : /^-?\d+$/).test(value)) throw new Error(`Invalid value for ${arg}`);
       const n = Number(value);
       if (!Number.isSafeInteger(n) || (arg === '--size' && (n < 120 || n > 480))) throw new Error(`Invalid value for ${arg}`);
       if (arg === '--size') options.size = n; else if (arg === '--margin-x') options.marginX = n; else options.marginY = n;
@@ -65,6 +66,8 @@ async function main(args) {
       options.anchor = /** @type {import('../src/types.d.ts').OverlayConfig['anchor']} */ (value);
     } else if (arg === '--layer') {
       if (value !== 'top' && value !== 'overlay') throw new Error('Invalid layer'); options.layer = value;
+    } else if (arg === '--shadow') {
+      if (!['off','soft','medium','strong'].includes(value)) throw new Error('Invalid shadow'); options.shadow = /** @type {import('../src/types.d.ts').OverlayShadow} */ (value);
     } else if (arg === '--lang') {
       if (!['ko','en','ja','zh'].includes(value)) throw new Error('Invalid language'); options.language = value;
     } else options.playerName = value;
