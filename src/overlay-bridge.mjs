@@ -5,12 +5,12 @@ import { getPaths, readJson, writeJsonAtomic } from './paths.mjs';
 import { createCompanionEngine } from './state.mjs';
 
 /** @type {Required<Omit<import('./types.d.ts').OverlayConfig, 'scale'>>} */
-export const OVERLAY_DEFAULTS = { size: 220, anchor: 'bottom-right', marginX: 24, marginY: 24, layer: 'top', showCharacter: true, showBubble: true, showCtx: true, showQuota: true, alwaysShow: false, ctxPos: null, quotaPos: null, ctxReadout: 'percent', shadow: 'medium' };
-const LABEL_KEYS = ['skin','skinAuto','skinDefault','bubble','ctx','quota','layer','top','overlay','size','pet','poke','feed','auto','next','hide','quit','show','alwaysShow','widgets','character','actions','poses','poseGroup.work','poseGroup.reaction','poseGroup.vibe','toy','toyFeather','toyYarn','toyNone','quotaPool','refreshQuota','ctxReadout','percent','tokens','anchor','anchor.bottom-right','anchor.bottom-left','anchor.top-right','anchor.top-left','resetPositions','language','ctxCardTitle','quotaCardTitle','cacheHit','noData','shadow','shadow.off','shadow.soft','shadow.medium','shadow.strong'];
+export const OVERLAY_DEFAULTS = { size: 220, anchor: 'bottom-right', marginX: 24, marginY: 24, layer: 'top', showCharacter: true, showBubble: true, showCtx: true, showQuota: true, ctxRingDisplay: 'always', quotaRingDisplay: 'always', alwaysShow: false, ctxPos: null, quotaPos: null, ctxReadout: 'percent', shadow: 'medium' };
+const LABEL_KEYS = ['ringDisplay.always','ringDisplay.click','ringDisplay.hidden','skin','skinAuto','skinDefault','bubble','ctx','quota','layer','top','overlay','size','pet','poke','feed','auto','next','hide','quit','show','alwaysShow','widgets','character','actions','poses','poseGroup.work','poseGroup.reaction','poseGroup.vibe','toy','toyFeather','toyYarn','toyNone','quotaPool','refreshQuota','ctxReadout','percent','tokens','anchor','anchor.bottom-right','anchor.bottom-left','anchor.top-right','anchor.top-left','resetPositions','language','ctxCardTitle','quotaCardTitle','cacheHit','noData','shadow','shadow.off','shadow.soft','shadow.medium','shadow.strong'];
 const ACTIONS = new Set(['toggle_renderer','toggle_visibility','pet','poke','feed','pin_next','pin_prev','open_pose_picker','auto','edit_name','cycle_language','cycle_scale','scale_up','scale_down','toggle_mouse','set_scale_auto','set_scale_1x','set_scale_2x','set_scale_3x','set_scale_4x','set_scale_5x','set_scale_6x','toggle_bubbles','cycle_quota_pool','refresh_quota','cycle_toy','play_toy','toggle_help','quit']);
 
-/** @param {unknown} raw @returns {import('./types.d.ts').OverlayConfig} */
-export function validateOverlayPatch(raw) {
+/** @param {unknown} raw @param {import('./types.d.ts').OverlayConfig} [current] @returns {import('./types.d.ts').OverlayConfig} */
+export function validateOverlayPatch(raw, current = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const obj = /** @type {Record<string, unknown>} */ (raw);
   /** @type {import('./types.d.ts').OverlayConfig} */
@@ -32,7 +32,17 @@ export function validateOverlayPatch(raw) {
       }
     }
   }
-  for (const key of /** @type {const} */ (['showCharacter','showBubble','showCtx','showQuota','alwaysShow'])) if (typeof obj[key] === 'boolean') patch[key] = obj[key];
+  for (const key of /** @type {const} */ (['showCharacter','showBubble','alwaysShow'])) if (typeof obj[key] === 'boolean') patch[key] = obj[key];
+  for (const [modeKey, showKey] of /** @type {const} */ ([['ctxRingDisplay','showCtx'], ['quotaRingDisplay','showQuota']])) {
+    const value = obj[modeKey];
+    if (value === 'always' || value === 'click' || value === 'hidden') {
+      patch[modeKey] = value;
+      patch[showKey] = value !== 'hidden';
+    } else if (typeof obj[showKey] === 'boolean') {
+      patch[showKey] = obj[showKey];
+      patch[modeKey] = obj[showKey] ? (current[modeKey] === 'click' ? 'click' : 'always') : 'hidden';
+    }
+  }
   return patch;
 }
 
@@ -44,7 +54,7 @@ export async function createOverlayBridge({input, output, paths = {}, engineOpti
   const rawSaved = readJson(allPaths.overlayConfigPath);
   const preserved = rawSaved && typeof rawSaved === 'object' && !Array.isArray(rawSaved) ? rawSaved : {};
   let saved = {...preserved, ...OVERLAY_DEFAULTS, ...validateOverlayPatch(rawSaved)};
-  let overrides = validateOverlayPatch(overlayOverrides);
+  let overrides = validateOverlayPatch(overlayOverrides, saved);
   const config = () => ({...saved, ...overrides});
   const engine = await createCompanionEngine({...engineOptions, edgePeekMode: engineOptions.edgePeekMode ?? 'docked-only', paths: allPaths, enableQuotaPolling: engineOptions.enableQuotaPolling ?? true, alwaysShow: config().alwaysShow, language: overlayOverrides.language ?? engineOptions.language, playerName: overlayOverrides.playerName ?? engineOptions.playerName});
   /** @type {import('./types.d.ts').CompanionSnapshot | null} */
@@ -115,7 +125,7 @@ export async function createOverlayBridge({input, output, paths = {}, engineOpti
       emit();
     }
     else if (cmd.type === 'set_config' || (cmd.type === 'set_always_show' && typeof cmd.enabled === 'boolean')) {
-      const patch = validateOverlayPatch(cmd.type === 'set_config' ? cmd.patch : {alwaysShow:cmd.enabled});
+      const patch = validateOverlayPatch(cmd.type === 'set_config' ? cmd.patch : {alwaysShow:cmd.enabled}, config());
       saved = {...saved, ...patch};
       for (const key of Object.keys(patch)) delete overrides[/** @type {keyof typeof overrides} */ (key)];
       writeJsonAtomic(allPaths.overlayConfigPath, saved);

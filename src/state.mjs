@@ -587,6 +587,7 @@ export async function createCompanionEngine(options = {}) {
   const localizedQuotes = {
     ko: /** @type {import('./types.d.ts').KoQuoteFile} */ (readJson(koQuotesPath) || { states: {}, ambient: [], pout: {}, workPoke: {}, system: {} }),
     zh: /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-zh.json')) || { states: {}, ambient: [] }),
+    'zh-TW': /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-zh-TW.json')) || { states: {}, ambient: [] }),
     ja: /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes-ja.json')) || { states: {}, ambient: [] })
   };
 
@@ -662,6 +663,7 @@ export async function createCompanionEngine(options = {}) {
     ko: createQuotePicker(quoteBooks.ko),
     en: createQuotePicker(quoteBooks.en),
     zh: createQuotePicker(quoteBooks.zh),
+    'zh-TW': createQuotePicker(quoteBooks['zh-TW']),
     ja: createQuotePicker(quoteBooks.ja)
   };
 
@@ -675,6 +677,7 @@ export async function createCompanionEngine(options = {}) {
         ko: createQuotePicker(quoteBooks.ko),
         en: createQuotePicker(quoteBooks.en),
         zh: createQuotePicker(quoteBooks.zh),
+        'zh-TW': createQuotePicker(quoteBooks['zh-TW']),
         ja: createQuotePicker(quoteBooks.ja)
       };
     }

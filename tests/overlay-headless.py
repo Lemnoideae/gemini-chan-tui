@@ -55,7 +55,7 @@ class OverlayHeadlessTest(unittest.TestCase):
         self.assertEqual(by_id(pools, 'refreshQuota')['command']['name'], 'refresh_quota')
         self.assertTrue(by_id(by_id(spec, 'anchor')['children'], 'anchor.top-left')['checked'])
         languages = by_id(spec, 'language')['children']
-        self.assertEqual([entry['label'] for entry in languages], ['한국어', 'English', '日本語', '中文'])
+        self.assertEqual([entry['label'] for entry in languages], ['한국어', 'English', '日本語', '简体中文', '繁體中文'])
         self.assertTrue(by_id(languages, 'language.ja')['checked'])
         snap['quota']['selection'] = None
         self.assertTrue(by_id(by_id(module.build_menu_spec(snap), 'quotaPool')['children'], 'pool.auto')['checked'])
@@ -156,6 +156,40 @@ class OverlayHeadlessTest(unittest.TestCase):
     @staticmethod
     def fake_shell():
         return SimpleNamespace(Layer=SimpleNamespace(TOP='top', OVERLAY='overlay'), Edge=SimpleNamespace(TOP='top', BOTTOM='bottom', LEFT='left', RIGHT='right'), KeyboardMode=SimpleNamespace(ON_DEMAND='on', NONE='none'), set_layer=Mock(), set_anchor=Mock(), set_margin=Mock(), set_keyboard_mode=Mock())
+
+    def test_click_ring_visibility_toggle_and_reset(self):
+        snap = {'characterVisible': True, 'overlayConfig': {'ctxRingDisplay': 'click', 'quotaRingDisplay': 'hidden'}}
+        overlay = module.Overlay.__new__(module.Overlay)
+        overlay.snap = snap
+        overlay.rings_revealed = False
+        overlay.current_margin = (24, 24)
+        overlay.ctx_window = self.make_ring('ctx', snap)
+        overlay.quota_window = self.make_ring('quota', snap)
+        overlay.dragging = False
+        overlay.pending_drag = None
+        overlay.drag_tick_id = 0
+        overlay.area = Mock()
+        overlay.popover = None
+        overlay.boxes = {'sprite': (0, 0, 100, 100)}
+        with patch.object(module, 'Gtk4LayerShell', self.fake_shell()), patch.object(module, 'send') as send:
+            overlay.sync_rings()
+            overlay.ctx_window.window.set_visible.assert_called_with(False)
+            overlay.drag_begin(None, 10, 10)
+            overlay.drag_end(None, 0, 0)
+            self.assertTrue(overlay.rings_revealed)
+            overlay.ctx_window.window.set_visible.assert_called_with(True)
+            send.assert_called_with({'type': 'action', 'name': 'pet'})
+            overlay.drag_begin(None, 10, 10)
+            overlay.drag_end(None, 0, 0)
+            self.assertFalse(overlay.rings_revealed)
+            overlay.rings_revealed = True
+            overlay.snap = {**snap, 'characterVisible': False}
+            overlay.sync_rings()
+            self.assertFalse(overlay.rings_revealed)
+            overlay.rings_revealed = True
+            overlay.snap = {**snap, 'overlayConfig': {'showCharacter': False, 'ctxRingDisplay': 'click'}}
+            overlay.sync_rings()
+            self.assertFalse(overlay.rings_revealed)
 
     def test_ring_default_margins_and_independent_drag(self):
         for anchor in ('top-left', 'top-right', 'bottom-left', 'bottom-right'):
@@ -372,6 +406,10 @@ class OverlayHeadlessTest(unittest.TestCase):
             if entry['kind'] == 'submenu':
                 self.assertFalse(any(child['kind'] == 'submenu' for child in entry['children']), entry['id'])
         ids = {entry['id'] for entry in flat}
+        self.assertTrue({'ctx', 'quota'} <= ids)
+        for entry in flat:
+            if entry['id'] in ('ctx', 'quota'):
+                self.assertEqual([child['id'].split('.')[-1] for child in entry['children']], ['always', 'click', 'hidden'])
         self.assertTrue({'poseGroup.work', 'poseGroup.reaction', 'poseGroup.vibe', 'pose.auto', 'auto', 'visibility', 'alwaysShow', 'widgets', 'actions', 'toy', 'quotaPool', 'ctxReadout', 'size', 'anchor', 'layer', 'resetPositions', 'language', 'quit'} <= ids)
 
         def commands(items):

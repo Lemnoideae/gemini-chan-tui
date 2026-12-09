@@ -15,7 +15,7 @@ const [
 ]);
 
 /** @type {readonly import('./types.d.ts').SupportedLang[]} */
-export const SUPPORTED_LANGS = ['ko', 'en', 'ja', 'zh'];
+export const SUPPORTED_LANGS = ['ko', 'en', 'ja', 'zh', 'zh-TW'];
 /** @type {import('./types.d.ts').SupportedLang} */
 export const DEFAULT_LANG = 'ko';
 
@@ -33,7 +33,9 @@ export function skinLabel(lang, skin) {
  * @returns {import('./types.d.ts').SupportedLang}
  */
 export function normalizeLanguage(lang) {
-  const normalized = String(lang || '').trim().toLowerCase().split(/[-_]/)[0];
+  const tag = String(lang || '').trim().toLowerCase().replaceAll('_', '-');
+  if (/^zh-(?:tw|hk|mo|hant)(?:-|$)/.test(tag)) return 'zh-TW';
+  const normalized = tag.split('-')[0];
   return SUPPORTED_LANGS.includes(/** @type {import('./types.d.ts').SupportedLang} */ (normalized))
     ? /** @type {import('./types.d.ts').SupportedLang} */ (normalized)
     : DEFAULT_LANG;
@@ -110,273 +112,276 @@ const TUI_UI_COPY = {
     ko: '  (말풍선 꺼짐 — b 키로 켜기)',
     en: '  (bubbles muted — press b to enable)',
     ja: '  (吹き出しオフ — b でオン)',
-    zh: '  (气泡已关闭 — 按 b 开启)'
+    zh: '  (气泡已关闭 — 按 b 开启)', 'zh-TW': '  (氣泡已關閉 — 按 b 開啟)'
   },
   'tui.ctxWaiting': {
     ko: 'CTX   agy 턴 대기 중...',
     en: 'CTX   waiting for agy turn...',
     ja: 'CTX   agy ターン待機中...',
-    zh: 'CTX   等待 agy 回合...'
+    zh: 'CTX   等待 agy 回合...', 'zh-TW': 'CTX   等待 agy 回合...'
   },
   'tui.quotaWaiting': {
     ko: 'Quota agy / statusLine 대기 중...',
     en: 'Quota waiting for agy / statusLine...',
     ja: 'Quota agy / statusLine 待機中...',
-    zh: 'Quota 等待 agy / statusLine...'
+    zh: 'Quota 等待 agy / statusLine...', 'zh-TW': 'Quota 等待 agy / statusLine...'
   },
   'tui.quota.stale': {
     ko: '이전 값',
     en: 'stale',
     ja: '前回値',
-    zh: '旧数据'
+    zh: '旧数据', 'zh-TW': '舊數據'
   },
   'tui.toy.selectFeather': {
     ko: '깃털 낚시대 준비 완료! e 키로 흔들어 줘',
     en: 'Feather Wand ready! Press e to play',
     ja: '猫じゃらし準備OK！eキーで遊ぼう',
-    zh: '羽毛逗猫棒准备好啦！按 e 一起玩'
+    zh: '羽毛逗猫棒准备好啦！按 e 一起玩', 'zh-TW': '羽毛逗貓棒準備好啦！按 e 一起玩'
   },
   'tui.toy.selectYarn': {
     ko: '털실 공 꺼냈다! e 키로 굴려 줘',
     en: 'Yarn Ball out! Press e to roll',
     ja: '毛糸玉を出したよ！eキーで転がそう',
-    zh: '毛线球拿出来啦！按 e 滚动它'
+    zh: '毛线球拿出来啦！按 e 滚动它', 'zh-TW': '毛線球拿出來啦！按 e 滾動它'
   },
   'tui.toy.putAway': {
     ko: '장난감 정리 끝! 다시 작업 대기 중',
     en: 'Toy put away! Back on standby',
     ja: 'おもちゃを片付けたよ！待機に戻るね',
-    zh: '玩具收好啦！回到待机状态'
+    zh: '玩具收好啦！回到待机状态', 'zh-TW': '玩具收好啦！回到待機狀態'
   },
   'tui.toy.busy': {
     ko: '지금은 작업 중이라 끝나고 놀자!',
     en: 'Busy right now — let’s play after this!',
     ja: '今は作業中だから終わってから遊ぼうね！',
-    zh: '现在正忙着干活，等会儿再陪我玩呀！'
+    zh: '现在正忙着干活，等会儿再陪我玩呀！', 'zh-TW': '現在正忙著工作，等一下再陪我玩呀！'
   },
   'tui.quotaLabel': {
     ko: 'Quota',
     en: 'Quota',
     ja: 'Quota',
-    zh: 'Quota'
+    zh: 'Quota', 'zh-TW': 'Quota'
   },
   'tui.tooSmall': {
     ko: '패인이 너무 작아요',
     en: 'Pane too small',
     ja: 'ペインが小さすぎます',
-    zh: '窗格太小'
+    zh: '窗格太小', 'zh-TW': '窗格太小'
   },
-  'overlay.bubble': {ko:'말풍선', en:'Bubble', ja:'吹き出し', zh:'气泡'},
-  'overlay.ctx': {ko:'컨텍스트', en:'Context', ja:'コンテキスト', zh:'上下文'},
-  'overlay.quota': {ko:'할당량', en:'Quota', ja:'クォータ', zh:'配额'},
-  'overlay.layer': {ko:'레이어', en:'Layer', ja:'レイヤー', zh:'图层'},
-  'overlay.top': {ko:'일반 상단', en:'Top', ja:'上部', zh:'顶部'},
-  'overlay.overlay': {ko:'오버레이', en:'Overlay', ja:'オーバーレイ', zh:'覆盖层'},
-  'overlay.size': {ko:'크기', en:'Size', ja:'サイズ', zh:'大小'},
-  'overlay.pet': {ko:'쓰다듬기', en:'Pet', ja:'なでる', zh:'抚摸'},
-  'overlay.poke': {ko:'찌르기', en:'Poke', ja:'つつく', zh:'戳一戳'},
-  'overlay.feed': {ko:'간식', en:'Feed', ja:'おやつ', zh:'喂食'},
-  'overlay.auto': {ko:'자동', en:'Auto', ja:'自動', zh:'自动'},
-  'overlay.next': {ko:'다음 포즈', en:'Next pose', ja:'次のポーズ', zh:'下个姿势'},
-  'overlay.hide': {ko:'숨기기', en:'Hide', ja:'隠す', zh:'隐藏'},
-  'overlay.quit': {ko:'종료', en:'Quit', ja:'終了', zh:'退出'},
-  'overlay.show': {ko:'표시', en:'Show', ja:'表示', zh:'显示'},
-  'overlay.alwaysShow': {ko:'항상 표시', en:'Always show', ja:'常に表示', zh:'始终显示'},
-  'overlay.widgets': {ko:'위젯', en:'Widgets', ja:'ウィジェット', zh:'小组件'},
-  'overlay.character': {ko:'캐릭터', en:'Character', ja:'キャラクター', zh:'角色'},
-  'overlay.actions': {ko:'동작', en:'Actions', ja:'アクション', zh:'动作'},
-  'overlay.poses': {ko:'포즈', en:'Poses', ja:'ポーズ', zh:'姿势'},
-  'overlay.poseGroup.work': {ko:'작업', en:'Work', ja:'作業', zh:'工作'},
-  'overlay.poseGroup.reaction': {ko:'반응', en:'Reactions', ja:'リアクション', zh:'反应'},
-  'overlay.poseGroup.vibe': {ko:'일상', en:'Idle', ja:'日常', zh:'日常'},
-  'overlay.toy': {ko:'장난감', en:'Toy', ja:'おもちゃ', zh:'玩具'},
-  'overlay.toyFeather': {ko:'깃털', en:'Feather', ja:'羽根', zh:'羽毛'},
-  'overlay.toyYarn': {ko:'실뭉치', en:'Yarn', ja:'毛糸玉', zh:'毛线球'},
-  'overlay.toyNone': {ko:'장난감 정리', en:'Put toy away', ja:'おもちゃを片付ける', zh:'收起玩具'},
-  'overlay.quotaPool': {ko:'할당량 풀', en:'Quota pool', ja:'クォータプール', zh:'配额池'},
-  'overlay.refreshQuota': {ko:'할당량 새로고침', en:'Refresh quota', ja:'クォータを更新', zh:'刷新配额'},
-  'overlay.ctxReadout': {ko:'컨텍스트 표시', en:'Context display', ja:'コンテキスト表示', zh:'上下文显示'},
-  'overlay.percent': {ko:'백분율', en:'Percent', ja:'パーセント', zh:'百分比'},
-  'overlay.tokens': {ko:'토큰', en:'Tokens', ja:'トークン', zh:'令牌'},
-  'overlay.shadow': {ko:'그림자', en:'Shadow', ja:'影', zh:'阴影'},
-  'overlay.shadow.off': {ko:'끄기', en:'Off', ja:'オフ', zh:'关闭'},
-  'overlay.shadow.soft': {ko:'약하게', en:'Soft', ja:'弱め', zh:'柔和'},
-  'overlay.shadow.medium': {ko:'보통', en:'Medium', ja:'標準', zh:'适中'},
-  'overlay.shadow.strong': {ko:'강하게', en:'Strong', ja:'強め', zh:'较强'},
-  'overlay.anchor': {ko:'기준 모서리', en:'Anchor', ja:'基準位置', zh:'锚点'},
-  'overlay.anchor.bottom-right': {ko:'오른쪽 아래', en:'Bottom right', ja:'右下', zh:'右下'},
-  'overlay.anchor.bottom-left': {ko:'왼쪽 아래', en:'Bottom left', ja:'左下', zh:'左下'},
-  'overlay.anchor.top-right': {ko:'오른쪽 위', en:'Top right', ja:'右上', zh:'右上'},
-  'overlay.anchor.top-left': {ko:'왼쪽 위', en:'Top left', ja:'左上', zh:'左上'},
-  'overlay.resetPositions': {ko:'위치 초기화', en:'Reset positions', ja:'位置をリセット', zh:'重置位置'},
-  'overlay.language': {ko:'언어', en:'Language', ja:'言語', zh:'语言'},
-  'overlay.skin': {ko:'의상', en:'Outfit', ja:'衣装', zh:'服装'},
-  'overlay.skinAuto': {ko:'자동', en:'Auto', ja:'自動', zh:'自动'},
-  'overlay.skinDefault': {ko:'기본', en:'Default', ja:'標準', zh:'默认'},
-  'tui.help.skin': {ko:'o / O      의상 순환', en:'o / O      Cycle outfit', ja:'o / O      衣装切替', zh:'o / O      切换服装'},
-  'overlay.ctxCardTitle': {ko:'컨텍스트 상세', en:'Context details', ja:'コンテキスト詳細', zh:'上下文详情'},
-  'overlay.quotaCardTitle': {ko:'할당량 상세', en:'Quota details', ja:'クォータ詳細', zh:'配额详情'},
-  'overlay.cacheHit': {ko:'캐시 적중률', en:'Cache hit', ja:'キャッシュヒット率', zh:'缓存命中率'},
-  'overlay.noData': {ko:'데이터 없음', en:'No data', ja:'データなし', zh:'暂无数据'},
-  'tui.standby.title': { ko: 'Antigravity 대기 중', en: 'Waiting for Antigravity', ja: 'Antigravity 待機中', zh: '等待 Antigravity' },
-  'tui.standby.hidden': { ko: '캐릭터 숨김 상태 (h로 표시)', en: 'Character hidden (h to show)', ja: 'キャラクター非表示 (h で表示)', zh: '角色已隐藏 (按 h 显示)' },
-  'tui.standby.hint': { ko: 'h 표시 토글 · ? 도움말 · q 종료', en: 'h show/hide · ? help · q quit', ja: 'h 表示切替 · ? ヘルプ · q 終了', zh: 'h 显示切换 · ? 帮助 · q 退出' },
-  'tui.help.visibility': { ko: 'h          캐릭터 표시 전환', en: 'h          Toggle character visibility', ja: 'h          キャラクター表示切替', zh: 'h          切换角色显示' },
+  'overlay.bubble': {ko:'말풍선', en:'Bubble', ja:'吹き出し', zh:'气泡', 'zh-TW': '氣泡'},
+  'overlay.ctx': {ko:'컨텍스트', en:'Context', ja:'コンテキスト', zh:'上下文', 'zh-TW': '上下文'},
+  'overlay.quota': {ko:'할당량', en:'Quota', ja:'クォータ', zh:'配额', 'zh-TW': '配額'},
+  'overlay.layer': {ko:'레이어', en:'Layer', ja:'レイヤー', zh:'图层', 'zh-TW': '圖層'},
+  'overlay.top': {ko:'일반 상단', en:'Top', ja:'上部', zh:'顶部', 'zh-TW': '頂部'},
+  'overlay.overlay': {ko:'오버레이', en:'Overlay', ja:'オーバーレイ', zh:'覆盖层', 'zh-TW': '覆蓋層'},
+  'overlay.size': {ko:'크기', en:'Size', ja:'サイズ', zh:'大小', 'zh-TW': '大小'},
+  'overlay.pet': {ko:'쓰다듬기', en:'Pet', ja:'なでる', zh:'抚摸', 'zh-TW': '撫摸'},
+  'overlay.poke': {ko:'찌르기', en:'Poke', ja:'つつく', zh:'戳一戳', 'zh-TW': '戳一戳'},
+  'overlay.feed': {ko:'간식', en:'Feed', ja:'おやつ', zh:'喂食', 'zh-TW': '餵食'},
+  'overlay.auto': {ko:'자동', en:'Auto', ja:'自動', zh:'自动', 'zh-TW': '自動'},
+  'overlay.next': {ko:'다음 포즈', en:'Next pose', ja:'次のポーズ', zh:'下个姿势', 'zh-TW': '下個姿勢'},
+  'overlay.hide': {ko:'숨기기', en:'Hide', ja:'隠す', zh:'隐藏', 'zh-TW': '隱藏'},
+  'overlay.quit': {ko:'종료', en:'Quit', ja:'終了', zh:'退出', 'zh-TW': '退出'},
+  'overlay.show': {ko:'표시', en:'Show', ja:'表示', zh:'显示', 'zh-TW': '顯示'},
+  'overlay.alwaysShow': {ko:'항상 표시', en:'Always show', ja:'常に表示', zh:'始终显示', 'zh-TW': '始終顯示'},
+  'overlay.widgets': {ko:'위젯', en:'Widgets', ja:'ウィジェット', zh:'小组件', 'zh-TW': '小組件'},
+  'overlay.character': {ko:'캐릭터', en:'Character', ja:'キャラクター', zh:'角色', 'zh-TW': '角色'},
+  'overlay.actions': {ko:'동작', en:'Actions', ja:'アクション', zh:'动作', 'zh-TW': '動作'},
+  'overlay.poses': {ko:'포즈', en:'Poses', ja:'ポーズ', zh:'姿势', 'zh-TW': '姿勢'},
+  'overlay.poseGroup.work': {ko:'작업', en:'Work', ja:'作業', zh:'工作', 'zh-TW': '工作'},
+  'overlay.poseGroup.reaction': {ko:'반응', en:'Reactions', ja:'リアクション', zh:'反应', 'zh-TW': '反應'},
+  'overlay.poseGroup.vibe': {ko:'일상', en:'Idle', ja:'日常', zh:'日常', 'zh-TW': '日常'},
+  'overlay.toy': {ko:'장난감', en:'Toy', ja:'おもちゃ', zh:'玩具', 'zh-TW': '玩具'},
+  'overlay.toyFeather': {ko:'깃털', en:'Feather', ja:'羽根', zh:'羽毛', 'zh-TW': '羽毛'},
+  'overlay.toyYarn': {ko:'실뭉치', en:'Yarn', ja:'毛糸玉', zh:'毛线球', 'zh-TW': '毛線球'},
+  'overlay.toyNone': {ko:'장난감 정리', en:'Put toy away', ja:'おもちゃを片付ける', zh:'收起玩具', 'zh-TW': '收起玩具'},
+  'overlay.quotaPool': {ko:'할당량 풀', en:'Quota pool', ja:'クォータプール', zh:'配额池', 'zh-TW': '配額池'},
+  'overlay.refreshQuota': {ko:'할당량 새로고침', en:'Refresh quota', ja:'クォータを更新', zh:'刷新配额', 'zh-TW': '刷新配額'},
+  'overlay.ctxReadout': {ko:'컨텍스트 표시', en:'Context display', ja:'コンテキスト表示', zh:'上下文显示', 'zh-TW': '上下文顯示'},
+  'overlay.percent': {ko:'백분율', en:'Percent', ja:'パーセント', zh:'百分比', 'zh-TW': '百分比'},
+  'overlay.tokens': {ko:'토큰', en:'Tokens', ja:'トークン', zh:'令牌', 'zh-TW': '令牌'},
+  'overlay.shadow': {ko:'그림자', en:'Shadow', ja:'影', zh:'阴影', 'zh-TW': '陰影'},
+  'overlay.shadow.off': {ko:'끄기', en:'Off', ja:'オフ', zh:'关闭', 'zh-TW': '關閉'},
+  'overlay.shadow.soft': {ko:'약하게', en:'Soft', ja:'弱め', zh:'柔和', 'zh-TW': '柔和'},
+  'overlay.shadow.medium': {ko:'보통', en:'Medium', ja:'標準', zh:'适中', 'zh-TW': '適中'},
+  'overlay.shadow.strong': {ko:'강하게', en:'Strong', ja:'強め', zh:'较强', 'zh-TW': '較強'},
+  'overlay.anchor': {ko:'기준 모서리', en:'Anchor', ja:'基準位置', zh:'锚点', 'zh-TW': '錨點'},
+  'overlay.anchor.bottom-right': {ko:'오른쪽 아래', en:'Bottom right', ja:'右下', zh:'右下', 'zh-TW': '右下'},
+  'overlay.anchor.bottom-left': {ko:'왼쪽 아래', en:'Bottom left', ja:'左下', zh:'左下', 'zh-TW': '左下'},
+  'overlay.anchor.top-right': {ko:'오른쪽 위', en:'Top right', ja:'右上', zh:'右上', 'zh-TW': '右上'},
+  'overlay.anchor.top-left': {ko:'왼쪽 위', en:'Top left', ja:'左上', zh:'左上', 'zh-TW': '左上'},
+  'overlay.resetPositions': {ko:'위치 초기화', en:'Reset positions', ja:'位置をリセット', zh:'重置位置', 'zh-TW': '重置位置'},
+  'overlay.language': {ko:'언어', en:'Language', ja:'言語', zh:'语言', 'zh-TW': '語言'},
+  'overlay.skin': {ko:'의상', en:'Outfit', ja:'衣装', zh:'服装', 'zh-TW': '服裝'},
+  'overlay.skinAuto': {ko:'자동', en:'Auto', ja:'自動', zh:'自动', 'zh-TW': '自動'},
+  'overlay.ringDisplay.always': {ko:'항상 표시', en:'Always', ja:'常に表示', zh:'始终显示', 'zh-TW':'一律顯示'},
+  'overlay.ringDisplay.click': {ko:'클릭 시 표시', en:'Show on click', ja:'クリックで表示', zh:'点击显示', 'zh-TW':'點擊顯示'},
+  'overlay.ringDisplay.hidden': {ko:'숨김', en:'Hidden', ja:'非表示', zh:'隐藏', 'zh-TW':'隱藏'},
+  'overlay.skinDefault': {ko:'기본', en:'Default', ja:'標準', zh:'默认', 'zh-TW': '默認'},
+  'tui.help.skin': {ko:'o / O      의상 순환', en:'o / O      Cycle outfit', ja:'o / O      衣装切替', zh:'o / O      切换服装', 'zh-TW': 'o / O      切換服裝'},
+  'overlay.ctxCardTitle': {ko:'컨텍스트 상세', en:'Context details', ja:'コンテキスト詳細', zh:'上下文详情', 'zh-TW': '上下文詳情'},
+  'overlay.quotaCardTitle': {ko:'할당량 상세', en:'Quota details', ja:'クォータ詳細', zh:'配额详情', 'zh-TW': '配額詳情'},
+  'overlay.cacheHit': {ko:'캐시 적중률', en:'Cache hit', ja:'キャッシュヒット率', zh:'缓存命中率', 'zh-TW': '緩存命中率'},
+  'overlay.noData': {ko:'데이터 없음', en:'No data', ja:'データなし', zh:'暂无数据', 'zh-TW': '暫無數據'},
+  'tui.standby.title': { ko: 'Antigravity 대기 중', en: 'Waiting for Antigravity', ja: 'Antigravity 待機中', zh: '等待 Antigravity', 'zh-TW': '等待 Antigravity' },
+  'tui.standby.hidden': { ko: '캐릭터 숨김 상태 (h로 표시)', en: 'Character hidden (h to show)', ja: 'キャラクター非表示 (h で表示)', zh: '角色已隐藏 (按 h 显示)', 'zh-TW': '角色已隱藏 (按 h 顯示)' },
+  'tui.standby.hint': { ko: 'h 표시 토글 · ? 도움말 · q 종료', en: 'h show/hide · ? help · q quit', ja: 'h 表示切替 · ? ヘルプ · q 終了', zh: 'h 显示切换 · ? 帮助 · q 退出', 'zh-TW': 'h 顯示切換 · ? 幫助 · q 退出' },
+  'tui.help.visibility': { ko: 'h          캐릭터 표시 전환', en: 'h          Toggle character visibility', ja: 'h          キャラクター表示切替', zh: 'h          切换角色显示', 'zh-TW': 'h          切換角色顯示' },
   'tui.hint.wide': {
-    ko: '?:도움말', en: '?:help', ja: '?:ヘルプ', zh: '?:帮助'
+    ko: '?:도움말', en: '?:help', ja: '?:ヘルプ', zh: '?:帮助', 'zh-TW': '?:幫助'
   },
   'tui.hint.narrow': {
-    ko: '?:도움말', en: '?:help', ja: '?:ヘルプ', zh: '?:帮助'
+    ko: '?:도움말', en: '?:help', ja: '?:ヘルプ', zh: '?:帮助', 'zh-TW': '?:幫助'
   },
   'tui.help.title': {
     ko: 'Gemini-chan TUI 단축키',
     en: 'Gemini-chan TUI Controls',
     ja: 'Gemini-chan TUI 操作キー',
-    zh: 'Gemini-chan TUI 快捷键'
+    zh: 'Gemini-chan TUI 快捷键', 'zh-TW': 'Gemini-chan TUI 快捷鍵'
   },
   'tui.help.renderer': {
     ko: 'Alt+A      Kitty / Halfblock 전환',
     en: 'Alt+A      Switch Kitty / Halfblock',
     ja: 'Alt+A      Kitty / Halfblock 切替',
-    zh: 'Alt+A      切换 Kitty / Halfblock'
+    zh: 'Alt+A      切换 Kitty / Halfblock', 'zh-TW': 'Alt+A      切換 Kitty / Halfblock'
   },
   'tui.help.scale': {
     ko: 's/0-6  배율 (정수 배율 크롭)',
     en: 's/0-6  Scale (integer scales crop)',
     ja: 's/0-6  拡大率 (整数倍率は切抜き)',
-    zh: 's/0-6  缩放 (整数缩放裁剪)'
+    zh: 's/0-6  缩放 (整数缩放裁剪)', 'zh-TW': 's/0-6  縮放 (整數縮放裁剪)'
   },
   'tui.help.pet': {
     ko: 'p / Space  쓰다듬기 (머리 쓰담)',
     en: 'p / Space  Pet (head pat)',
     ja: 'p / Space  なでる (頭なで)',
-    zh: 'p / Space  抚摸 (摸头)'
+    zh: 'p / Space  抚摸 (摸头)', 'zh-TW': 'p / Space  撫摸 (摸頭)'
   },
   'tui.help.poke': {
     ko: 't          작업 중 콕 찌르기',
     en: 't          Poke while working',
     ja: 't          作業中につつく',
-    zh: 't          工作中戳一戳'
+    zh: 't          工作中戳一戳', 'zh-TW': 't          工作中戳一戳'
   },
   'tui.help.feed': {
     ko: 'f          토큰 간식 주기',
     en: 'f          Feed token snacks',
     ja: 'f          トークンおやつ',
-    zh: 'f          喂 Token 零食'
+    zh: 'f          喂 Token 零食', 'zh-TW': 'f          餵 Token 零食'
   },
   'tui.help.pin': {
     ko: 'm / ] / [  동작 선택 피커 / 다음·이전 고정',
     en: 'm / ] / [  Pose picker / Cycle pinned pose',
     ja: 'm / ] / [  ポーズ選択 / 前後のポーズ固定',
-    zh: 'm / ] / [  动作选择器 / 切换固定动作'
+    zh: 'm / ] / [  动作选择器 / 切换固定动作', 'zh-TW': 'm / ] / [  動作選擇器 / 切換固定動作'
   },
   'tui.help.auto': {
     ko: 'a          자동 모드 복귀',
     en: 'a          Auto mode (follow agent)',
     ja: 'a          自動モードに戻る',
-    zh: 'a          恢复自动跟随'
+    zh: 'a          恢复自动跟随', 'zh-TW': 'a          恢復自動跟隨'
   },
   'tui.help.lang': {
     ko: 'l          언어 순환 (KO/EN/JA/ZH)',
     en: 'l          Language (KO/EN/JA/ZH)',
     ja: 'l          言語切替 (KO/EN/JA/ZH)',
-    zh: 'l          切换语言 (KO/EN/JA/ZH)'
+    zh: 'l          切换语言 (KO/EN/JA/ZH)', 'zh-TW': 'l          切換語言 (KO/EN/JA/ZH)'
   },
   'tui.help.name': {
     ko: 'n          플레이어 이름 설정',
     en: 'n          Set player name',
     ja: 'n          プレイヤー名を設定',
-    zh: 'n          设置玩家昵称'
+    zh: 'n          设置玩家昵称', 'zh-TW': 'n          設置玩家暱稱'
   },
   'tui.help.bubbles': {
     ko: 'b          말풍선 켜기 / 끄기',
     en: 'b          Toggle speech bubbles',
     ja: 'b          吹き出しオン/オフ',
-    zh: 'b          开关气泡'
+    zh: 'b          开关气泡', 'zh-TW': 'b          開關氣泡'
   },
   'tui.help.quota': {
     ko: 'u / g      할당량 풀 전환 / 새로고침',
     en: 'u / g      Cycle quota pool / Refresh',
     ja: 'u / g      クォータ切替 / 再取得',
-    zh: 'u / g      切换配额池 / 刷新'
+    zh: 'u / g      切换配额池 / 刷新', 'zh-TW': 'u / g      切換配額池 / 刷新'
   },
   'tui.help.toy': {
     ko: 'w / e      장난감 전환 / 놀아주기',
     en: 'w / e      Cycle toy / Play with toy',
     ja: 'w / e      おもちゃ切替 / 遊ぶ',
-    zh: 'w / e      切换玩具 / 逗猫玩'
+    zh: 'w / e      切换玩具 / 逗猫玩', 'zh-TW': 'w / e      切換玩具 / 逗貓玩'
   },
-  'tui.drag.grabbedIdle': { ko: '앗, 갑자기 들면 놀라잖아! 😳', en: 'Whoa, my paws are off the ground!', ja: 'わっ、急に持ち上げないで！', zh: '哇，突然把我举起来了！' },
-  'tui.drag.grabbedWork': { ko: '앗, 코드 보다가 들렸어! 💦', en: 'Whoa, I was working on that!', ja: 'わっ、作業中だよ！', zh: '哇，我还在工作呢！' },
-  'tui.drag.dropped': { ko: '툭 내려놓고 끝이야? 흥! 😤', en: 'Just dropping me off? Hmph!', ja: '降ろして終わり？ もう！', zh: '放下就完事了？哼！' },
-  'tui.copy.done': { ko: '복사됨 ({n}자)', en: 'Copied ({n} chars)', ja: 'コピーしました ({n}文字)', zh: '已复制 ({n}字)' },
+  'tui.drag.grabbedIdle': { ko: '앗, 갑자기 들면 놀라잖아! 😳', en: 'Whoa, my paws are off the ground!', ja: 'わっ、急に持ち上げないで！', zh: '哇，突然把我举起来了！', 'zh-TW': '哇，突然把我舉起來了！' },
+  'tui.drag.grabbedWork': { ko: '앗, 코드 보다가 들렸어! 💦', en: 'Whoa, I was working on that!', ja: 'わっ、作業中だよ！', zh: '哇，我还在工作呢！', 'zh-TW': '哇，我還在工作呢！' },
+  'tui.drag.dropped': { ko: '툭 내려놓고 끝이야? 흥! 😤', en: 'Just dropping me off? Hmph!', ja: '降ろして終わり？ もう！', zh: '放下就完事了？哼！', 'zh-TW': '放下就完事了？哼！' },
+  'tui.copy.done': { ko: '복사됨 ({n}자)', en: 'Copied ({n} chars)', ja: 'コピーしました ({n}文字)', zh: '已复制 ({n}字)', 'zh-TW': '已複製 ({n}字)' },
   'tui.help.mouse': {
     ko: 'x       마우스 (잡기/복사, Shift=선택)',
     en: 'x       Mouse (grab/copy, Shift=select)',
     ja: 'x       マウス (掴み/コピー, Shift=選択)',
-    zh: 'x       鼠标 (拎起/复制, Shift=选择)'
+    zh: 'x       鼠标 (拎起/复制, Shift=选择)', 'zh-TW': 'x       鼠標 (拎起/複製, Shift=選擇)'
   },
   'tui.mouse.enabled': {
-    ko: '마우스 켜짐', en: 'Mouse enabled', ja: 'マウスをオンにしました', zh: '鼠标已开启'
+    ko: '마우스 켜짐', en: 'Mouse enabled', ja: 'マウスをオンにしました', zh: '鼠标已开启', 'zh-TW': '鼠標已開啓'
   },
   'tui.mouse.disabled': {
-    ko: '마우스 꺼짐 (일반 드래그 가능)', en: 'Mouse disabled (drag to select)', ja: 'マウスをオフにしました (ドラッグ選択可)', zh: '鼠标已关闭 (可拖动选择)'
+    ko: '마우스 꺼짐 (일반 드래그 가능)', en: 'Mouse disabled (drag to select)', ja: 'マウスをオフにしました (ドラッグ選択可)', zh: '鼠标已关闭 (可拖动选择)', 'zh-TW': '鼠標已關閉 (可拖動選擇)'
   },
   'tui.help.help': {
     ko: '?          이 도움말 닫기',
     en: '?          Close this help',
     ja: '?          このヘルプを閉じる',
-    zh: '?          关闭此帮助'
+    zh: '?          关闭此帮助', 'zh-TW': '?          關閉此幫助'
   },
   'tui.help.quit': {
     ko: 'q / Ctrl+C 종료',
     en: 'q / Ctrl+C Quit',
     ja: 'q / Ctrl+C 終了',
-    zh: 'q / Ctrl+C 退出'
+    zh: 'q / Ctrl+C 退出', 'zh-TW': 'q / Ctrl+C 退出'
   },
-  'tui.picker.title': { ko: '동작 선택', en: 'Select Pose', ja: 'ポーズ選択', zh: '选择动作' },
-  'tui.picker.autoItem': { ko: '자동 모드 복귀', en: 'Auto Mode (Follow Agent)', ja: '自動モードに戻る', zh: '恢复自动模式' },
-  'tui.picker.searchPlaceholder': { ko: 'i/a 로 검색...', en: 'i/a to search...', ja: 'i/a で検索...', zh: '按 i/a 搜索...' },
-  'tui.picker.empty': { ko: '일치하는 동작이 없습니다', en: 'No matching poses', ja: '一致するポーズがありません', zh: '没有匹配的动作' },
-  'tui.picker.once': { ko: '1회', en: 'once', ja: '1回', zh: '单次' },
-  'tui.picker.loop': { ko: '루프', en: 'loop', ja: 'ループ', zh: '循环' },
+  'tui.picker.title': { ko: '동작 선택', en: 'Select Pose', ja: 'ポーズ選択', zh: '选择动作', 'zh-TW': '選擇動作' },
+  'tui.picker.autoItem': { ko: '자동 모드 복귀', en: 'Auto Mode (Follow Agent)', ja: '自動モードに戻る', zh: '恢复自动模式', 'zh-TW': '恢復自動模式' },
+  'tui.picker.searchPlaceholder': { ko: 'i/a 로 검색...', en: 'i/a to search...', ja: 'i/a で検索...', zh: '按 i/a 搜索...', 'zh-TW': '按 i/a 搜索...' },
+  'tui.picker.empty': { ko: '일치하는 동작이 없습니다', en: 'No matching poses', ja: '一致するポーズがありません', zh: '没有匹配的动作', 'zh-TW': '沒有匹配的動作' },
+  'tui.picker.once': { ko: '1회', en: 'once', ja: '1回', zh: '单次', 'zh-TW': '單次' },
+  'tui.picker.loop': { ko: '루프', en: 'loop', ja: 'ループ', zh: '循环', 'zh-TW': '循環' },
   'tui.picker.hintNormal.wide': {
     ko: 'hjkl/↑↓:이동  i/a:검색  ←→/Tab:1회·루프  Enter:확정  Esc:닫기',
     en: 'hjkl/↑↓:Move  i/a:Search  ←→/Tab:Once/Loop  Enter:Select  Esc:Close',
     ja: 'hjkl/↑↓:移動  i/a:検索  ←→/Tab:1回/循環  Enter:決定  Esc:閉じる',
-    zh: 'hjkl/↑↓:移动  i/a:搜索  ←→/Tab:单次/循环  Enter:确定  Esc:关闭'
+    zh: 'hjkl/↑↓:移动  i/a:搜索  ←→/Tab:单次/循环  Enter:确定  Esc:关闭', 'zh-TW': 'hjkl/↑↓:移動  i/a:搜索  ←→/Tab:單次/循環  Enter:確定  Esc:關閉'
   },
   'tui.picker.hintNormal.narrow': {
     ko: 'hjkl:이동 i:검색 Enter:선택 Esc:닫기', en: 'hjkl:move i:search Enter:ok Esc:close',
-    ja: 'hjkl:移動 i:検索 Enter:決定 Esc:閉', zh: 'hjkl:移动 i:搜索 Enter:选 Esc:关'
+    ja: 'hjkl:移動 i:検索 Enter:決定 Esc:閉', zh: 'hjkl:移动 i:搜索 Enter:选 Esc:关', 'zh-TW': 'hjkl:移動 i:搜索 Enter:選 Esc:關'
   },
   'tui.picker.hintInsert.wide': {
     ko: '입력:필터  ↑↓:이동  Tab:1회·루프  Enter:확정  Esc:일반모드',
     en: 'Type:Filter  ↑↓:Move  Tab:Once/Loop  Enter:Select  Esc:Normal',
     ja: '入力:絞込  ↑↓:移動  Tab:1回/循環  Enter:決定  Esc:通常',
-    zh: '输入:筛选  ↑↓:移动  Tab:单次/循环  Enter:确定  Esc:普通'
+    zh: '输入:筛选  ↑↓:移动  Tab:单次/循环  Enter:确定  Esc:普通', 'zh-TW': '輸入:篩選  ↑↓:移動  Tab:單次/循環  Enter:確定  Esc:普通'
   },
   'tui.picker.hintInsert.narrow': {
     ko: '입력:필터 ↑↓:이동 Enter:선택 Esc:일반', en: 'Type:filter ↑↓:move Enter:ok Esc:normal',
-    ja: '入力:絞込 ↑↓:移動 Enter:決定 Esc:通常', zh: '输入:筛选 ↑↓:移动 Enter:选 Esc:普通'
+    ja: '入力:絞込 ↑↓:移動 Enter:決定 Esc:通常', zh: '输入:筛选 ↑↓:移动 Enter:选 Esc:普通', 'zh-TW': '輸入:篩選 ↑↓:移動 Enter:選 Esc:普通'
   },
   'tui.namePrompt.title': {
     ko: '✦ 이름 설정 (Enter:저장 · Esc:취소 · 빈칸:해제)',
     en: '✦ Player Name (Enter:Save · Esc:Cancel · Empty:Clear)',
     ja: '✦ 名前設定 (Enter:保存 · Esc:取消 · 空欄:解除)',
-    zh: '✦ 玩家昵称 (Enter:保存 · Esc:取消 · 留空:清除)'
+    zh: '✦ 玩家昵称 (Enter:保存 · Esc:取消 · 留空:清除)', 'zh-TW': '✦ 玩家暱稱 (Enter:保存 · Esc:取消 · 留空:清除)'
   },
   'tui.namePrompt.shortTitle': {
     ko: '✦ 이름 (Enter:저장 · Esc:취소)',
     en: '✦ Name (Enter:Save · Esc:Cancel)',
     ja: '✦ 名前 (Enter:保存 · Esc:取消)',
-    zh: '✦ 昵称 (Enter:保存 · Esc:取消)'
+    zh: '✦ 昵称 (Enter:保存 · Esc:取消)', 'zh-TW': '✦ 暱稱 (Enter:保存 · Esc:取消)'
   },
   'tui.namePrompt.placeholder': {
     ko: '부를 이름을 입력해줘... (빈칸=해제)',
     en: 'Type player name... (empty=clear)',
     ja: '呼ぶ名前を入力... (空欄=解除)',
-    zh: '输入玩家昵称... (留空=清除)'
+    zh: '输入玩家昵称... (留空=清除)', 'zh-TW': '輸入玩家暱稱... (留空=清除)'
   }
 };
 
@@ -462,10 +467,10 @@ export function quotaName(language, modelName) {
 
 /** @type {Record<string, Record<import('./types.d.ts').SupportedLang, string>>} */
 const QUOTA_POOL_LABELS = {
-  'gemini:weekly': { ko: 'Gemini·주간', en: 'Gemini·Wk', ja: 'Gemini·週', zh: 'Gemini·周' },
-  'gemini:5h': { ko: 'Gemini·5h', en: 'Gemini·5h', ja: 'Gemini·5h', zh: 'Gemini·5h' },
-  'claude:weekly': { ko: 'Claude·주간', en: 'Claude·Wk', ja: 'Claude·週', zh: 'Claude·周' },
-  'claude:5h': { ko: 'Claude·5h', en: 'Claude·5h', ja: 'Claude·5h', zh: 'Claude·5h' }
+  'gemini:weekly': { ko: 'Gemini·주간', en: 'Gemini·Wk', ja: 'Gemini·週', zh: 'Gemini·周', 'zh-TW': 'Gemini·週' },
+  'gemini:5h': { ko: 'Gemini·5h', en: 'Gemini·5h', ja: 'Gemini·5h', zh: 'Gemini·5h', 'zh-TW': 'Gemini·5h' },
+  'claude:weekly': { ko: 'Claude·주간', en: 'Claude·Wk', ja: 'Claude·週', zh: 'Claude·周', 'zh-TW': 'Claude·週' },
+  'claude:5h': { ko: 'Claude·5h', en: 'Claude·5h', ja: 'Claude·5h', zh: 'Claude·5h', 'zh-TW': 'Claude·5h' }
 };
 
 /**
@@ -513,6 +518,7 @@ export function formatCountdown(resetTime, now = Date.now(), language = DEFAULT_
  * @param {{
  *   ko: import('./types.d.ts').KoQuoteFile;
  *   zh: Partial<import('./types.d.ts').QuoteBook>;
+ *   'zh-TW': Partial<import('./types.d.ts').QuoteBook>;
  *   ja: Partial<import('./types.d.ts').QuoteBook>;
  * }} localized
  * @param {import('./types.d.ts').CustomQuotesFile | null | undefined} custom
@@ -524,7 +530,7 @@ export function mergeQuotesWithKo(actionIds, builtInEn, localized, custom, merge
   const base = mergeLocalizedQuotes(
     actionIds,
     builtInEn,
-    { zh: localized.zh, ja: localized.ja },
+    { zh: localized.zh, ja: localized.ja, 'zh-TW': localized['zh-TW'] },
     custom
   );
   return {

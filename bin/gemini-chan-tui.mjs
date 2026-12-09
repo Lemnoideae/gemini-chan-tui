@@ -18,7 +18,7 @@ Usage:
 Options:
   --renderer <auto|kitty|halfblock>  Select sprite renderer (default: auto)
   --scale <auto|1x–6x>              Set sprite scale for this session (1–6 accepted)
-  --lang <ko|en|ja|zh>               Select UI & quote language (default: ko)
+  --lang <ko|en|ja|zh|zh-TW>               Select UI & quote language (default: ko)
   --name <name>                      Set/clear player name ("" to clear)
   --skin <auto|default|id>           Select outfit for this session
   --no-mouse                         Disable mouse reporting for this session
@@ -42,7 +42,7 @@ Keybindings inside TUI:
   ] / [      Pin next / previous pose
   a          Resume Auto mode
   n          Set player name
-  l          Cycle language (KO / EN / JA / ZH)
+  l          Cycle language (KO / EN / JA / ZH / ZH-TW)
   o / O      Cycle outfit
   b          Toggle speech bubbles
   x          Toggle mouse (drag to copy)

@@ -1,6 +1,6 @@
 # Gemini-chan Wayland 오버레이 연결 및 동작 구조
 
-Last updated: 2026-12-09 20:42 +0900
+Last updated: 2026-12-09 22:36 +0900
 
 이 문서는 [`bin/gemini-chan-overlay.mjs`](../bin/gemini-chan-overlay.mjs), [`src/overlay-bridge.mjs`](../src/overlay-bridge.mjs), [`overlay/wayland_overlay.py`](../overlay/wayland_overlay.py)가 어떻게 **Node.js 상태 엔진 ↔ GTK4 + `gtk4-layer-shell` ↔ Wayland 컴포지터** 사이를 연결해 워크스페이스 전환 유지, 투명 클릭 통과, 드래그 이동, 원격 단축키 제어를 구현하는지 설명합니다.
 
@@ -58,6 +58,10 @@ sequenceDiagram
    - 새 PID는 임시 파일(`flag: 'wx'`, 권한 `0o600`)을 `linkSync`로 `overlay.pid`에 연결해 경쟁 조건을 피합니다.
    - PID 파일에는 Python 자식이 아니라 Node 런처의 `process.pid`가 기록됩니다. 런처는 브리지 초기화 후 시그널 핸들러를 등록하고 종료 시 `removeOwnedPid`로 파일을 정리합니다.
 
+### 2.1 의상과 링 CLI
+
+`--skin <auto|default|id>`는 이번 세션의 의상을 선택합니다. `--ctx-ring <always|click|hidden>`과 `--quota-ring <always|click|hidden>`은 각각 링 표시 방식을 지정합니다. 기본은 `always`이며 기존 `--no-ctx`·`--no-quota`는 해당 링의 `hidden`에 대응합니다. CLI 옵션은 세션에만 적용되고 메뉴 변경은 저장됩니다.
+
 ---
 
 ## 3. GTK4 + `Gtk4LayerShell` Wayland 서피스 연결
@@ -75,7 +79,7 @@ sequenceDiagram
 
 `ctxPos`·`quotaPos`가 `null`이면 `default_ring_margins`가 캐릭터 옆의 안쪽 CTX, 바깥쪽 Quota 순서로 배치하고 캐릭터 이동·크기 변경을 따라갑니다. 링을 각각 드래그하면 `overlay-config.json`에 해당 위치가 저장되어 독립적으로 이동합니다. 메뉴의 위치 초기화(`reset_positions`)는 캐릭터 여백을 기본값으로, 두 링 위치를 `null`로 돌립니다. 캐릭터와 링은 저장 확인 전의 오래된 스냅샷으로 드래그 위치가 되돌아가지 않도록 처리합니다.
 
-`characterVisible`이 거짓이면 세 창 모두 숨기지만 트레이는 유지합니다. 참이면 `showCharacter`, `showCtx`, `showQuota`가 각각의 창을 제어합니다. 각 서피스는 그려진 캐릭터·말풍선·장난감 또는 링·카드 사각형만 `cairo.Region` 입력 영역에 넣어 나머지 투명 영역을 클릭 통과시킵니다.
+`characterVisible`이 거짓이면 세 창 모두 숨기지만 트레이는 유지합니다. 참이면 `showCharacter`가 캐릭터를, `ctxRingDisplay`와 `quotaRingDisplay`의 `always`·`click`·`hidden`이 각 링을 제어합니다. `click` 링은 캐릭터 좌클릭으로 쓰다듬기와 함께 표시를 전환하며, 캐릭터가 숨겨지거나 클릭 모드 링이 없어지면 표시 상태를 초기화합니다. 레거시 `showCtx`·`showQuota`는 모드와 동기화되어 구 설정과 호환됩니다. 각 서피스는 그려진 캐릭터·말풍선·장난감 또는 링·카드 사각형만 `cairo.Region` 입력 영역에 넣어 나머지 투명 영역을 클릭 통과시킵니다.
 
 ### 3.2.1 대사 창 기준 화면 경계와 오른쪽 끝 도킹
 
@@ -108,7 +112,7 @@ sequenceDiagram
 
 **링 드래그.** `RingWindow`는 캐릭터와 같이 증분 방식으로 이동합니다. `drag_update`의 `(dx, dy)`를 `current_margin`에 누적(`_apply_drag_delta`)하며, 처음 마진 + 총 이동량으로 계산하지 않습니다. layer-shell에서는 마진을 바꾸면 서피스가 커서 아래에서 움직여 이후 `(dx, dy)`가 0 근처로 되돌아가므로, 총 이동량 방식은 제자리로 튀는 진동을 일으켰습니다. 입력은 `Gdk.FrameClock` 틱(`add_tick_callback`)으로 프레임당 한 번만 적용하고, `drag_end`·`drag_cancel`은 대기 중인 이동을 반영한 뒤 `set_config`를 보냅니다. `RingWindow.sync`는 보이는 데이터(`draw_key`: 카드 열림·앵커·CTX/Quota 값과 라벨)가 바뀌었거나 크기 레이아웃이 바뀐 경우에만 `queue_draw()`를 호출하므로, 동일 스냅샷에서 42ms마다 다시 그리지 않습니다.
 
-**우클릭 메뉴.** 캐릭터나 링의 우클릭은 공통 설정 메뉴(`PopoverHost.open_popover`)를 엽니다. 대상 창을 `KeyboardMode.ON_DEMAND`로 전환한 뒤 `popup()`을 호출하고, `closed`에서 `KeyboardMode.NONE`으로 복원합니다. COSMIC 대응은 다음과 같습니다.
+**우클릭 메뉴.** 캐릭터나 링의 우클릭은 공통 설정 메뉴(`PopoverHost.open_popover`)를 엽니다. `skin` 하위 메뉴는 자동·기본·발견된 의상을 선택하고, `widgets` 아래 `ctx`와 `quota`는 각각 `always`·`click`·`hidden` 세 가지 라디오 항목을 제공합니다. 대상 창을 `KeyboardMode.ON_DEMAND`로 전환한 뒤 `popup()`을 호출하고, `closed`에서 `KeyboardMode.NONE`으로 복원합니다. COSMIC 대응은 다음과 같습니다.
 
 - `Gtk.PopoverMenu.new_from_model_full(menu, Gtk.PopoverMenuFlags.NESTED)`로 하위 메뉴가 호버로 열립니다.
 - `Gtk.Popover` 기본값 `autohide=True`는 `xdg_popup.grab`을 보내는데, 키보드 모드가 `NONE`인 layer-shell 창에서는 COSMIC이 즉시 `popup_done()`으로 거부해 메뉴가 매핑 전에 닫혔습니다(GTK 4.24.2, gtk4-layer-shell 1.3.0, `WAYLAND_DEBUG=1`로 확인). `_disable_popover_autohide`가 루트와 모든 하위 `Gtk.Popover`에 재귀적으로 `set_autohide(False)`를 적용합니다(`Gtk.Widget`이 아닌 객체는 순회하지 않음).
@@ -119,7 +123,7 @@ sequenceDiagram
 
 [`overlay/tray.py`](../overlay/tray.py)는 GTK3 없이 Gio.DBus로 `org.kde.StatusNotifierItem`(`/StatusNotifierItem`)과 `com.canonical.dbusmenu`(`/MenuBar`)를 제공합니다. `logoPath`에서 24×24·48×48 이미지를 읽어 네트워크 바이트 순서 ARGB32 `IconPixmap`으로 변환합니다. `StatusNotifierWatcher`를 감시해 패널이 다시 나타나면 재등록하며, 세션 D-Bus를 사용할 수 없으면 트레이 없이 계속 실행합니다.
 
-트레이 클릭은 전체 표시를 전환하고 트레이의 컨텍스트 메뉴는 설정을 제공합니다. 표시와 메뉴 사용 가능 여부는 패널의 StatusNotifierItem 지원에 달려 있습니다. 오버레이 우클릭은 계층형 `build_menu_spec`을 사용하고, 트레이는 `build_tray_menu_spec`으로 평탄화한 메뉴를 사용합니다. COSMIC `cosmic-applet-status-area`(`status_menu.rs`)는 우클릭을 패널 안에서 처리하며 클릭으로 펼치는 아코디언(`expanded: Option<i32>`)만 지원해 2단계 이상 하위 메뉴를 펼치지 못합니다. 그래서 트레이 메뉴는 하위 메뉴 깊이를 1 이하로 제한하고, `poses` 아래의 `poseGroup.work`·`reaction`·`vibe`를 최상위 1단계 하위 메뉴로 올리며 `pose.auto`를 그 앞에 둡니다. 명령 페이로드와 라벨은 동일합니다.
+트레이 클릭은 전체 표시를 전환하고 트레이의 컨텍스트 메뉴는 설정을 제공합니다. 표시와 메뉴 사용 가능 여부는 패널의 StatusNotifierItem 지원에 달려 있습니다. 오버레이 우클릭은 계층형 `build_menu_spec`을 사용하고, 트레이는 `build_tray_menu_spec`으로 평탄화한 메뉴를 사용합니다. COSMIC `cosmic-applet-status-area`(`status_menu.rs`)는 우클릭을 패널 안에서 처리하며 클릭으로 펼치는 아코디언(`expanded: Option<i32>`)만 지원해 2단계 이상 하위 메뉴를 펼치지 못합니다. 그래서 트레이 메뉴는 하위 메뉴 깊이를 1 이하로 제한하고, `poses` 아래의 `poseGroup.work`·`reaction`·`vibe`를 최상위 1단계 하위 메뉴로 올리며 `pose.auto`를 그 앞에 둡니다. `widgets`에는 캐릭터·말풍선 체크 항목만 남기고 `ctx`·`quota` 3지선다를 각각 최상위 1단계 하위 메뉴로 올립니다. `skin`도 1단계 하위 메뉴로 유지하며 명령 페이로드와 라벨은 동일합니다.
 
 COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다. 따라서 `tray.py`는 픽스맵이 있으면 `IconName`과 `ToolTip`의 아이콘 이름을 `''`로, 없을 때만 `applications-other`로 응답합니다.
 
@@ -147,7 +151,8 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 | `set_edge_docked` | `{"type":"set_edge_docked","docked":true}` | 대사 창이 데스크탑 오른쪽 끝에 밀착했는지 알려 자동 `edge_peek` 스케줄에 반영 |
 | `set_visibility` | `{"type":"set_visibility","mode":"toggle"}` | `toggle`, `show`, `hide`로 전체 표시 제어 |
 | `select_pose` | `{"type":"select_pose","poseId":null}` | 포즈 선택; `null`은 자동 |
-| `set_language` | `{"type":"set_language","language":"ko"}` | 언어 선택 (`ko`, `en`, `ja`, `zh`) |
+| `set_skin` | `{"type":"set_skin","skinId":"pajamas"}` | 자동·기본·발견된 의상 선택 및 저장 |
+| `set_language` | `{"type":"set_language","language":"ko"}` | 언어 선택 (`ko`, `en`, `ja`, `zh`, `zh-TW`) |
 | `set_quota_pool` | `{"type":"set_quota_pool","poolId":null}` | 할당량 풀 선택; `null`은 자동 |
 | `cycle_quota_pool` | `{"type":"cycle_quota_pool","delta":-1}` | 할당량 풀 역방향 순환; 그 외 값은 정방향 |
 | `set_toy` | `{"type":"set_toy","kind":"feather"}` | `feather`, `yarn`, `null` 중 장난감 선택 |
@@ -184,7 +189,7 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 | **X11 / `WAYLAND_DISPLAY` 미설정** | 미지원 | 프리플라이트 검사에서 즉시 오류 반환 (`--help` 및 원격 시그널만 예외) |
 
 - **필수 시스템 패키지**: `gtk4`, `gtk4-layer-shell`, `python3-gobject`, `python3-cairo`
-- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](../tests/overlay-headless.py)의 35개 테스트는 렌더링·HiDPI, 대사 창·링 창 기준 클램핑과 경계 드래그 되돌림·도킹 판정·`set_edge_docked` 중복 방지, 도킹 `edge_peek` 정렬, 그림자 프리셋 픽셀 알파, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
+- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](../tests/overlay-headless.py)의 37개 테스트는 렌더링·HiDPI, 대사 창·링 창 기준 클램핑과 경계 드래그 되돌림·도킹 판정·`set_edge_docked` 중복 방지, 도킹 `edge_peek` 정렬, 그림자 프리셋 픽셀 알파, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
 - **자주 겪는 문제**:
   - `GTK4 layer shell unavailable`: `WAYLAND_DISPLAY` 설정 여부, 컴포지터의 `zwlr_layer_shell_v1` 지원 여부, `libgtk4-layer-shell.so.0` 설치 경로를 확인하세요.
   - `Overlay already running`: 이전 비정상 종료로 PID가 살아있는지 `ps -p $(cat ~/.antigravity-gemini-chan/overlay.pid)`로 확인하고 `gemini-chan-overlay --quit`으로 정상 종료하세요.

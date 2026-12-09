@@ -18,10 +18,13 @@ export interface HookHintFile {
 }
 export interface OverlayPosition { marginX: number; marginY: number; }
 export type OverlayShadow = 'off' | 'soft' | 'medium' | 'strong';
+export type RingDisplayMode = 'always' | 'click' | 'hidden';
 export interface OverlayConfig {
   ctxPos?: OverlayPosition | null;
   quotaPos?: OverlayPosition | null;
   ctxReadout?: 'percent' | 'tokens';
+  ctxRingDisplay?: RingDisplayMode;
+  quotaRingDisplay?: RingDisplayMode;
   layer?: 'top' | 'overlay';
   anchor?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   marginX?: number; marginY?: number; scale?: number; size?: number;
@@ -34,8 +37,8 @@ export type TransitionMode = 'loop-end' | 'immediate';
 export type SleepVariant = 'nap' | 'doze';
 export type IdleTimeSlot = 'midnight' | 'dawn' | 'morning' | 'forenoon' | 'noon' | 'lunch' | 'afternoon' | 'evening' | 'night';
 export type CropKind = 'wide' | 'square';
-export type SupportedLang = 'ko' | 'en' | 'ja' | 'zh';
-export type PluginLang = 'en' | 'ja' | 'zh';
+export type SupportedLang = 'ko' | 'en' | 'ja' | 'zh' | 'zh-TW';
+export type PluginLang = 'en' | 'ja' | 'zh' | 'zh-TW';
 
 export type WorkPhase =
   | 'thinking'
@@ -806,9 +809,9 @@ export interface PluginQuotesModule {
   mergeLocalizedQuotes(
     actionIds: string[],
     builtIn: Partial<QuoteBook>,
-    localized: { zh: Partial<QuoteBook>; ja: Partial<QuoteBook> },
+    localized: { zh: Partial<QuoteBook>; ja: Partial<QuoteBook>; 'zh-TW': Partial<QuoteBook> },
     custom?: CustomQuotesFile | null
-  ): { en: QuoteBook; zh: QuoteBook; ja: QuoteBook };
+  ): { en: QuoteBook; zh: QuoteBook; ja: QuoteBook; 'zh-TW': QuoteBook };
 }
 
 export interface ContextSelection {

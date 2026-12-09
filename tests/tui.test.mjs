@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
 import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, hitTestPosePicker, openPosePicker } from '../src/pose-picker.mjs';
 import { discoverSkins, extractWebmFrames, resolveActionFrames, resolveActiveSkinId } from '../src/frames.mjs';
-import { KO_ACTION_COPY, actionLabel, getSleepVariant, getIdleTimeSlot, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
+import { KO_ACTION_COPY, actionLabel, getSleepVariant, getIdleTimeSlot, normalizeLanguage, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/player-name.mjs';
 import { decodePng } from '../src/png.mjs';
@@ -42,6 +42,29 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('traditional Chinese locale aliases and built-in plus custom dialogue', async () => {
+  for (const tag of ['zh-TW','zh_Hant','zh-Hant-HK','zh-HK','zh-MO']) assert.equal(normalizeLanguage(tag),'zh-TW');
+  for (const tag of ['zh','zh-CN','zh-SG']) assert.equal(normalizeLanguage(tag),'zh');
+  assert.equal(translate('zh-TW','overlay.ringDisplay.click'),'點擊顯示');
+  assert.equal(translate('zh-TW','overlay.skin'),'服裝');
+  for (const key of ['tui.help.skin','tui.picker.title','tui.hint.narrow']) assert.notEqual(translate('zh-TW',key),key);
+  const f = loopFixture();
+  try {
+    const book = JSON.parse(readFileSync(join(PLUGIN_DIR,'sidecars','gemini_chan','quotes-zh-TW.json'),'utf8'));
+    const engine = await createCompanionEngine({paths:f.paths,language:'zh-TW',enableQuotaPolling:false});
+    const now = Date.now(); engine.tick(now);
+    engine.handleAction('feed',now+1);
+    assert.ok(book.states.eat_tokens.includes(engine.tick(now+2).bubble?.text));
+    writeJsonAtomic(f.paths.customQuotesPath,{languages:{'zh-TW':{states:{eat_tokens:['繁體自訂點心']}}}});
+    const custom = await createCompanionEngine({paths:f.paths,language:'zh-TW',enableQuotaPolling:false,random:()=>0});
+    const samples = new Set();
+    for (let i=0;i<30;i++) { const at=now+i*10000; custom.tick(at); custom.handleAction('feed',at+1); samples.add(custom.tick(at+2).bubble?.text); }
+    assert.ok(samples.has('繁體自訂點心'));
+    assert.ok(book.states.eat_tokens.some((/** @type {string} */ value)=>samples.has(value)));
+    engine.dispose?.(); custom.dispose?.();
+  } finally { f.cleanup(); }
+});
 
 test('skin extraction isolates custom nonstandard videos and resolves frames with fallback', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gchan-skins-'));
@@ -1875,12 +1898,14 @@ test('createCompanionEngine handles hook poses, Alt+A toggle, pet streak, feed, 
     snap = engine.tick(now + 40);
     assert.equal(snap.pose, 'eat_tokens');
 
-    // Cycle language en -> ja -> zh -> ko
+    // Cycle language en -> ja -> zh -> zh-TW -> ko
     engine.handleAction('cycle_language', now + 50);
     assert.equal(engine.config.language, 'ja');
     engine.handleAction('cycle_language', now + 60);
     assert.equal(engine.config.language, 'zh');
     engine.handleAction('cycle_language', now + 70);
+    assert.equal(engine.config.language, 'zh-TW');
+    engine.handleAction('cycle_language', now + 80);
     assert.equal(engine.config.language, 'ko');
 
     // Pet streak while idle (clear hook work first)
