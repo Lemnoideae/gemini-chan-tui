@@ -183,5 +183,6 @@ npm test
 | :--- | :--- |
 | [docs/261208-1215-project_overview.md](docs/261208-1215-project_overview.md) | 프로젝트 개요, CLI/환경변수, 런타임 파일 계약, 테스트 현황 |
 | [docs/261208-1215-architecture_and_code_map.md](docs/261208-1215-architecture_and_code_map.md) | 아키텍처 다이어그램, 전체 모듈 코드 맵, 플러그인 경계, 상태 엔진 우선순위 |
+| [docs/261209-1717-wayland_overlay_integration.md](docs/261209-1717-wayland_overlay_integration.md) | Wayland layer-shell 오버레이 연결 구조, NDJSON IPC, 클릭 통과, 원격 시그널 프로토콜 |
 | [docs/261208-1215-rendering_and_i18n_internals.md](docs/261208-1215-rendering_and_i18n_internals.md) | 프레임 추출, Kitty/Halfblock 렌더러, 리사이즈 복구, 입력·텍스트 폭·조사 엔진 |
 | [docs/PERSONA.md](docs/PERSONA.md) | 한국어(`ko`) 페르소나 정체성, 말투 규칙, 조사 문법 및 대사 작성 체크리스트 |
