@@ -27,7 +27,7 @@ test('bridge validates config, emits snapshots and handles commands without losi
     const bridge = await createOverlayBridge({input,output,paths,engineOptions:{enableQuotaPolling:false,presenceDetector:()=>false},overlayOverrides:{size:160,alwaysShow:true},onQuit:()=>{quit=true;}});
     assert.equal(bridge.getOverlayConfig().size,160);
     assert.equal(bridge.getOverlayConfig().anchor,'bottom-right');
-    assert.equal(bridge.getOverlayConfig().marginX,0);
+    assert.equal(bridge.getOverlayConfig().marginX,-4);
     bridge.start();
     assert.equal(messages[0].type,'snapshot');
     assert.equal(messages[0].characterVisible,true);
@@ -44,7 +44,7 @@ test('bridge validates config, emits snapshots and handles commands without losi
     assert.equal(messages.at(-1).config.petCount,1);
     bridge.handleCommand({type:'set_config',patch:{size:80,marginY:-12,showBubble:false,anchor:'top-left',layer:'bad'}});
     const saved = JSON.parse(readFileSync(paths.overlayConfigPath,'utf8'));
-    assert.equal(saved.size,120); assert.equal(saved.marginY,0); assert.equal(saved.showCtx,false); assert.equal(saved.showQuota,false); assert.equal(saved.layer,'top'); assert.equal(saved.futureSetting,'preserved');
+    assert.equal(saved.size,120); assert.equal(saved.marginY,-12); assert.equal(saved.showCtx,false); assert.equal(saved.showQuota,false); assert.equal(saved.layer,'top'); assert.equal(saved.futureSetting,'preserved');
     assert.equal(bridge.getOverlayConfig().size,120);
     assert.deepEqual(validateOverlayPatch({size:NaN,marginX:Infinity,layer:'bad',showCtx:'yes'}),{});
     bridge.handleCommand({type:'quit'}); assert.equal(quit,true);
@@ -52,7 +52,8 @@ test('bridge validates config, emits snapshots and handles commands without losi
 });
 
 test('overlay positions validate independently and reset cleanly', async () => {
-  assert.deepEqual(validateOverlayPatch({ctxPos:{marginX:-1.4,marginY:12.6},quotaPos:{marginX:3.2,marginY:4.8},ctxReadout:'tokens'}), {ctxPos:{marginX:0,marginY:13},quotaPos:{marginX:3,marginY:5},ctxReadout:'tokens'});
+  assert.deepEqual(validateOverlayPatch({ctxPos:{marginX:-1.4,marginY:12.6},quotaPos:{marginX:3.2,marginY:4.8},ctxReadout:'tokens'}), {ctxPos:{marginX:-1,marginY:13},quotaPos:{marginX:3,marginY:5},ctxReadout:'tokens'});
+  assert.deepEqual(validateOverlayPatch({ctxPos:{marginX:-9999,marginY:99999},quotaPos:{marginX:12345,marginY:-601}}), {ctxPos:{marginX:-600,marginY:10000},quotaPos:{marginX:10000,marginY:-600}});
   assert.deepEqual(validateOverlayPatch({ctxPos:null,quotaPos:null,ctxReadout:'percent'}), {ctxPos:null,quotaPos:null,ctxReadout:'percent'});
   assert.deepEqual(validateOverlayPatch({ctxPos:{marginX:Infinity,marginY:1},quotaPos:[],ctxReadout:'bad'}), {});
   const {dir, paths} = fixture();
@@ -166,4 +167,36 @@ test('overlay CLI runs when invoked via a symlink', () => {
     assert.equal(res.status, 0);
     assert.match(res.stdout, /Usage: gemini-chan-overlay/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('overlay accepts negative margins, validates shadow, and handles set_edge_docked', async () => {
+  assert.deepEqual(validateOverlayPatch({marginX:-40.4,marginY:-9999}),{marginX:-40,marginY:-600});
+  assert.deepEqual(validateOverlayPatch({marginX:99999}),{marginX:10000});
+  for (const shadow of ['off','soft','medium','strong']) assert.deepEqual(validateOverlayPatch({shadow}),{shadow});
+  assert.deepEqual(validateOverlayPatch({shadow:'huge'}),{});
+  const {dir,paths} = fixture();
+  const input = new PassThrough(); const output = new PassThrough();
+  try {
+    /** @type {any[]} */ const messages = []; output.on('data',chunk=>{ for (const line of String(chunk).split('\n').filter(Boolean)) messages.push(JSON.parse(line)); });
+    const bridge = await createOverlayBridge({input,output,paths,engineOptions:{enableQuotaPolling:false}});
+    bridge.handleCommand({type:'ping'});
+    assert.equal(messages.at(-1).overlayConfig.shadow,'medium');
+    for (const key of ['shadow','shadow.off','shadow.soft','shadow.medium','shadow.strong']) { assert.ok(messages.at(-1).labels[key]); assert.notEqual(messages.at(-1).labels[key],`overlay.${key}`); }
+    bridge.handleCommand({type:'set_config',patch:{shadow:'strong',marginX:-30}});
+    const saved = JSON.parse(readFileSync(paths.overlayConfigPath,'utf8'));
+    assert.equal(saved.shadow,'strong'); assert.equal(saved.marginX,-30);
+    assert.doesNotThrow(() => { bridge.handleCommand({type:'set_edge_docked',docked:true}); bridge.handleCommand({type:'set_edge_docked',docked:false}); bridge.handleCommand({type:'set_edge_docked',docked:'yes'}); });
+    bridge.handleCommand({type:'ping'}); assert.equal(messages.at(-1).type,'snapshot');
+    bridge.stop();
+  } finally { input.destroy(); output.destroy(); rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('overlay CLI parses signed margins and --shadow', () => {
+  const env = {...process.env,WAYLAND_DISPLAY:''};
+  const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath,['bin/gemini-chan-overlay.mjs',...args],{env,encoding:'utf8'});
+  assert.match(run('--help').stdout,/--shadow <off\|soft\|medium\|strong>/);
+  assert.match(run('--shadow','bogus').stderr,/Invalid shadow/);
+  assert.match(run('--margin-x','-5','--margin-y','-7','--shadow','soft','--layer','bad').stderr,/Invalid layer/);
+  assert.match(run('--margin-x','abc').stderr,/Invalid value for --margin-x/);
+  assert.match(run('--size','-5').stderr,/Invalid value for --size/);
 });

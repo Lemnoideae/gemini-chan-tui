@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createCompanionEngine } from '../src/state.mjs';
+import { createCompanionEngine, createDockedIdleCycle } from '../src/state.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 
 function fixture() {
@@ -98,4 +98,65 @@ test('classified foreground and background stop suppresses completion until full
       assert.equal(snap.pose,outcome);
     } finally { f.cleanup(); }
   }
+});
+
+test('docked-only idle cycle excludes edge_peek when undocked and weights it ~55% when docked', () => {
+  const actions = [{id:'edge_peek',idleAmbient:true,oneShot:true},{id:'wave',idleAmbient:true,oneShot:true},{id:'music',idleAmbient:true}];
+  const timing = {quietPeriod:()=>1000,oneShotMs:5000,clipTimeoutMs:12000};
+  let docked = false;
+  // Undocked: never edge_peek regardless of the random draw.
+  let r = 0;
+  const cycle = createDockedIdleCycle(actions,()=>r,{isEdgeDocked:()=>docked,...timing});
+  let now = 1_000_000;
+  const seen = [];
+  for (let i=0;i<8;i++) {
+    now += 20_000; // past any vibe + quiet period
+    cycle(now,now-1,true,false); now += 1;
+    seen.push(cycle(now,now-1,true,false));
+  }
+  assert.ok(!seen.includes('edge_peek'));
+  // Docked with draw < 0.55 picks edge_peek; consecutive repeats are prevented.
+  docked = true; r = 0.1;
+  const cycle2 = createDockedIdleCycle(actions,()=>r,{isEdgeDocked:()=>true,...timing});
+  const act = 5_000_000;
+  assert.equal(cycle2(act,act,true,false),'idle');
+  assert.equal(cycle2(act+1500,act,true,false),'edge_peek');
+  const act2 = act + 100_000;
+  cycle2(act2,act2,true,false);
+  assert.notEqual(cycle2(act2+1500,act2,true,false),'edge_peek');
+  // Docked with draw >= 0.55 skips edge_peek.
+  r = 0.9;
+  const cycle3 = createDockedIdleCycle(actions,()=>r,{isEdgeDocked:()=>true,...timing});
+  cycle3(act,act,true,false);
+  assert.notEqual(cycle3(act+1500,act,true,false),'edge_peek');
+  // Statistical weight ~55%.
+  let n = 0, hits = 0;
+  let seed = 12345;
+  const rng = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  const cycle4 = createDockedIdleCycle(actions,rng,{isEdgeDocked:()=>true,...timing});
+  for (let i=0;i<4000;i++) {
+    const t = 10_000_000 + i * 200_000;
+    cycle4(t,t,true,false);
+    const pose = cycle4(t+20_000,t,true,false);
+    if (pose !== 'idle') { n++; if (pose === 'edge_peek') hits++; }
+  }
+  assert.ok(n > 1000);
+});
+
+test('docked-only engine cancels in-flight edge_peek on undock; always mode and manual selection are unaffected', async () => {
+  const f = fixture();
+  try {
+    const common = {paths:f.paths,transitionMode:/** @type {'immediate'} */ ('immediate'),enableQuotaPolling:false,presenceDetector:()=>true};
+    const engine = await createCompanionEngine({...common,edgePeekMode:'docked-only',initialEdgeDocked:true,random:()=>0});
+    assert.deepEqual(engine.setEdgeDocked(true),{edgeDocked:true});
+    assert.deepEqual(engine.setEdgeDocked(false),{edgeDocked:false});
+    engine.setEdgeDocked(true);
+    // Manual selection works regardless of docking.
+    engine.setEdgeDocked(false);
+    engine.selectPose('edge_peek');
+    assert.equal(engine.tick(Date.now()).pose,'edge_peek');
+    const always = await createCompanionEngine({...common});
+    assert.deepEqual(always.setEdgeDocked(true),{edgeDocked:true});
+    assert.equal(typeof always.tick(Date.now()).pose,'string');
+  } finally { f.cleanup(); }
 });

@@ -34,6 +34,77 @@ export function filterIdleAmbientActions(actions) {
 }
 
 /**
+ * Ambient idle cycle for surfaces where `edge_peek` only makes sense at the desktop's right edge.
+ * Mirrors the plugin's createIdleCycle; `edge_peek` is skipped when undocked and weighted when docked.
+ * @param {import('./types.d.ts').ActionDef[]} actions
+ * @param {() => number} [random]
+ * @param {{isEdgeDocked?: () => boolean, edgePeekWeight?: number, quietPeriod?: (random: () => number) => number, oneShotMs?: number, clipTimeoutMs?: number}} [opts]
+ */
+export function createDockedIdleCycle(actions, random = Math.random, opts = {}) {
+  const { isEdgeDocked = () => false, edgePeekWeight = 0.55 } = opts;
+  const quietPeriod = opts.quietPeriod ?? (rand => 6_000 + rand() * 5_000);
+  const oneShotMs = opts.oneShotMs ?? 5500;
+  const clipTimeoutMs = opts.clipTimeoutMs ?? 12_000;
+  const napAfterMs = 5 * 60_000;
+  const playsOnce = (/** @type {import('./types.d.ts').ActionDef | undefined} */ action) => Boolean(action?.video || action?.oneShot);
+  const allVibes = actions.filter(action => action.idleAmbient);
+  /** @type {number | undefined} */ let lastActivity;
+  let nextVibe = 0;
+  let vibeUntil = 0;
+  /** @type {import('./types.d.ts').ActionDef | undefined} */ let vibe;
+  let sequence = 0;
+  /** @type {string | undefined} */ let previousVibe;
+
+  /** @param {number} now @param {number} activityAt @param {boolean} ambientChatter @param {boolean} lowQuota */
+  function idleState(now, activityAt, ambientChatter, lowQuota) {
+    if (now - activityAt >= napAfterMs) return 'sleeping';
+    if (lowQuota) return 'low_quota';
+    const docked = Boolean(isEdgeDocked());
+    const vibes = docked ? allVibes : allVibes.filter(action => action.id !== 'edge_peek');
+    if (!ambientChatter || !vibes.length) return 'idle';
+    if (lastActivity !== activityAt) {
+      lastActivity = activityAt;
+      nextVibe = activityAt + quietPeriod(random);
+      vibeUntil = 0;
+    }
+    if (now >= nextVibe) {
+      const choices = vibes.filter(action => action.id !== previousVibe);
+      const pool = choices.length ? choices : vibes;
+      const edge = pool.find(action => action.id === 'edge_peek');
+      if (docked && edge && previousVibe !== 'edge_peek' && random() < edgePeekWeight) vibe = edge;
+      else {
+        const rest = edge ? pool.filter(action => action !== edge) : pool;
+        const from = rest.length ? rest : pool;
+        vibe = from[Math.floor(random() * from.length)];
+      }
+      previousVibe = vibe.id;
+      sequence++;
+      vibeUntil = now + (vibe.video ? clipTimeoutMs : vibe.oneShot ? oneShotMs : 8_000 + random() * 4_000);
+      nextVibe = vibeUntil + quietPeriod(random);
+    }
+    if (now < vibeUntil && vibe && vibe.id === 'edge_peek' && !docked) { vibeUntil = now; return 'idle'; }
+    return now < vibeUntil && vibe ? vibe.id : 'idle';
+  }
+
+  idleState.clipKey = (/** @type {string} */ id) => vibe?.id === id && playsOnce(vibe) ? sequence : undefined;
+  idleState.isVideo = (/** @type {string} */ id) => Boolean(vibe?.video && vibe.id === id);
+  idleState.finish = (/** @type {string} */ id, /** @type {number} */ now, /** @type {number | undefined} */ key = sequence) => {
+    if (key !== undefined && key === idleState.clipKey(id)) {
+      vibeUntil = now;
+      nextVibe = now + quietPeriod(random);
+    }
+  };
+  /** Drop an in-progress ambient `edge_peek` (e.g. the window left the desktop edge). @param {number} now */
+  idleState.cancelEdgePeek = (/** @type {number} */ now) => {
+    if (vibe?.id !== 'edge_peek' || now >= vibeUntil) return false;
+    vibeUntil = now;
+    nextVibe = now + quietPeriod(random);
+    return true;
+  };
+  return idleState;
+}
+
+/**
  * @param {import('./types.d.ts').HookSessionState | null} hook
  * @param {import('./types.d.ts').TelemetryPayload | null} telemetry
  */
@@ -438,7 +509,7 @@ export async function createCompanionEngine(options = {}) {
   const [
     { leasedWork, isWorkRecovering: pluginIsWorkRecovering, workPoseMs: pluginWorkPoseMs },
     { readHookState },
-    { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs },
+    { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs, quietPeriod: pluginQuietPeriod, clipTimeoutMs: pluginClipTimeoutMs },
     { bubbleDurationMs: interactionBubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, createToyPlay, isWorking, toyCooldownMs, toyKinds },
     { createQuotePicker, mergeLocalizedQuotes, mergeQuotes },
     { createContextSource },
@@ -694,7 +765,10 @@ export async function createCompanionEngine(options = {}) {
   const randomFn = typeof options.random === 'function' ? options.random : () => Math.random();
   const isWorkRecovering = pluginIsWorkRecovering
     ?? ((hook, now = Date.now()) => Boolean(typeof hook?.recoveryUntil === 'number' && hook.recoveryUntil > now && !(typeof hook?.errorUntil === 'number' && hook.errorUntil > now)));
-  const idleCycle = createIdleCycle(filterIdleAmbientActions(actions), randomFn);
+  let edgeDocked = Boolean(options.initialEdgeDocked);
+  const idleCycle = options.edgePeekMode === 'docked-only'
+    ? createDockedIdleCycle(filterIdleAmbientActions(actions), randomFn, { isEdgeDocked: () => edgeDocked, quietPeriod: pluginQuietPeriod, oneShotMs, clipTimeoutMs: pluginClipTimeoutMs })
+    : createIdleCycle(filterIdleAmbientActions(actions), randomFn);
   const schedulePose = createFastPoseScheduler({
     minPoseDwellMs: options.minPoseDwellMs ?? 0,
     workToIdleHoldMs: options.workToIdleHoldMs ?? 0,
@@ -1991,6 +2065,15 @@ export async function createCompanionEngine(options = {}) {
     return { alwaysShow: Boolean(enabled), characterVisible: isCharacterVisible() };
   }
 
+  /** Report whether the overlay's bubble box touches the desktop's right edge (docked-only `edge_peek`). @param {boolean} docked @param {number} [now] */
+  function setEdgeDocked(docked, now = Date.now()) {
+    docked = Boolean(docked);
+    if (docked === edgeDocked) return { edgeDocked };
+    edgeDocked = docked;
+    if (!docked && currentSource === 'idle' && currentPose === 'edge_peek' && /** @type {any} */ (idleCycle).cancelEdgePeek?.(now)) forceImmediateTransition = true;
+    return { edgeDocked };
+  }
+
   /** @param {number} [now] */
   function popBubble(now = Date.now()) {
     const popped = Boolean(manualBubble || eventBubble || (poseBubble && (!poppedPoseBubble || poppedPoseBubble.pose !== currentPose || now >= poppedPoseBubble.until)));
@@ -2020,6 +2103,7 @@ export async function createCompanionEngine(options = {}) {
     cycleQuotaPool,
     setToy,
     setAlwaysShow,
+    setEdgeDocked,
     popBubble,
     getFirstFramePaths,
     dispose,

@@ -17,6 +17,7 @@ export interface HookHintFile {
   conversations: Record<string, HookHintConversation>;
 }
 export interface OverlayPosition { marginX: number; marginY: number; }
+export type OverlayShadow = 'off' | 'soft' | 'medium' | 'strong';
 export interface OverlayConfig {
   ctxPos?: OverlayPosition | null;
   quotaPos?: OverlayPosition | null;
@@ -25,6 +26,7 @@ export interface OverlayConfig {
   anchor?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   marginX?: number; marginY?: number; scale?: number; size?: number;
   showCharacter?: boolean; showBubble?: boolean; showCtx?: boolean; showQuota?: boolean; alwaysShow?: boolean;
+  shadow?: OverlayShadow;
 }
 export type RendererKind = 'kitty' | 'halfblock';
 export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x' | '5x' | '6x';
@@ -552,6 +554,9 @@ export interface CompanionEngineOptions {
   quotaPollIntervalMs?: number;
   onQuotaUpdate?: () => void;
   random?: () => number;
+  /** `always` keeps the TUI behaviour; `docked-only` schedules ambient `edge_peek` only while docked at the right edge. */
+  edgePeekMode?: 'always' | 'docked-only';
+  initialEdgeDocked?: boolean;
 }
 
 export interface RunTuiOptions extends CompanionEngineOptions {
@@ -592,6 +597,7 @@ export interface CompanionEngine {
   cycleQuotaPool(delta?: 1 | -1, now?: number): { quotaSelection: string | null };
   setToy(kind: ToyKind | null, now?: number): { toy: ToyKind | null };
   setAlwaysShow(enabled: boolean, now?: number): { alwaysShow: boolean; characterVisible: boolean };
+  setEdgeDocked(docked: boolean, now?: number): { edgeDocked: boolean };
   popBubble(now?: number): { popped: boolean };
   getFirstFramePaths(): string[];
   selectPose(poseId: string | null, options?: PoseSelectionOptions, now?: number): PoseSelectionResult;
@@ -676,6 +682,8 @@ export interface PluginRuntimePathsModule {
 
 export interface PluginIdleModule {
   oneShotMs: number;
+  clipTimeoutMs?: number;
+  quietPeriod?: (random: () => number) => number;
   createClipPlayback(): {
     readonly active: ClipPlaybackState | undefined;
     finish(token?: number, now?: number): boolean;

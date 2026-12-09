@@ -1,6 +1,6 @@
 # Gemini-chan Wayland 오버레이 연결 및 동작 구조
 
-Last updated: 2026-12-09 19:33 +0900
+Last updated: 2026-12-09 20:16 +0900
 
 이 문서는 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs), [`src/overlay-bridge.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs), [`overlay/wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py)가 어떻게 **Node.js 상태 엔진 ↔ GTK4 + `gtk4-layer-shell` ↔ Wayland 컴포지터** 사이를 연결해 워크스페이스 전환 유지, 투명 클릭 통과, 드래그 이동, 원격 단축키 제어를 구현하는지 설명합니다.
 
@@ -77,6 +77,20 @@ sequenceDiagram
 
 `characterVisible`이 거짓이면 세 창 모두 숨기지만 트레이는 유지합니다. 참이면 `showCharacter`, `showCtx`, `showQuota`가 각각의 창을 제어합니다. 각 서피스는 그려진 캐릭터·말풍선·장난감 또는 링·카드 사각형만 `cairo.Region` 입력 영역에 넣어 나머지 투명 영역을 클릭 통과시킵니다.
 
+### 3.2.1 대사 창 기준 화면 경계와 오른쪽 끝 도킹
+
+창 레이아웃은 고정 상수입니다: `BUBBLE_TOP_PAD=10`, `BUBBLE_H=66`, `SPRITE_TOP=86`, `BOTTOM_PAD=24`, 폭 `W = max(284, sprite_w + 24)`, 높이 `H = size + 110`. `bubble_rect(width)`가 대사 창 박스(`bw = min(width-16, 268)`, 가운데 정렬)를 계산하며, 말풍선이 꺼져 있거나 비어 있어도 같은 가상 박스를 씁니다.
+
+`clamp_overlay_margins`는 좌·우·상단을 캐릭터 창이 아니라 **대사 창 박스** 기준으로 데스크탑 경계에 맞춥니다. 대사 창 바깥의 투명 여백만큼 음수 마진(`Gtk4LayerShell.set_margin`이 음수를 수용함)을 허용합니다. 하단은 창 하단 기준으로 캐릭터가 화면 아래로 빠지지 않게 합니다. 모니터 크기는 `monitor_geometry`(`Gdk.Display.get_monitor_at_surface`)로 얻으며 실현 전·헤드리스에서는 상한 없이 하한만 적용합니다. `set_margins`·`_apply_drag_delta`뿐 아니라 `apply_config`가 크기·앵커 변경 시 현재 마진을 재클램프하므로 크기를 줄여도 대사 창이 화면 밖으로 밀리지 않습니다. 링 창(`RingWindow`)도 `ring_visible_rect`와 `clamp_ring_margins`로 배지·열린 카드의 실제 가시 영역만 화면 안에 두고 투명 그림자 여백만큼 음수 마진을 허용하며, `realized`와 카드 열기·닫기 시 재클램프합니다. 두 창의 `_apply_drag_delta`는 `apply_clamped_drag_delta`를 공유해 경계·패널에 막힌 동안 `(dx, dy)` 초과분이 마진에 누적되거나 되돌릴 때 데드존으로 남지 않게 합니다. 브리지는 `marginX`/`marginY`와 `ctxPos`/`quotaPos`의 좌표를 `-600..10000`으로, CLI는 `--margin-x`/`--margin-y`의 부호 있는 정수를 받습니다.
+
+`right_edge_metrics`는 대사 창 오른쪽 끝이 데스크탑 오른쪽 끝에서 `4px` 이내인지(도킹)와 창 로컬 좌표의 데스크탑 오른쪽 끝선을 구합니다. 도킹 상태가 바뀔 때만 `{"type":"set_edge_docked","docked":bool}`을 한 번 보냅니다. 도킹 중 `edge_peek`(`align: right`)은 잘린 오른쪽 끝선(`sx + visible_width`)을 데스크탑 오른쪽 끝선에 맞춰 그립니다. 도킹이 아닌 수동 선택은 기존 배치를 유지합니다.
+
+브리지는 엔진을 `edgePeekMode: 'docked-only'`로 만듭니다: 자동 대기(ambient idle)는 도킹이 아닐 때 `edge_peek`을 후보에서 빼고, 도킹이면 약 55% 가중치(연속 중복 없음)로 고릅니다. 도킹이 풀리면 재생 중인 자동 `edge_peek`을 즉시 정리합니다. 메뉴의 수동 포즈 선택은 위치와 무관하게 재생됩니다. TUI는 `edgePeekMode` 기본값 `'always'`로 동작이 바뀌지 않습니다.
+
+### 3.2.2 그림자
+
+오버레이 전용 그림자는 `overlay-config.json`의 `shadow`(`off`·`soft`·`medium`(기본)·`strong`), `--shadow` 옵션, 우클릭·트레이 메뉴의 `그림자` 1단계 라디오로 바꿉니다(TUI에는 없음). `SHADOW_PRESETS`는 순수 Cairo로 구현됩니다: `make_sprite_shadow`는 스프라이트 알파를 축소·블러·확대한 실루엣에 네이비-블랙을 입혀 `Overlay.image` LRU 캐시(`MAX_CACHE` 유지)에 프레임당 한 번만 저장하고 `edge_peek` 오른쪽 경계 클리핑을 스프라이트와 맞춥니다. 말풍선·장난감 배지는 `draw_rounded_shadow`로 HUD 캐시에 구워지고(`hud_key`에 `shadow` 포함), 링 배지는 `draw_circle_shadow`, 상세 카드는 `draw_rounded_shadow`를 씁니다. 링 창은 `RING_SHADOW_PAD=10`을 반영해 배지 단독 `92×92`, 카드 펼침 폭 `252`이며 입력 영역은 그림자 여백을 제외한 배지·카드 본체만 등록합니다.
+
 ### 3.3 배지·상세 카드와 HiDPI
 
 링은 64px 지름의 둥근 배지와 둥근 끝의 진행 호, 12시 방향 강조점을 그립니다. 클릭하면 상세 카드가 열리고 다시 클릭하면 닫힙니다. CTX 카드에는 모델, 사용량/한도, 진행 막대, 가능한 경우 캐시 적중률이 표시됩니다. Quota 카드는 모든 풀의 진행 막대와 초기화 카운트다운을 표시합니다. 데이터가 없으면 안내 문구를 표시합니다. 말풍선은 어두운 그라데이션과 5색 테두리를 사용하며 `love`는 하트, `thought`는 점 꼬리로 구분합니다.
@@ -130,6 +144,7 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 | :--- | :--- | :--- |
 | `action` | `{"type":"action","name":"pet"}` | 허용된 액션을 실행하고 스냅샷 전송 |
 | `grab_start` / `grab_end` | `{"type":"grab_start"}` | 캐릭터 잡기 시작 / 종료 |
+| `set_edge_docked` | `{"type":"set_edge_docked","docked":true}` | 대사 창이 데스크탑 오른쪽 끝에 밀착했는지 알려 자동 `edge_peek` 스케줄에 반영 |
 | `set_visibility` | `{"type":"set_visibility","mode":"toggle"}` | `toggle`, `show`, `hide`로 전체 표시 제어 |
 | `select_pose` | `{"type":"select_pose","poseId":null}` | 포즈 선택; `null`은 자동 |
 | `set_language` | `{"type":"set_language","language":"ko"}` | 언어 선택 (`ko`, `en`, `ja`, `zh`) |
@@ -169,7 +184,7 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 | **X11 / `WAYLAND_DISPLAY` 미설정** | 미지원 | 프리플라이트 검사에서 즉시 오류 반환 (`--help` 및 원격 시그널만 예외) |
 
 - **필수 시스템 패키지**: `gtk4`, `gtk4-layer-shell`, `python3-gobject`, `python3-cairo`
-- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/overlay-headless.py)의 23개 테스트는 렌더링·HiDPI, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
+- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/overlay-headless.py)의 35개 테스트는 렌더링·HiDPI, 대사 창·링 창 기준 클램핑과 경계 드래그 되돌림·도킹 판정·`set_edge_docked` 중복 방지, 도킹 `edge_peek` 정렬, 그림자 프리셋 픽셀 알파, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
 - **자주 겪는 문제**:
   - `GTK4 layer shell unavailable`: `WAYLAND_DISPLAY` 설정 여부, 컴포지터의 `zwlr_layer_shell_v1` 지원 여부, `libgtk4-layer-shell.so.0` 설치 경로를 확인하세요.
   - `Overlay already running`: 이전 비정상 종료로 PID가 살아있는지 `ps -p $(cat ~/.antigravity-gemini-chan/overlay.pid)`로 확인하고 `gemini-chan-overlay --quit`으로 정상 종료하세요.

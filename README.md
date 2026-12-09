@@ -91,7 +91,7 @@ node bin/gemini-chan-overlay.mjs --hide    # 숨김
 node bin/gemini-chan-overlay.mjs --quit    # 종료
 ```
 
-`--anchor`, `--margin-x`, `--margin-y`, `--layer top|overlay`, `--no-bubble`, `--no-ctx`, `--no-quota`, `--lang`, `--name`도 지원합니다. 시스템 트레이 클릭으로 표시를 전환하고 우클릭 메뉴에서 설정을 바꿀 수 있습니다. CTX·Quota 링은 캐릭터와 별도로 드래그하며, 클릭하면 상세 카드가 열립니다. 휠은 캐릭터 크기 또는 Quota 풀을 바꾸고 중클릭은 간식·새로고침·표시 전환에 사용합니다. COSMIC 등에서 `gemini-chan-overlay --toggle`을 전역 단축키로 지정할 수 있습니다. `node bin/gemini-chan-tui.mjs --uninstall-hook`으로 사용자 훅을 제거합니다.
+`--anchor`, `--margin-x`, `--margin-y`(음수 허용: 대사 창을 화면 가장자리에 밀착), `--layer top|overlay`, `--shadow off|soft|medium|strong`(기본 `medium`), `--no-bubble`, `--no-ctx`, `--no-quota`, `--lang`, `--name`도 지원합니다. 시스템 트레이 클릭으로 표시를 전환하고 우클릭 메뉴에서 설정을 바꿀 수 있습니다. CTX·Quota 링은 캐릭터와 별도로 드래그하며, 클릭하면 상세 카드가 열립니다. 휠은 캐릭터 크기 또는 Quota 풀을 바꾸고 중클릭은 간식·새로고침·표시 전환에 사용합니다. 대사 창이 데스크탑 오른쪽 끝에 밀착했을 때만 자동 대기 중 `edge_peek`(빼꼼 인사)이 나옵니다. COSMIC 등에서 `gemini-chan-overlay --toggle`을 전역 단축키로 지정할 수 있습니다. `node bin/gemini-chan-tui.mjs --uninstall-hook`으로 사용자 훅을 제거합니다.
 
 ### 4) `statusline-bridge` 연동
 
