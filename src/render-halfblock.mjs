@@ -75,7 +75,7 @@ export function renderHalfblock(png, cols, rows, layout = null) {
     row: 0, col: 0, availCols: targetCols, availRows: targetRows,
     srcWidth, srcHeight, clipRightRatio,
     align: layout?.align === 'right' ? 'right' : 'center',
-    scale: normalizeScale(layout?.scale), fixedScale: Boolean(layout?.fixedScale), anchor: layout?.anchor ?? null
+    scale: normalizeScale(layout?.scale), anchor: layout?.anchor ?? null
   });
   const offsetX = placement.leftCol;
   const offsetY = placement.topRow * 2;
@@ -170,7 +170,7 @@ export function createHalfblockRenderer() {
       const align = layout?.align === 'right' ? 'right' : 'center';
       const clipRightRatio = Math.max(0, Math.min(0.8, Number(layout?.clipRightRatio) || 0));
       const anchorKey = layout?.anchor ? `${layout.anchor.col},${layout.anchor.row}` : '';
-      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}:${normalizeScale(layout?.scale)}:${Boolean(layout?.fixedScale)}:${layout?.srcWidth ?? ''}:${layout?.srcHeight ?? ''}:${anchorKey}`;
+      const key = `${framePath}:${cols}x${rows}:${align}:${clipRightRatio}:${normalizeScale(layout?.scale)}:${layout?.srcWidth ?? ''}:${layout?.srcHeight ?? ''}:${anchorKey}`;
       const cached = frameCache.get(key);
       if (cached) {
         frameCache.delete(key);

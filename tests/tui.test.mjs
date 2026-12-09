@@ -133,6 +133,37 @@ test('new explicit idle telemetry cancels only matching older hook work', async 
   }
 });
 
+test('Korean dialogue excludes whiskers and ordinary footer contains only help', () => {
+  const quotes = readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(quotes, /수염|whisker/i);
+  for (const [lang, expected] of /** @type {const} */ ([['ko', '?:도움말'], ['en', '?:help'], ['ja', '?:ヘルプ'], ['zh', '?:帮助']])) {
+    assert.equal(translate(lang, 'tui.hint.wide'), expected);
+    assert.equal(translate(lang, 'tui.hint.narrow'), expected);
+  }
+});
+
+test('completion one-shots use work-done quotes and respect Korean overrides', async () => {
+  const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+  for (const mode of /** @type {const} */ (['loop-end', 'immediate'])) for (const pose of ['proud', 'spin']) for (const custom of [false, true]) {
+    const f = loopFixture();
+    try {
+      const now = Date.now();
+      if (custom) writeJsonAtomic(f.paths.customQuotesPath, { languages: { ko: { states: { [pose]: ['커스텀 완료 대사'] } } } });
+      const engine = await createCompanionEngine({ paths: f.paths, language: 'ko', transitionMode: mode });
+      engine.selectPose(pose, { mode: 'loop' }, now);
+      let snap = engine.tick(now);
+      assert.equal(snap.pose, pose);
+      assert.ok((custom ? ['커스텀 완료 대사'] : quotes.states[pose].map((/** @type {string} */ q) => formatPlayerDialogue(q, ''))).includes(snap.bubble?.text), `${mode} ${pose} ${custom}: ${snap.bubble?.text}`);
+      engine.selectPose('auto', {}, now + 1);
+      f.hook({ event: 'Stop', state: pose, updatedAt: now + 2, until: now + 30000, eventId: 'stop' });
+      snap = engine.tick(now + 5001);
+      if (snap.pose !== pose || !snap.bubble || !(custom ? ['커스텀 완료 대사'] : quotes.workDone[pose].map((/** @type {string} */ q) => formatPlayerDialogue(q, ''))).includes(snap.bubble.text)) snap = engine.tick(now + 10002);
+      assert.equal(snap.pose, pose);
+      assert.ok((custom ? ['커스텀 완료 대사'] : quotes.workDone[pose].map((/** @type {string} */ q) => formatPlayerDialogue(q, ''))).includes(snap.bubble?.text), `${mode} ${pose}: ${snap.bubble?.text}`);
+    } finally { f.cleanup(); }
+  }
+});
+
 test('local sleep and idle time boundaries and picker aliases', async () => {
   const at = (/** @type {number} */ h, /** @type {number} */ m) => new Date(2026, 5, 8, h, m).getTime();
   for (const [h, m, variant] of /** @type {const} */ ([[5,59,'doze'],[6,0,'nap'],[17,59,'nap'],[18,0,'doze']])) assert.equal(getSleepVariant(at(h,m)), variant);
@@ -368,8 +399,8 @@ test('anchored geometry clamps, preserves defaults and invalidates renderer plac
   assert.equal(center.topRow, 10);
   const low = computeSpritePlacement({ ...box, anchor: { col: -100, row: -100 } });
   const high = computeSpritePlacement({ ...box, anchor: { col: 1000, row: 1000 } });
-  assert.equal(low.leftCol, 1); assert.equal(low.topRow, 6);
-  assert.equal(high.leftCol, 1 + 40 - high.imgCols); assert.equal(high.topRow, 6 + 20 - high.imgRows);
+  assert.deepEqual([low.imgCols, low.imgRows], [0, 0]);
+  assert.deepEqual([high.imgCols, high.imgRows], [0, 0]);
   const kitty = createKittyRenderer({ readFile: () => Buffer.from('png') });
   const kittyBox = { row: 6, col: 1, cols: 40, rows: 20 };
   const left = kitty.renderFrame('/a', kittyBox, { layout: { align: 'center', clipRightRatio: 0, scale: '1x', anchor: { col: 1, row: 6 } } });
@@ -618,7 +649,7 @@ test('header hit regions track displayed badges and stay within width', async ()
       for (const enabled of [true, false]) for (let cols = 1; cols <= 80; cols++) {
         const text = formatHeader(s, cols, true, enabled).replace(/\x1b\[[0-9;]*m/g, '');
         assert.ok(displayWidth(text) <= cols);
-        const tags = { toy: toy === 'feather' ? '[WAND]' : '[YARN]', mode: autoMode ? '[AUTO]' : '[PIN]', renderer: renderer === 'kitty' ? '[KITTY]' : '[HALF]', scale: scale === 'auto' ? '[FIT]' : '[4X↓]', language: language.toUpperCase() };
+        const tags = { toy: toy === 'feather' ? '[WAND]' : '[YARN]', mode: autoMode ? '[AUTO]' : '[PIN]', renderer: renderer === 'kitty' ? '[KITTY]' : '[HALF]', scale: scale === 'auto' ? '[FIT]' : '[4X]', language: language.toUpperCase() };
         for (const region of computeHeaderHitRegions(s, cols, true, enabled)) {
           const tag = tags[region.id];
           const pos = text.lastIndexOf(tag);
@@ -741,8 +772,8 @@ test('scale steps clamp and persist, and notices expire', async () => {
     const now = Date.now();
     const engine = await createCompanionEngine({ paths: f.paths, language: 'en', scale: 'auto' });
     assert.equal(engine.handleAction('scale_down', now).scale, 'auto');
-    for (const mode of ['1x', '2x', '3x', '4x', '4x']) assert.equal(engine.handleAction('scale_up', now).scale, mode);
-    for (const mode of ['3x', '2x', '1x', 'auto', 'auto']) assert.equal(engine.handleAction('scale_down', now).scale, mode);
+    for (const mode of ['1x', '2x', '3x', '4x', '5x', '6x', '6x']) assert.equal(engine.handleAction('scale_up', now).scale, mode);
+    for (const mode of ['5x', '4x', '3x', '2x', '1x', 'auto', 'auto']) assert.equal(engine.handleAction('scale_down', now).scale, mode);
     assert.equal(existsSync(f.paths.tuiConfigPath), false);
     engine.flushPersist?.();
     assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).scale, 'auto');
@@ -1260,87 +1291,40 @@ test('selectPose pins, loops and replays one cycle before restoring pinned or au
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('fixed scale crops source pixels instead of shrinking and supports anchors', () => {
-  const box = { row: 1, col: 1, availCols: 12, availRows: 8, srcWidth: 256, srcHeight: 256, scale: /** @type {const} */ ('4x') };
-  const fixed = computeSpritePlacement({ ...box, fixedScale: true });
+test('integer scales crop source pixels and retain requested size', async () => {
+  const box = { row: 1, col: 1, availCols: 12, availRows: 8, srcWidth: 256, srcHeight: 256 };
+  for (const [scale, rows] of /** @type {const} */ ([['1x',6], ['2x',12], ['3x',18], ['4x',24], ['5x',30], ['6x',36]])) {
+    const large = computeSpritePlacement({ ...box, availCols: 100, availRows: 50, scale });
+    assert.equal(large.imgRows, rows);
+    const cropped = computeSpritePlacement({ ...box, availCols: 2, availRows: 2, scale });
+    assert.equal(cropped.clipped, true);
+    assert.equal(cropped.imgRows, 2);
+    assert.ok(Math.abs(cropped.srcH / 256 - 2 / rows) < 0.01);
+    assert.equal(cropped.clamped, false);
+  }
+  const fixed = computeSpritePlacement({ ...box, scale: '4x' });
   assert.deepEqual(fixed, { srcCropW: 64, srcX: 96, srcY: 85, srcW: 64, srcH: 85, imgRows: 8, imgCols: 12, topRow: 1, leftCol: 1, clamped: false, clipped: true });
-  assert.equal(computeSpritePlacement(box).clamped, true);
-  assert.deepEqual(computeSpritePlacement({ ...box, scale: 'auto', fixedScale: true }), computeSpritePlacement({ ...box, scale: 'auto' }));
-  const peek = computeSpritePlacement({ ...box, align: 'right', clipRightRatio: 0.5, fixedScale: true });
-  assert.equal(peek.srcX + peek.srcW, 128);
-  assert.equal(peek.leftCol + peek.imgCols, box.col + box.availCols);
-  const empty = computeSpritePlacement({ ...box, fixedScale: true, anchor: { col: 500, row: 500 } });
-  assert.deepEqual([empty.imgCols, empty.imgRows, empty.srcW, empty.srcH, empty.clipped], [0, 0, 0, 0, true]);
   const kitty = createKittyRenderer({ readFile: () => Buffer.from('image') });
-  const kittyBox = { row: 1, col: 1, cols: 12, rows: 8 };
-  const layout = { align: /** @type {const} */ ('center'), clipRightRatio: 0, scale: /** @type {const} */ ('4x'), fixedScale: true, srcWidth: 256, srcHeight: 256 };
-  const rendered = kitty.renderFrame('frame', kittyBox, { layout });
-  assert.match(rendered.sequence, /,x=96,y=85,w=64,h=85,c=12,r=8/);
-  const hidden = kitty.renderFrame('frame', kittyBox, { layout: { ...layout, anchor: { col: 500, row: 500 } } });
-  assert.equal(hidden.imgCols, 0); assert.match(hidden.sequence, /a=d,d=a/);
+  const layout = { align: /** @type {const} */ ('center'), clipRightRatio: 0, scale: /** @type {const} */ ('4x'), srcWidth: 256, srcHeight: 256 };
+  assert.match(kitty.renderFrame('frame', {row:1,col:1,cols:12,rows:8}, {layout}).sequence, /,x=96,y=85,w=64,h=85,c=12,r=8/);
   const png = decodePng(readFileSync(join(PLUGIN_DIR, 'assets/states/idle_01.png')));
-  const cropped = renderHalfblock(png, 12, 8, layout);
-  const fit = renderHalfblock(png, 12, 8, { ...layout, fixedScale: false });
-  assert.notDeepEqual(cropped, fit);
-  assert.ok(cropped.every(line => displayWidth(line) === 12));
-  assert.deepEqual(renderHalfblock(png, 12, 8, { ...layout, anchor: { col: 500, row: 500 } }), Array(8).fill(' '.repeat(12)));
-  const renderer = createHalfblockRenderer();
-  const image = join(PLUGIN_DIR, 'assets/states/idle_01.png');
-  assert.notDeepEqual(renderer.renderFrame(image, 12, 8, layout), renderer.renderFrame(image, 12, 8, { ...layout, fixedScale: false }));
-});
-
-test('fixed scale input, badges, right-click and persistent session overrides', async () => {
-  assert.deepEqual(parseKeyInput('zZrR'), ['toggle_scale_fixed', 'toggle_scale_fixed']);
-  assert.equal(formatScaleBadge('2x', true, true), '[2X=]');
-  assert.equal(formatScaleBadge('auto', true, true), '[FIT]');
+  assert.notDeepEqual(renderHalfblock(png,12,8,layout), renderHalfblock(png,12,8,{...layout,scale:'auto'}));
+  assert.deepEqual(parseKeyInput('zZ56'), ['set_scale_5x','set_scale_6x']);
   const f = loopFixture();
   try {
-    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
-    engine.handleAction('set_scale_2x');
-    assert.equal(engine.handleAction('toggle_scale_fixed').fixedScale, true);
-    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, true);
-    assert.equal(engine.tick().poseLayout.fixedScale, true);
-    const override = await createCompanionEngine({ paths: f.paths, fixedScale: false });
-    override.handleAction('toggle_bubbles');
-    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, true);
-    const snap = override.tick();
-    const layout = computeLayout(80, 24);
-    const hit = computeHeaderHitRegions(snap, 80).find(region => region.id === 'scale');
+    writeJsonAtomic(f.paths.tuiConfigPath, {fixedScale:true, scale:'2x'});
+    const engine = await createCompanionEngine({paths:f.paths});
+    assert.equal(engine.config.scale,'2x');
+    engine.handleAction('toggle_bubbles');
+    assert.equal(Object.hasOwn(JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8')), 'fixedScale'), false);
+    const snap = engine.tick();
+    const hit = computeHeaderHitRegions(snap,80).find(region => region.id === 'scale');
     assert.ok(hit);
     /** @type {import('../src/types.d.ts').MouseInputEvent} */
-    const ev = { type: 'mouse', button: 'right', kind: 'press', row: 1, col: hit.startCol, shift: false, alt: false, ctrl: false };
-    assert.deepEqual(resolveMouseAction({ mouseEvent: ev, layout, snap }), { type: 'action', action: 'toggle_scale_fixed' });
-    override.handleAction('toggle_scale_fixed');
-    override.handleAction('toggle_scale_fixed');
-    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, false);
-    const on = await createCompanionEngine({ paths: f.paths, fixedScale: true });
-    on.handleAction('toggle_bubbles');
-    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).fixedScale, false);
-    for (const flag of ['--fixed-scale', '--no-fixed-scale']) {
-      const help = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', flag, '--help'], { encoding: 'utf8' });
-      assert.equal(help.status, 0); assert.match(help.stdout, /--fixed-scale/);
-    }
+    const ev = {type:'mouse',button:'right',kind:'press',row:1,col:hit.startCol,shift:false,alt:false,ctrl:false};
+    assert.equal(resolveMouseAction({mouseEvent:ev,layout:computeLayout(80,24),snap}),null);
+    for (const flag of ['--fixed-scale','--no-fixed-scale']) assert.equal(spawnSync(process.execPath,['bin/gemini-chan-tui.mjs',flag],{encoding:'utf8'}).status,2);
   } finally { f.cleanup(); }
-});
-
-test('CLI fixed-scale flags override without persisting the session value', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'gchan-fixed-cli-'));
-  try {
-    for (const [flag, saved, badge] of /** @type {const} */ ([['--fixed-scale', false, '[2X=]'], ['--no-fixed-scale', true, '[2X]']])) {
-      writeJsonAtomic(join(dir, 'tui-config.json'), { fixedScale: saved });
-      const child = spawn(process.execPath, ['bin/gemini-chan-tui.mjs', '--renderer', 'halfblock', '--lang', 'en', '--scale', '2x', flag], {
-        env: { ...process.env, GEMINI_CHAN_PLUGIN_DIR: PLUGIN_DIR, GEMINI_CHAN_DATA_DIR: dir, GEMINI_CHAN_CACHE_DIR: join(dir, 'frames') }
-      });
-      let output = ''; let sent = false;
-      child.stdout.on('data', chunk => { output += chunk.toString(); if (!sent) { sent = true; child.stdin.write('bq'); } });
-      const timeout = setTimeout(() => child.kill(), 10000);
-      const status = await new Promise(resolve => child.on('close', resolve));
-      clearTimeout(timeout);
-      assert.equal(status, 0);
-      assert.ok(output.includes(badge), `${flag} should render ${badge}`);
-      assert.equal(JSON.parse(readFileSync(join(dir, 'tui-config.json'), 'utf8')).fixedScale, saved);
-    }
-  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('scale rendering keeps peek at right edge and deletes old Kitty placement before resizing', () => {
@@ -1370,7 +1354,7 @@ test('scale input, CLI validation and localized hints', () => {
     assert.ok(displayWidth(translate(lang, 'tui.hint.narrow')) <= 40);
     assert.notEqual(translate(lang, 'tui.help.scale'), 'tui.help.scale');
   }
-  for (const args of [['--scale', '1x', '--help'], ['--scale=4', '--help']]) {
+  for (const args of [['--scale', '1x', '--help'], ['--scale=4', '--help'], ['--scale', '5x', '--help'], ['--scale', '6x', '--help']]) {
     const result = spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', ...args], { encoding: 'utf8' });
     assert.equal(result.status, 0);
     assert.match(result.stdout, /--scale/);
@@ -1385,12 +1369,12 @@ test('scale persists on actions but CLI overrides remain session-only, and heade
     const paths = { ...getPaths(), pluginDir: PLUGIN_DIR, runtimeDir: dir, hookStatePath: join(dir, 'state.json'), telemetryPath: join(dir, 'telemetry.json'), tuiConfigPath: join(dir, 'tui-config.json'), customQuotesPath: join(dir, 'quotes.json'), frameCacheDir: join(dir, 'frames') };
     const engine = await createCompanionEngine({ paths });
     assert.equal(engine.config.scale, 'auto');
-    for (const expected of ['1x', '2x', '3x', '4x', 'auto']) {
+    for (const expected of ['1x', '2x', '3x', '4x', '5x', '6x', 'auto']) {
       engine.handleAction('cycle_scale');
       assert.equal(engine.config.scale, expected);
       assert.equal(JSON.parse(readFileSync(paths.tuiConfigPath, 'utf8')).scale, expected);
     }
-    for (const scale of /** @type {const} */ (['1x', '2x', '3x', '4x', 'auto'])) {
+    for (const scale of /** @type {const} */ (['1x', '2x', '3x', '4x', '5x', '6x', 'auto'])) {
       engine.handleAction(/** @type {import('../src/types.d.ts').TuiActionName} */ (`set_scale_${scale}`));
       assert.equal(engine.config.scale, scale);
     }
@@ -1402,12 +1386,12 @@ test('scale persists on actions but CLI overrides remain session-only, and heade
     assert.equal(override.tick().poseLayout.scale, '4x');
     override.handleAction('set_scale_1x');
     assert.equal((await createCompanionEngine({ paths })).config.scale, '1x');
-    assert.equal(formatScaleBadge('auto', true), '[FIT]');
-    for (const scale of SCALE_MODES.slice(1)) assert.equal(formatScaleBadge(scale, false), `[${scale.toUpperCase()}]`);
-    assert.equal(formatScaleBadge('4x', true), '[4X↓]');
+    assert.equal(formatScaleBadge('auto'), '[FIT]');
+    for (const scale of SCALE_MODES.slice(1)) assert.equal(formatScaleBadge(scale), `[${scale.toUpperCase()}]`);
+    assert.equal(formatScaleBadge('4x'), '[4X]');
     const snap = override.tick();
     for (let cols = 1; cols <= 80; cols++) assert.ok(displayWidth(formatHeader(snap, cols, true)) <= cols);
-    assert.match(formatHeader({ ...snap, config: { ...snap.config, scale: '4x' } }, 80, true), /\[4X↓\]/);
+    assert.match(formatHeader({ ...snap, config: { ...snap.config, scale: '4x' } }, 80, true), /\[4X\]/);
     assert.doesNotMatch(formatHeader(snap, 5, true), /\[1X/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -1471,9 +1455,12 @@ test('sprite placement fits every scale and right-aligns clipped sprites', () =>
         assert.ok(box.leftCol >= 5 && box.leftCol + box.imgCols <= 5 + availCols);
         if (align === 'right') assert.equal(box.leftCol + box.imgCols, 5 + availCols);
         const target = scale === 'auto' ? availRows : Number(scale[0]) * 6;
-        const expectedRows = Math.max(1, Math.min(target, availRows, Math.max(1, Math.floor(availCols / (2 * (392 / 252))))));
+        const expectedRows = scale === 'auto'
+          ? Math.max(1, Math.min(target, availRows, Math.max(1, Math.floor(availCols / (2 * (392 / 252))))))
+          : Math.min(target, availRows);
         assert.equal(box.imgRows, expectedRows);
-        assert.equal(box.clamped, scale !== 'auto' && expectedRows < target);
+        assert.equal(box.clamped, false);
+        if (scale !== 'auto') assert.equal(box.clipped, target > availRows || Math.round(target * 2 * (294 / 252)) > availCols);
       }
     }
   }
@@ -2009,6 +1996,11 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
     const list = koQuotes.states[action.id];
     assert.ok(Array.isArray(list) && new Set(list).size >= 10, `expected >= 10 unique KO quotes for ${action.id}, got ${list?.length}`);
     checkWrappedPool(`states.${action.id}`, list);
+  }
+  assert.ok(koQuotes.states.done.length >= 10);
+  for (const id of ['proud', 'spin']) {
+    assert.ok(new Set(koQuotes.workDone[id]).size >= 5);
+    checkWrappedPool(`workDone.${id}`, koQuotes.workDone[id]);
   }
   checkWrappedPool('ambient', koQuotes.ambient);
   checkWrappedPool('pout.work', koQuotes.pout.work);

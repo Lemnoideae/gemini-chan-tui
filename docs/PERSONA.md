@@ -1,6 +1,6 @@
 # Gemini-chan 한국어(`ko`) 페르소나 및 대사 작성 가이드
 
-Last updated: 2026-12-09 13:51 +0900
+Last updated: 2026-12-09 14:24 +0900
 
 이 문서는 `gemini-chan-tui`의 한국어(`ko`) 대사와 호칭을 추가·수정할 때 캐릭터의 일관성을 유지하기 위한 상시 기준서입니다.
 
@@ -25,7 +25,7 @@ Last updated: 2026-12-09 13:51 +0900
 | :--- | :--- | :--- |
 | **Verified (원작 플러그인)** | [README.md](file:///home/lemn5584j/.gemini/config/plugins/gemini-chan/README.md#L15), `quotes.json`, `quotes-ja.json`, `quotes-zh.json` | • *"She follows your builds, blushes when you pet her, and takes low quota personally."*<br>• 푸른 별하늘 머리 · 고양이귀 · 오드아이를 가진 코딩 파트너<br>• **취향**: 참치(`🐟`), 바삭한 토큰 간식(`🍪`), 따뜻한 햇살과 낮잠, 커피/라떼 거품<br>• **할당량 감성**: 할당량 부족(`low_quota`)에 예민하고 개인적으로 받아들이며, 리셋(`reset_hype`) 시 폭발적으로 환호<br>• **자부심 & 츤데레 기질**: 작업 성과나 긴 호흡 완료 시 SOTA · 리더보드 발도장을 자랑하고(`proud`), 쓰다듬으면 얼굴을 붉히며 그르릉거리고(`petting`), 작업 중 계속 찌르면 살짝 삐져 고개를 돌림(`pout_turn`)<br>• **작업 스타일**: 버그/에러엔 터미널을 향해 하악질(`error`), 탐정처럼 단서를 추적(`searching`), 홀로그램 책상·패널(`holo_desk`, `holo_panels`)과 별빛 마법(`magic`)으로 코딩 보조 |
 | **Adopted Benign Fanon (무해한 2차 창작)** | LLM 커뮤니티 및 팬아트 설정(선별 반영) | • 넓은 컨텍스트 윈도우(긴 문맥 기억력)에 대한 자부심<br>• 빠른 멀티모달 파악력과 실행 속도 열정<br>• 재치 있고 다정한 개발자 유머 및 파트너 응원 |
-| **Excluded (명시적 제외)** | 운영 원칙 | • 타 AI 모델 · 경쟁사 비하 및 조롱 밈<br>• 사용자에게 무례하거나 공격적인 독설 · 비꼬기<br>• 선정적 표현, 과도한 오글거림, 모든 문장에 억지 고양이 어미 남발 |
+| **Excluded (명시적 제외)** | 운영 원칙 | • 타 AI 모델 · 경쟁사 비하 및 조롱 밈<br>• 사용자에게 무례하거나 공격적인 독설 · 비꼬기<br>• 선정적 표현, 과도한 오글거림, 모든 문장에 억지 고양이 어미 남발<br>• 캐릭터 외형에 없는 수염(whiskers) 묘사 및 언급 금지 |
 
 ---
 
@@ -37,6 +37,7 @@ Last updated: 2026-12-09 13:51 +0900
 2. **고양이 말버릇 비중 — 전체 대사의 약 20~30%**
    - 매 문장 끝마다 기계적으로 붙이지 않고, 감정이 실리거나 장난스러운 순간에 가볍게 포인트로만 섞습니다.
    - 허용 표현 예: `~냥`, `~냐`, `그르릉`, `말랑한 앞발`, `꼬리`, `귀 쫑긋`, `참치`.
+   - 지양/금지 표현: 수염(whiskers) — Gemini-chan 캐릭터에는 수염이 없으므로 대사에 넣지 않습니다.
 3. **이모지 및 심볼 적극 활용 + 표시 폭 규칙**
    - 감정이 살아있는 이모지(`✨`, `🐾`, `🐟`, `☕`, `🔥`, `⚡`, `💫`, `💤`, `🎵`, `😼`, `😳`, `😤`, `🔍`, `💻`, `🪄`)와 기호(`✦`, `✧`, `♪`, `♡`)를 상황에 맞게 사용합니다.
    - [text.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/text.mjs#L44-L65)의 그래핌 폭 계산 기준:
@@ -118,6 +119,7 @@ Last updated: 2026-12-09 13:51 +0900
 | 풀 구분 | 현재 문장 수 | 비고 |
 | :--- | :--- | :--- |
 | `states` (29개 동작 합계) | **309** | `idle`: 26 / `thinking`, `coding`, `done`: 각 11 / 나머지 25개 동작: 각 10 |
+| `workDone` (`proud`, `spin`) | **10** | `proud`: 5 / `spin`: 5, Antigravity 작업 종료 `Stop` 전용 |
 | `ambient` | **24** | `idle` 재생 시 결합되어 총 **50개** 고유 대기 대사 순환 |
 | `pout` (`work`, `idle`) | **12** | `work`: 6 / `idle`: 6 |
 | `workPoke` (`10개 작업 상태` + `default`) | **26** | `thinking`, `coding`: 각 3 / `reading`, `running`, `searching`, `sweat`, `wrench`, `notes`, `holo_desk`, `holo_panels`: 각 2 / `default`: 4 |
@@ -133,6 +135,7 @@ Last updated: 2026-12-09 13:51 +0900
 [tui.test.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/tui.test.mjs#L498-L546)가 아래 불변 조건을 자동 검증합니다.
 
 - **최소 개수**: 29개 모든 동작 각 **10개 이상** 고유 문장, `ambient` ≥ 12, `pout.work` / `pout.idle` ≥ 6, `workPoke.default` ≥ 4, `system.autoResume` / `system.nameSet` ≥ 4, `system.nameCleared` ≥ 3
+- **작업 종료 대사**: `workDone.proud` / `workDone.spin` 각 **5개 이상**; 대사에 `수염` / `whisker` 언급 0건.
 - **표시 폭 수용**: 말풍선 내부 폭 `innerW = 36` 기준 **최대 2줄** 안에 말줄임(`…`)이나 문자 잘림 없이 모두 들어갈 것 (테스트 기본 이름 `''`, `'지훈'`, `'알렉스'` 외에 14~16컬럼 긴 이름도 깨지지 않도록 길이 여유 권장)
 - **템플릿 무결성**: 치환 후 `{` 또는 `}` 잔존 0건, 빈 문자열 0건, `KO_ACTION_COPY` 라벨과 동일한 문장 0건
 
