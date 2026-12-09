@@ -1,6 +1,6 @@
 # Gemini-chan TUI 프로젝트 개요 · 실행 및 연동 가이드
 
-Last updated: 2026-12-09 20:42 +0900
+Last updated: 2026-12-09 20:53 +0900
 
 `gemini-chan-tui`는 Antigravity의 `gemini-chan-antigravity-pet` 플러그인을 터미널에서 단독으로 실행할 수 있도록 구현한 **Zero-dependency Node.js(ESM) TUI 컴패니언**입니다([package.json](../package.json#L1-L14)).  
 원본 플러그인 디렉터리(`~/.gemini/config/plugins/gemini-chan/`)를 수정하지 않고 읽기 전용으로 유지한 채 에셋과 코어 스케줄링·컨텍스트 모듈을 재사용하며, Kitty Graphics / Unicode Truecolor 하프블록 듀얼 렌더러, 실시간 상태줄 브리지, 한국어 페르소나 및 호칭/조사 시스템을 제공합니다([state.mjs](../src/state.mjs#L219-L250), [PERSONA.md](PERSONA.md#L7-L8)).
@@ -106,7 +106,7 @@ Last updated: 2026-12-09 20:42 +0900
 
 | 환경변수 | 용도 | 기본값 / 판별 규칙 |
 | :--- | :--- | :--- |
-| `GEMINI_CHAN_PLUGIN_DIR` | 원본 플러그인 루트 경로 재정의 | `~/.gemini/config/plugins/gemini-chan` (단, `src/i18n-ko.mjs:1-6`의 정적 import는 예외 — 아키텍처 문서 참고) |
+| `GEMINI_CHAN_PLUGIN_DIR` | 원본 플러그인 루트 경로 재정의 | `~/.gemini/config/plugins/gemini-chan` (`src/i18n-ko.mjs`의 사이드카 import도 이 값을 따름) |
 | `GEMINI_CHAN_DATA_DIR` | 런타임 상태·설정 공유 디렉터리 재정의 | `~/.antigravity-gemini-chan` |
 | `GEMINI_CHAN_CACHE_DIR` | WebM 추출 PNG 프레임 캐시 디렉터리 재정의 | `~/.cache/gemini-chan-tui/frames` |
 | `GEMINI_CHAN_STATUSLINE_SILENT` | `1` 설정 시 `statusline-bridge.mjs` 표준출력 억제 | 미설정(출력 활성) ([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L116)) |

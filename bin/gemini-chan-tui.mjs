@@ -35,6 +35,8 @@ Keybindings inside TUI:
   p / Space  Pet Gemini-chan
   t          Poke while working
   f          Feed tokens snack
+  w / e      Switch toy / play with toy
+  u / g      Cycle Quota pool / refresh Quota
   m          Open pose picker (hjkl move, i/a search)
   ] / [      Pin next / previous pose
   a          Resume Auto mode
