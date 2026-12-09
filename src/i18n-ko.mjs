@@ -151,16 +151,10 @@ const TUI_UI_COPY = {
     zh: '窗格太小'
   },
   'tui.hint.wide': {
-    ko: 'Alt+A:렌더  s/0-4:크기  p:쓰다듬기  f:간식  m:동작  a:자동  n:이름  l:언어  ?:도움말  q:종료',
-    en: 'Alt+A:renderer  s/0-4:scale  p:pet  t:poke  f:feed  m:pose  a:auto  n:name  l:lang  b:bubbles  ?:help  q:quit',
-    ja: 'Alt+A:描画  s/0-4:サイズ  p:なでる  f:おやつ  m:ポーズ  a:自動  n:名前  l:言語  ?:ヘルプ  q:終了',
-    zh: 'Alt+A:渲染  s/0-4:大小  p:抚摸  f:喂食  m:动作  a:自动  n:昵称  l:语言  ?:帮助  q:退出'
+    ko: '?:도움말', en: '?:help', ja: '?:ヘルプ', zh: '?:帮助'
   },
   'tui.hint.narrow': {
-    ko: 'Alt+A:렌더 p:쓰담 l:언어 ?:도움 q:종료',
-    en: 'Alt+A:render p:pet l:lang ?:help q:quit',
-    ja: 'Alt+A:描画 p:なで l:言語 ?:Help q:終了',
-    zh: 'Alt+A:渲染 p:抚摸 l:语言 ?:帮助 q:退出'
+    ko: '?:도움말', en: '?:help', ja: '?:ヘルプ', zh: '?:帮助'
   },
   'tui.help.title': {
     ko: 'Gemini-chan TUI 단축키',
@@ -175,14 +169,11 @@ const TUI_UI_COPY = {
     zh: 'Alt+A      切换 Kitty / Halfblock'
   },
   'tui.help.scale': {
-    ko: 's/0-4/z  배율 / 정수 고정',
-    en: 's/0-4/z  Scale / fixed integer',
-    ja: 's/0-4/z  拡大率 / 整数固定',
-    zh: 's/0-4/z  缩放 / 整数固定'
+    ko: 's/0-6  배율 (정수 배율 크롭)',
+    en: 's/0-6  Scale (integer scales crop)',
+    ja: 's/0-6  拡大率 (整数倍率は切抜き)',
+    zh: 's/0-6  缩放 (整数缩放裁剪)'
   },
-  'tui.scale.fixedOn': { ko: '정수 배율 고정 켜짐 (작은 패인에서도 크기 유지)', en: 'Fixed integer scale on (size retained in small panes)', ja: '整数倍率固定オン (狭いペインでもサイズ維持)', zh: '固定整数缩放已开启 (小窗格中保持大小)' },
-  'tui.scale.fixedOnAuto': { ko: '정수 배율 고정 켜짐 (1x~4x 선택 시 적용)', en: 'Fixed integer scale on (applies at 1x–4x)', ja: '整数倍率固定オン (1x〜4xで適用)', zh: '固定整数缩放已开启 (选择1x–4x时生效)' },
-  'tui.scale.fixedOff': { ko: '정수 배율 고정 꺼짐 (패인 크기에 맞춰 축소 허용)', en: 'Fixed integer scale off (shrink to fit)', ja: '整数倍率固定オフ (ペインに合わせて縮小)', zh: '固定整数缩放已关闭 (允许缩小以适应窗格)' },
   'tui.help.pet': {
     ko: 'p / Space  쓰다듬기 (머리 쓰담)',
     en: 'p / Space  Pet (head pat)',

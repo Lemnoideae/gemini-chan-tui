@@ -13,9 +13,7 @@ Usage:
 
 Options:
   --renderer <auto|kitty|halfblock>  Select sprite renderer (default: auto)
-  --scale <auto|1x|2x|3x|4x>       Set sprite scale for this session (1–4 accepted)
-  --fixed-scale                     Keep integer scale and crop to pane
-  --no-fixed-scale                  Allow integer scale to shrink to fit
+  --scale <auto|1x–6x>              Set sprite scale for this session (1–6 accepted)
   --lang <ko|en|ja|zh>               Select UI & quote language (default: ko)
   --name <name>                      Set/clear player name ("" to clear)
   --no-mouse                         Disable mouse reporting for this session
@@ -25,8 +23,7 @@ Options:
 
 Keybindings inside TUI:
   Alt+A      Toggle Kitty Graphics / Unicode Truecolor half-block
-  s / 0–4    Cycle scale / select fit or 1x–4x
-  z          Toggle fixed integer scale
+  s / 0–6    Cycle scale / select fit or 1x–6x (cropped)
   p / Space  Pet Gemini-chan
   t          Poke while working
   f          Feed tokens snack
@@ -48,8 +45,6 @@ const args = process.argv.slice(2);
 let renderer;
 /** @type {import('../src/types.d.ts').ScaleMode | undefined} */
 let scale;
-/** @type {boolean | undefined} */
-let fixedScale;
 /** @type {string | undefined} */
 let language;
 /** @type {string | undefined} */
@@ -65,8 +60,6 @@ for (let i = 0; i < args.length; i++) {
     process.exit(0);
   } else if (arg === '--no-mouse' || arg === '--mouse') {
     mouse = arg === '--mouse';
-  } else if (arg === '--fixed-scale' || arg === '--no-fixed-scale') {
-    fixedScale = arg === '--fixed-scale';
   } else if (arg === '--extract-frames') {
     extractOnly = true;
   } else if (arg === '--renderer' && args[i + 1]) {
@@ -77,7 +70,7 @@ for (let i = 0; i < args.length; i++) {
     renderer = val === 'auto' ? undefined : val;
   } else if (arg === '--scale' || arg.startsWith('--scale=')) {
     const value = arg === '--scale' ? args[++i] : arg.slice('--scale='.length);
-    if (!value || !/^(?:auto|[1-4]x?)$/i.test(value.trim())) {
+    if (!value || !/^(?:auto|[1-6]x?)$/i.test(value.trim())) {
       process.stderr.write(`Invalid value for --scale: ${value ?? ''}\n`);
       process.exit(2);
     }
@@ -111,4 +104,4 @@ if (extractOnly) {
   process.exit(0);
 }
 
-await runTui({ renderer, scale, fixedScale, language, playerName, mouse });
+await runTui({ renderer, scale, language, playerName, mouse });

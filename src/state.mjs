@@ -509,14 +509,12 @@ export async function createCompanionEngine(options = {}) {
   const initialPlayerName = hasExplicitName ? sanitizePlayerName(options.playerName) : savedPlayerName;
 
   let persistedScale = normalizeScale(savedConfig.scale);
-  let persistedFixedScale = Boolean(savedConfig.fixedScale);
   /** @type {import('./types.d.ts').TuiConfig} */
   const config = {
     configVersion: 2,
     renderer: initialRenderer,
     transitionMode: options.transitionMode === 'immediate' ? 'immediate' : 'loop-end',
     scale: options.scale === undefined ? persistedScale : normalizeScale(options.scale),
-    fixedScale: typeof options.fixedScale === 'boolean' ? options.fixedScale : persistedFixedScale,
     language: initialLanguage,
     playerName: initialPlayerName,
     petCount: typeof savedConfig.petCount === 'number' && Number.isSafeInteger(savedConfig.petCount) && savedConfig.petCount >= 0 ? savedConfig.petCount : 0,
@@ -537,7 +535,7 @@ export async function createCompanionEngine(options = {}) {
     }
     try {
       const { transitionMode: _transitionMode, ...persisted } = config;
-      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale, fixedScale: persistedFixedScale });
+      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -662,11 +660,26 @@ export async function createCompanionEngine(options = {}) {
     const pool = customQuotes?.languages?.ko?.states?.[id];
     return Array.isArray(pool) && pool.length > 0;
   }
-  /** @param {string} actionId @param {boolean} [allowAmbient] @param {number} [now] @returns {string} */
-  function pickQuote(actionId, allowAmbient = false, now = Date.now()) {
+  /** @param {string} pose @param {string} source */
+  function isStopCompletionPose(pose, source) {
+    return source === 'hook-oneshot' && (pose === 'proud' || pose === 'spin');
+  }
+  /** @param {string} pose */
+  function pickWorkDoneQuote(pose) {
+    const pool = pose === 'proud' || pose === 'spin' ? localizedQuotes.ko.workDone?.[pose] : undefined;
+    return pickTimePool(`workDone:${pose}`, pool);
+  }
+  /** @param {string} actionId @param {boolean} [allowAmbient] @param {number} [now] @param {boolean} [workDone] @returns {string} */
+  function pickQuote(actionId, allowAmbient = false, now = Date.now(), workDone = false) {
     reloadQuotesIfChanged();
     const picker = pickers[config.language] || pickers.en;
     if (config.language === 'ko') {
+      const customPool = customQuotes?.languages?.ko?.states?.[actionId];
+      if (customPool?.length) return pickTimePool(`custom:${actionId}`, customPool);
+      if (workDone) {
+        const text = pickWorkDoneQuote(actionId);
+        if (text) return text;
+      }
       if (actionId === 'sleeping' && getSleepVariant(now) === 'doze' && !hasCustomKoState('sleeping')) {
         const text = pickSleepQuote('doze', now);
         if (text) return text;
@@ -807,12 +820,13 @@ export async function createCompanionEngine(options = {}) {
   /**
    * @param {string} pose
    * @param {number} now
-   * @param {{ allowAmbient?: boolean }} [opts]
+   * @param {{ allowAmbient?: boolean, workDone?: boolean }} [opts]
    */
-  function refreshPoseBubble(pose, now, { allowAmbient = false } = {}) {
+  function refreshPoseBubble(pose, now, { allowAmbient = false, workDone = false } = {}) {
     poseBubble = {
       id: pose,
-      text: pickQuote(pose, allowAmbient, now),
+      workDone,
+      text: pickQuote(pose, allowAmbient, now, workDone),
       sleepVariant: pose === 'sleeping' ? getSleepVariant(now) : undefined,
       style: actionsById.get(pose)?.bubbleStyle || 'speech',
       updatedAt: now,
@@ -1438,6 +1452,13 @@ export async function createCompanionEngine(options = {}) {
       sleepTaps.reset();
     }
 
+    const activeSource = config.transitionMode === 'loop-end' ? currentSource : lastImmediateSource;
+    const workDone = isStopCompletionPose(currentPose, activeSource);
+    if (workDone && poseBubble && (poseBubble.id !== currentPose || !poseBubble.workDone)) {
+      manualBubble = null;
+      eventBubble = null;
+    }
+
     // Event-driven bubbles
     if (!quotaInfo.lowQuota && eventBubble?.id === 'low_quota') {
       eventBubble = null;
@@ -1467,7 +1488,7 @@ export async function createCompanionEngine(options = {}) {
       if (bubblePick.text) {
         resolvedText = config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text;
       } else {
-        resolvedText = pickQuote(bubblePick.id, bubblePick.ambient === true, now);
+        resolvedText = pickQuote(bubblePick.id, bubblePick.ambient === true, now, isStopCompletionPose(bubblePick.id, activeSource));
       }
       eventBubble = {
         id: bubblePick.id,
@@ -1482,17 +1503,16 @@ export async function createCompanionEngine(options = {}) {
     if (eventBubble && isBubbleExpired(eventBubble, now)) eventBubble = null;
 
     if (config.language === 'ko' && config.showBubble && !manualHold) {
-      if (!poseBubble || poseBubble.id !== currentPose || (currentPose === 'sleeping' && poseBubble.sleepVariant !== getSleepVariant(now))) {
-        refreshPoseBubble(currentPose, now, { allowAmbient: false });
+      if (!poseBubble || poseBubble.id !== currentPose || Boolean(poseBubble.workDone) !== workDone || (currentPose === 'sleeping' && poseBubble.sleepVariant !== getSleepVariant(now))) {
+        refreshPoseBubble(currentPose, now, { allowAmbient: false, workDone });
       } else if (!manualBubble && !eventBubble && now >= poseBubble.nextRefreshAt) {
-        refreshPoseBubble(currentPose, now, { allowAmbient: currentPose === 'idle' });
+        refreshPoseBubble(currentPose, now, { allowAmbient: currentPose === 'idle', workDone });
       }
     }
 
     const defaultBubble = config.language === 'ko' ? poseBubble : null;
     const activeBubble = config.showBubble ? (manualBubble || eventBubble || defaultBubble) : null;
     const action = actionsById.get(currentPose);
-    const activeSource = config.transitionMode === 'loop-end' ? currentSource : lastImmediateSource;
     const poseLabel = activeSource === 'sleep-startle' && config.language === 'ko' ? '화들짝 기상!' : actionLabel(config.language, action, now);
     const activeTelState = resolveActiveTelemetryState(now);
     const isAgentWorking = Boolean(resolveActiveHookWork(now)) || Boolean(activeTelState && activeTelState !== 'error');
@@ -1506,7 +1526,7 @@ export async function createCompanionEngine(options = {}) {
       pose: currentPose,
       pendingPose,
       pendingFramePaths,
-      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale, fixedScale: config.fixedScale },
+      poseLayout: { ...getPoseLayout(currentPose, currentFrameInfo), scale: config.scale },
       action,
       poseLabel,
       framePath: currentFrameInfo.paths[frameIndex] || currentFrameInfo.paths[0] || null,
@@ -1549,15 +1569,6 @@ export async function createCompanionEngine(options = {}) {
     lastActivity = now;
 
     switch (name) {
-      case 'toggle_scale_fixed': {
-        config.fixedScale = !config.fixedScale;
-        persistedFixedScale = config.fixedScale;
-        persistConfig();
-        let key = 'tui.scale.fixedOff';
-        if (config.fixedScale) key = config.scale === 'auto' ? 'tui.scale.fixedOnAuto' : 'tui.scale.fixedOn';
-        showNotice(t(config.language, key), 'speech', now, 2500);
-        return { fixedScale: config.fixedScale };
-      }
       case 'scale_up':
       case 'scale_down': {
         const index = SCALE_MODES.indexOf(config.scale);
@@ -1574,7 +1585,9 @@ export async function createCompanionEngine(options = {}) {
       case 'set_scale_1x':
       case 'set_scale_2x':
       case 'set_scale_3x':
-      case 'set_scale_4x': {
+      case 'set_scale_4x':
+      case 'set_scale_5x':
+      case 'set_scale_6x': {
         config.scale = name === 'cycle_scale'
           ? SCALE_MODES[(SCALE_MODES.indexOf(config.scale) + 1) % SCALE_MODES.length]
           : normalizeScale(name.slice('set_scale_'.length));

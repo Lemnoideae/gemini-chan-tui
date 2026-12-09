@@ -132,16 +132,15 @@ export function createKittyRenderer({ readFile = readFileSync, maxImages = DEFAU
       const srcWidth = Math.max(1, Number(layout?.srcWidth) || 256);
       const srcHeight = Math.max(1, Number(layout?.srcHeight) || 256);
       const scale = normalizeScale(layout?.scale);
-      const fixedScale = Boolean(layout?.fixedScale);
       const { imgRows, imgCols, topRow, leftCol, srcX, srcY, srcW, srcH } = computeSpritePlacement({
         row, col, availCols, availRows, srcWidth, srcHeight, clipRightRatio,
-        align: layout?.align === 'right' ? 'right' : 'center', scale, fixedScale, anchor: layout?.anchor ?? null
+        align: layout?.align === 'right' ? 'right' : 'center', scale, anchor: layout?.anchor ?? null
       });
       if (imgCols <= 0 || imgRows <= 0) {
         return { sequence: activeId === null ? '' : clearPlacements(), imgCols: 0, imgRows: 0, topRow, leftCol };
       }
       const cropParams = srcX > 0 || srcY > 0 || srcW < srcWidth || srcH < srcHeight ? `,x=${srcX},y=${srcY},w=${srcW},h=${srcH}` : '';
-      const boxKey = `${scale}:${fixedScale}:${topRow}:${leftCol}:${imgCols}:${imgRows}:${srcX}:${srcY}:${srcW}:${srcH}`;
+      const boxKey = `${scale}:${topRow}:${leftCol}:${imgCols}:${imgRows}:${srcX}:${srcY}:${srcW}:${srcH}`;
 
       let seq = '';
       let imageId = pathToId.get(framePath);

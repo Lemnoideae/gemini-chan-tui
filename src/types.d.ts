@@ -1,5 +1,5 @@
 export type RendererKind = 'kitty' | 'halfblock';
-export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x';
+export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x' | '5x' | '6x';
 export type TransitionMode = 'loop-end' | 'immediate';
 export type SleepVariant = 'nap' | 'doze';
 export type IdleTimeSlot = 'midnight' | 'dawn' | 'morning' | 'forenoon' | 'noon' | 'lunch' | 'afternoon' | 'evening' | 'night';
@@ -28,7 +28,6 @@ export type TuiActionName =
   | 'auto'
   | 'edit_name'
   | 'cycle_language'
-  | 'toggle_scale_fixed'
   | 'cycle_scale'
   | 'scale_up'
   | 'scale_down'
@@ -38,6 +37,8 @@ export type TuiActionName =
   | 'set_scale_2x'
   | 'set_scale_3x'
   | 'set_scale_4x'
+  | 'set_scale_5x'
+  | 'set_scale_6x'
   | 'toggle_bubbles'
   | 'cycle_quota_pool'
   | 'refresh_quota'
@@ -216,7 +217,6 @@ export interface SpritePlacement {
 
 export interface PoseLayout {
   anchor?: SpriteAnchor | null;
-  fixedScale?: boolean;
   align: 'center' | 'right';
   clipRightRatio: number;
   scale?: ScaleMode;
@@ -292,7 +292,6 @@ export interface TuiConfig {
   configVersion: number;
   renderer: RendererKind;
   scale: ScaleMode;
-  fixedScale: boolean;
   language: SupportedLang;
   playerName: string;
   petCount: number;
@@ -312,6 +311,7 @@ export interface BubbleState {
 }
 
 export interface PoseBubbleState {
+  workDone?: boolean;
   sleepVariant?: SleepVariant;
   id: string;
   text: string;
@@ -444,6 +444,7 @@ export interface QuoteBook {
 }
 
 export interface KoQuoteFile {
+  workDone?: { proud?: string[]; spin?: string[] };
   states: Record<string, string[]>;
   ambient: string[];
   pout?: {
@@ -499,7 +500,6 @@ export interface CompanionEngineOptions {
   paths?: Partial<CompanionPaths>;
   renderer?: RendererKind | string;
   scale?: ScaleMode | string;
-  fixedScale?: boolean;
   language?: string;
   playerName?: string;
   minPoseDwellMs?: number;
@@ -517,7 +517,6 @@ export interface RunTuiOptions extends CompanionEngineOptions {
 }
 
 export interface HandleActionResult {
-  fixedScale?: boolean;
   rendererChanged?: boolean;
   renderer?: RendererKind;
   scale?: ScaleMode;
