@@ -5,7 +5,8 @@
   "type": "module",
   "private": true,
   "bin": {
-    "gemini-chan-tui": "./bin/gemini-chan-tui.mjs"
+    "gemini-chan-tui": "./bin/gemini-chan-tui.mjs",
+    "gemini-chan-overlay": "./bin/gemini-chan-overlay.mjs"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",

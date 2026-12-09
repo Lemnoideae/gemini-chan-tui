@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { installUserHook, uninstallUserHook } from '../src/hook-installer.mjs';
 import { extractWebmFrames } from '../src/frames.mjs';
 import { getPaths } from '../src/paths.mjs';
 import { runTui } from '../src/tui.mjs';
@@ -18,12 +22,16 @@ Options:
   --name <name>                      Set/clear player name ("" to clear)
   --no-mouse                         Disable mouse reporting for this session
   --mouse                            Enable mouse reporting for this session
+  --always-show                      Show character even without Antigravity
+  --install-hook                     Install user hook and exit
+  --uninstall-hook                   Remove user hook and exit
   --extract-frames                   Extract/refresh 24fps WebM frames and exit
   -h, --help                         Show this help
 
 Keybindings inside TUI:
   Alt+A      Toggle Kitty Graphics / Unicode Truecolor half-block
   s / 0–6    Cycle scale / select fit or 1x–6x (cropped)
+  h          Toggle character visibility
   p / Space  Pet Gemini-chan
   t          Poke while working
   f          Feed tokens snack
@@ -52,6 +60,9 @@ let playerName;
 /** @type {boolean | undefined} */
 let mouse;
 let extractOnly = false;
+let alwaysShow = false;
+/** @type {'install' | 'uninstall' | null} */
+let hookAction = null;
 
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
@@ -60,6 +71,10 @@ for (let i = 0; i < args.length; i++) {
     process.exit(0);
   } else if (arg === '--no-mouse' || arg === '--mouse') {
     mouse = arg === '--mouse';
+  } else if (arg === '--always-show') {
+    alwaysShow = true;
+  } else if (arg === '--install-hook' || arg === '--uninstall-hook') {
+    hookAction = arg === '--install-hook' ? 'install' : 'uninstall';
   } else if (arg === '--extract-frames') {
     extractOnly = true;
   } else if (arg === '--renderer' && args[i + 1]) {
@@ -89,6 +104,14 @@ for (let i = 0; i < args.length; i++) {
   }
 }
 
+if (hookAction) {
+  const hooksPath = join(homedir(), '.gemini', 'config', 'hooks.json');
+  if (hookAction === 'install') installUserHook({ hooksPath, hookScriptPath: resolve(fileURLToPath(new URL('./tui-hook.mjs', import.meta.url))), nodePath: process.execPath });
+  else uninstallUserHook({ hooksPath });
+  process.stdout.write(`User hook ${hookAction === 'install' ? 'installed' : 'removed'}.\n`);
+  process.exit(0);
+}
+
 if (extractOnly) {
   const { pluginDir, frameCacheDir } = getPaths();
   const res = extractWebmFrames({
@@ -104,4 +127,4 @@ if (extractOnly) {
   process.exit(0);
 }
 
-await runTui({ renderer, scale, language, playerName, mouse });
+await runTui({ renderer, scale, language, playerName, mouse, alwaysShow });

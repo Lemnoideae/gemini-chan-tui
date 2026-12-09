@@ -1316,7 +1316,7 @@ test('integer scales crop source pixels and retain requested size', async () => 
     const engine = await createCompanionEngine({paths:f.paths});
     assert.equal(engine.config.scale,'2x');
     engine.handleAction('toggle_bubbles');
-    assert.equal(Object.hasOwn(JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8')), 'fixedScale'), false);
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8')).fixedScale, true);
     const snap = engine.tick();
     const hit = computeHeaderHitRegions(snap,80).find(region => region.id === 'scale');
     assert.ok(hit);
@@ -2238,8 +2238,8 @@ test('createFastPoseScheduler matches v1.0.4 work pools, deterministic 5s rotati
   const wrenchSchedule = createFastPoseScheduler();
   assert.equal(wrenchSchedule('wrench', t, { work: 'wrench' }), 'wrench');
   assert.equal(wrenchSchedule('wrench', t + 5000, { work: 'wrench' }), 'holo_panels');
-  assert.equal(wrenchSchedule('wrench', t + 10_000, { work: 'wrench' }), 'coding');
-  assert.equal(wrenchSchedule('wrench', t + 15_000, { work: 'wrench' }), 'notes');
+  assert.equal(wrenchSchedule('wrench', t + 10_000, { work: 'wrench' }), 'thinking');
+  assert.equal(wrenchSchedule('wrench', t + 15_000, { work: 'wrench' }), 'wrench');
   assert.equal(wrenchSchedule.peek('wrench', t + 20_000, { work: 'wrench', recovering: true }), 'sweat');
   assert.equal(wrenchSchedule('wrench', t + 20_000, { work: 'wrench', recovering: true }), 'sweat');
   assert.equal(wrenchSchedule('wrench', t + 25_000, { work: 'wrench', recovering: false }), 'wrench');

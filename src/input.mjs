@@ -2,6 +2,8 @@ import { StringDecoder } from 'node:string_decoder';
 
 /** @type {Map<string, import('./types.d.ts').TuiActionName>} */
 const SINGLE_KEY_MAP = new Map([
+  ['h', 'toggle_visibility'],
+  ['H', 'toggle_visibility'],
   ['p', 'pet'],
   ['P', 'pet'],
   [' ', 'pet'],

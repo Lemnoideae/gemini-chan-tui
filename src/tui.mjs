@@ -556,6 +556,7 @@ export function formatHelpLines(cols, rows, translate) {
   const shortcuts = [
     translate('tui.help.renderer'),
     translate('tui.help.scale'),
+    translate('tui.help.visibility'),
     translate('tui.help.pet'),
     translate('tui.help.poke'),
     translate('tui.help.feed'),
@@ -573,7 +574,7 @@ export function formatHelpLines(cols, rows, translate) {
   const fullItems = [translate('tui.help.title'), '───────────────────────────', ...shortcuts];
   const compactItems = [
     translate('tui.help.title'),
-    ...shortcuts.filter((_item, index) => index !== 3 && index !== shortcuts.length - 2),
+    ...shortcuts.filter((_item, index) => index !== 4 && index !== 6 && index !== shortcuts.length - 2),
   ];
   // Omit the title divider (and toggle-help row on <= 16 rows) so Quota, Toy, and Quit stay visible at 24x40.
   const items = rows >= fullItems.length + 2
@@ -697,6 +698,7 @@ export async function runTui(options = {}) {
   let lastScale = engine.config.scale;
   let lastHelp = false;
   let lastPickerActive = false;
+  let wasStandby = false;
   const posePicker = createPosePickerState();
   const getPickerItems = () => buildPosePickerItems(engine.actions, engine.config.language, key => t(engine.config.language, key));
   let lastCols = stdout.columns || 40;
@@ -936,6 +938,15 @@ export async function runTui(options = {}) {
       lastPickerActive = posePicker.active;
     }
 
+    const standby = !snap.characterVisible && !snap.showHelp && !posePicker.active && !nameEdit.active;
+    if (standby !== wasStandby) {
+      if (snap.config.renderer === 'kitty') preOut += kitty.clearPlacements();
+      clearSpriteTextRows = true;
+      forceKittyPlace = true;
+      lastChromeSig = '';
+      lastSpriteSig = '';
+      wasStandby = standby;
+    }
     const { align, clipRightRatio, srcWidth = 256, srcHeight = 256 } = snap.poseLayout;
     const scaleClamped = computeSpritePlacement({
       row: spriteStartRow, col: 1, availCols: cols, availRows: Math.max(1, spriteRows),
@@ -945,7 +956,8 @@ export async function runTui(options = {}) {
     const header = (nameEdit.active && !showBubble && !showFooter)
       ? `${BOLD}\x1b[38;5;141m${truncateDisplay(`> ${nameEdit.draft}▏ (Enter/Esc)`, cols)}${RESET}`
       : formatHeader(snap, cols, scaleClamped, mouseEnabled);
-    const bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit, now) : [];
+    let bubbleLines = showBubble ? formatBubbleBox(snap, cols, nameEdit, now) : [];
+    if (standby) bubbleLines = bubbleLines.map(() => '');
     const metricLines = formatMetrics(snap, cols).slice(0, metricsCount);
     let footerPlain = cols >= 54 ? snap.t('tui.hint.wide') : snap.t('tui.hint.narrow');
     if (posePicker.active && !nameEdit.active) {
@@ -962,7 +974,7 @@ export async function runTui(options = {}) {
 
     const pickerSig = posePicker.active ? JSON.stringify(posePicker) : '';
     const chromeSig = `${cols}x${rows}|${mouseEnabled}|${snap.config.renderer}|${snap.config.language}|${geometrySig}|${snap.showHelp}|${pickerSig}|${nameEdit.active ? `edit:${nameEdit.draft}` : ''}|${header}\n${bubbleLines.join('\n')}\n${metricLines.join('\n')}\n${footer}`;
-    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${geometrySig}|${snap.showHelp}|${pickerSig}|${snap.pose}|${snap.framePath || ''}|${grabAnchor ? `${grabAnchor.col},${grabAnchor.row}` : ''}`;
+    const spriteSig = `${cols}x${rows}|${snap.config.renderer}|${standby}|${geometrySig}|${snap.showHelp}|${pickerSig}|${snap.pose}|${snap.framePath || ''}|${grabAnchor ? `${grabAnchor.col},${grabAnchor.row}` : ''}`;
     const chromeDirty = chromeSig !== lastChromeSig;
     const spriteDirty = spriteSig !== lastSpriteSig || clearSpriteTextRows || forceKittyPlace;
 
@@ -1010,6 +1022,17 @@ export async function runTui(options = {}) {
         }
         clearSpriteTextRows = false;
         forceKittyPlace = false;
+      } else if (standby) {
+        const title = snap.t(snap.antigravityRunning ? 'tui.standby.hidden' : 'tui.standby.title');
+        const hint = snap.t('tui.standby.hint');
+        const center = Math.max(0, Math.floor((spriteRows - 2) / 2));
+        for (let i = 0; i < spriteRows; i++) {
+          const text = i === center ? title : i === center + 1 ? hint : '';
+          const line = truncateDisplay(text, cols);
+          frameOut += writeLineAt(spriteStartRow + i, `${' '.repeat(Math.max(0, Math.floor((cols - displayWidth(line)) / 2)))}${line}`);
+        }
+        clearSpriteTextRows = false;
+        forceKittyPlace = false;
       } else if (spriteRows < 2 || cols < 4) {
         for (let i = 0; i < spriteRows; i++) {
           const msg = i === Math.floor(spriteRows / 2) ? `${DIM}${truncateDisplay(snap.t('tui.tooSmall'), cols)}${RESET}` : '';
@@ -1054,7 +1077,7 @@ export async function runTui(options = {}) {
       lastSpriteSig = spriteSig;
     }
 
-    const preloadSeq = nextPreloadSequence(snap);
+    const preloadSeq = standby ? '' : nextPreloadSequence(snap);
     if (frameOut.length > 0 || preloadSeq.length > 0) {
       let out = '';
       if (frameOut.length > 0) {
