@@ -143,6 +143,137 @@ test('docked-only idle cycle excludes edge_peek when undocked and weights it ~55
   assert.ok(n > 1000);
 });
 
+test('docked idle filters quota half and waits two low-quota cycles', () => {
+  const actions = [{ id: 'quota_half', idleAmbient: true, oneShot: true }];
+  const make = () => createDockedIdleCycle(actions, () => 0, { quietPeriod: () => 1000, oneShotMs: 1000 });
+  for (const quotaTier of [undefined, /** @type {const} */ ('normal')]) {
+    const cycle = make();
+    assert.equal(cycle(10000, 10000, true, false, { quotaTier }), 'idle');
+    assert.equal(cycle(11000, 10000, true, false, { quotaTier }), 'idle');
+  }
+  const cycle = make();
+  assert.equal(cycle(10000, 10000, true, false, { quotaTier: 'half' }), 'idle');
+  assert.equal(cycle(11000, 10000, true, false, { quotaTier: 'half' }), 'quota_half');
+  assert.equal(cycle(11001, 10000, true, false, { quotaTier: 'normal' }), 'idle');
+  const low = make();
+  assert.equal(low(20000, 20000, true, true, { quotaTier: 'half' }), 'low_quota');
+  assert.equal(low(21000, 20000, true, true, { quotaTier: 'half' }), 'low_quota');
+  assert.equal(low(22000, 20000, true, true, { quotaTier: 'half' }), 'low_quota');
+  assert.equal(low(23000, 20000, true, true, { quotaTier: 'half' }), 'quota_half');
+});
+
+test('docked idle uses routine weights for ambient selection', () => {
+  const actions = [{ id: 'morning_stretch', idleAmbient: true }, { id: 'music', idleAmbient: true }];
+  const routine = { slot: 'morning', isNoonWindow: false, localDateKey: '2026-01-01', greetingScene: null, greetingDateKey: null };
+  const cycle = createDockedIdleCycle(actions, () => 0.6, { quietPeriod: () => 1000 });
+  assert.equal(cycle(10000, 10000, true, false, { routine }), 'idle');
+  assert.equal(cycle(11000, 10000, true, false, { routine }), 'morning_stretch');
+});
+
+test('pet nuzzle selection is deterministic and pout does not count as affection', async () => {
+  for (const [random, expected] of /** @type {const} */ ([[0, 'pet_nuzzle'], [0.9, 'petting']])) {
+    const f = fixture();
+    try {
+      const t = Date.now();
+      const engine = await createCompanionEngine({ paths: f.paths, transitionMode: 'immediate', random: () => random, claimGreeting: () => false });
+      engine.tick(t);
+      engine.handleAction('pet', t + 1);
+      assert.equal(engine.tick(t + 2).pose, expected);
+      assert.equal(engine.config.petCount, 1);
+      for (let i = 0; i < 4; i++) engine.handleAction('pet', t + 10 + i);
+      assert.equal(engine.tick(t + 20).pose, 'pout_turn');
+      assert.equal(engine.config.petCount, 4);
+    } finally { f.cleanup(); }
+  }
+});
+
+test('daily morning greeting is claimed once using the shared desktop surface', async () => {
+  const f = fixture();
+  try {
+    const morning = new Date(Date.now() + 86400000);
+    morning.setHours(9, 0, 0, 0);
+    const t = morning.getTime();
+    writeJsonAtomic(f.paths.telemetryPath, { updatedAt: t, agent_state: 'idle' });
+    const engine = await createCompanionEngine({ paths: f.paths, transitionMode: 'immediate', random: () => 0 });
+    assert.equal(engine.tick(t).bubble?.id, 'greeting_morning');
+    const greetingFile = join(f.paths.runtimeDir, 'routine-greetings.json');
+    const saved = JSON.parse(readFileSync(greetingFile, 'utf8'));
+    assert.equal(saved.desktop.morning.length, 1);
+    assert.equal(saved.sidecar, undefined);
+    const other = await createCompanionEngine({ paths: f.paths, transitionMode: 'immediate', random: () => 0 });
+    assert.notEqual(other.tick(t).bubble?.id, 'greeting_morning');
+  } finally { f.cleanup(); }
+});
+
+test('normal to half quota announces the selected pool', async () => {
+  const f = fixture();
+  try {
+    const t = Date.now();
+    const engine = await createCompanionEngine({ paths: f.paths, transitionMode: 'immediate', claimGreeting: () => false });
+    writeJsonAtomic(f.paths.telemetryPath, { updatedAt: t, quota: { 'gemini-5h': { remaining_fraction: 0.8 } } });
+    assert.equal(engine.tick(t).quota.tier, 'normal');
+    writeJsonAtomic(f.paths.telemetryPath, { updatedAt: t + 1, quota: { 'gemini-5h': { remaining_fraction: 0.5 } } });
+    const snap = engine.tick(t + 2);
+    assert.equal(snap.quota.tier, 'half');
+    assert.equal(snap.bubble?.id, 'quota_half');
+    assert.match(snap.bubble.text, /^\[Gemini · 5h\] /);
+  } finally { f.cleanup(); }
+});
+
+test('automatic sleep edge plays one cycle and work preempts it', async () => {
+  for (const transitionMode of /** @type {const} */ (['immediate', 'loop-end'])) {
+    const f = fixture();
+    try {
+      const t = Date.now();
+      const engine = await createCompanionEngine({ paths: f.paths, transitionMode, random: () => 0, claimGreeting: () => false, presenceDetector: () => true });
+      assert.equal(engine.tick(t).pose, 'idle');
+      assert.equal(engine.tick(t + 301000).pose, 'bedtime_blanket');
+      f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 301100, eventId: 'work' });
+      assert.equal(engine.tick(t + 301100).pose, 'coding');
+    } finally { f.cleanup(); }
+  }
+});
+
+test('automatic wake plays morning stretch after sleeping, but a pet wakes manually', async () => {
+  for (const transitionMode of /** @type {const} */ (['immediate', 'loop-end'])) {
+    const f = fixture();
+    try {
+      const t = Date.now();
+      const engine = await createCompanionEngine({ paths: f.paths, transitionMode, random: () => 0, claimGreeting: () => false });
+      engine.tick(t);
+      assert.equal(engine.tick(t + 301000).pose, 'bedtime_blanket');
+      assert.equal(engine.tick(t + 303000).pose, 'sleeping');
+      const morning = new Date(t + 86400000);
+      morning.setHours(9, 0, 0, 0);
+      const wake = morning.getTime();
+      writeJsonAtomic(f.paths.telemetryPath, { updatedAt: wake, agent_state: 'idle' });
+      assert.equal(engine.tick(wake).pose, 'morning_stretch');
+      assert.equal(engine.tick(wake + 2000).pose, 'idle');
+      assert.equal(engine.tick(wake + 303000).pose, 'bedtime_blanket');
+      assert.equal(engine.tick(wake + 305000).pose, 'sleeping');
+      engine.handleAction('pet', wake + 305001);
+      assert.equal(engine.tick(wake + 305002).pose, 'wave');
+    } finally { f.cleanup(); }
+  }
+});
+
+test('work waking a sleeping companion starts with an error reaction, not a sleep edge', async () => {
+  for (const transitionMode of /** @type {const} */ (['immediate', 'loop-end'])) {
+    const f = fixture();
+    try {
+      const t = Date.now();
+      const engine = await createCompanionEngine({ paths: f.paths, transitionMode, random: () => 0, claimGreeting: () => false });
+      engine.tick(t);
+      assert.equal(engine.tick(t + 301000).pose, 'bedtime_blanket');
+      assert.equal(engine.tick(t + 303000).pose, 'sleeping');
+      f.hook({ event: 'PreToolUse', state: 'coding', updatedAt: t + 303100, eventId: 'work' });
+      const snap = engine.tick(t + 303100);
+      assert.equal(snap.pose, 'error');
+      assert.equal(snap.bubble?.id, 'sleep-startle');
+    } finally { f.cleanup(); }
+  }
+});
+
 test('docked-only engine cancels in-flight edge_peek on undock; always mode and manual selection are unaffected', async () => {
   const f = fixture();
   try {

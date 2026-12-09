@@ -1130,7 +1130,7 @@ test('pet taps preserve the current frame until a new pout token preempts', asyn
   const f = loopFixture();
   try {
     const t = Date.now();
-    const engine = await createCompanionEngine({ paths: f.paths, language: 'en' });
+    const engine = await createCompanionEngine({ paths: f.paths, language: 'en', random: () => 0.9 });
     assert.equal(engine.tick(t).pose, 'idle');
     engine.handleAction('pet', t + 10);
     assert.equal(engine.tick(t + 10).pose, 'petting');
@@ -1785,7 +1785,7 @@ test('createCompanionEngine handles hook poses, Alt+A toggle, pet streak, feed, 
     }
     snap = engine.tick(idleNow + 500);
     assert.equal(snap.pose, 'pout_turn');
-    assert.equal(snap.config.petCount, 5);
+    assert.equal(snap.config.petCount, 4); // The fifth tap is a pout, not a pet.
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
@@ -2043,6 +2043,12 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
     assert.equal(pool.length, 10);
     assert.equal(pool.filter((/** @type {string} */ q) => q.includes('{?name:')).length, 5);
     checkWrappedPool(`states.${id}`, pool, ['', '지훈', '알렉스', '알렉산드리아공주']);
+  }
+  for (const scene of ['morning', 'late_night']) {
+    const pool = koQuotes.greetings[scene];
+    assert.equal(new Set(pool).size, 6);
+    assert.equal(pool.filter((/** @type {string} */ q) => q.includes('{?name:')).length, 3);
+    checkWrappedPool(`greetings.${scene}`, pool, ['', '지훈', '알렉스', '알렉산드리아공주']);
   }
   assert.ok(koQuotes.states.done.length >= 10);
   for (const id of ['proud', 'spin']) {
@@ -3015,7 +3021,7 @@ test('lowQuota follows displayed quota pool, skips raw quota alert in ko, and tr
     assert.doesNotMatch(snapLow.bubble.text, /^claude:5h:\s*0%$/);
     if (snapLow.bubble.id === 'low_quota') {
       const formattedLowQuotes = koQuotes.states.low_quota.map((/** @type {string} */ q) => formatPlayerDialogue(q, ''));
-      assert.ok(formattedLowQuotes.includes(snapLow.bubble.text), `unexpected low_quota quote: ${snapLow.bubble.text}`);
+      assert.ok(formattedLowQuotes.some((/** @type {string} */ q) => snapLow.bubble?.text === `[Claude / GPT · 5h] ${q}`), `unexpected low_quota quote: ${snapLow.bubble.text}`);
     }
 
     // Cycle through null (auto -> lowest claude:5h) and back to gemini:5h: switching displayed pool must NOT trigger reset_hype, and clearing lowQuota removes low_quota bubble.
@@ -3032,7 +3038,7 @@ test('lowQuota follows displayed quota pool, skips raw quota alert in ko, and tr
     assert.notEqual(snapBack.pose, 'reset_hype');
     assert.notEqual(snapBack.bubble?.id, 'low_quota');
 
-    // Boundary rounding matches quotaColor (< 25 -> low, >= 25 -> ok).
+    // Warning follows the actual fraction even when the displayed percentage rounds to 25%.
     writeJsonAtomic(f.paths.quotaSnapshotPath, {
       quotaUpdatedAt: t + 36_000,
       quota: {
@@ -3059,7 +3065,15 @@ test('lowQuota follows displayed quota pool, skips raw quota alert in ko, and tr
     });
     const border25 = engine.tick(t + 37_000);
     assert.equal(border25.quota.selected?.percent, 25);
-    assert.equal(border25.quota.lowQuota, false);
+    assert.equal(border25.quota.lowQuota, true);
+    assert.equal(border25.quota.tier, 'low');
+    writeJsonAtomic(f.paths.quotaSnapshotPath, {
+      quotaUpdatedAt: t + 37_001,
+      quota: { available: true, windows: { gemini5h: { fraction: 0.25, resetTime: null } } }
+    });
+    const exact25 = engine.tick(t + 37_001);
+    assert.equal(exact25.quota.lowQuota, false);
+    assert.equal(exact25.quota.tier, 'half');
 
     // Drop gemini5h below 25%, then recover to 95% -> triggers reset_hype once.
     writeJsonAtomic(f.paths.quotaSnapshotPath, {

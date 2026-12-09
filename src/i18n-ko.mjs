@@ -561,12 +561,12 @@ export function wrapPetPokes(inner, koQuotes = {}, getPlayerName = () => '', ran
 
   return {
     ...inner,
-    react(state, now, language = DEFAULT_LANG) {
+    react(state, now, language = DEFAULT_LANG, availableActionIds) {
       const lang = normalizeLanguage(language);
       if (lang !== 'ko') {
-        return inner.react(state, now, lang);
+        return inner.react(state, now, lang, availableActionIds);
       }
-      const res = inner.react(state, now, 'en');
+      const res = inner.react(state, now, 'en', availableActionIds);
       if (!res) return null;
       const playerName = typeof getPlayerName === 'function' ? getPlayerName() : '';
       if (res.id === 'pout_turn') {

@@ -186,6 +186,7 @@ export interface CompanionPaths {
   overlayConfigPath: string;
   overlayPidPath: string;
   quotaSnapshotPath: string;
+  routineGreetingsPath: string;
   telemetryPath: string;
   tuiConfigPath: string;
   customQuotesPath: string;
@@ -366,7 +367,22 @@ export interface QuotaPoolInfo {
   countdown: string | null;
 }
 
+export type QuotaTier = 'empty' | 'critical' | 'low' | 'half' | 'normal';
+export interface Routine {
+  slot: string;
+  isNoonWindow: boolean;
+  localDateKey: string;
+  greetingScene: string | null;
+  greetingDateKey: string | null;
+}
+export interface PluginRoutineModule {
+  evaluateRoutine(date?: Date): Routine;
+  pickRoutineAmbient(actions: ActionDef[], context: { routine?: Routine; quotaTier?: QuotaTier; lastActionId?: string; nearEdge?: boolean }, random?: () => number): ActionDef | null;
+}
+
 export interface QuotaInfo {
+  tier?: QuotaTier;
+  poolLabel?: string | null;
   available: boolean;
   selected: QuotaPoolInfo | null;
   pools: QuotaPoolInfo[];
@@ -473,6 +489,7 @@ export interface HookStateFile {
 }
 
 export interface QuoteBook {
+  greetings?: Record<string, string[]>;
   states: Record<string, string[]>;
   ambient: string[];
   pout?: {
@@ -482,6 +499,7 @@ export interface QuoteBook {
 }
 
 export interface KoQuoteFile {
+  greetings?: Record<string, string[]>;
   workDone?: { proud?: string[]; spin?: string[] };
   states: Record<string, string[]>;
   ambient: string[];
@@ -556,6 +574,7 @@ export interface CompanionEngineOptions {
   quotaPollIntervalMs?: number;
   onQuotaUpdate?: () => void;
   random?: () => number;
+  claimGreeting?: (day: string, scene: string) => boolean;
   /** `always` keeps the TUI behaviour; `docked-only` schedules ambient `edge_peek` only while docked at the right edge. */
   edgePeekMode?: 'always' | 'docked-only';
   initialEdgeDocked?: boolean;
@@ -621,7 +640,7 @@ export interface PokeReaction {
 export interface PetPokesController {
   resolve(work: string, now: number): PokeReaction | undefined;
   reset(): void;
-  react(state: string, now: number, language?: string): PokeReaction | null;
+  react(state: string, now: number, language?: string, availableActionIds?: Set<string>): PokeReaction | null;
   finish(token: string): boolean;
 }
 
@@ -647,10 +666,18 @@ export interface EventBubbleInput {
   quotaLow?: boolean;
   activityAt?: number;
   idleEligible?: boolean;
+  routine?: Routine;
+  quotaTier?: QuotaTier;
+  quotaLabel?: string | null;
+  availableActionIds?: Set<string>;
+  autoMode?: boolean;
+  work?: string | null;
+  recovering?: boolean;
 }
 
 export interface EventBubblePick {
   id: string;
+  prefix?: string;
   text?: string;
   ambient?: boolean;
 }
@@ -674,6 +701,7 @@ export interface PluginPoseSchedulerModule {
 }
 
 export interface PluginRuntimePathsModule {
+  claimRoutineGreeting(surface: string, day: string, scene: string, path?: string): boolean;
   readHookState(
     path?: string,
     activePath?: string,
@@ -697,6 +725,7 @@ export interface PluginIdleModule {
       opts?: { interrupt?: boolean; ready?: boolean }
     ): ClipPlaybackState | undefined;
   };
+  createSleepEdges(): (state: string, context: { routine: Routine; hasActiveWork: boolean; availableActionIds: Set<string>; eligible: boolean }) => string | null;
   createHookOneShots(): {
     resolve(hook: HookSessionState | null, now: number): HookOneShotResult | null;
     finish(token: string): boolean;
@@ -704,7 +733,7 @@ export interface PluginIdleModule {
   createIdleCycle(
     actions: ActionDef[],
     random?: () => number
-  ): ((now: number, activityAt: number, ambientChatter: boolean, lowQuota: boolean) => string) & {
+  ): ((now: number, activityAt: number, ambientChatter: boolean, lowQuota: boolean, context?: { routine?: Routine; quotaTier?: QuotaTier }) => string) & {
     clipKey?: (id: string) => number | undefined;
     finish?: (id: string, now: number, key?: number) => void;
   };
@@ -724,15 +753,18 @@ export interface PluginInteractionsModule {
   bubbleDurationMs?: number;
   toyCooldownMs: number;
   toyKinds: ToyKind[];
+  createDailyGreeting(claim?: (day: string, scene: string) => boolean): (input: EventBubbleInput) => EventBubblePick | null;
   createEventBubbles(
-    random?: () => number
+    random?: () => number,
+    greet?: ReturnType<PluginInteractionsModule['createDailyGreeting']>
   ): (
     input: EventBubbleInput,
     now: number,
     quiet?: boolean,
     opts?: { enabled?: boolean; ready?: boolean }
   ) => EventBubblePick | null;
-  createPetPokes(): PetPokesController;
+  createPetPokes(random?: () => number): PetPokesController;
+  isPetting(id: string): boolean;
   createSleepTaps(): { reset(): void; tap(now: number): boolean };
   createToyPlay(random?: () => number): ToyPlayController;
   isWorking(state: string): boolean;
