@@ -44,6 +44,38 @@ test('visibility override tracks presence without changing underlying pose or sa
   } finally { f.cleanup(); }
 });
 
+test('engine menu helpers validate, persist, wrap and pop bubbles', async () => {
+  const f = fixture();
+  try {
+    let present = false;
+    const engine = await createCompanionEngine({paths:f.paths,transitionMode:'immediate',enableQuotaPolling:false,presenceDetector:()=>present});
+    const t = Date.now(); engine.tick(t);
+    assert.deepEqual(engine.setLanguage('ja',t+1),{language:'ja'});
+    assert.deepEqual(engine.setLanguage(/** @type {any} */ ('bad'),t+2),{language:'ja'});
+    assert.deepEqual(engine.setQuotaSelection('gemini:weekly',t+3),{quotaSelection:'gemini:weekly'});
+    assert.deepEqual(engine.setQuotaSelection('bad',t+4),{quotaSelection:'gemini:weekly'});
+    assert.deepEqual(engine.cycleQuotaPool(1,t+5),{quotaSelection:'gemini:5h'});
+    assert.deepEqual(engine.cycleQuotaPool(-1,t+6),{quotaSelection:'gemini:weekly'});
+    assert.deepEqual(engine.setQuotaSelection(null,t+7),{quotaSelection:null});
+    assert.deepEqual(engine.cycleQuotaPool(-1,t+8),{quotaSelection:'claude:5h'});
+    assert.deepEqual(engine.setToy('feather',t+9),{toy:'feather'});
+    assert.deepEqual(engine.setToy('yarn',t+10),{toy:'yarn'});
+    assert.deepEqual(engine.setToy(null,t+11),{toy:null});
+    assert.deepEqual(engine.setAlwaysShow(true,t+12),{alwaysShow:true,characterVisible:true});
+    assert.deepEqual(engine.setAlwaysShow(false,t+13),{alwaysShow:false,characterVisible:false});
+    present = true; engine.tick(t+14);
+    assert.equal(engine.setAlwaysShow(false,t+15).characterVisible,true);
+    engine.setLanguage('ko',t+16);
+    assert.ok(engine.tick(t+17).bubble);
+    assert.equal(engine.popBubble(t+18).popped,true);
+    assert.equal(engine.tick(t+19).bubble,null);
+    assert.equal(engine.popBubble(t+20).popped,false);
+    const config = JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8'));
+    assert.equal(config.language,'ko'); assert.equal(config.quotaSelection,'claude:5h');
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
+
 test('classified foreground and background stop suppresses completion until fully idle', async () => {
   for (const [mode, outcome] of /** @type {const} */ ([['immediate','done'],['loop-end','proud'],['immediate','spin']])) {
     const f = fixture();

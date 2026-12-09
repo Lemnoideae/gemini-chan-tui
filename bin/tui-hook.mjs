@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPaths, readJson, writeJsonAtomic } from '../src/paths.mjs';
@@ -35,7 +35,12 @@ export function buildHint(payload, previous, now) {
   conversations[id] = entry;
   return {version:1, activeConversationId:id, updatedAt:now, conversations};
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMainEntry() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); }
+  catch { return resolve(process.argv[1]) === fileURLToPath(import.meta.url); }
+}
+if (isMainEntry()) {
   /** @type {Record<string, any>} */
   let payload = {};
   try { payload = JSON.parse(readFileSync(0, 'utf8')); } catch {}

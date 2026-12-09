@@ -16,7 +16,11 @@ export interface HookHintFile {
   updatedAt: number;
   conversations: Record<string, HookHintConversation>;
 }
+export interface OverlayPosition { marginX: number; marginY: number; }
 export interface OverlayConfig {
+  ctxPos?: OverlayPosition | null;
+  quotaPos?: OverlayPosition | null;
+  ctxReadout?: 'percent' | 'tokens';
   layer?: 'top' | 'overlay';
   anchor?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
   marginX?: number; marginY?: number; scale?: number; size?: number;
@@ -583,6 +587,12 @@ export interface CompanionEngine {
   refreshGrabBubble(now?: number): boolean;
   showNotice(text: string, style?: BubbleStyle, now?: number, durationMs?: number): void;
   setPlayerName(rawName: string, now?: number): { playerName: string };
+  setLanguage(lang: SupportedLang, now?: number): { language: SupportedLang };
+  setQuotaSelection(poolId: string | null, now?: number): { quotaSelection: string | null };
+  cycleQuotaPool(delta?: 1 | -1, now?: number): { quotaSelection: string | null };
+  setToy(kind: ToyKind | null, now?: number): { toy: ToyKind | null };
+  setAlwaysShow(enabled: boolean, now?: number): { alwaysShow: boolean; characterVisible: boolean };
+  popBubble(now?: number): { popped: boolean };
   getFirstFramePaths(): string[];
   selectPose(poseId: string | null, options?: PoseSelectionOptions, now?: number): PoseSelectionResult;
   dispose?: () => void;

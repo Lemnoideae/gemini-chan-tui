@@ -91,7 +91,7 @@ node bin/gemini-chan-overlay.mjs --hide    # 숨김
 node bin/gemini-chan-overlay.mjs --quit    # 종료
 ```
 
-`--anchor`, `--margin-x`, `--margin-y`, `--layer top|overlay`, `--no-bubble`, `--no-ctx`, `--no-quota`, `--lang`, `--name`도 지원합니다. 우클릭 메뉴에서 컴포넌트·크기·레이어를 바꾸고 드래그로 이동합니다. COSMIC 등에서 `gemini-chan-overlay --toggle`을 전역 단축키로 지정할 수 있습니다. `node bin/gemini-chan-tui.mjs --uninstall-hook`으로 사용자 훅을 제거합니다.
+`--anchor`, `--margin-x`, `--margin-y`, `--layer top|overlay`, `--no-bubble`, `--no-ctx`, `--no-quota`, `--lang`, `--name`도 지원합니다. 시스템 트레이 클릭으로 표시를 전환하고 우클릭 메뉴에서 설정을 바꿀 수 있습니다. CTX·Quota 링은 캐릭터와 별도로 드래그하며, 클릭하면 상세 카드가 열립니다. 휠은 캐릭터 크기 또는 Quota 풀을 바꾸고 중클릭은 간식·새로고침·표시 전환에 사용합니다. COSMIC 등에서 `gemini-chan-overlay --toggle`을 전역 단축키로 지정할 수 있습니다. `node bin/gemini-chan-tui.mjs --uninstall-hook`으로 사용자 훅을 제거합니다.
 
 ### 4) `statusline-bridge` 연동
 
@@ -153,6 +153,7 @@ node bin/gemini-chan-overlay.mjs --quit    # 종료
 | [package.json](package.json) | Zero-dependency ESM 패키지 정의 및 `test`·`typecheck`·`extract-frames` 스크립트 |
 | [bin/](bin) | CLI 진입점([gemini-chan-tui.mjs](bin/gemini-chan-tui.mjs)), 프레임 추출기([extract-frames.mjs](bin/extract-frames.mjs)), 상태줄 브리지([statusline-bridge.mjs](bin/statusline-bridge.mjs)) |
 | [src/](src) | 경로·프레임·상태 엔진·Kitty/Halfblock 렌더러·PNG 디코더·스트림 입력 파서·유니코드 폭·한국어 i18n/호칭 엔진·대사 풀 |
+| [overlay/](overlay) | Wayland 캐릭터·독립 CTX/Quota 링과 상세 카드, 시스템 트레이 |
 | [tests/](tests) | `node --test` 기반 회귀 테스트 스위트([tui.test.mjs](tests/tui.test.mjs)) |
 | [docs/](docs) | 프로젝트 상세 문서, 아키텍처 맵, 내부 구현 해설, 한국어 페르소나 기준서 |
 
@@ -172,7 +173,7 @@ node bin/gemini-chan-overlay.mjs --quit    # 종료
 ```bash
 npm run typecheck
 npm test
-# node --test tests/*.test.mjs (90개 테스트)
+# node --test tests/*.test.mjs
 ```
 
 ---
@@ -183,6 +184,6 @@ npm test
 | :--- | :--- |
 | [docs/261208-1215-project_overview.md](docs/261208-1215-project_overview.md) | 프로젝트 개요, CLI/환경변수, 런타임 파일 계약, 테스트 현황 |
 | [docs/261208-1215-architecture_and_code_map.md](docs/261208-1215-architecture_and_code_map.md) | 아키텍처 다이어그램, 전체 모듈 코드 맵, 플러그인 경계, 상태 엔진 우선순위 |
-| [docs/261209-1717-wayland_overlay_integration.md](docs/261209-1717-wayland_overlay_integration.md) | Wayland layer-shell 오버레이 연결 구조, NDJSON IPC, 클릭 통과, 원격 시그널 프로토콜 |
+| [docs/261209-1717-wayland_overlay_integration.md](docs/261209-1717-wayland_overlay_integration.md) | Wayland 오버레이·독립 링과 상세 카드·트레이·마우스 조작·NDJSON IPC·원격 시그널 |
 | [docs/261208-1215-rendering_and_i18n_internals.md](docs/261208-1215-rendering_and_i18n_internals.md) | 프레임 추출, Kitty/Halfblock 렌더러, 리사이즈 복구, 입력·텍스트 폭·조사 엔진 |
 | [docs/PERSONA.md](docs/PERSONA.md) | 한국어(`ko`) 페르소나 정체성, 말투 규칙, 조사 문법 및 대사 작성 체크리스트 |
