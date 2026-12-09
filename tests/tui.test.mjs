@@ -6,6 +6,7 @@ import { Writable } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
 import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, hitTestPosePicker, openPosePicker } from '../src/pose-picker.mjs';
@@ -23,7 +24,8 @@ import { computeHeaderHitRegions, computeLayout, createBubbleDebugLogger, create
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
 import { normalizeSelection, extractSelectedText, highlightRowLine, buildOsc52Sequence, copyToClipboard } from '../src/selection.mjs';
 
-const PLUGIN_DIR = '/home/lemn5584j/.gemini/config/plugins/gemini-chan';
+const PLUGIN_DIR = getPaths().pluginDir;
+const STATUSLINE_BRIDGE = fileURLToPath(new URL('../bin/statusline-bridge.mjs', import.meta.url));
 
 /** Create deterministic five-second animation assets and isolated runtime files. */
 function loopFixture() {
@@ -1630,7 +1632,7 @@ test('statusline-bridge.mjs writes cli-telemetry.json and prints single-line ANS
       }
     };
 
-    const res = spawnSync('node', ['/home/lemn5584j/.local/share/gemini-chan-tui/bin/statusline-bridge.mjs'], {
+    const res = spawnSync('node', [STATUSLINE_BRIDGE], {
       input: JSON.stringify(sample),
       env: { ...process.env, GEMINI_CHAN_DATA_DIR: tempDir },
       encoding: 'utf8'
@@ -1647,7 +1649,7 @@ test('statusline-bridge.mjs writes cli-telemetry.json and prints single-line ANS
     assert.equal(written.quota['3p-weekly'].remaining_fraction, 0.42);
 
     // Malformed / empty stdin must still exit 0
-    const bad = spawnSync('node', ['/home/lemn5584j/.local/share/gemini-chan-tui/bin/statusline-bridge.mjs'], {
+    const bad = spawnSync('node', [STATUSLINE_BRIDGE], {
       input: '{not-json',
       env: { ...process.env, GEMINI_CHAN_DATA_DIR: tempDir },
       encoding: 'utf8'
@@ -1771,8 +1773,19 @@ test('createCompanionEngine switches work poses with 0ms dwell and preempts prev
       hookStatePath: join(tempDir, 'state.json'),
       telemetryPath: join(tempDir, 'cli-telemetry.json'),
       tuiConfigPath: join(tempDir, 'tui-config.json'),
-      customQuotesPath: join(tempDir, 'custom-quotes.json')
+      customQuotesPath: join(tempDir, 'custom-quotes.json'),
+      frameCacheDir: join(tempDir, 'frames')
     };
+    // Isolated per-action frame cache so the result does not depend on ~/.cache extraction state.
+    /** @type {import('../src/types.d.ts').ActionDef[]} */
+    const actions = JSON.parse(readFileSync(join(PLUGIN_DIR, 'sidecars/gemini_chan/actions.json'), 'utf8'));
+    for (const { id } of actions) {
+      const folder = join(paths.frameCacheDir, id);
+      mkdirSync(folder, { recursive: true });
+      const frames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
+      writeJsonAtomic(join(folder, '.manifest.json'), { version: 1, fps: 10, frames });
+      for (const frame of frames) writeFileSync(join(folder, frame), 'frame');
+    }
 
     /** @param {Partial<import('../src/types.d.ts').HookSessionState>} state */
     const writeHook = state => writeJsonAtomic(paths.hookStatePath, {
@@ -1797,7 +1810,7 @@ test('createCompanionEngine switches work poses with 0ms dwell and preempts prev
     });
 
     const engine = await createCompanionEngine({ paths, renderer: 'kitty', language: 'en', transitionMode: 'immediate' });
-    assert.ok(engine.getFirstFramePaths().length >= 20);
+    assert.equal(engine.getFirstFramePaths().length, actions.length);
     assert.equal(engine.tick(t).pose, 'reading');
 
     // Immediate switch to coding at t + 10 (must NOT wait 2800ms minPoseDwellMs).
