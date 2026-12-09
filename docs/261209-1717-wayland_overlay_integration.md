@@ -1,8 +1,8 @@
 # Gemini-chan Wayland 오버레이 연결 및 동작 구조
 
-Last updated: 2026-12-09 20:16 +0900
+Last updated: 2026-12-09 20:42 +0900
 
-이 문서는 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs), [`src/overlay-bridge.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs), [`overlay/wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py)가 어떻게 **Node.js 상태 엔진 ↔ GTK4 + `gtk4-layer-shell` ↔ Wayland 컴포지터** 사이를 연결해 워크스페이스 전환 유지, 투명 클릭 통과, 드래그 이동, 원격 단축키 제어를 구현하는지 설명합니다.
+이 문서는 [`bin/gemini-chan-overlay.mjs`](../bin/gemini-chan-overlay.mjs), [`src/overlay-bridge.mjs`](../src/overlay-bridge.mjs), [`overlay/wayland_overlay.py`](../overlay/wayland_overlay.py)가 어떻게 **Node.js 상태 엔진 ↔ GTK4 + `gtk4-layer-shell` ↔ Wayland 컴포지터** 사이를 연결해 워크스페이스 전환 유지, 투명 클릭 통과, 드래그 이동, 원격 단축키 제어를 구현하는지 설명합니다.
 
 ---
 
@@ -49,7 +49,7 @@ sequenceDiagram
 
 ## 2. 사전 점검(Preflight)과 PID·프로세스 생명주기
 
-진입점 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs)는 실제 창을 띄우기 전에 환경 검증과 단일 인스턴스 잠금을 수행합니다.
+진입점 [`bin/gemini-chan-overlay.mjs`](../bin/gemini-chan-overlay.mjs)는 실제 창을 띄우기 전에 환경 검증과 단일 인스턴스 잠금을 수행합니다.
 
 1. **환경 점검 (`WAYLAND_DISPLAY` & 바인딩 프로브)**
    - 런처는 `process.env.WAYLAND_DISPLAY` 존재 여부를 검사하고 `python3 -c` 프로브로 `libgtk4-layer-shell.so.0` 로드·`Gtk.init()`·`Gtk4LayerShell.is_supported()`를 확인합니다. 컴포지터가 `wlr-layer-shell`을 지원하지 않거나 시스템 패키지가 없으면 실행 전에 오류를 출력하고 종료합니다.
@@ -62,11 +62,11 @@ sequenceDiagram
 
 ## 3. GTK4 + `Gtk4LayerShell` Wayland 서피스 연결
 
-실제 Wayland 프로토콜 바인딩은 [`overlay/wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py)가 담당합니다.
+실제 Wayland 프로토콜 바인딩은 [`overlay/wayland_overlay.py`](../overlay/wayland_overlay.py)가 담당합니다.
 
 ### 3.1 `libgtk4-layer-shell.so.0` 선행 로드 규칙
 
-[`wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py)는 `CDLL('libgtk4-layer-shell.so.0')`를 호출한 뒤 `gi.require_version`과 `gi.repository` 동적 import로 GTK4와 `Gtk4LayerShell`을 로드합니다.
+[`wayland_overlay.py`](../overlay/wayland_overlay.py)는 `CDLL('libgtk4-layer-shell.so.0')`를 호출한 뒤 `gi.require_version`과 `gi.repository` 동적 import로 GTK4와 `Gtk4LayerShell`을 로드합니다.
 `gtk4-layer-shell`은 `libwayland-client` 심볼을 인터포즈(symbol interposition)해 일반 XDG toplevel 대신 `zwlr_layer_surface_v1`을 바인딩하는 방식이므로, GTK/GI 초기화보다 늦게 로드되면 `Gtk4LayerShell.is_supported()`가 `False`를 반환하거나 레이어 셸 서피스 연결에 실패합니다.
 
 ### 3.2 세 개의 독립 서피스와 위치
@@ -117,7 +117,7 @@ sequenceDiagram
 
 ### 3.5 시스템 트레이
 
-[`overlay/tray.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/tray.py)는 GTK3 없이 Gio.DBus로 `org.kde.StatusNotifierItem`(`/StatusNotifierItem`)과 `com.canonical.dbusmenu`(`/MenuBar`)를 제공합니다. `logoPath`에서 24×24·48×48 이미지를 읽어 네트워크 바이트 순서 ARGB32 `IconPixmap`으로 변환합니다. `StatusNotifierWatcher`를 감시해 패널이 다시 나타나면 재등록하며, 세션 D-Bus를 사용할 수 없으면 트레이 없이 계속 실행합니다.
+[`overlay/tray.py`](../overlay/tray.py)는 GTK3 없이 Gio.DBus로 `org.kde.StatusNotifierItem`(`/StatusNotifierItem`)과 `com.canonical.dbusmenu`(`/MenuBar`)를 제공합니다. `logoPath`에서 24×24·48×48 이미지를 읽어 네트워크 바이트 순서 ARGB32 `IconPixmap`으로 변환합니다. `StatusNotifierWatcher`를 감시해 패널이 다시 나타나면 재등록하며, 세션 D-Bus를 사용할 수 없으면 트레이 없이 계속 실행합니다.
 
 트레이 클릭은 전체 표시를 전환하고 트레이의 컨텍스트 메뉴는 설정을 제공합니다. 표시와 메뉴 사용 가능 여부는 패널의 StatusNotifierItem 지원에 달려 있습니다. 오버레이 우클릭은 계층형 `build_menu_spec`을 사용하고, 트레이는 `build_tray_menu_spec`으로 평탄화한 메뉴를 사용합니다. COSMIC `cosmic-applet-status-area`(`status_menu.rs`)는 우클릭을 패널 안에서 처리하며 클릭으로 펼치는 아코디언(`expanded: Option<i32>`)만 지원해 2단계 이상 하위 메뉴를 펼치지 못합니다. 그래서 트레이 메뉴는 하위 메뉴 깊이를 1 이하로 제한하고, `poses` 아래의 `poseGroup.work`·`reaction`·`vibe`를 최상위 1단계 하위 메뉴로 올리며 `pose.auto`를 그 앞에 둡니다. 명령 페이로드와 라벨은 동일합니다.
 
@@ -131,14 +131,14 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 
 ### 4.1 Node → Python (`snapshot`)
 
-[`src/overlay-bridge.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs)는 `42ms` 주기로 `engine.tick()`을 호출해 직렬화 문자열이 이전과 다를 때만(`line !== last`) `snapshot` 한 줄을 전송합니다.
+[`src/overlay-bridge.mjs`](../src/overlay-bridge.mjs)는 `42ms` 주기로 `engine.tick()`을 호출해 직렬화 문자열이 이전과 다를 때만(`line !== last`) `snapshot` 한 줄을 전송합니다.
 
 - 포함 필드: `framePath`, `pose`, `poseLabel`, `poseLayout`, `isAgentWorking`, `antigravityRunning`, `visibilityOverride`, `characterVisible`, `backgroundTasksActive`, `activeWorkCategory`, `bubble`, `context`, `quota`, `toy`, `modelName`, `tool`, `config`, `overlayConfig`, 번역된 메뉴 문자열 `labels`, 포즈 목록 `actions`, 트레이 아이콘 경로 `logoPath`.
 - Python 측은 표준입력 FD를 non-blocking으로 열고 `GLib.IOChannel` + `GLib.io_add_watch`로 이벤트 루프를 막지 않고 읽습니다. 여러 스냅샷이 한 번에 들어오면 위치 확인 응답을 관찰한 후 마지막 스냅샷을 그립니다. `stdin` EOF 시 트레이를 정리하고 루프를 종료합니다.
 
 ### 4.2 Python → Node (`command`)
 
-[`handleCommand`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs)가 처리하는 인바운드 명령은 다음과 같습니다.
+[`handleCommand`](../src/overlay-bridge.mjs)가 처리하는 인바운드 명령은 다음과 같습니다.
 
 | `type` | 페이로드 예시 | 동작 |
 | :--- | :--- | :--- |
@@ -162,7 +162,7 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 
 ## 5. 원격 제어 시그널 프로토콜 (`--toggle`, `--show`, `--hide`, `--quit`)
 
-전역 단축키나 다른 터미널에서 실행 중인 오버레이를 제어할 때는 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs)가 `overlay.pid`를 읽어 POSIX 시그널을 보냅니다.
+전역 단축키나 다른 터미널에서 실행 중인 오버레이를 제어할 때는 [`bin/gemini-chan-overlay.mjs`](../bin/gemini-chan-overlay.mjs)가 `overlay.pid`를 읽어 POSIX 시그널을 보냅니다.
 
 | CLI 플래그 | 전송 시그널 | 보조 파일 (`~/.antigravity-gemini-chan/`) | 런처 수신 처리 |
 | :--- | :--- | :--- | :--- |
@@ -184,7 +184,7 @@ COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다.
 | **X11 / `WAYLAND_DISPLAY` 미설정** | 미지원 | 프리플라이트 검사에서 즉시 오류 반환 (`--help` 및 원격 시그널만 예외) |
 
 - **필수 시스템 패키지**: `gtk4`, `gtk4-layer-shell`, `python3-gobject`, `python3-cairo`
-- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/overlay-headless.py)의 35개 테스트는 렌더링·HiDPI, 대사 창·링 창 기준 클램핑과 경계 드래그 되돌림·도킹 판정·`set_edge_docked` 중복 방지, 도킹 `edge_peek` 정렬, 그림자 프리셋 픽셀 알파, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
+- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](../tests/overlay-headless.py)의 35개 테스트는 렌더링·HiDPI, 대사 창·링 창 기준 클램핑과 경계 드래그 되돌림·도킹 판정·`set_edge_docked` 중복 방지, 도킹 `edge_peek` 정렬, 그림자 프리셋 픽셀 알파, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
 - **자주 겪는 문제**:
   - `GTK4 layer shell unavailable`: `WAYLAND_DISPLAY` 설정 여부, 컴포지터의 `zwlr_layer_shell_v1` 지원 여부, `libgtk4-layer-shell.so.0` 설치 경로를 확인하세요.
   - `Overlay already running`: 이전 비정상 종료로 PID가 살아있는지 `ps -p $(cat ~/.antigravity-gemini-chan/overlay.pid)`로 확인하고 `gemini-chan-overlay --quit`으로 정상 종료하세요.
