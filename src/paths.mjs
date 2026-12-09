@@ -15,6 +15,7 @@ export function getPaths() {
   return {
     pluginDir,
     runtimeDir,
+    skinPacksDir: join(runtimeDir, 'packs', 'skins'),
     hookStatePath: join(runtimeDir, 'state.json'),
     hookHintPath: join(runtimeDir, 'tui-hook-hint.json'),
     overlayConfigPath: join(runtimeDir, 'overlay-config.json'),

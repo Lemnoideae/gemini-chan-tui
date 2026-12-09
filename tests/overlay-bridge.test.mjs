@@ -82,9 +82,18 @@ test('bridge menu commands update state and localized metadata', async () => {
     assert.equal(messages.at(-1).logoPath,join(paths.pluginDir,'assets','logo.png'));
     assert.ok(messages.at(-1).actions.some((/** @type {any} */ action)=>action.id === 'idle' && action.label && typeof action.oneShot === 'boolean'));
     assert.ok(messages.at(-1).labels['anchor.top-left']);
+    assert.ok(messages.at(-1).availableSkins.some((/** @type {any} */ skin)=>skin.id === 'pajamas'));
+    bridge.handleCommand({type:'set_skin',skinId:'pajamas'});
+    assert.equal(messages.at(-1).config.skin,'pajamas');
+    assert.equal(messages.at(-1).activeSkinId,'pajamas');
+    assert.equal(messages.at(-1).availableSkins.find((/** @type {any} */ skin)=>skin.id==='pajamas').label,'별빛 파자마');
+    bridge.handleCommand({type:'set_skin',skinId:'../invalid'});
+    assert.equal(messages.at(-1).config.skin,'pajamas');
     for (const language of ['en','ja','zh','ko']) {
       bridge.handleCommand({type:'set_language',language});
       assert.equal(messages.at(-1).config.language,language);
+      assert.ok(messages.at(-1).labels.skin);
+      assert.notEqual(messages.at(-1).labels.skin,'overlay.skin');
       assert.ok(messages.at(-1).labels.ctxCardTitle);
       assert.notEqual(messages.at(-1).labels.ctxCardTitle,'overlay.ctxCardTitle');
     }
@@ -195,6 +204,7 @@ test('overlay CLI parses signed margins and --shadow', () => {
   const env = {...process.env,WAYLAND_DISPLAY:''};
   const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath,['bin/gemini-chan-overlay.mjs',...args],{env,encoding:'utf8'});
   assert.match(run('--help').stdout,/--shadow <off\|soft\|medium\|strong>/);
+  assert.equal(run('--skin','../bad').status,2);
   assert.match(run('--shadow','bogus').stderr,/Invalid shadow/);
   assert.match(run('--margin-x','-5','--margin-y','-7','--shadow','soft','--layer','bad').stderr,/Invalid layer/);
   assert.match(run('--margin-x','abc').stderr,/Invalid value for --margin-x/);

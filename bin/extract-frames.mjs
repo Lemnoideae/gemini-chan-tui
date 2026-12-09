@@ -39,11 +39,12 @@ for (let i = 0; i < rawArgs.length; i++) {
   }
 }
 
-const { pluginDir, frameCacheDir } = getPaths();
+const { pluginDir, frameCacheDir, skinPacksDir } = getPaths();
 
 const results = extractWebmFrames({
   pluginDir,
   cacheDir: frameCacheDir,
+  skinPacksDir,
   fps,
   size,
   force,

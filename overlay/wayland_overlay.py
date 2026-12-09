@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 import importlib
 import json
 import math
@@ -7,7 +9,9 @@ import signal
 import struct
 import sys
 from collections import OrderedDict
+from collections.abc import Callable
 from ctypes import CDLL
+from typing import Protocol
 
 import cairo
 import gi
@@ -384,12 +388,14 @@ def build_menu_spec(snap):
     pools = [item('pool.auto', 'radio', {'type': 'set_quota_pool', 'poolId': None}, not quota.get('selection'), title=label('auto'))]
     pools += [item('pool.' + pool['id'], 'radio', {'type': 'set_quota_pool', 'poolId': pool['id']}, quota.get('selection') == pool['id'], title=pool.get('label') or pool['id']) for pool in quota.get('pools', []) if pool.get('id')]
     pools += [item('pool.separator', 'separator'), item('refreshQuota', command={'type': 'action', 'name': 'refresh_quota'})]
+    skins = [item('skin.auto', 'radio', {'type': 'set_skin', 'skinId': 'auto'}, config.get('skin', 'auto') == 'auto', title=label('skinAuto'))]
+    skins += [item('skin.' + skin['id'], 'radio', {'type': 'set_skin', 'skinId': skin['id']}, config.get('skin', 'auto') == skin['id'], title=skin.get('label') or (label('skinDefault') if skin['id'] == 'default' else skin.get('name', skin['id']))) for skin in snap.get('availableSkins', []) if skin.get('id')]
     languages = [item('language.' + lang, 'radio', {'type': 'set_language', 'language': lang}, config.get('language', 'ko') == lang, title=title) for lang, title in (('ko', '한국어'), ('en', 'English'), ('ja', '日本語'), ('zh', '中文'))]
     return [item('visibility', command={'type': 'set_visibility', 'mode': 'toggle'}, title=label('hide' if visible else 'show')),
             item('alwaysShow', 'check', {'type': 'set_always_show', 'enabled': not cfg.get('alwaysShow', False)}, cfg.get('alwaysShow', False)),
             submenu('widgets', widgets), item('separator.1', 'separator'),
             item('auto', 'check', {'type': 'action', 'name': 'auto'}, config.get('autoMode', True)),
-            submenu('poses', poses), submenu('actions', actions), submenu('toy', toys), item('separator.2', 'separator'),
+            submenu('poses', poses), submenu('actions', actions), submenu('toy', toys), submenu('skin', skins), item('separator.2', 'separator'),
             submenu('quotaPool', pools),
             submenu('ctxReadout', [item(value, 'radio', patch('ctxReadout', value), cfg.get('ctxReadout', 'percent') == value) for value in ('percent', 'tokens')]),
             choices('size', (160, 220, 280, 360), cfg.get('size', 220), 'size'),
@@ -462,15 +468,48 @@ def _disable_popover_autohide(widget):
             child = child.get_next_sibling()
 
 
+class PopoverWidget(Protocol):
+    def get_visible(self) -> bool: ...
+    def popdown(self) -> None: ...
+    def unparent(self) -> None: ...
+
+
+class OverlayArea(Protocol):
+    def insert_action_group(self, name: str, group: object) -> None: ...
+    def add_controller(self, controller: object) -> None: ...
+    def add_tick_callback(self, callback: Callable[..., object]) -> object: ...
+    def queue_draw(self) -> None: ...
+    def set_content_height(self, height: int) -> None: ...
+    def set_content_width(self, width: int) -> None: ...
+    def set_draw_func(self, callback: Callable[..., object]) -> None: ...
+
+
+class OverlaySurface(Protocol):
+    def set_input_region(self, region: object) -> None: ...
+
+
+class OverlayWindow(Protocol):
+    def connect(self, signal: str, callback: Callable[..., object]) -> object: ...
+    def get_surface(self) -> OverlaySurface: ...
+    def get_visible(self) -> bool: ...
+    def set_child(self, child: object) -> None: ...
+    def set_default_size(self, width: int, height: int) -> None: ...
+    def set_visible(self, visible: bool) -> None: ...
+
+
 class PopoverHost:
     """Context-menu lifecycle shared by the character overlay and both ring windows."""
-    popover = None
+    area: OverlayArea
+    window: OverlayWindow
+    snap: dict
+    popover: PopoverWidget | None = None
+    popover_peers: Callable[[], list[PopoverHost]] | None = None
     _popover_saw_active = False
     _suppress_tap = False
 
-    def _popover_peers(self):
-        peers = getattr(self, 'popover_peers', None)
-        found = peers() if callable(peers) else None
+    def _popover_peers(self) -> list[PopoverHost]:
+        peers = self.popover_peers
+        found = peers() if peers is not None else None
         return found or [self]
 
     def _popover_open(self):
@@ -478,8 +517,9 @@ class PopoverHost:
         return popover is not None and bool(popover.get_visible())
 
     def _popdown_own(self):
-        if self._popover_open():
-            self.popover.popdown()
+        popover = self.popover
+        if popover is not None and popover.get_visible():
+            popover.popdown()
 
     def dismiss_popovers(self):
         dismissed = False
@@ -599,7 +639,7 @@ class RingWindow(PopoverHost):
         self.margin_layout = None
         self.size_layout = None
         self.popover = None
-        self.popover_peers = None
+        self.popover_peers: Callable[[], list[PopoverHost]] | None = None
         self.pending_drag = None
         self.drag_tick_id = 0
         self.draw_key = None
@@ -982,8 +1022,10 @@ class Overlay(PopoverHost):
             for sig in (signal.SIGINT, signal.SIGTERM):
                 GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, self.signal_quit)
 
-    def _popover_peers(self):
-        return [self] + [ring for ring in (getattr(self, 'ctx_window', None), getattr(self, 'quota_window', None)) if ring]
+    def _popover_peers(self) -> list[PopoverHost]:
+        peers: list[PopoverHost] = [self]
+        peers.extend(ring for ring in (getattr(self, 'ctx_window', None), getattr(self, 'quota_window', None)) if ring)
+        return peers
 
     def close(self, *_args):
         tray = getattr(self, 'tray', None)
