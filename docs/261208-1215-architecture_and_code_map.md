@@ -1,6 +1,6 @@
 # Gemini-chan TUI 시스템 아키텍처 및 코드 구조 맵
 
-Last updated: 2026-12-08 18:04 +0900
+Last updated: 2026-12-09 16:52 +0900
 
 이 문서는 `gemini-chan-tui`의 전체 모듈 구조, 외부 플러그인과의 경계, 데이터 흐름, 그리고 핵심 상태 엔진([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L1-L1140))의 동작 원리를 설명합니다.
 
@@ -13,6 +13,12 @@ Last updated: 2026-12-08 18:04 +0900
 ```mermaid
 flowchart LR
   Hook["agy Hooks -> state.json / active-conversation.json"] --> Engine["src/state.mjs (createCompanionEngine)"]
+  UserHook["bin/tui-hook.mjs"] --> Classifier["src/tool-classifier.mjs"]
+  Classifier --> Hint["tui-hook-hint.json"]
+  Installer["src/hook-installer.mjs"] --> UserHook
+  Hint --> Engine
+  Tasks["src/background-tasks.mjs"] --> Engine
+  Presence["src/antigravity-presence.mjs"] --> Engine
   StatusLine["agy statusLine (stdin JSON)"] --> Bridge["bin/statusline-bridge.mjs"]
   Bridge --> Telemetry["cli-telemetry.json"]
   Telemetry --> Engine
@@ -25,6 +31,9 @@ flowchart LR
   PluginMods["Plugin scripts/* & sidecars/*"] --> Engine
 
   Engine --> TUI["src/tui.mjs (runTui)"]
+  Engine --> OverlayBridge["src/overlay-bridge.mjs (NDJSON)"]
+  Launcher["bin/gemini-chan-overlay.mjs"] --> OverlayBridge
+  OverlayBridge <--> Overlay["overlay/wayland_overlay.py (GTK4 layer-shell)"]
   Stdin["Terminal stdin (Keys / Kitty APC)"] --> Input["src/input.mjs"]
   Input --> TUI
   TUI -->|"renderer = kitty"| Kitty["src/render-kitty.mjs"]
@@ -55,7 +64,20 @@ flowchart LR
 | [state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L1-L1140) | 1140 | `EDGE_PEEK_CLIP_RATIO_WIDE`, `EDGE_PEEK_CLIP_RATIO_SQUARE`, `getPoseLayout`, `createFastPoseScheduler`, `detectDefaultRenderer`, `createCompanionEngine` | 훅·텔레메트리·컨텍스트·할당량 통합, `transitionMode`(`'loop-end'` 기본/`'immediate'`) 포즈·프레임·말풍선 스케줄링, `pendingPose`/`pendingFramePaths` 추적, 사용자 상호작용 처리, `tui-config.json` 영속화 |
 | [types.d.ts](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/types.d.ts#L1-L571) | 571 | `TransitionMode`, `CompanionSnapshot`, `CompanionEngineOptions`, `ContextSelection` | 엔진·스냅샷·옵션·플러그인 경계 TypeScript 타입 계약(`pendingPose`, `pendingFramePaths`, `transitionMode`) |
 
-### 2.3 TUI · 렌더링 · 입력 (`src/`)
+### 2.3 훅 · 대기 · Wayland 오버레이
+
+| 파일 | 역할 |
+| :--- | :--- |
+| `src/tool-classifier.mjs` | 도구·확장자·명령 분류와 작업 포즈 풀 |
+| `bin/tui-hook.mjs` | 사용자 훅 페이로드를 분류해 힌트 기록 |
+| `src/hook-installer.mjs` | 다른 훅을 유지하며 사용자 훅 등록·제거 |
+| `src/background-tasks.mjs` | `/tasks` 백그라운드 작업 유지 판단 |
+| `src/antigravity-presence.mjs` | 프로세스·최근 신호 기반 실행 감지 |
+| `src/overlay-bridge.mjs` | 공유 엔진과 오버레이 사이 NDJSON 및 설정 영속화 |
+| `bin/gemini-chan-overlay.mjs` | Wayland 의존성 확인, 프로세스 관리 및 원격 시그널 |
+| `overlay/wayland_overlay.py` | GTK4 layer-shell 투명 창, Cairo/Pango 렌더링과 입력 영역 |
+
+### 2.4 TUI · 렌더링 · 입력 (`src/`)
 
 | 파일 | 행 수 | 주요 심볼 | 역할 |
 | :--- | :---: | :--- | :--- |
@@ -66,7 +88,7 @@ flowchart LR
 | [input.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/input.mjs#L1-L271) | 271 | `createTerminalInputParser`, `parseTerminalInput`, `parseKeyInput` | 분할된 UTF-8·ESC/CSI/OSC/APC 스트림 버퍼링 파싱, 일반 단축키(`feed`) 및 이름 입력(`feedText`), Kitty APC 에러 추출 |
 | [text.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/text.mjs#L1-L198) | 198 | `stripAnsi`, `splitGraphemes`, `charWidth`, `graphemeWidth`, `displayWidth`, `truncateDisplay`, `padRight`, `wrapText` | ANSI 제거, `Intl.Segmenter` 그래핌 분리, CJK/이모지(VS16/ZWJ) 표시 폭 계산, 말줄임·패딩·다중 행 개행 |
 
-### 2.4 로컬라이제이션 · 페르소나 · 테스트 (`src/`, `tests/`, `docs/`)
+### 2.5 로컬라이제이션 · 페르소나 · 테스트 (`src/`, `tests/`, `docs/`)
 
 | 파일 | 행 수 / 규모 | 주요 심볼 / 내용 | 역할 |
 | :--- | :---: | :--- | :--- |
@@ -131,7 +153,7 @@ flowchart LR
 ### 4.2 저지연 작업 포즈 스케줄러 (`createFastPoseScheduler`, [state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L61-L149))
 
 - `IMMEDIATE_POSES`: `error`, `done`, `proud`, `spin`, `wave`, `reset_hype`는 스케줄러 내부 지연 없이 즉시 통과합니다(`loop-end` 모드에서는 자동 전환 시 루프 경계에서 커밋).
-- `WORK_POOLS`: `thinking`, `coding`, `wrench`, `reading`, `searching`, `sweat`, `holo_desk`, `holo_panels` 8개 작업 풀을 정의합니다.
+- `WORK_POOLS`: `src/tool-classifier.mjs`에서 `thinking`, `coding`, `notes`, `running`, `wrench`, `reading`, `searching`, `holo_desk`, `holo_panels` 작업 풀을 정의합니다.
 - TUI 기본값은 `minPoseDwellMs = 0`, `workToIdleHoldMs = 0`이며, 동일 작업 단계가 지속되면 **5초(65%) 또는 10초(35%)** 주기로 풀 내 다른 포즈로 순환합니다.
 - `schedule.peek(...)`: 내부 `activePose`/`rotateAt` 상태를 변경하지 않고 다음 예상 포즈를 조회하며(`now + 50 >= rotateAt` 허용 오차 적용), 로테이션 시점이 도래했을 때만 `plannedRotationPose`를 지연 고정해 대기 중에도 일관된 `pendingPose`를 제공합니다.
 

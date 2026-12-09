@@ -1,3 +1,27 @@
+export type VisibilityOverride = 'auto' | 'shown' | 'hidden';
+export interface HookHintConversation {
+  event: string;
+  tool: string | null;
+  phase: string | null;
+  category: string | null;
+  updatedAt: number;
+  fullyIdle: boolean | null;
+  backgroundTasksActive: boolean;
+  backgroundStartedAt: number | null;
+  tasksDirHint: string | null;
+}
+export interface HookHintFile {
+  version: number;
+  activeConversationId: string;
+  updatedAt: number;
+  conversations: Record<string, HookHintConversation>;
+}
+export interface OverlayConfig {
+  layer?: 'top' | 'overlay';
+  anchor?: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left';
+  marginX?: number; marginY?: number; scale?: number; size?: number;
+  showCharacter?: boolean; showBubble?: boolean; showCtx?: boolean; showQuota?: boolean; alwaysShow?: boolean;
+}
 export type RendererKind = 'kitty' | 'halfblock';
 export type ScaleMode = 'auto' | '1x' | '2x' | '3x' | '4x' | '5x' | '6x';
 export type TransitionMode = 'loop-end' | 'immediate';
@@ -10,6 +34,8 @@ export type PluginLang = 'en' | 'ja' | 'zh';
 export type WorkPhase =
   | 'thinking'
   | 'coding'
+  | 'notes'
+  | 'running'
   | 'wrench'
   | 'reading'
   | 'searching'
@@ -19,6 +45,7 @@ export type WorkPhase =
 
 export type TuiActionName =
   | 'toggle_renderer'
+  | 'toggle_visibility'
   | 'pet'
   | 'poke'
   | 'feed'
@@ -149,6 +176,9 @@ export interface CompanionPaths {
   pluginDir: string;
   runtimeDir: string;
   hookStatePath: string;
+  hookHintPath: string;
+  overlayConfigPath: string;
+  overlayPidPath: string;
   quotaSnapshotPath: string;
   telemetryPath: string;
   tuiConfigPath: string;
@@ -473,6 +503,11 @@ export interface CustomQuotesFile {
 }
 
 export interface CompanionSnapshot {
+  antigravityRunning: boolean;
+  visibilityOverride: VisibilityOverride;
+  characterVisible: boolean;
+  backgroundTasksActive: boolean;
+  activeWorkCategory: string | null;
   isAgentWorking: boolean;
   pose: string;
   pendingPose: string | null;
@@ -496,6 +531,9 @@ export interface CompanionSnapshot {
 }
 
 export interface CompanionEngineOptions {
+  alwaysShow?: boolean;
+  presenceDetector?: (now: number, hook: HookSessionState | null, telemetry: TelemetryPayload | null) => boolean;
+  backgroundTaskMonitor?: (hint: HookHintConversation | null, antigravityRunning: boolean, now: number) => boolean;
   transitionMode?: TransitionMode;
   paths?: Partial<CompanionPaths>;
   renderer?: RendererKind | string;
@@ -517,6 +555,8 @@ export interface RunTuiOptions extends CompanionEngineOptions {
 }
 
 export interface HandleActionResult {
+  visibilityOverride?: VisibilityOverride;
+  characterVisible?: boolean;
   rendererChanged?: boolean;
   renderer?: RendererKind;
   scale?: ScaleMode;

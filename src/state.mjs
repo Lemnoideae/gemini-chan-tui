@@ -18,6 +18,9 @@ import { getPaths, readJson, writeJsonAtomic } from './paths.mjs';
 import { formatPlayerDialogue, sanitizePlayerName } from './player-name.mjs';
 import { createQuotaPoller } from './quota-poller.mjs';
 import { normalizeScale, SCALE_MODES } from './sprite-geometry.mjs';
+import { WORK_POOLS } from './tool-classifier.mjs';
+import { createAntigravityDetector } from './antigravity-presence.mjs';
+import { createBackgroundTaskMonitor } from './background-tasks.mjs';
 
 export const EDGE_PEEK_CLIP_RATIO_WIDE = 0.25;
 export const EDGE_PEEK_CLIP_RATIO_SQUARE = 0.20;
@@ -63,16 +66,6 @@ export function getPoseLayout(pose, frameMeta = { width: 256, height: 256, cropK
 }
 
 const IMMEDIATE_POSES = new Set(['error', 'done', 'proud', 'spin', 'wave', 'reset_hype']);
-/** @type {Record<string, string[]>} */
-const WORK_POOLS = {
-  thinking: ['thinking', 'brainstorm', 'notes', 'holo_panels'],
-  coding: ['coding', 'holo_desk', 'holo_panels', 'thinking'],
-  wrench: ['wrench', 'holo_panels', 'coding', 'notes'],
-  reading: ['reading', 'notes', 'thinking', 'holo_panels'],
-  searching: ['searching', 'reading', 'notes', 'holo_panels'],
-  holo_desk: ['holo_desk'],
-  holo_panels: ['holo_panels']
-};
 
 /**
  * Low-latency pose scheduler mirroring the plugin's work pools while defaulting
@@ -435,6 +428,10 @@ export async function createCompanionEngine(options = {}) {
       (!options.paths.quotaSnapshotPath || options.paths.quotaSnapshotPath === defaultPaths.quotaSnapshotPath)) {
     paths.quotaSnapshotPath = join(options.paths.runtimeDir, 'quota-snapshot.json');
   }
+  if (options.paths?.runtimeDir && options.paths.runtimeDir !== defaultPaths.runtimeDir &&
+      (!options.paths.hookHintPath || options.paths.hookHintPath === defaultPaths.hookHintPath)) {
+    paths.hookHintPath = join(options.paths.runtimeDir, 'tui-hook-hint.json');
+  }
   /** @param {string} rel @returns {string} */
   const pluginUrl = rel => pathToFileURL(join(paths.pluginDir, rel)).href;
 
@@ -535,7 +532,7 @@ export async function createCompanionEngine(options = {}) {
     }
     try {
       const { transitionMode: _transitionMode, ...persisted } = config;
-      writeJsonAtomic(paths.tuiConfigPath, { ...persisted, scale: persistedScale });
+      writeJsonAtomic(paths.tuiConfigPath, { ...savedConfig, ...persisted, scale: persistedScale });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -728,11 +725,26 @@ export async function createCompanionEngine(options = {}) {
   let telemetryFp = null;
   /** @type {import('./types.d.ts').TelemetryPayload | null} */
   let telemetry = null;
+  /** @type {import('./types.d.ts').HookHintFile | null} */
+  let hintFile = null;
+  /** @type {string | null} */
+  let hintFp = null;
+  /** @type {import('./types.d.ts').HookHintConversation | null} */
+  let activeHint = null;
+  const detectPresence = options.presenceDetector ?? createAntigravityDetector();
+  const monitorBackground = options.backgroundTaskMonitor ?? createBackgroundTaskMonitor();
+  let antigravityRunning = false;
+  let backgroundTasksActive = false;
+  /** @type {import('./types.d.ts').VisibilityOverride} */
+  let visibilityOverride = options.alwaysShow ? 'shown' : 'auto';
+  const isCharacterVisible = () => visibilityOverride === 'shown' || (visibilityOverride === 'auto' && antigravityRunning);
   /** @param {number} now */
   function resolveActiveHookWork(now) {
     const work = leasedWork(hookState, now);
-    if (!work) return null;
-    return isTelemetryCancellingHookWork(hookState, telemetry) ? null : work;
+    if (backgroundTasksActive) return 'running';
+    if (!work || isTelemetryCancellingHookWork(hookState, telemetry)) return null;
+    if (activeHint && activeHint.updatedAt >= (hookState?.updatedAt ?? 0) - 2000 && activeHint.phase && Object.hasOwn(WORK_POOLS, activeHint.phase)) return activeHint.phase;
+    return work;
   }
   /** @type {string | null} */
   let quotaSnapshotFp = null;
@@ -1336,6 +1348,26 @@ export async function createCompanionEngine(options = {}) {
   /** @param {number} [now] @returns {import('./types.d.ts').CompanionSnapshot} */
   function tick(now = Date.now()) {
     refreshFiles(now);
+    const fingerprint = statFingerprint(paths.hookHintPath);
+    if (fingerprint !== hintFp) {
+      hintFp = fingerprint;
+      hintFile = /** @type {import('./types.d.ts').HookHintFile | null} */ (readJson(paths.hookHintPath));
+    }
+    const id = hookState?.conversationId || hintFile?.activeConversationId;
+    activeHint = id && hintFile?.conversations?.[id] ? hintFile.conversations[id] : null;
+    if (activeHint && (!Number.isFinite(activeHint.updatedAt) || activeHint.updatedAt > now + 2000)) activeHint = null;
+    const running = detectPresence(now, hookState, telemetry);
+    if (running && !antigravityRunning && visibilityOverride === 'hidden') visibilityOverride = 'auto';
+    antigravityRunning = running;
+    const wasBackgroundActive = backgroundTasksActive;
+    backgroundTasksActive = monitorBackground(activeHint, antigravityRunning, now);
+    if (backgroundTasksActive && !wasBackgroundActive) {
+      latchedHookOneShot = null;
+      clips.cancel(now);
+      clearPendingTokenReward();
+      forceImmediateTransition = true;
+      if (eventBubble && ['done', 'proud', 'spin'].includes(eventBubble.id)) eventBubble = null;
+    }
     clips.expire(now);
 
     const quotaInfo = resolveQuotaInfo(now);
@@ -1372,7 +1404,7 @@ export async function createCompanionEngine(options = {}) {
     });
     if (hookErrorActive || hookState?.state === 'error') {
       clearPendingTokenReward();
-    } else if (rewardTriggered && config.autoMode) {
+    } else if (rewardTriggered && config.autoMode && !backgroundTasksActive) {
       pendingTokenReward = { started: false, expiresAt: now + LATCH_TTL_MS };
       immediateTokenRewardPending = true;
     }
@@ -1472,7 +1504,7 @@ export async function createCompanionEngine(options = {}) {
         state: currentPose,
         eventId: hookState?.eventId,
         turnId: hookState?.turnId,
-        bubbleEvents: hookState?.bubbleEvents ?? [],
+        bubbleEvents: backgroundTasksActive ? (hookState?.bubbleEvents ?? []).filter(event => !['done', 'proud', 'spin'].includes(event.id)) : (hookState?.bubbleEvents ?? []),
         quotaAlert,
         quotaLow: quotaInfo.lowQuota,
         activityAt: lastActivity,
@@ -1483,7 +1515,7 @@ export async function createCompanionEngine(options = {}) {
       { enabled: config.showBubble, ready: isBubbleExpired(manualBubble, now) }
     );
 
-    if (bubblePick && !(eventBubble && !isBubbleExpired(eventBubble, now) && (eventBubble.id === 'sleep-startle' || (eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens')))) {
+    if (bubblePick && !(backgroundTasksActive && ['done', 'proud', 'spin'].includes(bubblePick.id)) && !(eventBubble && !isBubbleExpired(eventBubble, now) && (eventBubble.id === 'sleep-startle' || (eventBubble.id === 'eat_tokens' && currentPose === 'eat_tokens')))) {
       let resolvedText;
       if (bubblePick.text) {
         resolvedText = config.language === 'ko' ? formatPlayerDialogue(bubblePick.text, config.playerName) : bubblePick.text;
@@ -1515,13 +1547,19 @@ export async function createCompanionEngine(options = {}) {
     const action = actionsById.get(currentPose);
     const poseLabel = activeSource === 'sleep-startle' && config.language === 'ko' ? '화들짝 기상!' : actionLabel(config.language, action, now);
     const activeTelState = resolveActiveTelemetryState(now);
-    const isAgentWorking = Boolean(resolveActiveHookWork(now)) || Boolean(activeTelState && activeTelState !== 'error');
+    const activeWork = resolveActiveHookWork(now);
+    const isAgentWorking = Boolean(activeWork) || Boolean(activeTelState && activeTelState !== 'error');
     const modelName = telemetry?.model?.display_name
       || telemetry?.model?.id
       || ctxFallback?.modelName
       || t(config.language, 'Default model');
 
     return {
+      antigravityRunning,
+      visibilityOverride,
+      characterVisible: isCharacterVisible(),
+      backgroundTasksActive,
+      activeWorkCategory: backgroundTasksActive ? 'background-tasks' : (activeWork && activeHint?.phase === activeWork && activeHint.updatedAt >= (hookState?.updatedAt ?? 0) - 2000 ? activeHint.category : null),
       isAgentWorking,
       pose: currentPose,
       pendingPose,
@@ -1569,6 +1607,10 @@ export async function createCompanionEngine(options = {}) {
     lastActivity = now;
 
     switch (name) {
+      case 'toggle_visibility': {
+        visibilityOverride = isCharacterVisible() ? 'hidden' : 'shown';
+        return { visibilityOverride, characterVisible: isCharacterVisible() };
+      }
       case 'scale_up':
       case 'scale_down': {
         const index = SCALE_MODES.indexOf(config.scale);

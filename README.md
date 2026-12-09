@@ -10,16 +10,16 @@
 
 ## 원본(`gemini-chan-antigravity-pet`)과의 차이점
 
-`gemini-chan-tui`는 원본 플러그인의 에셋·훅·설정 파일을 그대로 공유하면서, **Antigravity IDE나 Electron 창 없이 터미널 안에서 가볍게 함께 띄워둘 수 있도록 만든 터미널 전용 컴패니언**입니다.
+`gemini-chan-tui`는 원본 플러그인의 에셋·훅·설정 파일을 그대로 공유하면서, **Antigravity IDE나 Electron 창 없이 터미널 또는 Wayland 데스크톱에서 함께 띄울 수 있는 컴패니언**입니다.
 
 | 구분 | `gemini-chan-antigravity-pet` (원본) | `gemini-chan-tui` (이 프로젝트) |
 | :--- | :--- | :--- |
-| **실행 환경** | Antigravity IDE 사이드바 + 선택적 Electron 데스크톱 창 | 일반 터미널(Kitty, Ghostty, WezTerm, tmux/Herdr 분할 창 등)에서 Node.js만으로 실행 |
+| **실행 환경** | Antigravity IDE 사이드바 + 선택적 Electron 데스크톱 창 | 터미널 TUI 또는 GTK4 layer-shell Wayland 오버레이 |
 | **기본 언어 & 호칭** | 영어(`EN`) · 중국어(`ZH`) · 일본어(`JA`) | **한국어(`KO`) 기본 지원**(`KO/EN/JA/ZH` 전환) + 플레이어 이름과 받침에 맞춘 한국어 조사 자동 적용 |
 | **조작 방식** | 마우스 클릭·드래그, 우클릭 메뉴, 사이드바 설정 중심 | 키보드 단축키(포즈 검색, 크기·배율, 장난감, 할당량 전환 등)와 터미널 마우스 조작 모두 지원 |
 | **화면 표시 & 크기** | 브라우저/Electron 투명 영상 + 원형 Quota/CTX 링 UI | 터미널 그래픽(Kitty) / Truecolor 텍스트 렌더러 전환, 좁은 창 자동 축약, 정수 배율 고정 크롭 모드 지원 |
 | **시간대·수면 연출** | 기본 수면(`sleeping`) 및 대기(`idle`) 대사 | 시각별 수면(`낮잠 자는 중` / `꾸벅꾸벅`), 졸릴 때 깨우기·대롱대롱·`화들짝 기상` 반응, 시간대별 대기·간식 대사 추가 |
-| **데스크톱 전용 기능** | 풍경/마림바 효과음(SFX), 링 전용 미니 위젯, 화면 자유 이동 | 효과음 및 플로팅 링 위젯 미지원 (대신 말풍선 테두리 색상과 작업 중 회전 테두리로 상태 표시) |
+| **데스크톱 전용 기능** | 풍경/마림바 효과음(SFX), 링 전용 미니 위젯, 화면 자유 이동 | Wayland 플로팅 캐릭터·말풍선·CTX/Quota 링 및 드래그 이동 (효과음 미지원) |
 
 > [!TIP]
 > 원본 플러그인 디렉터리(`~/.gemini/config/plugins/gemini-chan/`)는 수정하지 않고 읽기 전용으로만 참조하며, 런타임 상태·설정은 원본과 같은 경로(`~/.antigravity-gemini-chan/`)를 공유하므로 IDE와 터미널을 함께 사용해도 자연스럽게 연동됩니다.
@@ -28,6 +28,8 @@
 
 ## 주요 기능
 
+- **Wayland 오버레이**: layer-shell을 지원하는 컴포지터에서 워크스페이스 전환 시에도 유지되는 캐릭터·말풍선·CTX/Quota 원형 링을 제공하며, 투명 영역은 클릭을 통과시킵니다.
+- **작업 분류 및 대기**: 사용자 훅으로 문서 쓰기 `notes`, 코드 쓰기 `coding`, 설정·도구 조작 `wrench`, 읽기 `reading`, 검색 `searching`을 구분합니다. `/tasks` 백그라운드 작업이 계속되면 작업 포즈를 유지합니다. Antigravity가 없으면 기본 숨김이고 TUI에서 `h`로 호출할 수 있습니다.
 - **듀얼 스프라이트 렌더러**: Kitty Graphics 프로토콜과 순수 JS PNG 디코더 기반 Unicode Truecolor 하프블록(`▀`/`▄`) 렌더러를 지원하며 실행 중 `Alt+A`로 즉시 전환
 - **24fps WebM 애니메이션 & 정적 폴백**: `ffmpeg`(`libvpx-vp9`, 알파 채널 보존)으로 24fps `256×256` 투명 PNG 시퀀스를 추출·캐싱하며, 캐시 부재 시 플러그인 2프레임 정적 PNG로 자동 폴백
 - **실시간 에이전트·Quota·장난감 연동**: 훅(`state.json`), `statusLine` 브리지(`cli-telemetry.json`), `agy usage` 폴러를 결합해 29개 포즈·`CTX`·`Quota`(표시 풀 기준 저잔량·실제 회복 시 `reset_hype`)를 표시하고, 장난감 모드(`w`/`e`) 및 포즈별 말풍선 색상·작업 중 회전 테두리를 제공
@@ -40,6 +42,7 @@
 
 - **[OrangeOrcaDraws/gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet) (필수)**: 실행 전 미리 설치되어 있어야 합니다(`agy plugin install https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet`, 기본 경로 `~/.gemini/config/plugins/gemini-chan`).
 - **Node.js (필수)**: ESM 지원, 외부 npm 런타임 의존성 없음
+- **Wayland 오버레이 전용**: layer-shell 지원 Wayland 컴포지터와 `gtk4`, `gtk4-layer-shell`, `python3-gobject`, `python3-cairo` (배포판에 따라 PyGObject Cairo 바인딩도 필요)
 - **`ffmpeg` (선택)**: `libvpx-vp9` 지원 — 24fps WebM 프레임 추출 시에만 필요
 
 ---
@@ -71,10 +74,26 @@ node ./bin/gemini-chan-tui.mjs \
 | `--lang <ko\|en\|ja\|zh>` | UI 및 대사 언어 지정 (기본 `ko`) |
 | `--name <name>` | 플레이어 이름 설정 (`""` 전달 시 해제) |
 | `--mouse` / `--no-mouse` | 이번 세션의 터미널 마우스 입력 보고 켜기 / 끄기 |
+| `--always-show` | Antigravity가 없어도 캐릭터 표시 |
+| `--install-hook` / `--uninstall-hook` | 사용자 훅 등록 / 제거 후 종료 (기존 다른 훅 유지) |
 | `--extract-frames` | 24fps WebM 프레임 강제 추출 후 종료 |
 | `-h`, `--help` | CLI 도움말 및 TUI 단축키 안내 출력 |
 
-### 3) `statusline-bridge` 연동
+### 3) Wayland 오버레이
+
+```bash
+node bin/gemini-chan-tui.mjs --install-hook   # 선택: 도구 분류와 /tasks 감지
+node bin/gemini-chan-overlay.mjs --always-show --size 220
+# 다른 터미널 또는 전역 단축키에서:
+node bin/gemini-chan-overlay.mjs --toggle  # 표시 전환
+node bin/gemini-chan-overlay.mjs --show    # 표시
+node bin/gemini-chan-overlay.mjs --hide    # 숨김
+node bin/gemini-chan-overlay.mjs --quit    # 종료
+```
+
+`--anchor`, `--margin-x`, `--margin-y`, `--layer top|overlay`, `--no-bubble`, `--no-ctx`, `--no-quota`, `--lang`, `--name`도 지원합니다. 우클릭 메뉴에서 컴포넌트·크기·레이어를 바꾸고 드래그로 이동합니다. COSMIC 등에서 `gemini-chan-overlay --toggle`을 전역 단축키로 지정할 수 있습니다. `node bin/gemini-chan-tui.mjs --uninstall-hook`으로 사용자 훅을 제거합니다.
+
+### 4) `statusline-bridge` 연동
 
 [bin/statusline-bridge.mjs](bin/statusline-bridge.mjs)는 `agy` 등의 `statusLine` 훅이 `stdin`으로 전달하는 JSON 텔레메트리를 `cli-telemetry.json`에 원자적으로 기록하고 한 줄 ANSI 상태줄을 출력합니다(`GEMINI_CHAN_STATUSLINE_SILENT=1`로 출력 억제 가능).
 
@@ -85,6 +104,7 @@ node ./bin/gemini-chan-tui.mjs \
 | 키 | 동작 |
 | :--- | :--- |
 | `Alt+A` | Kitty Graphics / Halfblock 렌더러 전환 |
+| `h` | 캐릭터 표시 / 숨김 (포즈 피커에서는 왼쪽 이동) |
 | `s` / `0`–`6` | 배율 순환 / `auto`(창 맞춤) 또는 `1x`–`6x` 직접 선택 |
 | `p` / `Space` | 쓰다듬기 (수면 중 깨우기 포함) |
 | `t` | 작업 중 콕 찌르기 |
