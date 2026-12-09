@@ -254,7 +254,7 @@ const POSE_BORDER_COLORS = new Map([
  */
 function stateBorderColorCode(pose, style) {
   if (pose === 'error') return 203;
-  if (style === 'love' || pose === 'petting') return 212;
+  if (style === 'love' || pose === 'petting' || pose === 'pet_nuzzle') return 212;
   const color = POSE_BORDER_COLORS.get(pose);
   if (color !== undefined) return color;
   if (style === 'thought') return 141;

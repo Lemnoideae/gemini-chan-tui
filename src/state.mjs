@@ -10,6 +10,7 @@ import {
   getIdleTimeSlot,
   mergeQuotesWithKo,
   normalizeLanguage,
+  quotaName,
   SUPPORTED_LANGS,
   t,
   wrapPetPokes
@@ -27,6 +28,7 @@ export const EDGE_PEEK_CLIP_RATIO_SQUARE = 0.20;
 const LATCH_TTL_MS = 15_000;
 const DEFAULT_BUBBLE_DURATION_MS = 6_200;
 const EXPLICIT_IDLE_TELEMETRY_STATES = new Set(['idle', 'waiting', 'ready']);
+const defaultRoutine = /** @type {import('./types.d.ts').PluginRoutineModule} */ (await import(pathToFileURL(join(getPaths().pluginDir, 'scripts/routine.mjs')).href));
 
 /** @param {import('./types.d.ts').ActionDef[]} actions */
 export function filterIdleAmbientActions(actions) {
@@ -38,10 +40,10 @@ export function filterIdleAmbientActions(actions) {
  * Mirrors the plugin's createIdleCycle; `edge_peek` is skipped when undocked and weighted when docked.
  * @param {import('./types.d.ts').ActionDef[]} actions
  * @param {() => number} [random]
- * @param {{isEdgeDocked?: () => boolean, edgePeekWeight?: number, quietPeriod?: (random: () => number) => number, oneShotMs?: number, clipTimeoutMs?: number}} [opts]
+ * @param {{isEdgeDocked?: () => boolean, edgePeekWeight?: number, quietPeriod?: (random: () => number) => number, oneShotMs?: number, clipTimeoutMs?: number, routineModule?: import('./types.d.ts').PluginRoutineModule}} [opts]
  */
 export function createDockedIdleCycle(actions, random = Math.random, opts = {}) {
-  const { isEdgeDocked = () => false, edgePeekWeight = 0.55 } = opts;
+  const { isEdgeDocked = () => false, edgePeekWeight = 0.55, routineModule = defaultRoutine } = opts;
   const quietPeriod = opts.quietPeriod ?? (rand => 6_000 + rand() * 5_000);
   const oneShotMs = opts.oneShotMs ?? 5500;
   const clipTimeoutMs = opts.clipTimeoutMs ?? 12_000;
@@ -54,36 +56,45 @@ export function createDockedIdleCycle(actions, random = Math.random, opts = {}) 
   /** @type {import('./types.d.ts').ActionDef | undefined} */ let vibe;
   let sequence = 0;
   /** @type {string | undefined} */ let previousVibe;
+  /** @type {boolean | undefined} */ let wasLow;
+  let warningCycles = 0;
 
-  /** @param {number} now @param {number} activityAt @param {boolean} ambientChatter @param {boolean} lowQuota */
-  function idleState(now, activityAt, ambientChatter, lowQuota) {
+  /** @param {number} now @param {number} activityAt @param {boolean} ambientChatter @param {boolean} lowQuota @param {{routine?: import('./types.d.ts').Routine, quotaTier?: import('./types.d.ts').QuotaTier}} [context] */
+  function idleState(now, activityAt, ambientChatter, lowQuota, { routine = routineModule.evaluateRoutine(new Date(now)), quotaTier } = {}) {
     if (now - activityAt >= napAfterMs) return 'sleeping';
-    if (lowQuota) return 'low_quota';
+    const base = lowQuota ? 'low_quota' : 'idle';
+    if (vibe?.id === 'quota_half' && quotaTier !== 'half') vibeUntil = now;
     const docked = Boolean(isEdgeDocked());
     const vibes = docked ? allVibes : allVibes.filter(action => action.id !== 'edge_peek');
-    if (!ambientChatter || !vibes.length) return 'idle';
-    if (lastActivity !== activityAt) {
+    if (!ambientChatter || !vibes.length) return base;
+    if (lastActivity !== activityAt || wasLow !== lowQuota) {
       lastActivity = activityAt;
-      nextVibe = activityAt + quietPeriod(random);
+      nextVibe = (lowQuota ? now : activityAt) + quietPeriod(random);
       vibeUntil = 0;
+      warningCycles = 0;
+      wasLow = lowQuota;
     }
     if (now >= nextVibe) {
-      const choices = vibes.filter(action => action.id !== previousVibe);
-      const pool = choices.length ? choices : vibes;
-      const edge = pool.find(action => action.id === 'edge_peek');
+      if (lowQuota && warningCycles < 2) {
+        warningCycles++;
+        nextVibe = now + quietPeriod(random);
+        return base;
+      }
+      warningCycles = 0;
+      const edge = vibes.find(action => action.id === 'edge_peek');
       if (docked && edge && previousVibe !== 'edge_peek' && random() < edgePeekWeight) vibe = edge;
       else {
-        const rest = edge ? pool.filter(action => action !== edge) : pool;
-        const from = rest.length ? rest : pool;
-        vibe = from[Math.floor(random() * from.length)];
+        const rest = vibes.filter(action => action.id !== 'edge_peek');
+        vibe = routineModule.pickRoutineAmbient(rest, { routine, quotaTier, lastActionId: previousVibe }, random) ?? undefined;
       }
+      if (!vibe) { nextVibe = now + quietPeriod(random); return base; }
       previousVibe = vibe.id;
       sequence++;
       vibeUntil = now + (vibe.video ? clipTimeoutMs : vibe.oneShot ? oneShotMs : 8_000 + random() * 4_000);
       nextVibe = vibeUntil + quietPeriod(random);
     }
-    if (now < vibeUntil && vibe && vibe.id === 'edge_peek' && !docked) { vibeUntil = now; return 'idle'; }
-    return now < vibeUntil && vibe ? vibe.id : 'idle';
+    if (now < vibeUntil && vibe && vibe.id === 'edge_peek' && !docked) { vibeUntil = now; return base; }
+    return now < vibeUntil && vibe ? vibe.id : base;
   }
 
   idleState.clipKey = (/** @type {string} */ id) => vibe?.id === id && playsOnce(vibe) ? sequence : undefined;
@@ -352,7 +363,7 @@ function parsePluginQuota(quotaData, source, updatedAt, stale, now, language, fo
     available: true,
     selected,
     pools,
-    lowQuota: Boolean(selected && selected.percent < 25),
+    lowQuota: Boolean(selected && selected.fraction < 0.25),
     resetTriggered: false,
     source,
     updatedAt,
@@ -426,7 +437,7 @@ function parseTelemetryQuota(quotaObj, now, language, formatCountdown, selection
     available: true,
     selected,
     pools,
-    lowQuota: Boolean(selected && selected.percent < 25),
+    lowQuota: Boolean(selected && selected.fraction < 0.25),
     resetTriggered: false,
     source: 'telemetry',
     updatedAt,
@@ -496,6 +507,10 @@ export async function createCompanionEngine(options = {}) {
   const defaultPaths = getPaths();
   const paths = { ...defaultPaths, ...options.paths };
   if (options.paths?.runtimeDir && options.paths.runtimeDir !== defaultPaths.runtimeDir &&
+      (!options.paths.routineGreetingsPath || options.paths.routineGreetingsPath === defaultPaths.routineGreetingsPath)) {
+    paths.routineGreetingsPath = join(options.paths.runtimeDir, 'routine-greetings.json');
+  }
+  if (options.paths?.runtimeDir && options.paths.runtimeDir !== defaultPaths.runtimeDir &&
       (!options.paths.quotaSnapshotPath || options.paths.quotaSnapshotPath === defaultPaths.quotaSnapshotPath)) {
     paths.quotaSnapshotPath = join(options.paths.runtimeDir, 'quota-snapshot.json');
   }
@@ -507,16 +522,18 @@ export async function createCompanionEngine(options = {}) {
   const pluginUrl = rel => pathToFileURL(join(paths.pluginDir, rel)).href;
 
   const [
+    routineModule,
     { leasedWork, isWorkRecovering: pluginIsWorkRecovering, workPoseMs: pluginWorkPoseMs },
-    { readHookState },
-    { createClipPlayback, createHookOneShots, createIdleCycle, oneShotMs, quietPeriod: pluginQuietPeriod, clipTimeoutMs: pluginClipTimeoutMs },
-    { bubbleDurationMs: interactionBubbleDurationMs, createEventBubbles, createPetPokes, createSleepTaps, createToyPlay, isWorking, toyCooldownMs, toyKinds },
+    { readHookState, claimRoutineGreeting },
+    { createClipPlayback, createHookOneShots, createIdleCycle, createSleepEdges, oneShotMs, quietPeriod: pluginQuietPeriod, clipTimeoutMs: pluginClipTimeoutMs },
+    { bubbleDurationMs: interactionBubbleDurationMs, createEventBubbles, createDailyGreeting, createPetPokes, createSleepTaps, createToyPlay, isWorking, isPetting, toyCooldownMs, toyKinds },
     { createQuotePicker, mergeLocalizedQuotes, mergeQuotes },
     { createContextSource },
     { quotaEntries, quotaPool, quotaRefreshIntervalMs, isQuotaSelection, freshQuota },
     { fetchAgyQuota },
     quoteThrottleMod
   ] = await /** @type {Promise<[
+    import('./types.d.ts').PluginRoutineModule,
     import('./types.d.ts').PluginPoseSchedulerModule,
     import('./types.d.ts').PluginRuntimePathsModule,
     import('./types.d.ts').PluginIdleModule,
@@ -527,6 +544,7 @@ export async function createCompanionEngine(options = {}) {
     import('./types.d.ts').PluginQuotaClientModule,
     import('./types.d.ts').PluginQuoteThrottleModule
   ]>} */ (Promise.all([
+    import(pluginUrl('scripts/routine.mjs')),
     import(pluginUrl('scripts/pose-scheduler.mjs')),
     import(pluginUrl('scripts/runtime-paths.mjs')),
     import(pluginUrl('sidecars/gemini_chan/idle.mjs')),
@@ -555,6 +573,7 @@ export async function createCompanionEngine(options = {}) {
   const actionsById = new Map(actions.map(action => [action.id, action]));
   const pinnableActions = actions.filter(action => action.oneShot !== true);
   const actionIds = actions.map(action => action.id);
+  const availableActionIds = new Set(actionIds);
 
   const koQuotesPath = fileURLToPath(new URL('./quotes-ko.json', import.meta.url));
   const builtInQuotes = /** @type {Partial<import('./types.d.ts').QuoteBook>} */ (readJson(join(paths.pluginDir, 'sidecars/gemini_chan/quotes.json')) || { states: {}, ambient: [] });
@@ -767,7 +786,7 @@ export async function createCompanionEngine(options = {}) {
     ?? ((hook, now = Date.now()) => Boolean(typeof hook?.recoveryUntil === 'number' && hook.recoveryUntil > now && !(typeof hook?.errorUntil === 'number' && hook.errorUntil > now)));
   let edgeDocked = Boolean(options.initialEdgeDocked);
   const idleCycle = options.edgePeekMode === 'docked-only'
-    ? createDockedIdleCycle(filterIdleAmbientActions(actions), randomFn, { isEdgeDocked: () => edgeDocked, quietPeriod: pluginQuietPeriod, oneShotMs, clipTimeoutMs: pluginClipTimeoutMs })
+    ? createDockedIdleCycle(filterIdleAmbientActions(actions), randomFn, { isEdgeDocked: () => edgeDocked, quietPeriod: pluginQuietPeriod, oneShotMs, clipTimeoutMs: pluginClipTimeoutMs, routineModule })
     : createIdleCycle(filterIdleAmbientActions(actions), randomFn);
   const schedulePose = createFastPoseScheduler({
     minPoseDwellMs: options.minPoseDwellMs ?? 0,
@@ -776,10 +795,12 @@ export async function createCompanionEngine(options = {}) {
   });
   const tokenReward = createTokenReward();
   const hookOneShots = createHookOneShots();
+  const sleepEdges = createSleepEdges();
   const clips = createClipPlayback();
-  const eventBubbles = createEventBubbles(randomFn);
+  const claimGreeting = options.claimGreeting ?? ((day, scene) => claimRoutineGreeting('desktop', day, scene, paths.routineGreetingsPath));
+  const eventBubbles = createEventBubbles(randomFn, createDailyGreeting(claimGreeting));
   const sleepTaps = createSleepTaps();
-  const petPokes = wrapPetPokes(createPetPokes(), localizedQuotes.ko, () => config.playerName, randomFn);
+  const petPokes = wrapPetPokes(createPetPokes(randomFn), localizedQuotes.ko, () => config.playerName, randomFn);
   const toy = createToyPlay(randomFn);
   const contextSource = createContextSource({ pollMs: 1200 });
   const quotaPoller = createQuotaPoller({
@@ -872,6 +893,9 @@ export async function createCompanionEngine(options = {}) {
   /** @type {{ started: boolean; expiresAt: number } | null} */
   let pendingSleepStartle = null;
   let immediateSleepStartleUntil = 0;
+  /** @type {{ id: string; token: string; started: boolean; expiresAt: number } | null} */
+  let pendingSleepEdge = null;
+  let sleepEdgeSequence = 0;
   /** @type {{ state: string, token: string, started: boolean, expiresAt: number } | null} */
   let latchedHookOneShot = null;
   /** @type {{ started: boolean, expiresAt: number } | null} */
@@ -1215,7 +1239,7 @@ export async function createCompanionEngine(options = {}) {
       return { pose: schedulePose('reset_hype', now, { immediate: true }), source: 'quota-reset' };
     }
 
-    const idleCandidate = idleCycle(now, lastActivity, !toy.kind, quotaInfo.lowQuota);
+    const idleCandidate = idleCycle(now, lastActivity, !toy.kind, quotaInfo.lowQuota, { routine: routineModule.evaluateRoutine(new Date(now)), quotaTier: quotaInfo.tier });
     return { pose: schedulePose(idleCandidate, now, { work: null }), source: 'idle' };
   }
 
@@ -1296,6 +1320,7 @@ export async function createCompanionEngine(options = {}) {
         latchedError = null;
       }
       if (currentSource === 'sleep-startle') pendingSleepStartle = null;
+      if (currentSource === 'sleep-edge') pendingSleepEdge = null;
       if (currentSource === 'token-reward' && pendingTokenReward?.started) pendingTokenReward = null;
       if (currentSource === 'quota-reset' && pendingQuotaReset?.started) pendingQuotaReset = null;
       if (currentSource === 'idle' && idleCycle.clipKey?.(currentPose) !== undefined) idleCycle.finish?.(currentPose, now);
@@ -1337,14 +1362,27 @@ export async function createCompanionEngine(options = {}) {
         return { pose: commit ? schedulePose(tel, now, opts) : schedulePose.peek(tel, now, opts), source: 'telemetry' };
       }
       if (pendingQuotaReset) return { pose: 'reset_hype', source: 'quota-reset' };
-      const candidate = idleCycle(now, lastActivity, !toy.kind, quotaInfo.lowQuota);
+      const candidate = idleCycle(now, lastActivity, !toy.kind, quotaInfo.lowQuota, { routine: routineModule.evaluateRoutine(new Date(now)), quotaTier: quotaInfo.tier });
       return { pose: commit ? schedulePose(candidate, now, { work: null }) : schedulePose.peek(candidate, now, { work: null }), source: 'idle' };
     }
+    const interruptSleepEdge = Boolean(work || tel || latchedError || manual || recovering || latchedHookOneShot || pendingQuotaReset || pendingSleepStartle || pendingTokenReward || !config.autoMode);
+    if (interruptSleepEdge && pendingSleepEdge) {
+      pendingSleepEdge = null;
+      if (currentSource === 'sleep-edge') forceImmediateTransition = true;
+    }
     // Started specials finish their current cycle even when a new automatic target arrives.
-    const playingSpecial = !loopCompleted && ['manual-hold', 'manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'sleep-startle', 'token-reward', 'quota-reset'].includes(currentSource);
-    const target = manual || autoTarget(canCommit && !playingSpecial);
+    const playingSpecial = !loopCompleted && ['manual-hold', 'manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'sleep-startle', 'sleep-edge', 'token-reward', 'quota-reset'].includes(currentSource);
+    let target = manual || autoTarget(canCommit && !playingSpecial);
+    const edge = sleepEdges(target.pose, {
+      routine: routineModule.evaluateRoutine(new Date(now)), hasActiveWork: Boolean(work || tel), availableActionIds,
+      eligible: !interruptSleepEdge && target.source === 'idle' && ['idle', 'low_quota', 'sleeping'].includes(target.pose)
+    });
+    if (edge && actionsById.has(edge) && !pendingSleepEdge) {
+      pendingSleepEdge = { id: edge, token: `sleep-edge:${++sleepEdgeSequence}`, started: false, expiresAt: now + LATCH_TTL_MS };
+    }
+    if (pendingSleepEdge && !interruptSleepEdge) target = { pose: pendingSleepEdge.id, source: 'sleep-edge', token: pendingSleepEdge.token };
     const manualChanged = Boolean(manual && (manual.pose !== currentPose || manual.source !== currentSource || (manual.token && manual.token !== currentToken)));
-    const commit = manualChanged || (canCommit && (!playingSpecial || forceImmediateTransition));
+    const commit = manualChanged || ((canCommit || forceImmediateTransition) && (!playingSpecial || forceImmediateTransition));
     pendingPose = !manual && !commit && target.pose !== currentPose ? target.pose : null;
     if (pendingPose) {
       if (pendingPose !== pendingFramePose) {
@@ -1402,6 +1440,7 @@ export async function createCompanionEngine(options = {}) {
         latchedHookOneShot.started = true;
         clips.resolve({ key: `hook:${latchedHookOneShot.token}`, state: target.pose }, now);
       }
+      if (target.source === 'sleep-edge' && pendingSleepEdge) pendingSleepEdge.started = true;
       if (target.source === 'token-reward' && pendingTokenReward) pendingTokenReward.started = true;
       if (target.source === 'quota-reset' && pendingQuotaReset) pendingQuotaReset.started = true;
       if (changed) { hasTicked = true; forceImmediateTransition = false; return; }
@@ -1447,6 +1486,15 @@ export async function createCompanionEngine(options = {}) {
     clips.expire(now);
 
     const quotaInfo = resolveQuotaInfo(now);
+    if (quotaInfo.selected) {
+      const fraction = quotaInfo.selected.fraction;
+      if (fraction === 0) quotaInfo.tier = 'empty';
+      else if (fraction < 0.1) quotaInfo.tier = 'critical';
+      else if (fraction < 0.25) quotaInfo.tier = 'low';
+      else if (fraction <= 0.5) quotaInfo.tier = 'half';
+      else quotaInfo.tier = 'normal';
+      quotaInfo.poolLabel = quotaEntries.find(entry => entry.id === quotaInfo.selected?.id)?.name ?? quotaInfo.selected.id;
+    }
     if (quotaInfo.available) {
       let resetTriggered = false;
       for (const pool of quotaInfo.pools) {
@@ -1496,6 +1544,21 @@ export async function createCompanionEngine(options = {}) {
       showSleepStartleBubble(now);
     }
     let resolved = computeEffectivePose(now, quotaInfo);
+    const interruptSleepEdge = resolved.source !== 'idle' || !config.autoMode || isWorkRecovering(hookState, now);
+    if (interruptSleepEdge) pendingSleepEdge = null;
+    if (pendingSleepEdge && lastImmediateSource === 'sleep-edge' && currentPose === pendingSleepEdge.id) {
+      const count = currentFrameInfo.paths.length;
+      const steps = Math.max(0, Math.floor((now - lastFrameAdvance) / currentFrameInfo.frameMs));
+      if ((count > 1 && frameIndex + steps >= count) || (count <= 1 && now - poseStartedAt >= currentFrameInfo.frameMs)) pendingSleepEdge = null;
+    }
+    const edge = sleepEdges(resolved.pose, {
+      routine: routineModule.evaluateRoutine(new Date(now)), hasActiveWork: Boolean(work || tel), availableActionIds,
+      eligible: !interruptSleepEdge && ['idle', 'low_quota', 'sleeping'].includes(resolved.pose)
+    });
+    if (edge && actionsById.has(edge) && !pendingSleepEdge) {
+      pendingSleepEdge = { id: edge, token: `sleep-edge:${++sleepEdgeSequence}`, started: true, expiresAt: now + LATCH_TTL_MS };
+    }
+    if (pendingSleepEdge) resolved = { pose: pendingSleepEdge.id, source: 'sleep-edge', token: pendingSleepEdge.token };
     if (resolved.source === 'manual-oneshot' && manualOneShot?.onceClip && currentPose === resolved.pose &&
         currentFrameInfo.paths.length > 1 && resolved.token === activeOneShotToken &&
         now - lastFrameAdvance >= currentFrameInfo.frameMs) {
@@ -1532,7 +1595,7 @@ export async function createCompanionEngine(options = {}) {
       currentPose = nextPose;
       currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
       frameIndex = 0;
-      lastFrameAdvance = now;
+      lastFrameAdvance = poseStartedAt = now;
       activeOneShotToken = isNewOneShot ? (resolved.token || '') : '';
       if (resolved.source === 'token-reward') {
         showTokenRewardBubble(now);
@@ -1583,8 +1646,15 @@ export async function createCompanionEngine(options = {}) {
         bubbleEvents: backgroundTasksActive ? (hookState?.bubbleEvents ?? []).filter(event => !['done', 'proud', 'spin'].includes(event.id)) : (hookState?.bubbleEvents ?? []),
         quotaAlert,
         quotaLow: quotaInfo.lowQuota,
+        quotaTier: quotaInfo.tier,
+        quotaLabel: quotaInfo.poolLabel ? quotaName(config.language, quotaInfo.poolLabel) : null,
+        availableActionIds,
+        routine: routineModule.evaluateRoutine(new Date(now)),
+        autoMode: config.autoMode,
+        work: resolveActiveHookWork(now) || resolveActiveTelemetryState(now),
+        recovering: isWorkRecovering(hookState, now),
         activityAt: lastActivity,
-        idleEligible: currentPose === 'idle' || currentPose === 'low_quota'
+        idleEligible: config.autoMode && !manualOneShot && !manualHold && !manualPoke && !activeToyBurst && (currentPose === 'idle' || currentPose === 'low_quota')
       },
       now,
       config.quietBubbles,
@@ -1600,7 +1670,7 @@ export async function createCompanionEngine(options = {}) {
       }
       eventBubble = {
         id: bubblePick.id,
-        text: resolvedText,
+        text: bubblePick.prefix ? `[${bubblePick.prefix}] ${resolvedText}` : resolvedText,
         style: actionsById.get(bubblePick.id)?.bubbleStyle || 'speech',
         expiresAt: now + bubbleDurationMs
       };
@@ -1732,9 +1802,11 @@ export async function createCompanionEngine(options = {}) {
           showBubble('wave', text, 'love', now);
           return { petted: true };
         }
-        config.petCount += 1;
-        persistConfig();
-        const res = petPokes.react(currentPose, now, config.language);
+        const res = petPokes.react(currentPose, now, config.language, availableActionIds);
+        if (res && isPetting(res.id)) {
+          config.petCount += 1;
+          persistConfig();
+        }
         if (res && config.transitionMode === 'loop-end') captureManualPoke(currentPose, now);
         if (res) {
           showBubble(res.id, res.text ?? null, actionsById.get(res.id)?.bubbleStyle, now);

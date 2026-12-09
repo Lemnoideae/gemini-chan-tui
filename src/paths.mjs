@@ -20,6 +20,7 @@ export function getPaths() {
     overlayConfigPath: join(runtimeDir, 'overlay-config.json'),
     overlayPidPath: join(runtimeDir, 'overlay.pid'),
     quotaSnapshotPath: join(runtimeDir, 'quota-snapshot.json'),
+    routineGreetingsPath: join(runtimeDir, 'routine-greetings.json'),
     telemetryPath: join(runtimeDir, 'cli-telemetry.json'),
     tuiConfigPath: join(runtimeDir, 'tui-config.json'),
     customQuotesPath: join(runtimeDir, 'custom-quotes.json'),
