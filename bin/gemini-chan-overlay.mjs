@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn, spawnSync } from 'node:child_process';
-import { linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPaths, readJson, writeJsonAtomic } from '../src/paths.mjs';
@@ -31,8 +31,12 @@ Usage: gemini-chan-overlay [options]
   --toggle | --show | --hide | --quit  Control the running overlay
   -h, --help                 Show this help
 
-Tip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.
-Right-click the character for the menu; drag it to reposition.`);
+Tray: click to show/hide; right-click for the full settings menu.
+Mouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.
+Drag character or rings independently. Middle-click: feed character, toggle
+bubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.
+Right-click character or rings for the menu.
+Tip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.`);
 }
 
 /** @param {string[]} args */
@@ -82,7 +86,8 @@ async function main(args) {
     console.log(`Overlay ${remote.slice(2)} requested.`); return;
   }
   if (!process.env.WAYLAND_DISPLAY) throw new Error('WAYLAND_DISPLAY is not set; a Wayland session is required');
-  const probe = spawnSync('python3',['-c',"from ctypes import CDLL; CDLL('libgtk4-layer-shell.so.0'); import gi; gi.require_version('Gtk','4.0'); gi.require_version('Gtk4LayerShell','1.0'); gi.require_foreign('cairo'); import cairo; from gi.repository import Gtk, Gtk4LayerShell; Gtk.init(); assert Gtk4LayerShell.is_supported()"],{encoding:'utf8'});
+  const overlayEnv = { ...process.env, GSK_RENDERER: process.env.GSK_RENDERER || 'cairo' };
+  const probe = spawnSync('python3',['-c',"from ctypes import CDLL; CDLL('libgtk4-layer-shell.so.0'); import gi; gi.require_version('Gtk','4.0'); gi.require_version('Gtk4LayerShell','1.0'); gi.require_foreign('cairo'); import cairo; from gi.repository import Gtk, Gtk4LayerShell; Gtk.init(); assert Gtk4LayerShell.is_supported()"],{encoding:'utf8',env:overlayEnv});
   if (probe.status !== 0) throw new Error('GTK4 layer shell unavailable. Install gtk4, gtk4-layer-shell, python3-gobject and python3-cairo; use a compatible Wayland compositor.');
   if (isPidAlive(pid)) throw new Error(`Overlay already running (PID ${pid})`);
   removeOwnedPid(paths.overlayPidPath,pid);
@@ -105,7 +110,7 @@ async function main(args) {
   }
   process.once('exit',shutdown);
   try {
-    child = spawn('python3',[fileURLToPath(new URL('../overlay/wayland_overlay.py',import.meta.url))],{stdio:['pipe','pipe','pipe']});
+    child = spawn('python3',['-B',fileURLToPath(new URL('../overlay/wayland_overlay.py',import.meta.url))],{stdio:['pipe','pipe','pipe'],env:overlayEnv});
     child.stderr.pipe(process.stderr);
     child.stdin.on('error', error => { if (!closing) { console.error(error.message); process.exitCode = 1; shutdown(); } });
     child.once('error', error => { console.error(error.message); process.exitCode = 1; shutdown(); });
@@ -122,4 +127,9 @@ async function main(args) {
     bridge.start();
   } catch (error) { shutdown(); throw error; }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+function isMainEntry() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); }
+  catch { return resolve(process.argv[1]) === fileURLToPath(import.meta.url); }
+}
+if (isMainEntry()) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });

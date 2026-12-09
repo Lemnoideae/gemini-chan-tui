@@ -779,6 +779,8 @@ export async function createCompanionEngine(options = {}) {
   let eventBubble = null;
   /** @type {import('./types.d.ts').PoseBubbleState | null} */
   let poseBubble = null;
+  /** @type {{ pose: string, until: number } | null} */
+  let poppedPoseBubble = null;
   let showHelp = false;
 
   // Frame animation cursor
@@ -1542,7 +1544,8 @@ export async function createCompanionEngine(options = {}) {
       }
     }
 
-    const defaultBubble = config.language === 'ko' ? poseBubble : null;
+    if (poppedPoseBubble && (poppedPoseBubble.pose !== currentPose || now >= poppedPoseBubble.until)) poppedPoseBubble = null;
+    const defaultBubble = config.language === 'ko' && !poppedPoseBubble ? poseBubble : null;
     const activeBubble = config.showBubble ? (manualBubble || eventBubble || defaultBubble) : null;
     const action = actionsById.get(currentPose);
     const poseLabel = activeSource === 'sleep-startle' && config.language === 'ko' ? '화들짝 기상!' : actionLabel(config.language, action, now);
@@ -1717,22 +1720,7 @@ export async function createCompanionEngine(options = {}) {
       }
       case 'cycle_language': {
         const idx = SUPPORTED_LANGS.indexOf(config.language);
-        config.language = SUPPORTED_LANGS[(idx + 1) % SUPPORTED_LANGS.length];
-        persistConfig();
-        if (config.language === 'ko') {
-          refreshPoseBubble(currentPose, now, { allowAmbient: false });
-        } else {
-          poseBubble = null;
-        }
-        if (manualBubble) {
-          let text = pickQuote(manualBubble.id, false, now);
-          if (manualHold) text = pickDragQuote(currentGrabKind());
-          manualBubble = { ...manualBubble, text };
-        }
-        if (eventBubble) {
-          eventBubble = { ...eventBubble, text: pickQuote(eventBubble.id, false, now) };
-        }
-        return { language: config.language };
+        return setLanguage(SUPPORTED_LANGS[(idx + 1) % SUPPORTED_LANGS.length], now);
       }
       case 'toggle_bubbles': {
         config.showBubble = !config.showBubble;
@@ -1744,22 +1732,7 @@ export async function createCompanionEngine(options = {}) {
         return { showBubble: config.showBubble };
       }
       case 'cycle_quota_pool': {
-        refreshFiles(now);
-        const currentQuota = resolveQuotaInfo(now);
-        const availableIds = new Set(currentQuota.pools.map(pool => pool.id));
-        const canonicalIds = quotaEntries.map(entry => entry.id);
-        const poolIds = availableIds.size > 0
-          ? [
-              ...canonicalIds.filter(id => availableIds.has(id)),
-              ...currentQuota.pools.map(pool => pool.id).filter(id => !canonicalIds.includes(id))
-            ]
-          : canonicalIds;
-        /** @type {(string | null)[]} */
-        const cycle = [null, ...poolIds];
-        const currentIdx = cycle.indexOf(config.quotaSelection ?? null);
-        config.quotaSelection = cycle[(currentIdx + 1) % cycle.length];
-        persistConfig();
-        return { quotaSelection: config.quotaSelection };
+        return cycleQuotaPool(1, now);
       }
       case 'refresh_quota': {
         void quotaPoller.refresh();
@@ -1769,33 +1742,7 @@ export async function createCompanionEngine(options = {}) {
         /** @type {(import('./types.d.ts').ToyKind | null)[]} */
         const cycle = [null, ...toyKinds];
         const nextKind = cycle[(cycle.indexOf(toy.kind) + 1) % cycle.length];
-        activeToyBurst = null;
-        toyCooldownUntil = 0;
-        if (nextKind !== null) {
-          if (currentPose === 'sleeping') {
-            lastActivity = now;
-            sleepTaps.reset();
-          }
-          if (!config.autoMode) {
-            config.autoMode = true;
-            config.pinned = null;
-            persistConfig();
-          }
-          toy.select(nextKind);
-          forceImmediateTransition = true;
-          const selectKey = nextKind === 'feather' ? 'selectFeather' : 'selectYarn';
-          const text = config.language === 'ko'
-            ? (pickToyQuote(selectKey) || t('ko', `tui.toy.${selectKey}`))
-            : t(config.language, `tui.toy.${selectKey}`);
-          showBubble(currentPose, text, 'love', now, 3500);
-        } else {
-          putAwayToy(now);
-          const text = config.language === 'ko'
-            ? (pickToyQuote('putAway') || t('ko', 'tui.toy.putAway'))
-            : t(config.language, 'tui.toy.putAway');
-          showBubble(currentPose, text, 'speech', now, 3000);
-        }
-        return { toy: toy.kind };
+        return setToy(nextKind, now);
       }
       case 'play_toy': {
         refreshFiles(now);
@@ -1975,6 +1922,85 @@ export async function createCompanionEngine(options = {}) {
     showBubble(currentPose, text, style, now, durationMs);
   }
 
+  /** @param {import('./types.d.ts').SupportedLang} lang @param {number} [now] */
+  function setLanguage(lang, now = Date.now()) {
+    if (!SUPPORTED_LANGS.includes(lang)) return { language: config.language };
+    config.language = lang;
+    persistConfig();
+    poppedPoseBubble = null;
+    if (lang === 'ko') refreshPoseBubble(currentPose, now, { allowAmbient: false });
+    else poseBubble = null;
+    if (manualBubble) {
+      let text = pickQuote(manualBubble.id, false, now);
+      if (manualHold) text = pickDragQuote(currentGrabKind());
+      manualBubble = { ...manualBubble, text };
+    }
+    if (eventBubble) eventBubble = { ...eventBubble, text: pickQuote(eventBubble.id, false, now) };
+    return { language: config.language };
+  }
+
+  /** @param {string | null} poolId @param {number} [now] */
+  function setQuotaSelection(poolId, now = Date.now()) {
+    refreshFiles(now);
+    if (poolId === null || (typeof poolId === 'string' && (isQuotaSelection(poolId) || resolveQuotaInfo(now).pools.some(pool => pool.id === poolId)))) {
+      config.quotaSelection = poolId;
+      persistConfig();
+    }
+    return { quotaSelection: config.quotaSelection ?? null };
+  }
+
+  /** @param {1 | -1} [delta] @param {number} [now] */
+  function cycleQuotaPool(delta = 1, now = Date.now()) {
+    refreshFiles(now);
+    const currentQuota = resolveQuotaInfo(now);
+    const availableIds = new Set(currentQuota.pools.map(pool => pool.id));
+    const canonicalIds = quotaEntries.map(entry => entry.id);
+    const poolIds = availableIds.size > 0
+      ? [...canonicalIds.filter(id => availableIds.has(id)), ...currentQuota.pools.map(pool => pool.id).filter(id => !canonicalIds.includes(id))]
+      : canonicalIds;
+    /** @type {(string | null)[]} */
+    const cycle = [null, ...poolIds];
+    const index = Math.max(0, cycle.indexOf(config.quotaSelection ?? null));
+    return setQuotaSelection(cycle[(index + (delta === -1 ? -1 : 1) + cycle.length) % cycle.length], now);
+  }
+
+  /** @param {import('./types.d.ts').ToyKind | null} kind @param {number} [now] */
+  function setToy(kind, now = Date.now()) {
+    if (kind !== null && !toyKinds.includes(kind)) return { toy: toy.kind };
+    activeToyBurst = null;
+    toyCooldownUntil = 0;
+    if (kind !== null) {
+      if (currentPose === 'sleeping') { lastActivity = now; sleepTaps.reset(); }
+      if (!config.autoMode) { config.autoMode = true; config.pinned = null; persistConfig(); }
+      toy.select(kind);
+      forceImmediateTransition = true;
+      const selectKey = kind === 'feather' ? 'selectFeather' : 'selectYarn';
+      const text = config.language === 'ko' ? (pickToyQuote(selectKey) || t('ko', `tui.toy.${selectKey}`)) : t(config.language, `tui.toy.${selectKey}`);
+      showBubble(currentPose, text, 'love', now, 3500);
+    } else {
+      putAwayToy(now);
+      const text = config.language === 'ko' ? (pickToyQuote('putAway') || t('ko', 'tui.toy.putAway')) : t(config.language, 'tui.toy.putAway');
+      showBubble(currentPose, text, 'speech', now, 3000);
+    }
+    return { toy: toy.kind };
+  }
+
+  /** @param {boolean} enabled @param {number} [_now] */
+  function setAlwaysShow(enabled, _now = Date.now()) {
+    visibilityOverride = enabled ? 'shown' : 'auto';
+    return { alwaysShow: Boolean(enabled), characterVisible: isCharacterVisible() };
+  }
+
+  /** @param {number} [now] */
+  function popBubble(now = Date.now()) {
+    const popped = Boolean(manualBubble || eventBubble || (poseBubble && (!poppedPoseBubble || poppedPoseBubble.pose !== currentPose || now >= poppedPoseBubble.until)));
+    manualBubble = null;
+    eventBubble = null;
+    poseBubble = null;
+    if (popped) poppedPoseBubble = { pose: currentPose, until: now + nextPoseRefreshDelay() };
+    return { popped };
+  }
+
   function dispose() {
     quotaPoller.dispose();
   }
@@ -1989,6 +2015,12 @@ export async function createCompanionEngine(options = {}) {
     showNotice,
     selectPose,
     setPlayerName,
+    setLanguage,
+    setQuotaSelection,
+    cycleQuotaPool,
+    setToy,
+    setAlwaysShow,
+    popBubble,
     getFirstFramePaths,
     dispose,
     get actions() { return actions.map(action => ({ ...action })); },

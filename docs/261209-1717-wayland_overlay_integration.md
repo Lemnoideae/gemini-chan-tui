@@ -1,6 +1,6 @@
 # Gemini-chan Wayland 오버레이 연결 및 동작 구조
 
-Last updated: 2026-12-09 17:17 +0900
+Last updated: 2026-12-09 19:33 +0900
 
 이 문서는 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs), [`src/overlay-bridge.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs), [`overlay/wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py)가 어떻게 **Node.js 상태 엔진 ↔ GTK4 + `gtk4-layer-shell` ↔ Wayland 컴포지터** 사이를 연결해 워크스페이스 전환 유지, 투명 클릭 통과, 드래그 이동, 원격 단축키 제어를 구현하는지 설명합니다.
 
@@ -52,11 +52,11 @@ sequenceDiagram
 진입점 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs)는 실제 창을 띄우기 전에 환경 검증과 단일 인스턴스 잠금을 수행합니다.
 
 1. **환경 점검 (`WAYLAND_DISPLAY` & 바인딩 프로브)**
-   - [`main`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L84-L86)은 `process.env.WAYLAND_DISPLAY` 존재 여부를 먼저 검사하고, 곧바로 `python3 -c` 프로브를 실행해 `libgtk4-layer-shell.so.0` 로드·`Gtk.init()`·`Gtk4LayerShell.is_supported()`를 확인합니다. 컴포지터가 `wlr-layer-shell`을 지원하지 않거나 시스템 패키지가 없으면 실행 전에 명확한 오류를 출력하고 종료합니다.
+   - 런처는 `process.env.WAYLAND_DISPLAY` 존재 여부를 검사하고 `python3 -c` 프로브로 `libgtk4-layer-shell.so.0` 로드·`Gtk.init()`·`Gtk4LayerShell.is_supported()`를 확인합니다. 컴포지터가 `wlr-layer-shell`을 지원하지 않거나 시스템 패키지가 없으면 실행 전에 오류를 출력하고 종료합니다.
 2. **원자적 PID 잠금 (`overlay.pid`)**
-   - 실행 중인 인스턴스가 있으면 `isPidAlive(pid)`로 중복 기동을 거부하고, 죽은 stale PID는 정리합니다([L10-L19](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L10-L19), [L87-L88](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L87-L88)).
-   - 새 PID는 임시 파일(`flag: 'wx'`, 권한 `0o600`)을 `linkSync`로 `overlay.pid`에 연결해 경쟁 조건을 피합니다([L89-L96](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L89-L96)).
-   - PID 파일에는 Python 자식이 아니라 Node 런처의 `process.pid`가 기록되므로, Python 초기화 직전·직후 어느 시점에 시그널이 와도 런처가 안전하게 중계하고 종료 시 `removeOwnedPid`로 파일을 정리합니다([L102-L123](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L102-L123)).
+   - 실행 중인 인스턴스가 있으면 `isPidAlive(pid)`로 중복 기동을 거부하고, 죽은 stale PID는 정리합니다.
+   - 새 PID는 임시 파일(`flag: 'wx'`, 권한 `0o600`)을 `linkSync`로 `overlay.pid`에 연결해 경쟁 조건을 피합니다.
+   - PID 파일에는 Python 자식이 아니라 Node 런처의 `process.pid`가 기록됩니다. 런처는 브리지 초기화 후 시그널 핸들러를 등록하고 종료 시 `removeOwnedPid`로 파일을 정리합니다.
 
 ---
 
@@ -66,32 +66,48 @@ sequenceDiagram
 
 ### 3.1 `libgtk4-layer-shell.so.0` 선행 로드 규칙
 
-[`wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L2-L9)는 파일 최상단에서 반드시 `from ctypes import CDLL; CDLL('libgtk4-layer-shell.so.0')`를 먼저 실행한 뒤 `import gi`와 `gi.require_version('Gtk', '4.0')`, `gi.require_version('Gtk4LayerShell', '1.0')`를 호출합니다.
+[`wayland_overlay.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py)는 `CDLL('libgtk4-layer-shell.so.0')`를 호출한 뒤 `gi.require_version`과 `gi.repository` 동적 import로 GTK4와 `Gtk4LayerShell`을 로드합니다.
 `gtk4-layer-shell`은 `libwayland-client` 심볼을 인터포즈(symbol interposition)해 일반 XDG toplevel 대신 `zwlr_layer_surface_v1`을 바인딩하는 방식이므로, GTK/GI 초기화보다 늦게 로드되면 `Gtk4LayerShell.is_supported()`가 `False`를 반환하거나 레이어 셸 서피스 연결에 실패합니다.
 
-### 3.2 워크스페이스 유지·포커스 비탈취 서피스 설정
+### 3.2 세 개의 독립 서피스와 위치
 
-`Overlay.__init__`([L61-L75](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L61-L75))과 `apply_config`([L109-L133](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L109-L133))는 아래 속성을 `Gtk.Window`에 적용합니다.
+하나의 `GLib.MainLoop`에서 캐릭터용 `gemini-chan-overlay`와 `RingWindow` 두 개(`gemini-chan-overlay-ctx`, `gemini-chan-overlay-quota`)를 관리합니다. 세 `Gtk.Window`는 layer-shell 초기화 후 투명 CSS, `KeyboardMode.NONE`, 배타 영역 `0`, 설정된 `top`/`overlay` 레이어와 모서리 앵커를 사용합니다. 실제 워크스페이스 표시 동작은 컴포지터에 달려 있습니다.
 
-| 설정 | 호출 API | 역할 | 코드 위치 |
+`ctxPos`·`quotaPos`가 `null`이면 `default_ring_margins`가 캐릭터 옆의 안쪽 CTX, 바깥쪽 Quota 순서로 배치하고 캐릭터 이동·크기 변경을 따라갑니다. 링을 각각 드래그하면 `overlay-config.json`에 해당 위치가 저장되어 독립적으로 이동합니다. 메뉴의 위치 초기화(`reset_positions`)는 캐릭터 여백을 기본값으로, 두 링 위치를 `null`로 돌립니다. 캐릭터와 링은 저장 확인 전의 오래된 스냅샷으로 드래그 위치가 되돌아가지 않도록 처리합니다.
+
+`characterVisible`이 거짓이면 세 창 모두 숨기지만 트레이는 유지합니다. 참이면 `showCharacter`, `showCtx`, `showQuota`가 각각의 창을 제어합니다. 각 서피스는 그려진 캐릭터·말풍선·장난감 또는 링·카드 사각형만 `cairo.Region` 입력 영역에 넣어 나머지 투명 영역을 클릭 통과시킵니다.
+
+### 3.3 배지·상세 카드와 HiDPI
+
+링은 64px 지름의 둥근 배지와 둥근 끝의 진행 호, 12시 방향 강조점을 그립니다. 클릭하면 상세 카드가 열리고 다시 클릭하면 닫힙니다. CTX 카드에는 모델, 사용량/한도, 진행 막대, 가능한 경우 캐시 적중률이 표시됩니다. Quota 카드는 모든 풀의 진행 막대와 초기화 카운트다운을 표시합니다. 데이터가 없으면 안내 문구를 표시합니다. 말풍선은 어두운 그라데이션과 5색 테두리를 사용하며 `love`는 하트, `thought`는 점 꼬리로 구분합니다.
+
+`resolve_scale_factor`는 Cairo `RecordingSurface`가 `(1.0, 1.0)`을 반환할 때 `widget.get_native().get_surface().get_scale()`과 `widget.get_scale_factor()`로 배율을 확인합니다. HUD, 링·카드, 스프라이트는 물리 픽셀 크기의 오프스크린 `ImageSurface`에 그린 뒤 `set_device_scale`을 적용합니다. PangoCairo 텍스트는 `ANTIALIAS_GRAY`, `HINT_STYLE_SLIGHT`, `HINT_METRICS_ON`을 사용합니다.
+
+### 3.4 마우스와 팝오버
+
+| 대상 | 좌클릭 / 드래그 | 중클릭 | 휠 |
 | :--- | :--- | :--- | :--- |
-| 레이어 셸 초기화 | `Gtk4LayerShell.init_for_window(self.window)` | 일반 창 대신 Wayland layer surface로 등록 | [L64](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L64) |
-| 네임스페이스 | `set_namespace(win, 'gemini-chan-overlay')` | 컴포지터 규칙/식별용 네임스페이스 부여 | [L65](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L65) |
-| 키보드 포커스 차단 | `set_keyboard_mode(win, KeyboardMode.NONE)` | 터미널/에디터 작업 중 포커스를 빼앗지 않음 | [L66](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L66) |
-| 배타 영역 해제 | `set_exclusive_zone(win, 0)` | 다른 창 타일링 영역을 밀어내지 않음 | [L67](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L67) |
-| 워크스페이스 고정 레이어 | `set_layer(win, Layer.TOP \| Layer.OVERLAY)` | 워크스페이스 전환 시에도 화면 위에 유지 | [L116](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L116) |
-| 코너 앵커 및 여백 | `set_anchor` + `set_margin` | 4개 모서리 기준 오프셋 배치 및 드래그 이동 | [L117-L133](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L117-L133) |
+| 캐릭터 | 쓰다듬기 / 캐릭터 이동 | 간식 주기 | 캐릭터 크기 조절 |
+| 말풍선 | 말풍선 터뜨리기 / 캐릭터 이동 | 말풍선 표시 전환 | — |
+| CTX 링 | 상세 카드 전환 / 링 이동 | 백분율·토큰 표시 전환 | — |
+| Quota 링 | 상세 카드 전환 / 링 이동 | 할당량 새로고침 | 할당량 풀 순환 |
 
-### 3.3 단일 투명 캔버스와 정밀 클릭 통과 (`cairo.Region`)
+**링 드래그.** `RingWindow`는 캐릭터와 같이 증분 방식으로 이동합니다. `drag_update`의 `(dx, dy)`를 `current_margin`에 누적(`_apply_drag_delta`)하며, 처음 마진 + 총 이동량으로 계산하지 않습니다. layer-shell에서는 마진을 바꾸면 서피스가 커서 아래에서 움직여 이후 `(dx, dy)`가 0 근처로 되돌아가므로, 총 이동량 방식은 제자리로 튀는 진동을 일으켰습니다. 입력은 `Gdk.FrameClock` 틱(`add_tick_callback`)으로 프레임당 한 번만 적용하고, `drag_end`·`drag_cancel`은 대기 중인 이동을 반영한 뒤 `set_config`를 보냅니다. `RingWindow.sync`는 보이는 데이터(`draw_key`: 카드 열림·앵커·CTX/Quota 값과 라벨)가 바뀌었거나 크기 레이아웃이 바뀐 경우에만 `queue_draw()`를 호출하므로, 동일 스냅샷에서 42ms마다 다시 그리지 않습니다.
 
-1. **투명 배경 CSS**: `window, drawingarea { background: transparent; box-shadow: none; }`를 디스플레이 CSS 프로바이더로 적용합니다([L68-L73](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L68-L73)).
-2. **단일 Cairo/Pango 드로잉**: `Overlay.draw`([L186-L254](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L186-L254))가 말풍선(`bubble`), 캐릭터 스프라이트(`sprite`, 96프레임 `OrderedDict` LRU 캐시 + `edge_peek` 우측 클리핑), `CTX` 링(`ctx_ring`), `Quota` 링(`quota_ring`)을 순서대로 그리며 실제로 그려진 컴포넌트의 사각형만 `self.boxes`에 기록합니다.
-3. **입력 마스크 갱신**: 창이 `realize`된 뒤([L105-L107](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L105-L107)) 또는 매 `draw` 이후 `GLib.idle_add(self.update_region)`이 실행되어([L173-L184](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L173-L184), [L233](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L233)) `self.window.get_surface()`의 `set_input_region(region)`을 갱신합니다. 기록된 `self.boxes` 바깥 투명 영역은 Wayland 입력 리전에 포함되지 않으므로 클릭이 아래 창으로 그대로 통과합니다.
+**우클릭 메뉴.** 캐릭터나 링의 우클릭은 공통 설정 메뉴(`PopoverHost.open_popover`)를 엽니다. 대상 창을 `KeyboardMode.ON_DEMAND`로 전환한 뒤 `popup()`을 호출하고, `closed`에서 `KeyboardMode.NONE`으로 복원합니다. COSMIC 대응은 다음과 같습니다.
 
-### 3.4 대기 숨김(Unmap) 및 드래그 충돌 방지
+- `Gtk.PopoverMenu.new_from_model_full(menu, Gtk.PopoverMenuFlags.NESTED)`로 하위 메뉴가 호버로 열립니다.
+- `Gtk.Popover` 기본값 `autohide=True`는 `xdg_popup.grab`을 보내는데, 키보드 모드가 `NONE`인 layer-shell 창에서는 COSMIC이 즉시 `popup_done()`으로 거부해 메뉴가 매핑 전에 닫혔습니다(GTK 4.24.2, gtk4-layer-shell 1.3.0, `WAYLAND_DEBUG=1`로 확인). `_disable_popover_autohide`가 루트와 모든 하위 `Gtk.Popover`에 재귀적으로 `set_autohide(False)`를 적용합니다(`Gtk.Widget`이 아닌 객체는 순회하지 않음).
+- autohide가 꺼졌으므로 닫기를 직접 처리합니다: 항목 선택은 `popdown()` 후 명령 전송, `Escape` 키는 `popdown()`, 창이 활성화된 적이 있다가(`is-active` `True → False`) 비활성화되면 `popdown()`합니다. 한 번도 활성화되지 않은 상태의 `False`는 무시해 COSMIC이 포커스를 주기 전에 닫히는 일을 막습니다.
+- 세 창 중 하나에서 메뉴를 열면 다른 창의 메뉴는 닫혀 한 번에 하나만 보입니다. 메뉴가 열린 상태에서 클릭·드래그·중클릭하면 메뉴를 닫고, 좌클릭이 메뉴를 닫기만 한 경우에는 쓰다듬기·말풍선·장난감·카드 전환을 억제합니다.
 
-- **완전 언맵**: `snapshot['characterVisible']`이 `False`가 되면 `self.window.set_visible(False)`로 Wayland 서피스를 내려 보이지도·클릭되지도 않게 하고, 다시 `True`가 되면 `apply_config()` 후 `set_visible(True)`와 `region_key = None` 초기화를 수행합니다([L148-L155](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L148-L155)).
-- **24fps 스냅샷 중 드래그 보호**: `apply_config()`는 `(layer, anchor, size)`가 바뀔 때만 레이어·앵커·창 크기를 재설정(`layout_key`)하고, `not self.dragging`이면서 `(marginX, marginY, anchor)`가 실제로 변경됐을 때만 `set_margins()`를 호출합니다([L109-L127](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L109-L127)). 드래그 종료 시점(`drag_end`)에도 직전 스냅샷의 `margin_key`를 유지해 브리지가 새 `set_config`를 반영하기 전 도착하는 stale 스냅샷이 창 위치를 되돌리지 못하게 막습니다([L274-L280](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L274-L280)).
+### 3.5 시스템 트레이
+
+[`overlay/tray.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/tray.py)는 GTK3 없이 Gio.DBus로 `org.kde.StatusNotifierItem`(`/StatusNotifierItem`)과 `com.canonical.dbusmenu`(`/MenuBar`)를 제공합니다. `logoPath`에서 24×24·48×48 이미지를 읽어 네트워크 바이트 순서 ARGB32 `IconPixmap`으로 변환합니다. `StatusNotifierWatcher`를 감시해 패널이 다시 나타나면 재등록하며, 세션 D-Bus를 사용할 수 없으면 트레이 없이 계속 실행합니다.
+
+트레이 클릭은 전체 표시를 전환하고 트레이의 컨텍스트 메뉴는 설정을 제공합니다. 표시와 메뉴 사용 가능 여부는 패널의 StatusNotifierItem 지원에 달려 있습니다. 오버레이 우클릭은 계층형 `build_menu_spec`을 사용하고, 트레이는 `build_tray_menu_spec`으로 평탄화한 메뉴를 사용합니다. COSMIC `cosmic-applet-status-area`(`status_menu.rs`)는 우클릭을 패널 안에서 처리하며 클릭으로 펼치는 아코디언(`expanded: Option<i32>`)만 지원해 2단계 이상 하위 메뉴를 펼치지 못합니다. 그래서 트레이 메뉴는 하위 메뉴 깊이를 1 이하로 제한하고, `poses` 아래의 `poseGroup.work`·`reaction`·`vibe`를 최상위 1단계 하위 메뉴로 올리며 `pose.auto`를 그 앞에 둡니다. 명령 페이로드와 라벨은 동일합니다.
+
+COSMIC은 `IconName`이 빈 문자열일 때만 `IconPixmap`을 사용합니다. 따라서 `tray.py`는 픽스맵이 있으면 `IconName`과 `ToolTip`의 아이콘 이름을 `''`로, 없을 때만 `applications-other`로 응답합니다.
 
 ---
 
@@ -101,35 +117,44 @@ sequenceDiagram
 
 ### 4.1 Node → Python (`snapshot`)
 
-[`src/overlay-bridge.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs#L43-L51)는 `42ms` 주기로 `engine.tick()`을 호출해 직렬화 문자열이 이전과 다를 때만(`line !== last`) `snapshot` 한 줄을 전송합니다.
+[`src/overlay-bridge.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs)는 `42ms` 주기로 `engine.tick()`을 호출해 직렬화 문자열이 이전과 다를 때만(`line !== last`) `snapshot` 한 줄을 전송합니다.
 
-- 포함 필드: `framePath`, `pose`, `poseLabel`, `poseLayout`, `isAgentWorking`, `antigravityRunning`, `visibilityOverride`, `characterVisible`, `backgroundTasksActive`, `activeWorkCategory`, `bubble`, `context`, `quota`, `toy`, `modelName`, `tool`, `config`, `overlayConfig`, 그리고 `snap.t('overlay.*')`로 번역된 우클릭 메뉴 문자열 `labels`.
-- Python 측은 표준입력 FD를 non-blocking으로 열고 `GLib.IOChannel` + `GLib.io_add_watch`로 이벤트 루프 블로킹 없이 읽습니다([L89-L91](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L89-L91), [L135-L158](file:///home/lemn5584j/.local/share/gemini-chan-tui/overlay/wayland_overlay.py#L135-L158)). `stdin` EOF 시 루프를 종료합니다.
+- 포함 필드: `framePath`, `pose`, `poseLabel`, `poseLayout`, `isAgentWorking`, `antigravityRunning`, `visibilityOverride`, `characterVisible`, `backgroundTasksActive`, `activeWorkCategory`, `bubble`, `context`, `quota`, `toy`, `modelName`, `tool`, `config`, `overlayConfig`, 번역된 메뉴 문자열 `labels`, 포즈 목록 `actions`, 트레이 아이콘 경로 `logoPath`.
+- Python 측은 표준입력 FD를 non-blocking으로 열고 `GLib.IOChannel` + `GLib.io_add_watch`로 이벤트 루프를 막지 않고 읽습니다. 여러 스냅샷이 한 번에 들어오면 위치 확인 응답을 관찰한 후 마지막 스냅샷을 그립니다. `stdin` EOF 시 트레이를 정리하고 루프를 종료합니다.
 
 ### 4.2 Python → Node (`command`)
 
-[`handleCommand`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs#L66-L79)가 처리하는 인바운드 명령은 다음과 같습니다.
+[`handleCommand`](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/overlay-bridge.mjs)가 처리하는 인바운드 명령은 다음과 같습니다.
 
 | `type` | 페이로드 예시 | 동작 |
 | :--- | :--- | :--- |
-| `action` | `{"type":"action","name":"pet"}` | `engine.handleAction(name)` 실행 후 즉시 `emit()` |
-| `set_visibility` | `{"type":"set_visibility","mode":"toggle\|show\|hide"}` | 현재 `characterVisible`과 비교해 필요 시 `toggle_visibility` 적용 |
-| `set_config` | `{"type":"set_config","patch":{"marginX":54,"marginY":64}}` | `validateOverlayPatch` 검증 후 `overlay-config.json` 원자적 저장(미지 필드 보존) |
-| `quit` | `{"type":"quit"}` | 브리지 중지, 엔진 상태 flush/dispose 후 프로세스 종료 |
-| `ping` | `{"type":"ping"}` | 즉시 최신 스냅샷 재전송 |
+| `action` | `{"type":"action","name":"pet"}` | 허용된 액션을 실행하고 스냅샷 전송 |
+| `grab_start` / `grab_end` | `{"type":"grab_start"}` | 캐릭터 잡기 시작 / 종료 |
+| `set_visibility` | `{"type":"set_visibility","mode":"toggle"}` | `toggle`, `show`, `hide`로 전체 표시 제어 |
+| `select_pose` | `{"type":"select_pose","poseId":null}` | 포즈 선택; `null`은 자동 |
+| `set_language` | `{"type":"set_language","language":"ko"}` | 언어 선택 (`ko`, `en`, `ja`, `zh`) |
+| `set_quota_pool` | `{"type":"set_quota_pool","poolId":null}` | 할당량 풀 선택; `null`은 자동 |
+| `cycle_quota_pool` | `{"type":"cycle_quota_pool","delta":-1}` | 할당량 풀 역방향 순환; 그 외 값은 정방향 |
+| `set_toy` | `{"type":"set_toy","kind":"feather"}` | `feather`, `yarn`, `null` 중 장난감 선택 |
+| `pop_bubble` | `{"type":"pop_bubble"}` | 현재 말풍선 터뜨리기 |
+| `reset_positions` | `{"type":"reset_positions"}` | 캐릭터 여백과 두 링 위치 초기화 후 저장 |
+| `set_always_show` | `{"type":"set_always_show","enabled":true}` | 상시 표시 설정 및 저장 |
+| `set_config` | `{"type":"set_config","patch":{"marginX":54,"marginY":64}}` | 패치 검증 후 `overlay-config.json` 원자적 저장(미지 필드 보존) |
+| `quit` | `{"type":"quit"}` | 브리지 중지, 엔진 상태 flush/dispose 후 종료 |
+| `ping` | `{"type":"ping"}` | 스냅샷을 생성하되 직전과 같으면 중복 전송하지 않음 |
 
 ---
 
 ## 5. 원격 제어 시그널 프로토콜 (`--toggle`, `--show`, `--hide`, `--quit`)
 
-전역 단축키나 다른 터미널에서 실행 중인 오버레이를 제어할 때는 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L71-L83)가 `overlay.pid`를 읽어 POSIX 시그널을 보냅니다.
+전역 단축키나 다른 터미널에서 실행 중인 오버레이를 제어할 때는 [`bin/gemini-chan-overlay.mjs`](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs)가 `overlay.pid`를 읽어 POSIX 시그널을 보냅니다.
 
 | CLI 플래그 | 전송 시그널 | 보조 파일 (`~/.antigravity-gemini-chan/`) | 런처 수신 처리 |
 | :--- | :--- | :--- | :--- |
-| `--toggle` | `SIGUSR1` | 없음 | `bridge.setVisibility('toggle')` ([L115](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L115)) |
-| `--show` | `SIGUSR2` | `overlay-signal.json` (`{"mode":"show"}`) | 파일 소비 후 `'show'` 적용 ([L116-L120](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L116-L120)) |
-| `--hide` | `SIGUSR2` | `overlay-signal.json` (`{"mode":"hide"}`) | 파일 소비 후 `'hide'` 적용 ([L116-L120](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L116-L120)) |
-| `--quit` | `SIGTERM` | 종료 후 `overlay.pid` 제거 | `shutdown()` → 자식 Python 종료 및 정리 ([L78-L81](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-overlay.mjs#L78-L81)) |
+| `--toggle` | `SIGUSR1` | 없음 | `bridge.setVisibility('toggle')` |
+| `--show` | `SIGUSR2` | `overlay-signal.json` (`{"mode":"show"}`) | 파일 소비 후 `'show'` 적용 |
+| `--hide` | `SIGUSR2` | `overlay-signal.json` (`{"mode":"hide"}`) | 파일 소비 후 `'hide'` 적용 |
+| `--quit` | `SIGTERM` | 종료 후 `overlay.pid` 제거 | `shutdown()`으로 Python 자식 종료 및 정리 |
 
 `overlay-signal.json`을 함께 쓰면서도 원시 `kill -USR1 <pid>`(토글)와 `kill -USR2 <pid>`(파일 없을 때 기본 `'show'`) 역시 단독으로 동작하도록 설계했습니다. 따라서 COSMIC 데스크톱 단축키 등에 `gemini-chan-overlay --toggle`을 바로 연결할 수 있습니다.
 
@@ -139,12 +164,12 @@ sequenceDiagram
 
 | 환경 | 지원 여부 | 비고 |
 | :--- | :---: | :--- |
-| **COSMIC / Sway / Hyprland / Niri 등 `wlr-layer-shell` 컴포지터** | 지원 | `Layer.TOP`으로 워크스페이스 전환 유지, `set_input_region` 클릭 통과 지원 |
+| **COSMIC / Sway / Hyprland / Niri 등 `wlr-layer-shell` 컴포지터** | 대상 | `Layer.TOP`과 `set_input_region` 사용; 실제 표시와 클릭 통과는 환경별 확인 필요 |
 | **GNOME Wayland (Mutter)** | 미지원 | `zwlr_layer_shell_v1` 프로토콜 미구현으로 프리플라이트 프로브 단계에서 실패 |
 | **X11 / `WAYLAND_DISPLAY` 미설정** | 미지원 | 프리플라이트 검사에서 즉시 오류 반환 (`--help` 및 원격 시그널만 예외) |
 
 - **필수 시스템 패키지**: `gtk4`, `gtk4-layer-shell`, `python3-gobject`, `python3-cairo`
-- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/overlay-headless.py)가 Cairo 바운딩 박스 기록(`sprite`, `bubble`, `ctx_ring`, `quota_ring`), `edge_peek` 25% 우측 클리핑, 드래그 중 stale 스냅샷 무시 회귀를 검증합니다.
+- **헤드리스/자동 회귀 검증**: [`tests/overlay-headless.py`](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/overlay-headless.py)의 23개 테스트는 렌더링·HiDPI, 링 증분 드래그·프레임 클럭 병합·재그리기 중복 제거, 팝오버 생명주기(`NESTED`, autohide 해제, Escape, `is-active`, 창 간 닫기, 탭 억제), 평탄화된 트레이 메뉴와 `IconName`, 상세 카드·입력 영역 및 마우스 조작을 검증합니다(재귀 autohide 테스트는 GTK 디스플레이가 없으면 건너뜁니다). 실제 컴포지터와 COSMIC 패널에서의 동작은 별도 확인이 필요합니다.
 - **자주 겪는 문제**:
   - `GTK4 layer shell unavailable`: `WAYLAND_DISPLAY` 설정 여부, 컴포지터의 `zwlr_layer_shell_v1` 지원 여부, `libgtk4-layer-shell.so.0` 설치 경로를 확인하세요.
   - `Overlay already running`: 이전 비정상 종료로 PID가 살아있는지 `ps -p $(cat ~/.antigravity-gemini-chan/overlay.pid)`로 확인하고 `gemini-chan-overlay --quit`으로 정상 종료하세요.

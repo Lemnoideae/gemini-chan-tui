@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { buildHint, tasksPathFromTranscript } from '../bin/tui-hook.mjs';
 
 test('hook pure functions handle aliases and task lifetime', () => {
@@ -32,4 +32,19 @@ test('hook CLI aliases respond neutrally and never persist raw arguments', () =>
     assert.ok(!persisted.includes('/private/secret.md'));
     assert.ok(!persisted.includes('private-secret'));
   } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+test('hook CLI runs when invoked via a symlink', () => {
+  const dir = mkdtempSync(join(tmpdir(),'gchan-hook-link-'));
+  try {
+    const linkPath = join(dir, 'tui-hook');
+    symlinkSync(resolve('bin/tui-hook.mjs'), linkPath);
+    const res = spawnSync(process.execPath, [linkPath], {
+      env: { ...process.env, GEMINI_CHAN_DATA_DIR: dir },
+      encoding: 'utf8',
+      input: JSON.stringify({ hookEventName: 'PreToolUse', conversationId: 'abc', toolName: 'read_file', args: { path: '/tmp/foo.ts' } })
+    });
+    assert.equal(res.status, 0);
+    assert.equal(res.stdout, '{"decision":"ask"}\n');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
