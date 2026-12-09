@@ -61,7 +61,15 @@ export const KO_ACTION_COPY = {
   edge_peek: '빼꼼 인사',
   holo_desk: '홀로그램 책상',
   holo_panels: '공중 패널 정리',
-  pout_turn: '삐짐 모드'
+  pout_turn: '삐짐 모드',
+  morning_stretch: '아침 기지개 ☀',
+  noon_wrist_stretch: '손목 스트레칭',
+  evening_lamp: '달빛 무드등 ☽',
+  bedtime_blanket: '별빛 이불 ☾',
+  planet_flick: '행성 톡톡 🪐',
+  head_tilt_wait: '갸웃 대기',
+  pet_nuzzle: '볼 비비기 ♡',
+  quota_half: '별병 절반 ✧'
 };
 
 /** @type {Record<string, string>} */
