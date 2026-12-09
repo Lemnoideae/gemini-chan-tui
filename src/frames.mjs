@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJsonAtomic } from './paths.mjs';
 
@@ -63,6 +63,7 @@ export function extractWebmFrames({
       continue;
     }
 
+    const webmStat = statSync(webmPath);
     const actionCacheDir = join(cacheDir, action.id);
     const manifestPath = join(actionCacheDir, '.manifest.json');
     const existing = /** @type {import('./types.d.ts').FrameManifest | null} */ (readJson(manifestPath));
@@ -73,6 +74,8 @@ export function extractWebmFrames({
       existing?.fps === fps &&
       existing?.width === width &&
       existing?.height === height &&
+      (existing.sourceSize === undefined || existing.sourceSize === webmStat.size) &&
+      (existing.sourceMtimeMs === undefined || existing.sourceMtimeMs === webmStat.mtimeMs) &&
       Array.isArray(existing.frames) &&
       existing.frames.length > 0 &&
       existing.frames.every(f => existsSync(join(actionCacheDir, f)))
@@ -117,6 +120,8 @@ export function extractWebmFrames({
       width,
       height,
       crop: { x: 40, y: 0, w: 560, h: 360 },
+      sourceMtimeMs: webmStat.mtimeMs,
+      sourceSize: webmStat.size,
       frames
     });
 

@@ -83,7 +83,7 @@ test('idle ambient excludes work without disabling manual or hook work', async (
   try {
     const engine = await createCompanionEngine({ paths: f.paths, random: () => 0.5 });
     const ambient = filterIdleAmbientActions(engine.actions);
-    assert.deepEqual(ambient.map(a => a.id).sort(), ['coffee', 'proud', 'music', 'waiting', 'magic', 'spin', 'wave', 'edge_peek'].sort());
+    assert.deepEqual(ambient.map(a => a.id).sort(), ['coffee', 'proud', 'music', 'waiting', 'magic', 'spin', 'wave', 'edge_peek', 'morning_stretch', 'noon_wrist_stretch', 'evening_lamp', 'bedtime_blanket', 'planet_flick', 'head_tilt_wait', 'quota_half'].sort());
     assert.ok(ambient.every(a => a.group !== 'work'));
     const forbidden = new Set(['thinking', 'coding', 'reading', 'searching', 'notes', 'wrench', 'holo_desk', 'holo_panels']);
     const t = Date.now();
@@ -941,7 +941,7 @@ test('working comet is suppressed for error, idle, name editing, missing time an
 test('bubble border palette reserves red for error and preserves precedence', () => {
   /** @type {import('../src/types.d.ts').ActionDef[]} */
   const actions = JSON.parse(readFileSync(join(PLUGIN_DIR, 'sidecars/gemini_chan/actions.json'), 'utf8'));
-  assert.equal(actions.length, 29);
+  assert.equal(actions.length, 37);
   for (const action of actions) {
     assert.equal(stateBorderColor(action.id, action.bubbleStyle) === '\x1b[38;5;203m', action.id === 'error', action.id);
   }
@@ -949,7 +949,7 @@ test('bubble border palette reserves red for error and preserves precedence', ()
     ['error', 203], ['proud', 114], ['reset_hype', 114], ['done', 114], ['spin', 114],
     ['magic', 177], ['sweat', 221], ['dangling', 215], ['pout_turn', 216],
     ['petting', 212], ['coding', 81], ['holo_desk', 81], ['wrench', 81],
-    ['thinking', 141], ['brainstorm', 141], ['low_quota', 214], ['idle', 111]
+    ['thinking', 141], ['brainstorm', 141], ['low_quota', 214], ['quota_half', 221], ['idle', 111]
   ]);
   for (const [pose, code] of colors) assert.equal(stateBorderColor(pose, undefined), `\x1b[38;5;${code}m`, pose);
   assert.equal(stateBorderColor('new_pose', 'burst'), '\x1b[38;5;221m');
@@ -1190,28 +1190,28 @@ test('picker parser handles modal keys, UTF-8 and Kitty responses', () => {
 test('pose picker filters, navigates, selects and fits small terminals', () => {
   const actions = JSON.parse(readFileSync(join(PLUGIN_DIR, 'sidecars/gemini_chan/actions.json'), 'utf8'));
   const items = buildPosePickerItems(actions, 'ko', key => translate('ko', key));
-  assert.equal(items.length, 30);
-  assert.equal(items.filter(item => item.oneShot).length, 4);
+  assert.equal(items.length, 38);
+  assert.equal(items.filter(item => item.oneShot).length, 12);
   assert.ok(filterPosePickerItems(items, 'wave').some(item => item.id === 'wave'));
   assert.ok(filterPosePickerItems(items, 'edge').some(item => item.id === 'edge_peek'));
   const koreanLabel = items.find(item => item.id === 'wave')?.label;
   assert.ok(koreanLabel);
   assert.ok(filterPosePickerItems(items, koreanLabel).some(item => item.id === 'wave'));
-  assert.equal(filterPosePickerItems(items, '').length, 30);
+  assert.equal(filterPosePickerItems(items, '').length, 38);
   const state = createPosePickerState();
   openPosePicker(state, items);
   /** @param {import('../src/types.d.ts').PosePickerEvent} event */
   const apply = event => applyPosePickerEvent(state, event, items, 3);
   assert.equal(apply({ type: 'confirm' }).selection?.kind, 'auto');
   apply({ type: 'move', dir: 'up' });
-  assert.equal(state.selectedIndex, 29);
-  assert.equal(state.scrollOffset, 27);
+  assert.equal(state.selectedIndex, 37);
+  assert.equal(state.scrollOffset, 35);
   apply({ type: 'move', dir: 'down' });
   assert.equal(state.selectedIndex, 0);
   apply({ type: 'page', dir: 'up' });
   assert.equal(state.selectedIndex, 0);
   apply({ type: 'jump', target: 'bottom' });
-  assert.equal(state.selectedIndex, 29);
+  assert.equal(state.selectedIndex, 37);
   apply({ type: 'enter_insert', position: 'end' });
   apply({ type: 'insert', text: 'wave' });
   assert.equal(state.mode, 'insert');
@@ -1395,6 +1395,34 @@ test('scale persists on actions but CLI overrides remain session-only, and heade
     for (let cols = 1; cols <= 80; cols++) assert.ok(displayWidth(formatHeader(snap, cols, true)) <= cols);
     assert.match(formatHeader({ ...snap, config: { ...snap.config, scale: '4x' } }, 80, true), /\[4X\]/);
     assert.doesNotMatch(formatHeader(snap, 5, true), /\[1X/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('frame extraction reuses legacy caches and invalidates changed source metadata', { timeout: 120000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-cache-'));
+  try {
+    const pluginDir = join(dir, 'plugin');
+    const cacheDir = join(dir, 'cache');
+    mkdirSync(join(pluginDir, 'sidecars/gemini_chan'), { recursive: true });
+    mkdirSync(join(pluginDir, 'assets/videos'), { recursive: true });
+    writeFileSync(join(pluginDir, 'sidecars/gemini_chan/actions.json'), JSON.stringify([{ id: 'idle' }]));
+    symlinkSync(join(PLUGIN_DIR, 'assets/videos/idle.webm'), join(pluginDir, 'assets/videos/idle.webm'));
+    const options = { pluginDir, cacheDir, fps: 1, width: 56, height: 36 };
+    const manifestPath = join(cacheDir, 'idle/.manifest.json');
+    assert.equal(extractWebmFrames(options)[0].status, 'extracted');
+    const original = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    assert.equal(typeof original.sourceSize, 'number');
+    assert.equal(typeof original.sourceMtimeMs, 'number');
+    assert.equal(extractWebmFrames(options)[0].status, 'cached');
+    const { sourceSize, sourceMtimeMs, ...legacy } = original;
+    writeJsonAtomic(manifestPath, legacy);
+    assert.equal(extractWebmFrames(options)[0].status, 'cached');
+    for (const changed of [{ sourceSize: sourceSize + 1 }, { sourceMtimeMs: sourceMtimeMs + 1 }]) {
+      writeJsonAtomic(manifestPath, { ...original, ...changed });
+      assert.equal(extractWebmFrames(options)[0].status, 'extracted');
+      assert.deepEqual(JSON.parse(readFileSync(manifestPath, 'utf8')), original);
+    }
+    assert.equal(extractWebmFrames({ ...options, force: true })[0].status, 'extracted');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -2009,6 +2037,12 @@ test('Korean localization has 10+ unique quotes per action, rejects terse labels
     const list = koQuotes.states[action.id];
     assert.ok(Array.isArray(list) && new Set(list).size >= 10, `expected >= 10 unique KO quotes for ${action.id}, got ${list?.length}`);
     checkWrappedPool(`states.${action.id}`, list);
+  }
+  for (const id of ['morning_stretch', 'noon_wrist_stretch', 'evening_lamp', 'bedtime_blanket', 'planet_flick', 'head_tilt_wait', 'pet_nuzzle', 'quota_half']) {
+    const pool = koQuotes.states[id];
+    assert.equal(pool.length, 10);
+    assert.equal(pool.filter((/** @type {string} */ q) => q.includes('{?name:')).length, 5);
+    checkWrappedPool(`states.${id}`, pool, ['', '지훈', '알렉스', '알렉산드리아공주']);
   }
   assert.ok(koQuotes.states.done.length >= 10);
   for (const id of ['proud', 'spin']) {

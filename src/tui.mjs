@@ -240,7 +240,7 @@ export function computeLayout(cols, rows) {
 }
 
 const POSE_BORDER_COLORS = new Map([
-  ['low_quota', 214],
+  ['low_quota', 214], ['quota_half', 221],
   ['done', 114], ['proud', 114], ['spin', 114], ['reset_hype', 114],
   ['magic', 177], ['sweat', 221], ['dangling', 215], ['pout_turn', 216],
   ['coding', 81], ['holo_desk', 81], ['wrench', 81],

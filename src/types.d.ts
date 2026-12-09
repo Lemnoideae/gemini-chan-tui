@@ -212,6 +212,8 @@ export interface FrameManifest {
   width: number;
   height: number;
   crop?: { x: number; y: number; w: number; h: number };
+  sourceMtimeMs?: number;
+  sourceSize?: number;
   frames: string[];
 }
 
