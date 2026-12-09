@@ -161,6 +161,7 @@ export interface ActionDef {
   icon?: string;
   oneShot?: boolean;
   idleAmbient?: boolean;
+  group?: string;
   video?: boolean;
   bubbleStyle?: string;
   playbackRate?: number;

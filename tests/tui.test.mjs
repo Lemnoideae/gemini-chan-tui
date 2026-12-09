@@ -17,7 +17,7 @@ import { decodePng } from '../src/png.mjs';
 import { createQuotaPoller } from '../src/quota-poller.mjs';
 import { createHalfblockRenderer, renderHalfblock } from '../src/render-halfblock.mjs';
 import { createKittyRenderer, DEFAULT_MAX_IMAGES } from '../src/render-kitty.mjs';
-import { createCompanionEngine, createFastPoseScheduler, createTokenReward, getPoseLayout } from '../src/state.mjs';
+import { createCompanionEngine, createFastPoseScheduler, createTokenReward, filterIdleAmbientActions, getPoseLayout, isTelemetryCancellingHookWork } from '../src/state.mjs';
 import { displayWidth, splitGraphemes, wrapText } from '../src/text.mjs';
 import { computeHeaderHitRegions, computeLayout, createBubbleDebugLogger, createInputDebugLogger, createMouseGestureController, createWheelGate, formatBubbleBox, formatHeader, formatHelpLines, formatMetrics, formatScaleBadge, MOUSE_DISABLE_SEQ, MOUSE_ENABLE_SEQ, TERMINAL_RESTORE_SEQ, preloadPoseLookahead, resolveMouseAction, resolveMouseZone, stateBorderColor, xterm256ToRgb } from '../src/tui.mjs';
 import { computeSpritePlacement, normalizeScale, SCALE_MODES } from '../src/sprite-geometry.mjs';
@@ -40,6 +40,98 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('pinned petting never increments affection without a manual pet', async () => {
+  for (const mode of /** @type {const} */ (['loop-end', 'immediate'])) {
+    const f = loopFixture();
+    try {
+      f.paths.tuiConfigPath = join(f.paths.runtimeDir, 'tui-config.json');
+      const engine = await createCompanionEngine({ paths: f.paths, transitionMode: mode });
+      const t = Date.now();
+      engine.selectPose('petting', { mode: 'loop' }, t);
+      for (let i = 0; i < 30; i++) {
+        const snap = engine.tick(t + i * 1000);
+        assert.equal(snap.pose, 'petting');
+        assert.equal(snap.config.petCount, 0);
+      }
+      engine.handleAction('pet', t + 30000);
+      assert.equal(engine.tick(t + 30000).config.petCount, 1);
+      assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath, 'utf8')).petCount, 1);
+    } finally { f.cleanup(); }
+  }
+});
+
+test('sweat label and picker search match the new wording', async () => {
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths });
+    const sweat = engine.actions.find(action => action.id === 'sweat');
+    assert.ok(sweat);
+    assert.equal(actionLabel('ko', sweat), '열심히 다듬는 중');
+    const items = buildPosePickerItems(engine.actions, 'ko', key => key);
+    for (const query of ['열심히', '다듬', 'sweat']) assert.ok(filterPosePickerItems(items, query).some(item => item.id === 'sweat'));
+    const quotes = JSON.parse(readFileSync(new URL('../src/quotes-ko.json', import.meta.url), 'utf8'));
+    assert.equal(new Set(quotes.states.sweat).size, 10);
+    assert.equal(new Set(quotes.workPoke.sweat).size, 2);
+  } finally { f.cleanup(); }
+});
+
+test('idle ambient excludes work without disabling manual or hook work', async () => {
+  const f = loopFixture();
+  try {
+    const engine = await createCompanionEngine({ paths: f.paths, random: () => 0.5 });
+    const ambient = filterIdleAmbientActions(engine.actions);
+    assert.deepEqual(ambient.map(a => a.id).sort(), ['coffee', 'proud', 'music', 'waiting', 'magic', 'spin', 'wave', 'edge_peek'].sort());
+    assert.ok(ambient.every(a => a.group !== 'work'));
+    const forbidden = new Set(['thinking', 'coding', 'reading', 'searching', 'notes', 'wrench', 'holo_desk', 'holo_panels']);
+    const t = Date.now();
+    for (let i = 0; i < 1000; i++) assert.ok(!forbidden.has(engine.tick(t + i * 1000).pose));
+    for (const id of ['reading', 'notes']) {
+      engine.selectPose(id, { mode: 'loop' }, t + 1000000);
+      assert.equal(engine.tick(t + 1000000).pose, id);
+    }
+    engine.handleAction('auto', t + 1000001);
+    f.hook({ event: 'PreToolUse', state: 'reading', updatedAt: t + 1000002, eventId: 'read' });
+    assert.equal(engine.tick(t + 1005002).pose, 'reading');
+  } finally { f.cleanup(); }
+});
+
+test('new explicit idle telemetry cancels only matching older hook work', async () => {
+  const t = Date.now();
+  const hook = { updatedAt: t, conversationId: 'conv' };
+  for (const state of ['idle', ' WAITING ', 'ready']) assert.equal(isTelemetryCancellingHookWork(hook, { agent_state: state, updatedAt: t + 1, session_id: 'conv' }), true);
+  for (const telemetry of [
+    { agent_state: 'idle', updatedAt: t },
+    { agent_state: 'idle', updatedAt: t - 1 },
+    { agent_state: 'idle', updatedAt: t + 1, conversation_id: 'other' },
+    { updatedAt: t + 1, conversation_id: 'conv', context_window: {} },
+    { agent_state: 'idle', updatedAt: NaN }
+  ]) assert.equal(isTelemetryCancellingHookWork(hook, telemetry), false);
+  for (const mode of /** @type {const} */ (['loop-end', 'immediate'])) {
+    for (const payload of [
+      { agent_state: 'idle', updatedAt: t },
+      { agent_state: 'idle', updatedAt: t - 1 },
+      { agent_state: 'idle', updatedAt: t + 1, conversation_id: 'other' },
+      { updatedAt: t + 1, conversation_id: 'conv', context_window: {} },
+      { agent_state: 'idle', updatedAt: t + 1, conversation_id: 'conv' }
+    ]) {
+      const f = loopFixture();
+      try {
+        f.hook({ event: 'PreToolUse', state: 'coding', tool: 'Read', updatedAt: t, eventId: 'work' });
+        const engine = await createCompanionEngine({ paths: f.paths, transitionMode: mode });
+        assert.equal(engine.tick(t).isAgentWorking, true);
+        writeJsonAtomic(f.paths.telemetryPath, payload);
+        const snap = engine.tick(t + 1);
+        const cancelled = payload.agent_state === 'idle' && payload.updatedAt > t && payload.conversation_id === 'conv';
+        assert.equal(snap.isAgentWorking, !cancelled);
+        if (cancelled) {
+          assert.equal(snap.tool, null);
+          assert.equal(snap.pose, 'idle');
+        } else assert.equal(snap.tool, 'Read');
+      } finally { f.cleanup(); }
+    }
+  }
+});
 
 test('local sleep and idle time boundaries and picker aliases', async () => {
   const at = (/** @type {number} */ h, /** @type {number} */ m) => new Date(2026, 5, 8, h, m).getTime();

@@ -1,6 +1,6 @@
 # Gemini-chan 한국어(`ko`) 페르소나 및 대사 작성 가이드
 
-Last updated: 2026-12-08 11:58 +0900
+Last updated: 2026-12-09 13:51 +0900
 
 이 문서는 `gemini-chan-tui`의 한국어(`ko`) 대사와 호칭을 추가·수정할 때 캐릭터의 일관성을 유지하기 위한 상시 기준서입니다.
 
@@ -91,7 +91,7 @@ Last updated: 2026-12-08 11:58 +0900
 | 분류 | 동작 ID | 감정 톤 & 핵심 소재 |
 | :--- | :--- | :--- |
 | **에이전트 작업** | `thinking`, `coding`, `reading`, `running`, `searching`, `wrench`, `notes`, `brainstorm`, `holo_desk`, `holo_panels` | 집중 · 몰입 · 지적 호기심 (`thinking` 추론, `coding` 구현/괄호 잠금, `reading` 정독/콘텍스트 소화, `running` 빌드/테스트 관전, `searching` 탐정 추적, `wrench` 리팩터링/조립, `notes` 메모/체크리스트, `brainstorm` 번뜩이는 영감, `holo_desk` 홀로그램 작업대, `holo_panels` 멀티 패널 동기화) |
-| **작업 결과 / 부하** | `done`, `error`, `sweat`, `proud` | `done` 성취감 · 하이파이브 / `error` 깜짝 하악질 · 신속한 원인 파악 다독임 / `sweat` 땀 뻘뻘 막판 스퍼트 / `proud` SOTA · 발도장 자랑 |
+| **작업 결과 / 부하** | `done`, `error`, `sweat`, `proud` | `done` 성취감 · 하이파이브 / `error` 깜짝 하악질 · 신속한 원인 파악 다독임 / `sweat` 땀 닦으며 열심히 다듬기 · 집중 수습 / `proud` SOTA · 발도장 자랑 |
 | **할당량** | `low_quota`, `reset_hype` | `low_quota` 할당량 부족 서운함 · 토큰 절약 애교 / `reset_hype` 리셋 환호 · 풀충전 텐션 폭발 |
 | **일상 / 대기 포즈** | `idle`, `waiting`, `sleeping`, `coffee`, `music`, `magic`, `spin`, `wave`, `dangling`, `eat_tokens`, `edge_peek` | `waiting` 얌전한 대기 / `sleeping` 햇살 낮잠 / `coffee` 커피 · 라떼 거품 / `music` 리듬 흥얼거림 / `magic` 별빛 마법 시전 / `spin` 빙그르르 기분 전환 / `wave` 반가운 손인사 / `dangling` 대롱대롱 장난기 / `eat_tokens` 토큰 · 참치 간식 먹방 / `edge_peek` 화면 끝 빼꼼 숨바꼭질 |
 | **상호작용 / 삐짐** | `petting`, `pout_turn` | `petting` 볼 붉힘 · 귀 뒤 쓰담쓰담 · 그르릉 애정 표현 / `pout_turn` 볼 부풀림 · 흥칫뿡 가벼운 츤데레 삐짐 |
