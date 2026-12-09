@@ -23,6 +23,26 @@ export const EDGE_PEEK_CLIP_RATIO_WIDE = 0.25;
 export const EDGE_PEEK_CLIP_RATIO_SQUARE = 0.20;
 const LATCH_TTL_MS = 15_000;
 const DEFAULT_BUBBLE_DURATION_MS = 6_200;
+const EXPLICIT_IDLE_TELEMETRY_STATES = new Set(['idle', 'waiting', 'ready']);
+
+/** @param {import('./types.d.ts').ActionDef[]} actions */
+export function filterIdleAmbientActions(actions) {
+  return actions.filter(action => action.idleAmbient === true && action.group !== 'work');
+}
+
+/**
+ * @param {import('./types.d.ts').HookSessionState | null} hook
+ * @param {import('./types.d.ts').TelemetryPayload | null} telemetry
+ */
+export function isTelemetryCancellingHookWork(hook, telemetry) {
+  if (!hook || !telemetry || typeof telemetry.agent_state !== 'string' ||
+      !EXPLICIT_IDLE_TELEMETRY_STATES.has(telemetry.agent_state.trim().toLowerCase()) ||
+      !Number.isFinite(hook.updatedAt) || !Number.isFinite(telemetry.updatedAt) ||
+      /** @type {number} */ (telemetry.updatedAt) <= /** @type {number} */ (hook.updatedAt)) return false;
+  const telConv = telemetry.conversation_id || telemetry.session_id || null;
+  const hookConv = hook.conversationId || null;
+  return !telConv || !hookConv || telConv === hookConv;
+}
 
 /**
  * @param {string} pose
@@ -664,7 +684,7 @@ export async function createCompanionEngine(options = {}) {
   const randomFn = typeof options.random === 'function' ? options.random : () => Math.random();
   const isWorkRecovering = pluginIsWorkRecovering
     ?? ((hook, now = Date.now()) => Boolean(typeof hook?.recoveryUntil === 'number' && hook.recoveryUntil > now && !(typeof hook?.errorUntil === 'number' && hook.errorUntil > now)));
-  const idleCycle = createIdleCycle(actions, randomFn);
+  const idleCycle = createIdleCycle(filterIdleAmbientActions(actions), randomFn);
   const schedulePose = createFastPoseScheduler({
     minPoseDwellMs: options.minPoseDwellMs ?? 0,
     workToIdleHoldMs: options.workToIdleHoldMs ?? 0,
@@ -695,6 +715,12 @@ export async function createCompanionEngine(options = {}) {
   let telemetryFp = null;
   /** @type {import('./types.d.ts').TelemetryPayload | null} */
   let telemetry = null;
+  /** @param {number} now */
+  function resolveActiveHookWork(now) {
+    const work = leasedWork(hookState, now);
+    if (!work) return null;
+    return isTelemetryCancellingHookWork(hookState, telemetry) ? null : work;
+  }
   /** @type {string | null} */
   let quotaSnapshotFp = null;
   /** @type {import('./types.d.ts').QuotaSnapshotFile | null} */
@@ -813,7 +839,9 @@ export async function createCompanionEngine(options = {}) {
     const nextHookFp = statFingerprint(paths.hookStatePath);
     if (nextHookFp !== hookFp) {
       hookFp = nextHookFp;
-      const convHint = telemetry?.conversation_id || telemetry?.session_id;
+      const telConv = telemetry?.conversation_id || telemetry?.session_id;
+      const mismatchedIdle = typeof telemetry?.agent_state === 'string' && EXPLICIT_IDLE_TELEMETRY_STATES.has(telemetry.agent_state.trim().toLowerCase()) && hookState?.conversationId && telConv && hookState.conversationId !== telConv;
+      const convHint = mismatchedIdle ? hookState?.conversationId : telConv;
       hookState = readHookState(paths.hookStatePath, join(paths.runtimeDir, 'active-conversation.json'), now, convHint || undefined);
       if (hookState?.eventId && hookState.eventId !== lastHookEventId) {
         lastHookEventId = hookState.eventId;
@@ -838,12 +866,14 @@ export async function createCompanionEngine(options = {}) {
         lastActivity = Math.max(lastActivity, telemetry.updatedAt);
       }
       // Re-resolve hook state for this conversation if hook file exists.
-      if (telemetry?.conversation_id || telemetry?.session_id) {
+      const telConv = telemetry?.conversation_id || telemetry?.session_id;
+      const mismatchedIdle = typeof telemetry?.agent_state === 'string' && EXPLICIT_IDLE_TELEMETRY_STATES.has(telemetry.agent_state.trim().toLowerCase()) && hookState?.conversationId && telConv && hookState.conversationId !== telConv;
+      if (telConv && !mismatchedIdle) {
         hookState = readHookState(
           paths.hookStatePath,
           join(paths.runtimeDir, 'active-conversation.json'),
           now,
-          telemetry.conversation_id || telemetry.session_id
+          telConv
         );
         maybeRefreshQuotaOnStop(hookState);
       }
@@ -1017,7 +1047,7 @@ export async function createCompanionEngine(options = {}) {
       manualOneShot = null;
     }
 
-    const activeWork = leasedWork(hookState, now);
+    const activeWork = resolveActiveHookWork(now);
     const telState = resolveActiveTelemetryState(now);
     const followTask = shouldFollowTask(activeWork, telState);
     if (!followTask && config.pinned && actionsById.has(config.pinned)) {
@@ -1094,7 +1124,7 @@ export async function createCompanionEngine(options = {}) {
    * @param {import('./types.d.ts').QuotaInfo} quotaInfo
    */
   function advanceLoopPose(now, quotaInfo) {
-    const work = leasedWork(hookState, now);
+    const work = resolveActiveHookWork(now);
     const tel = resolveActiveTelemetryState(now);
     const followTask = shouldFollowTask(work, tel);
     const recovering = Boolean(work && isWorkRecovering(hookState, now));
@@ -1182,6 +1212,9 @@ export async function createCompanionEngine(options = {}) {
 
     if (!manual && !latchedError && !pendingSleepStartle && currentPose === 'sleeping' && followTask && (work || (tel && tel !== 'error'))) {
       pendingSleepStartle = { started: false, expiresAt: now + LATCH_TTL_MS };
+      forceImmediateTransition = true;
+    }
+    if (currentSource === 'hook-work' && !work && isTelemetryCancellingHookWork(hookState, telemetry)) {
       forceImmediateTransition = true;
     }
     const canCommit = !hasTicked || loopCompleted || forceImmediateTransition;
@@ -1333,7 +1366,7 @@ export async function createCompanionEngine(options = {}) {
     if (config.transitionMode === 'loop-end') {
       advanceLoopPose(now, quotaInfo);
     } else {
-    const work = leasedWork(hookState, now);
+    const work = resolveActiveHookWork(now);
     const tel = resolveActiveTelemetryState(now);
     if (currentPose === 'sleeping' && !manualHold && !manualOneShot && shouldFollowTask(work, tel) && (work || (tel && tel !== 'error')) && !hookErrorActive && immediateSleepStartleUntil <= now) {
       const frames = resolveActionFrames(actionsById.get('error'), paths);
@@ -1462,7 +1495,7 @@ export async function createCompanionEngine(options = {}) {
     const activeSource = config.transitionMode === 'loop-end' ? currentSource : lastImmediateSource;
     const poseLabel = activeSource === 'sleep-startle' && config.language === 'ko' ? '화들짝 기상!' : actionLabel(config.language, action, now);
     const activeTelState = resolveActiveTelemetryState(now);
-    const isAgentWorking = Boolean(leasedWork(hookState, now)) || Boolean(activeTelState && activeTelState !== 'error');
+    const isAgentWorking = Boolean(resolveActiveHookWork(now)) || Boolean(activeTelState && activeTelState !== 'error');
     const modelName = telemetry?.model?.display_name
       || telemetry?.model?.id
       || ctxFallback?.modelName
@@ -1489,7 +1522,7 @@ export async function createCompanionEngine(options = {}) {
         cooldownRemainingMs: activeToyBurst ? 0 : Math.max(0, toyCooldownUntil - now)
       },
       modelName,
-      tool: hookState?.tool || null,
+      tool: !resolveActiveHookWork(now) && isTelemetryCancellingHookWork(hookState, telemetry) ? null : (hookState?.tool || null),
       config: { ...config },
       showHelp,
       /** @type {(key: string, values?: Record<string, string | number>) => string} */
@@ -1711,7 +1744,7 @@ export async function createCompanionEngine(options = {}) {
       }
       case 'play_toy': {
         refreshFiles(now);
-        const activeWork = leasedWork(hookState, now);
+        const activeWork = resolveActiveHookWork(now);
         const activeTel = resolveActiveTelemetryState(now);
         const isError = (typeof hookState?.errorUntil === 'number' && hookState.errorUntil > now) || activeTel === 'error';
         if (activeWork || activeTel || isError) {
@@ -1822,7 +1855,7 @@ export async function createCompanionEngine(options = {}) {
     refreshFiles(now);
     const tel = resolveActiveTelemetryState(now);
     grabWasSleeping = currentPose === 'sleeping';
-    grabWasWorking = Boolean(leasedWork(hookState, now) || (tel && tel !== 'error') || isWorking(currentPose));
+    grabWasWorking = Boolean(resolveActiveHookWork(now) || (tel && tel !== 'error') || isWorking(currentPose));
     lastActivity = now;
     clearPendingTokenReward();
     clearToyBurst(now);
