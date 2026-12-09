@@ -49,4 +49,5 @@ Wiki는 저장소의 `wiki/` 폴더가 원본입니다.
 
 1. `wiki/*.md`를 고쳐 PR을 보냅니다. 파일명이 페이지 제목이 되고, `_Sidebar.md`는 사이드바입니다.
 2. Wiki 페이지끼리, 그리고 저장소 파일로는 전체 URL(`https://github.com/Lemnoideae/gemini-chan-tui/wiki/...`, `.../blob/dev/...`)로 링크합니다. 상대 경로 링크는 Wiki에서 깨집니다.
-3. 병합 후 관리자가 `scripts/sync-wiki.sh`로 게시합니다. 인자 없이 실행하면 변경 내용만 보여 주고, `--push`를 붙여야 게시합니다.
+3. `dev`에 병합되면 [`Sync wiki` 워크플로](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/.github/workflows/sync-wiki.yml)가 `scripts/sync-wiki.sh --push`로 자동 게시합니다. Actions 탭에서 수동으로 실행할 수도 있습니다.
+4. 로컬에서 미리 보려면 `scripts/sync-wiki.sh`를 인자 없이 실행하세요. 게시하지 않고 바뀔 내용만 보여 줍니다.
