@@ -28,8 +28,10 @@ Usage: gemini-chan-overlay [options]
   --layer <top|overlay>      Wayland layer
   --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)
   --no-bubble --no-ctx --no-quota  Hide overlay components
+  --ctx-ring <always|click|hidden>  Context ring display mode
+  --quota-ring <always|click|hidden>  Quota ring display mode
   --always-show              Show even when Antigravity is absent
-  --lang <ko|en|ja|zh> --name <name>
+  --lang <ko|en|ja|zh|zh-TW> --name <name>
   --skin <auto|default|id>  Select outfit for this session
   --toggle | --show | --hide | --quit  Control the running overlay
   -h, --help                 Show this help
@@ -56,9 +58,9 @@ async function main(args) {
     if (['--toggle','--show','--hide','--quit'].includes(arg)) { if (remote) throw new Error('Choose one remote command'); remote = arg; continue; }
     if (arg === '--always-show') { options.alwaysShow = true; continue; }
     if (arg === '--no-bubble') { options.showBubble = false; continue; }
-    if (arg === '--no-ctx') { options.showCtx = false; continue; }
-    if (arg === '--no-quota') { options.showQuota = false; continue; }
-    if (!['--size','--anchor','--margin-x','--margin-y','--layer','--shadow','--lang','--name','--skin'].includes(arg) || i+1 >= args.length) throw new Error(`Invalid option: ${arg}`);
+    if (arg === '--no-ctx') { options.showCtx = false; options.ctxRingDisplay = 'hidden'; continue; }
+    if (arg === '--no-quota') { options.showQuota = false; options.quotaRingDisplay = 'hidden'; continue; }
+    if (!['--size','--anchor','--margin-x','--margin-y','--layer','--shadow','--lang','--name','--skin','--ctx-ring','--quota-ring'].includes(arg) || i+1 >= args.length) throw new Error(`Invalid option: ${arg}`);
     const value = args[++i];
     if (arg === '--size' || arg === '--margin-x' || arg === '--margin-y') {
       if (!(arg === '--size' ? /^\d+$/ : /^-?\d+$/).test(value)) throw new Error(`Invalid value for ${arg}`);
@@ -72,8 +74,12 @@ async function main(args) {
       if (value !== 'top' && value !== 'overlay') throw new Error('Invalid layer'); options.layer = value;
     } else if (arg === '--shadow') {
       if (!['off','soft','medium','strong'].includes(value)) throw new Error('Invalid shadow'); options.shadow = /** @type {import('../src/types.d.ts').OverlayShadow} */ (value);
+    } else if (arg === '--ctx-ring' || arg === '--quota-ring') {
+      if (value !== 'always' && value !== 'click' && value !== 'hidden') throw new Error('Invalid option: ' + arg);
+      if (arg === '--ctx-ring') { options.ctxRingDisplay = value; options.showCtx = value !== 'hidden'; }
+      else { options.quotaRingDisplay = value; options.showQuota = value !== 'hidden'; }
     } else if (arg === '--lang') {
-      if (!['ko','en','ja','zh'].includes(value)) throw new Error('Invalid language'); options.language = value;
+      if (!['ko','en','ja','zh','zh-TW'].includes(value)) throw new Error('Invalid language'); options.language = value;
     } else if (arg === '--skin') {
       const paths = getPaths();
       if (!isSkinSelection(value) || (value !== 'auto' && value !== 'default' && !discoverSkins(paths).has(value))) throw new Error('Invalid skin');

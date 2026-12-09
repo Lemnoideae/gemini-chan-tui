@@ -1,6 +1,6 @@
 # Gemini-chan 한국어(`ko`) 페르소나 및 대사 작성 가이드
 
-Last updated: 2026-12-09 20:42 +0900
+Last updated: 2026-12-09 22:36 +0900
 
 이 문서는 `gemini-chan-tui`의 한국어(`ko`) 대사와 호칭을 추가·수정할 때 캐릭터의 일관성을 유지하기 위한 상시 기준서입니다.
 
@@ -86,7 +86,7 @@ Last updated: 2026-12-09 20:42 +0900
 
 ## 4. 동작별 감정 톤 및 중복 방지 경계
 
-### 4.1 29개 동작 감정 톤 가이드
+### 4.1 37개 동작 감정 톤 가이드
 
 | 분류 | 동작 ID | 감정 톤 & 핵심 소재 |
 | :--- | :--- | :--- |
@@ -95,6 +95,9 @@ Last updated: 2026-12-09 20:42 +0900
 | **할당량** | `low_quota`, `reset_hype` | `low_quota` 할당량 부족 서운함 · 토큰 절약 애교 / `reset_hype` 리셋 환호 · 풀충전 텐션 폭발 |
 | **일상 / 대기 포즈** | `idle`, `waiting`, `sleeping`, `coffee`, `music`, `magic`, `spin`, `wave`, `dangling`, `eat_tokens`, `edge_peek` | `waiting` 얌전한 대기 / `sleeping` 햇살 낮잠 / `coffee` 커피 · 라떼 거품 / `music` 리듬 흥얼거림 / `magic` 별빛 마법 시전 / `spin` 빙그르르 기분 전환 / `wave` 반가운 손인사 / `dangling` 대롱대롱 장난기 / `eat_tokens` 토큰 · 참치 간식 먹방 / `edge_peek` 화면 끝 빼꼼 숨바꼭질 |
 | **상호작용 / 삐짐** | `petting`, `pout_turn` | `petting` 볼 붉힘 · 귀 뒤 쓰담쓰담 · 그르릉 애정 표현 / `pout_turn` 볼 부풀림 · 흥칫뿡 가벼운 츤데레 삐짐 |
+| **시간대 루틴** | `morning_stretch`, `noon_wrist_stretch`, `evening_lamp`, `bedtime_blanket` | 아침 기지개로 상쾌하게 시작 / 한낮 손목과 눈을 쉬게 하는 배려 / 저녁 조명의 아늑함 / 취침 전 포근한 이불과 졸음 |
+| **작은 놀이 / 기다림** | `planet_flick`, `head_tilt_wait` | 별과 행성을 가볍게 튕기는 호기심 / 고개를 갸웃하며 다정하게 기다리는 기대감 |
+| **애정 / 할당량** | `pet_nuzzle`, `quota_half` | 쓰다듬기에 얼굴을 부비는 친근한 애정 / 절반 남은 할당량을 살피며 차분하게 아껴 쓰자는 제안 |
 
 ### 4.2 `idle` / `ambient` 전용 5대 테마와 경계
 
@@ -117,7 +120,8 @@ Last updated: 2026-12-09 20:42 +0900
 
 | 풀 구분 | 현재 문장 수 | 비고 |
 | :--- | :--- | :--- |
-| `states` (29개 동작 합계) | **309** | `idle`: 26 / `thinking`, `coding`, `done`: 각 11 / 나머지 25개 동작: 각 10 |
+| `states` (37개 동작 합계) | **389** | `idle`: 26 / `thinking`, `coding`, `done`: 각 11 / 나머지 33개 동작: 각 10 |
+| `greetings` | **12** | `morning`: 6 / `late_night`: 6, 일일 첫 만남 인사 |
 | `workDone` (`proud`, `spin`) | **10** | `proud`: 5 / `spin`: 5, Antigravity 작업 종료 `Stop` 전용 |
 | `ambient` | **24** | `idle` 재생 시 결합되어 총 **50개** 고유 대기 대사 순환 |
 | `pout` (`work`, `idle`) | **12** | `work`: 6 / `idle`: 6 |
@@ -133,7 +137,7 @@ Last updated: 2026-12-09 20:42 +0900
 
 [tui.test.mjs](../tests/tui.test.mjs#L498-L546)가 아래 불변 조건을 자동 검증합니다.
 
-- **최소 개수**: 29개 모든 동작 각 **10개 이상** 고유 문장, `ambient` ≥ 12, `pout.work` / `pout.idle` ≥ 6, `workPoke.default` ≥ 4, `system.autoResume` / `system.nameSet` ≥ 4, `system.nameCleared` ≥ 3
+- **최소 개수**: 37개 모든 동작 각 **10개 이상** 고유 문장, `ambient` ≥ 12, `pout.work` / `pout.idle` ≥ 6, `workPoke.default` ≥ 4, `system.autoResume` / `system.nameSet` ≥ 4, `system.nameCleared` ≥ 3
 - **작업 종료 대사**: `workDone.proud` / `workDone.spin` 각 **5개 이상**; 대사에 `수염` / `whisker` 언급 0건.
 - **표시 폭 수용**: 말풍선 내부 폭 `innerW = 36` 기준 **최대 2줄** 안에 말줄임(`…`)이나 문자 잘림 없이 모두 들어갈 것 (테스트 기본 이름 `''`, `'지훈'`, `'알렉스'` 외에 14~16컬럼 긴 이름도 깨지지 않도록 길이 여유 권장)
 - **템플릿 무결성**: 치환 후 `{` 또는 `}` 잔존 0건, 빈 문자열 0건, `KO_ACTION_COPY` 라벨과 동일한 문장 0건

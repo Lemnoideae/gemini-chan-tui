@@ -14,6 +14,27 @@ function fixture() {
   return {dir, paths:{...getPaths(),runtimeDir:dir,hookStatePath:join(dir,'state.json'),hookHintPath:join(dir,'hint.json'),telemetryPath:join(dir,'telemetry.json'),tuiConfigPath:join(dir,'tui.json'),overlayConfigPath:join(dir,'overlay.json'),overlayPidPath:join(dir,'overlay.pid'),customQuotesPath:join(dir,'quotes.json'),quotaSnapshotPath:join(dir,'quota.json'),frameCacheDir:join(dir,'frames')}};
 }
 
+test('ring display modes migrate legacy flags and retain click on show', async () => {
+  const {dir,paths} = fixture();
+  const input = new PassThrough(), output = new PassThrough();
+  try {
+    writeJsonAtomic(paths.overlayConfigPath,{showCtx:false,showQuota:true});
+    const bridge = await createOverlayBridge({input,output,paths,engineOptions:{enableQuotaPolling:false}});
+    assert.equal(bridge.getOverlayConfig().ctxRingDisplay,'hidden');
+    assert.equal(bridge.getOverlayConfig().quotaRingDisplay,'always');
+    bridge.handleCommand({type:'set_config',patch:{ctxRingDisplay:'click',quotaRingDisplay:'hidden'}});
+    assert.equal(bridge.getOverlayConfig().showCtx,true);
+    assert.equal(bridge.getOverlayConfig().showQuota,false);
+    bridge.handleCommand({type:'set_config',patch:{showCtx:true}});
+    assert.equal(bridge.getOverlayConfig().ctxRingDisplay,'click');
+    bridge.handleCommand({type:'set_config',patch:{showCtx:false}});
+    assert.equal(bridge.getOverlayConfig().ctxRingDisplay,'hidden');
+    const saved = JSON.parse(readFileSync(paths.overlayConfigPath,'utf8'));
+    assert.equal(saved.ctxRingDisplay,'hidden'); assert.equal(saved.quotaRingDisplay,'hidden');
+    bridge.stop();
+  } finally { input.destroy(); output.destroy(); rmSync(dir,{recursive:true,force:true}); }
+});
+
 test('bridge validates config, emits snapshots and handles commands without losing saved overrides', async () => {
   const {dir, paths} = fixture();
   const input = new PassThrough(); const output = new PassThrough();
@@ -89,9 +110,11 @@ test('bridge menu commands update state and localized metadata', async () => {
     assert.equal(messages.at(-1).availableSkins.find((/** @type {any} */ skin)=>skin.id==='pajamas').label,'별빛 파자마');
     bridge.handleCommand({type:'set_skin',skinId:'../invalid'});
     assert.equal(messages.at(-1).config.skin,'pajamas');
-    for (const language of ['en','ja','zh','ko']) {
+    for (const language of ['en','ja','zh','zh-TW','ko']) {
       bridge.handleCommand({type:'set_language',language});
       assert.equal(messages.at(-1).config.language,language);
+      assert.ok(messages.at(-1).labels['ringDisplay.click']);
+      assert.notEqual(messages.at(-1).labels['ringDisplay.click'],'overlay.ringDisplay.click');
       assert.ok(messages.at(-1).labels.skin);
       assert.notEqual(messages.at(-1).labels.skin,'overlay.skin');
       assert.ok(messages.at(-1).labels.ctxCardTitle);
@@ -204,6 +227,10 @@ test('overlay CLI parses signed margins and --shadow', () => {
   const env = {...process.env,WAYLAND_DISPLAY:''};
   const run = (/** @type {string[]} */ ...args) => spawnSync(process.execPath,['bin/gemini-chan-overlay.mjs',...args],{env,encoding:'utf8'});
   assert.match(run('--help').stdout,/--shadow <off\|soft\|medium\|strong>/);
+  assert.equal(run('--ctx-ring','bad').status,2);
+  assert.equal(run('--quota-ring','bad').status,2);
+  assert.match(run('--lang','zh-TW').stderr,/WAYLAND_DISPLAY/);
+  assert.match(run('--ctx-ring','click','--quota-ring','hidden').stderr,/WAYLAND_DISPLAY/);
   assert.equal(run('--skin','../bad').status,2);
   assert.match(run('--shadow','bogus').stderr,/Invalid shadow/);
   assert.match(run('--margin-x','-5','--margin-y','-7','--shadow','soft','--layer','bad').stderr,/Invalid layer/);

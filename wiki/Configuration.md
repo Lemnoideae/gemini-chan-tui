@@ -32,7 +32,7 @@
 
 ## 사용자 대사 (`custom-quotes.json`)
 
-원본 플러그인과 같은 형식입니다. `states`의 키는 포즈(액션) ID이고, `ambient`는 대기 중 대사입니다. 최상위 `states`·`ambient`는 영어 대사에 더해지고, 다른 언어는 `languages` 아래에 같은 모양으로 넣습니다. 이 프로젝트는 `languages.ko`(한국어)도 읽습니다.
+원본 플러그인과 같은 형식입니다. `states`의 키는 포즈(액션) ID이고, `ambient`는 대기 중 대사입니다. 최상위 `states`·`ambient`는 영어 대사에 더해지고, 다른 언어는 `languages` 아래에 같은 모양으로 넣습니다. 이 프로젝트는 `languages.ko`(한국어)와 `languages["zh-TW"]`(중국어 번체)도 읽습니다.
 
 ```json
 {

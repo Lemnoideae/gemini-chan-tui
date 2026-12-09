@@ -1,6 +1,6 @@
 # Gemini-chan TUI 프로젝트 개요 · 실행 및 연동 가이드
 
-Last updated: 2026-12-09 20:53 +0900
+Last updated: 2026-12-09 22:36 +0900
 
 `gemini-chan-tui`는 Antigravity의 `gemini-chan-antigravity-pet` 플러그인을 터미널에서 단독으로 실행할 수 있도록 구현한 **Zero-dependency Node.js(ESM) TUI 컴패니언**입니다([package.json](../package.json#L1-L14)).  
 원본 플러그인 디렉터리(`~/.gemini/config/plugins/gemini-chan/`)를 수정하지 않고 읽기 전용으로 유지한 채 에셋과 코어 스케줄링·컨텍스트 모듈을 재사용하며, Kitty Graphics / Unicode Truecolor 하프블록 듀얼 렌더러, 실시간 상태줄 브리지, 한국어 페르소나 및 호칭/조사 시스템을 제공합니다([state.mjs](../src/state.mjs#L219-L250), [PERSONA.md](PERSONA.md#L7-L8)).
@@ -14,7 +14,7 @@ Last updated: 2026-12-09 20:53 +0900
 | [261208-1215-project_overview.md](261208-1215-project_overview.md) | 프로젝트 목적, 실행 환경, CLI 옵션, TUI 단축키, 환경변수·런타임 파일 계약, 테스트 현황 |
 | [261208-1215-architecture_and_code_map.md](261208-1215-architecture_and_code_map.md) | 시스템 아키텍처 다이어그램, `bin/`·`src/`·`tests/` 모듈별 코드 맵, 원본 플러그인 의존 경계, 상태 엔진 우선순위 |
 | [261208-1215-rendering_and_i18n_internals.md](261208-1215-rendering_and_i18n_internals.md) | `ffmpeg` 프레임 추출 파이프라인, Kitty/Halfblock 렌더러 내부, TUI 레이아웃·리사이즈 복구, 입력 파서·폭 계산, 한국어 i18n/호칭 엔진 |
-| [PERSONA.md](PERSONA.md) | 한국어(`ko`) 캐릭터 페르소나, 말투 규칙, 조사 템플릿 문법, 29개 동작 톤 및 대사 검증 기준서 |
+| [PERSONA.md](PERSONA.md) | 한국어(`ko`) 캐릭터 페르소나, 말투 규칙, 조사 템플릿 문법, 37개 동작 톤 및 대사 검증 기준서 |
 
 ---
 
@@ -22,9 +22,9 @@ Last updated: 2026-12-09 20:53 +0900
 
 - **Zero npm runtime dependency**: [package.json](../package.json#L1-L14)에 외부 `dependencies`가 없으며, Node.js 내장 모듈(`node:fs`, `node:os`, `node:path`, `node:url`, `node:zlib`, `node:child_process`, `node:string_decoder`, `node:test`)만 사용합니다.
 - **듀얼 스프라이트 렌더러**: Kitty Graphics 프로토콜([render-kitty.mjs](../src/render-kitty.mjs#L27-L200))과 순수 JS PNG 디코더 기반 Unicode Truecolor 하프블록(`▀`/`▄`) 렌더러([render-halfblock.mjs](../src/render-halfblock.mjs#L50-L164), [png.mjs](../src/png.mjs#L19-L153))를 모두 지원하며 실행 중 `Alt+A`로 즉시 전환할 수 있습니다.
-- **24fps 애니메이션 + 정적 폴백**: 원본 플러그인의 VP9 WebM 클립(`alpha_mode=1`)을 `ffmpeg`로 24fps 256×256 투명 PNG 시퀀스로 추출·캐싱하며, 캐시가 없으면 플러그인의 2프레임 정적 PNG(`assets/states/`)로 자동 폴백합니다([frames.mjs](../src/frames.mjs#L26-L139)).
-- **실시간 에이전트 연동**: 훅 상태 파일(`state.json`), `agy` `statusLine` 브리지(`cli-telemetry.json`), 트랜스크립트 컨텍스트 폴백을 결합해 29개 포즈·컨텍스트 사용량·모델 할당량(Quota)을 실시간으로 반영합니다([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123), [state.mjs](../src/state.mjs#L390-L626)).
-- **한국어 기본 페르소나 및 호칭**: 기본 언어가 `ko`(`KO → EN → JA → ZH`)이며, 플레이어 이름 설정(`--name` 또는 `n` 키)과 받침 판별 한국어 조사 자동 치환(`{name:아/야}` 등)을 지원합니다([i18n-ko.mjs](../src/i18n-ko.mjs#L9-L10), [player-name.mjs](../src/player-name.mjs#L43-L149)).
+- **24fps 애니메이션 + 정적 폴백**: 원본 플러그인의 VP9 WebM 클립(`alpha_mode=1`)을 `ffmpeg`로 24fps 기본 392×252 투명 PNG 시퀀스로 추출·캐싱하며, 캐시가 없으면 플러그인의 2프레임 정적 PNG(`assets/states/`)로 자동 폴백합니다([frames.mjs](../src/frames.mjs#L26-L139)).
+- **실시간 에이전트 연동**: 훅 상태 파일(`state.json`), `agy` `statusLine` 브리지(`cli-telemetry.json`), 트랜스크립트 컨텍스트 폴백을 결합해 37개 포즈·컨텍스트 사용량·모델 할당량(Quota)을 실시간으로 반영합니다([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123), [state.mjs](../src/state.mjs#L390-L626)).
+- **한국어 기본 페르소나 및 호칭**: 기본 언어가 `ko`(`KO → EN → JA → ZH → ZH-TW`)이며, 플레이어 이름 설정(`--name` 또는 `n` 키)과 받침 판별 한국어 조사 자동 치환(`{name:아/야}` 등)을 지원합니다([i18n-ko.mjs](../src/i18n-ko.mjs#L9-L10), [player-name.mjs](../src/player-name.mjs#L43-L149)).
 
 ---
 
@@ -47,12 +47,17 @@ Last updated: 2026-12-09 20:53 +0900
 | 옵션 | 설명 | 기본값 / 동작 |
 | :--- | :--- | :--- |
 | `--renderer <auto\|kitty\|halfblock>` | 스프라이트 렌더러 지정 (`--renderer=...` 형식 지원) | `auto` 지정 시 저장 설정 또는 환경 자동 감지 ([state.mjs](../src/state.mjs#L118-L123), [L253-L255](../src/state.mjs#L253-L255)) |
-| `--lang <ko\|en\|ja\|zh>` | UI 및 대사 언어 지정 (`--lang=...` 형식 지원) | 기본 `ko` (레거시 `en` 설정은 1회 자동 마이그레이션) ([state.mjs](../src/state.mjs#L256-L260)) |
+| `--lang <ko\|en\|ja\|zh\|zh-TW>` | UI 및 대사 언어 지정 (`--lang=...` 형식 지원) | 기본 `ko` (레거시 `en` 설정은 1회 자동 마이그레이션) ([state.mjs](../src/state.mjs#L256-L260)) |
+| `--skin <auto\|default\|id>` | 이번 세션의 의상 선택 | 자동, 기본 또는 발견된 팩 ID |
 | `--name <name>` | 플레이어 이름 설정 (`""` 전달 시 해제) | `tui-config.json`에 영구 저장 ([state.mjs](../src/state.mjs#L261-L287)) |
 | `--extract-frames` | 24fps WebM 프레임을 강제 추출(`force: true`) 후 종료 | 캐시 디렉터리에 PNG 시퀀스 생성 ([gemini-chan-tui.mjs](../bin/gemini-chan-tui.mjs#L69-L81)) |
 | `-h`, `--help` | CLI 도움말 및 TUI 단축키 안내 출력 | 종료 코드 `0` ([gemini-chan-tui.mjs](../bin/gemini-chan-tui.mjs#L44-L46)) |
 
-### 4.2 `extract-frames` ([bin/extract-frames.mjs](../bin/extract-frames.mjs#L1-L56))
+### 4.2 Wayland 오버레이 옵션
+
+`gemini-chan-overlay`의 `--skin <auto|default|id>`는 이번 세션의 의상을 선택합니다. `--ctx-ring <always|click|hidden>`과 `--quota-ring <always|click|hidden>`은 각 링의 표시 방식을 정하며 기본은 `always`입니다. 기존 `--no-ctx`, `--no-quota`는 해당 링을 숨깁니다. 전체 옵션은 [Wayland Overlay](../wiki/Wayland-Overlay.md)를 참고하세요.
+
+### 4.3 `extract-frames` ([bin/extract-frames.mjs](../bin/extract-frames.mjs#L1-L56))
 
 `npm run extract-frames`로 실행할 수 있으며, 프레임 추출 파라미터를 세밀하게 제어합니다.
 
@@ -60,9 +65,9 @@ Last updated: 2026-12-09 20:53 +0900
 | :--- | :--- | :--- |
 | `--force` | 기존 `.manifest.json` 캐시를 무시하고 전체 재추출 | `false` |
 | `--fps <int>` | 추출 초당 프레임 수(양의 정수) | `24` (`DEFAULT_FPS`) |
-| `--size <int>` | 정사각 출력 해상도 px(양의 정수) | `256` (`DEFAULT_SIZE`) |
+| `--size <int>` | 출력 폭 px(양의 정수; 높이는 기본 종횡비 유지) | `392` (`DEFAULT_SIZE`) |
 
-### 4.3 `statusline-bridge` ([bin/statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123))
+### 4.4 `statusline-bridge` ([bin/statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123))
 
 `agy` 등의 CLI `statusLine` 훅에서 표준 입력(`stdin`)으로 전달하는 JSON 텔레메트리를 수신합니다.
 
@@ -82,10 +87,12 @@ Last updated: 2026-12-09 20:53 +0900
 | `p` / `P` / `Space` | 쓰다듬기 (수면 중 깨우기 포함) | `pet` | `petCount` 증가 및 설정 저장([state.mjs](../src/state.mjs#L637-L655)) |
 | `t` / `T` | 작업 중 콕 찌르기 | `poke` | 작업 중 찌르기 대사 및 반복 시 `pout_turn` 유발([state.mjs](../src/state.mjs#L656-L662)) |
 | `f` / `F` | 토큰 간식 주기 | `feed` | `eat_tokens` 원샷 포즈 및 말풍선 표시([state.mjs](../src/state.mjs#L663-L667)) |
-| `m` / `M` / `]` / `[` | 다음 / 이전 포즈 고정 | `pin_next` / `pin_prev` | `autoMode = false` 전환 후 `oneShot !== true` 동작 순환([state.mjs](../src/state.mjs#L241), [L668-L679](../src/state.mjs#L668-L679)) |
+| `m` / `M` | 포즈 선택 피커 | `open_pose_picker` | 검색 후 포즈 선택 |
+| `]` / `[` | 다음 / 이전 포즈 고정 | `pin_next` / `pin_prev` | 자동 모드를 끄고 포즈 순환 |
 | `a` / `A` | 자동 모드 복귀 | `auto` | `autoMode = true`, `pinned = null` 복원([state.mjs](../src/state.mjs#L680-L690)) |
 | `n` / `N` | 플레이어 이름 인라인 편집 | `edit_name` | 도움말이 열려 있으면 닫고 이름 입력 모드 진입([tui.mjs](../src/tui.mjs#L564-L571)) |
-| `l` / `L` | 언어 순환 (`KO → EN → JA → ZH`) | `cycle_language` | 설정 저장 및 활성 말풍선 즉시 갱신([state.mjs](../src/state.mjs#L691-L707)) |
+| `o` / `O` | 다음 의상 순환 | `cycle_skin` | 자동·기본·발견된 스킨 팩 선택 |
+| `l` / `L` | 언어 순환 (`KO → EN → JA → ZH → ZH-TW`) | `cycle_language` | 설정 저장 및 활성 말풍선 즉시 갱신([state.mjs](../src/state.mjs#L691-L707)) |
 | `b` / `B` | 말풍선 켜기 / 끄기 | `toggle_bubbles` | `showBubble` 토글 및 저장([state.mjs](../src/state.mjs#L708-L712)) |
 | `?` | 단축키 도움말 오버레이 토글 | `toggle_help` | 스프라이트 영역에 중앙 박스 오버레이 렌더링([tui.mjs](../src/tui.mjs#L426-L430)) |
 | `q` / `Q` / `Ctrl+C` | 종료 | `quit` | Kitty 이미지 메모리 해제·커서 복구·Alternate Screen 이탈([tui.mjs](../src/tui.mjs#L268-L298)) |
@@ -121,13 +128,16 @@ Last updated: 2026-12-09 20:53 +0900
 | `<runtimeDir>/cli-telemetry.json` | `bin/statusline-bridge.mjs` | `model`, `context_window`, `quota`, `agent_state`, `updatedAt` 저장 (`0o600` 원자적 쓰기) |
 | `<runtimeDir>/tui-config.json` | `src/state.mjs` (`persistConfig`) | `configVersion: 2`, `renderer`, `language`, `playerName`, `petCount`, `showBubble`, `quietBubbles`, `autoMode`, `pinned` 저장 ([state.mjs](../src/state.mjs#L265-L283)) |
 | `<runtimeDir>/custom-quotes.json` | 사용자 (핫 리로드 감시) | 사용자 정의 대사 오버라이드(`statFingerprint` 변경 시 자동 재병합) ([state.mjs](../src/state.mjs#L289-L312)) |
-| `<frameCacheDir>/<actionId>/.manifest.json` | `src/frames.mjs` | `version: 1`, `fps`, `size`, 정렬된 `frames` PNG 목록 (`001.png`, …) ([frames.mjs](../src/frames.mjs#L94-L99)) |
+| `<runtimeDir>/packs/skins/` | 사용자 | 사용자 스킨 팩 (`skinPacksDir`) |
+| `<runtimeDir>/routine-greetings.json` | 루틴 인사 공유 | 표면·날짜별 인사 기록 |
+| `<frameCacheDir>/_skins/<packId>/<actionId>/` | `src/frames.mjs` | 스킨별 격리 프레임 캐시 |
+| `<frameCacheDir>/<actionId>/.manifest.json` | `src/frames.mjs` | `version: 2`, `fps`, `width`, `height`, 원본 메타데이터와 정렬된 `frames` PNG 목록 (`001.png`, …) ([frames.mjs](../src/frames.mjs#L94-L99)) |
 
 ---
 
 ## 7. 테스트 현황 (Verified)
 
-`npm test` (`node --test tests/*.test.mjs`)는 외부 실행기 없이 Node 내장 테스트 러너로 동작하며, [tests/tui.test.mjs](../tests/tui.test.mjs#L1-L1223)의 **37개 테스트**가 모두 통과함을 확인했습니다.
+`npm test`는 Node 내장 테스트 러너로 동작합니다. 2026-12-09 검증에서 전체 **140개** 테스트가 통과했으며, [tests/tui.test.mjs](../tests/tui.test.mjs)에는 `test(...)` 선언 100개가 있습니다.
 
 | 검증 영역 | 테스트 범위 |
 | :--- | :--- |
@@ -136,4 +146,4 @@ Last updated: 2026-12-09 20:53 +0900
 | **프레임 타이밍** | 24fps WebM 캐시 매니페스트 및 `playbackRate` 반영(`60ms` 상한 미적용) |
 | **입력 파서 & 폭 계산** | `Alt+A` ESC/CSI-u 변형 및 맨 `r`/`R` 미할당, 분할된 Kitty APC 에러·한글 UTF-8 재조합, `n` 키 및 `feedText`, VS16/ZWJ 이모지·좁은 힌트 폭(`<= 40` cols) |
 | **브리지 & 레이아웃** | `statusline-bridge.mjs` 원자적 파일 쓰기·단일 행 출력·잘못된 입력 시 `0` 종료, `computeLayout`의 모든 터미널 높이 경계 준수 |
-| **상태 엔진 & 한국어 페르소나** | 기본 1루프 경계 전환(최신 상태 병합, 짧은 `hook-error` 래치, 수동 즉시 선점, `pet` 연타 토큰 보존, Kitty 대기 포즈 프리로드), 명시적 `immediate`(`0ms` dwell)·원샷 선점, 29개 동작 × 10개+ 고유 대사·`innerW = 36` 2줄 이내 개행·레거시 `en → ko` 마이그레이션, `player-name.mjs` 받침 조사·조건부 템플릿·`wrapPetPokes` |
+| **상태 엔진 & 한국어 페르소나** | 기본 1루프 경계 전환(최신 상태 병합, 짧은 `hook-error` 래치, 수동 즉시 선점, `pet` 연타 토큰 보존, Kitty 대기 포즈 프리로드), 명시적 `immediate`(`0ms` dwell)·원샷 선점, 37개 동작 × 10개+ 고유 대사·`innerW = 36` 2줄 이내 개행·레거시 `en → ko` 마이그레이션, `player-name.mjs` 받침 조사·조건부 템플릿·`wrapPetPokes` |

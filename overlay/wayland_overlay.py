@@ -349,6 +349,18 @@ def text(cr, value, x, y, width, size: float = 10, center=False, lines=1, weight
     cr.new_path()
 
 
+LANG_OPTIONS = (('ko', '한국어'), ('en', 'English'), ('ja', '日本語'), ('zh', '简体中文'), ('zh-TW', '繁體中文'))
+
+
+def ring_display(cfg, kind):
+    mode = cfg.get('ctxRingDisplay' if kind == 'ctx' else 'quotaRingDisplay')
+    return mode if mode in ('always', 'click', 'hidden') else ('always' if cfg.get('showCtx' if kind == 'ctx' else 'showQuota', True) else 'hidden')
+
+
+def has_click_rings(cfg):
+    return bool(cfg.get('showCharacter', True)) and any(ring_display(cfg, kind) == 'click' for kind in ('ctx', 'quota'))
+
+
 def build_menu_spec(snap):
     labels = snap.get('labels') or {}
     cfg = snap.get('overlayConfig') or {}
@@ -375,7 +387,10 @@ def build_menu_spec(snap):
 
     visible = snap.get('characterVisible', True)
     widgets = [item(key, 'check', patch(field, not cfg.get(field, True)), cfg.get(field, True))
-               for key, field in (('character', 'showCharacter'), ('bubble', 'showBubble'), ('ctx', 'showCtx'), ('quota', 'showQuota'))]
+               for key, field in (('character', 'showCharacter'), ('bubble', 'showBubble'))]
+    for kind, field in (('ctx', 'ctxRingDisplay'), ('quota', 'quotaRingDisplay')):
+        widgets.append(submenu(kind, [item(f'{kind}.{mode}', 'radio', patch(field, mode), ring_display(cfg, kind) == mode,
+                                          title=label('ringDisplay.' + mode)) for mode in ('always', 'click', 'hidden')]))
     poses = [item('pose.auto', 'radio', {'type': 'select_pose', 'poseId': None}, not config.get('pinned'), title=label('auto'))]
     for group in ('work', 'reaction', 'vibe'):
         children = [item('pose.' + action['id'], 'radio', {'type': 'select_pose', 'poseId': action['id']}, config.get('pinned') == action['id'], title=action.get('label', action['id']))
@@ -390,7 +405,7 @@ def build_menu_spec(snap):
     pools += [item('pool.separator', 'separator'), item('refreshQuota', command={'type': 'action', 'name': 'refresh_quota'})]
     skins = [item('skin.auto', 'radio', {'type': 'set_skin', 'skinId': 'auto'}, config.get('skin', 'auto') == 'auto', title=label('skinAuto'))]
     skins += [item('skin.' + skin['id'], 'radio', {'type': 'set_skin', 'skinId': skin['id']}, config.get('skin', 'auto') == skin['id'], title=skin.get('label') or (label('skinDefault') if skin['id'] == 'default' else skin.get('name', skin['id']))) for skin in snap.get('availableSkins', []) if skin.get('id')]
-    languages = [item('language.' + lang, 'radio', {'type': 'set_language', 'language': lang}, config.get('language', 'ko') == lang, title=title) for lang, title in (('ko', '한국어'), ('en', 'English'), ('ja', '日本語'), ('zh', '中文'))]
+    languages = [item('language.' + lang, 'radio', {'type': 'set_language', 'language': lang}, config.get('language', 'ko') == lang, title=title) for lang, title in LANG_OPTIONS]
     return [item('visibility', command={'type': 'set_visibility', 'mode': 'toggle'}, title=label('hide' if visible else 'show')),
             item('alwaysShow', 'check', {'type': 'set_always_show', 'enabled': not cfg.get('alwaysShow', False)}, cfg.get('alwaysShow', False)),
             submenu('widgets', widgets), item('separator.1', 'separator'),
@@ -446,8 +461,12 @@ def build_tray_menu_spec(snap):
     flat = []
     for entry in build_menu_spec(snap):
         if entry.get('id') == 'poses':
-            for child in entry.get('children', []):
-                flat.append(child)
+            flat.extend(entry.get('children', []))
+            continue
+        if entry.get('id') == 'widgets':
+            children = entry.get('children', [])
+            flat.append({**entry, 'children': [child for child in children if child.get('kind') != 'submenu']})
+            flat.extend(child for child in children if child.get('kind') == 'submenu')
             continue
         flat.append(entry)
     return flat
@@ -749,7 +768,7 @@ class RingWindow(PopoverHost):
         if self.pending_position is not None and (snap.get('overlayConfig') or {}).get(self.pos_field) == self.pending_position:
             self.pending_position = None
 
-    def sync(self, snap, char_x, char_y, char_w, char_h):
+    def sync(self, snap, char_x, char_y, char_w, char_h, rings_revealed=False):
         self.snap = snap
         cfg = snap.get('overlayConfig') or {}
         anchor = cfg.get('anchor', 'bottom-right')
@@ -773,7 +792,8 @@ class RingWindow(PopoverHost):
         key = self._draw_key()
         self.resize(force_draw=key != getattr(self, 'draw_key', None))
         self.draw_key = key
-        visible = bool(snap.get('characterVisible')) and bool(cfg.get('showCtx' if self.kind == 'ctx' else 'showQuota', True))
+        mode = ring_display(cfg, self.kind)
+        visible = bool(snap.get('characterVisible')) and (mode == 'always' or (mode == 'click' and rings_revealed))
         if self.window.get_visible() != visible:
             self.window.set_visible(visible)
 
@@ -970,6 +990,7 @@ class Overlay(PopoverHost):
         self.layout_key = None
         self.margin_key = None
         self.edge_docked = False
+        self.rings_revealed = False
         self.edge_right_x = None
         self.popover = None
         self.tray = StatusNotifierTray(on_activate=lambda: send({'type': 'set_visibility', 'mode': 'toggle'}), on_command=send, on_secondary=lambda: send({'type': 'action', 'name': 'feed'}))
@@ -1087,13 +1108,15 @@ class Overlay(PopoverHost):
 
     def sync_rings(self):
         cfg = self.snap.get('overlayConfig') or {}
+        if not self.snap.get('characterVisible') or not has_click_rings(cfg):
+            self.rings_revealed = False
         layout = self.snap.get('poseLayout') or {}
         size = int(cfg.get('size', 220))
         sprite_w, _ = sprite_dimensions(size, int(layout.get('srcWidth') or 392), int(layout.get('srcHeight') or 252))
         width = overlay_width(sprite_w)
         for ring in (getattr(self, 'ctx_window', None), getattr(self, 'quota_window', None)):
             if ring:
-                ring.sync(self.snap, *self.current_margin, width, overlay_height(size))
+                ring.sync(self.snap, *self.current_margin, width, overlay_height(size), getattr(self, 'rings_revealed', False))
 
     def _layout_size(self):
         cfg = self.snap.get('overlayConfig') or {}
@@ -1451,6 +1474,9 @@ class Overlay(PopoverHost):
         elif self.hit('toy', *self.drag_start):
             send({'type': 'action', 'name': 'play_toy'})
         elif self.hit('sprite', *self.drag_start):
+            if has_click_rings(self.snap.get('overlayConfig') or {}):
+                self.rings_revealed = not getattr(self, 'rings_revealed', False)
+                self.sync_rings()
             send({'type': 'action', 'name': 'pet'})
 
     def middle_click(self, _gesture, _count, x, y):

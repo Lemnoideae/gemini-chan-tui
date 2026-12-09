@@ -10,7 +10,7 @@ gemini-chan-tui [options]
 | :--- | :--- |
 | `--renderer <auto\|kitty\|halfblock>` | 스프라이트 렌더러 (기본 `auto`) |
 | `--scale <auto\|1x\|2x\|3x\|4x\|5x\|6x>` | 이번 세션의 배율 (`1`–`6`도 허용) |
-| `--lang <ko\|en\|ja\|zh>` | UI·대사 언어 (기본 `ko`) |
+| `--lang <ko\|en\|ja\|zh\|zh-TW>` | UI·대사 언어 (기본 `ko`) |
 | `--name <name>` | 플레이어 이름 저장 (`""`이면 해제) |
 | `--skin <auto\|default\|id>` | 이번 세션의 의상 선택 |
 | `--mouse` / `--no-mouse` | 이번 세션의 터미널 마우스 입력 켜기 / 끄기 |
@@ -55,7 +55,7 @@ Antigravity가 실행 중이 아니면 캐릭터 대신 `Antigravity 대기 중`
 | `]` / `[` | 다음 / 이전 포즈 고정 |
 | `a` | 자동 모드(에이전트 연동)로 복귀 |
 | `n` | 플레이어 이름 편집 |
-| `l` | 언어 순환 (`KO → EN → JA → ZH`) |
+| `l` | 언어 순환 (`KO → EN → JA → ZH → ZH-TW`) |
 | `o` / `O` | 의상 순환 (자동 / 기본 / 스킨 팩) |
 | `b` | 말풍선 켜기 / 끄기 |
 | `x` | 터미널 마우스 입력 켜기 / 끄기 |

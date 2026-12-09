@@ -31,14 +31,15 @@ gemini-chan-overlay --quit     # 종료
 | `--margin-x <px>` / `--margin-y <px>` | 기준 모서리에서의 거리, 음수 허용 | `24` / `24` |
 | `--layer <top\|overlay>` | Wayland 레이어 | `top` |
 | `--shadow <off\|soft\|medium\|strong>` | 그림자 세기 | `medium` |
-| `--no-bubble`, `--no-ctx`, `--no-quota` | 말풍선·CTX 링·Quota 링 숨김 | 모두 표시 |
+| `--no-bubble`, `--no-ctx`, `--no-quota` | 말풍선·CTX 링·Quota 링 숨김 (`--no-ctx`/`--no-quota`는 해당 링 `hidden`) | 모두 표시 |
+| `--ctx-ring <always\|click\|hidden>`, `--quota-ring <always\|click\|hidden>` | 각 링 표시 방식 | `always` |
 | `--always-show` | Antigravity가 없어도 표시 | 꺼짐 |
-| `--lang <ko\|en\|ja\|zh>`, `--name <name>` | 언어, 플레이어 이름 | TUI와 공유 |
+| `--lang <ko\|en\|ja\|zh\|zh-TW>`, `--name <name>` | 언어, 플레이어 이름 | TUI와 공유 |
 | `--skin <auto\|default\|id>` | 이번 세션의 의상 선택 | TUI와 공유 |
 | `--toggle`, `--show`, `--hide`, `--quit` | 실행 중인 오버레이 제어 | - |
 | `-h`, `--help` | 도움말 출력 | - |
 
-음수 마진은 말풍선 바깥의 투명 여백만큼 허용되어, 말풍선을 화면 가장자리에 딱 붙일 수 있습니다. 화면 밖으로 나가는 위치는 자동으로 안쪽으로 당겨집니다. 옵션과 메뉴에서 바꾼 설정은 `overlay-config.json`에 저장되어 다음 실행에도 유지됩니다.
+음수 마진은 말풍선 바깥의 투명 여백만큼 허용되어, 말풍선을 화면 가장자리에 딱 붙일 수 있습니다. 화면 밖으로 나가는 위치는 자동으로 안쪽으로 당겨집니다. 메뉴에서 바꾼 설정은 `overlay-config.json`에 저장됩니다. CLI 옵션은 이번 세션에만 적용되며, 같은 링 옵션이 반복되면 마지막 옵션이 우선합니다.
 
 ## 마우스
 
@@ -49,6 +50,7 @@ gemini-chan-overlay --quit     # 종료
 | `CTX` 링 | 상세 카드 열기·닫기 / 링 이동 | 백분율·토큰 표시 전환 | - |
 | `Quota` 링 | 상세 카드 열기·닫기 / 링 이동 | `Quota` 새로고침 | `Quota` 풀 순환 |
 
+- `click`으로 설정한 링은 캐릭터를 좌클릭하면 쓰다듬기와 함께 나타나거나 숨습니다. `always` 링은 항상 보이고 `hidden` 링은 보이지 않습니다. 캐릭터를 숨기면 클릭 표시 상태는 초기화됩니다.
 - 투명한 영역은 클릭이 아래 창으로 통과합니다.
 - 링은 처음에 캐릭터 옆에 붙어 따라다니다가, 한 번 드래그하면 그 위치에 따로 고정됩니다. 메뉴의 `위치 초기화`로 되돌립니다.
 - `CTX` 카드는 모델, 사용량/한도, 캐시 적중률을 보여 주고, `Quota` 카드는 모든 풀의 잔량과 초기화까지 남은 시간을 보여 줍니다.
