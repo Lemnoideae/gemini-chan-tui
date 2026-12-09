@@ -1,8 +1,8 @@
 # Gemini-chan TUI 시스템 아키텍처 및 코드 구조 맵
 
-Last updated: 2026-12-09 16:52 +0900
+Last updated: 2026-12-09 20:42 +0900
 
-이 문서는 `gemini-chan-tui`의 전체 모듈 구조, 외부 플러그인과의 경계, 데이터 흐름, 그리고 핵심 상태 엔진([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L1-L1140))의 동작 원리를 설명합니다.
+이 문서는 `gemini-chan-tui`의 전체 모듈 구조, 외부 플러그인과의 경계, 데이터 흐름, 그리고 핵심 상태 엔진([state.mjs](../src/state.mjs#L1-L1140))의 동작 원리를 설명합니다.
 
 ---
 
@@ -51,18 +51,18 @@ flowchart LR
 
 | 파일 | 행 수 | 주요 심볼 | 역할 |
 | :--- | :---: | :--- | :--- |
-| [gemini-chan-tui.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/gemini-chan-tui.mjs#L1-L83) | 83 | `printHelp`, CLI 루프 | `--renderer`, `--lang`, `--name`, `--extract-frames`, `-h` 파싱 후 프레임 추출 또는 `runTui()` 실행 |
-| [statusline-bridge.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/statusline-bridge.mjs#L1-L123) | 123 | `writeJsonAtomic`, `resolvePose`, `resolveLowestQuota`, `formatLine` | stdin JSON을 `cli-telemetry.json`에 원자적 저장하고 1행 ANSI 상태줄 출력(에러 시에도 항상 exit `0`) |
-| [extract-frames.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/bin/extract-frames.mjs#L1-L56) | 56 | `parsePositiveInt` | `--force`, `--fps`, `--size` 인자를 받아 `extractWebmFrames()` 실행 |
+| [gemini-chan-tui.mjs](../bin/gemini-chan-tui.mjs#L1-L83) | 83 | `printHelp`, CLI 루프 | `--renderer`, `--lang`, `--name`, `--extract-frames`, `-h` 파싱 후 프레임 추출 또는 `runTui()` 실행 |
+| [statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123) | 123 | `writeJsonAtomic`, `resolvePose`, `resolveLowestQuota`, `formatLine` | stdin JSON을 `cli-telemetry.json`에 원자적 저장하고 1행 ANSI 상태줄 출력(에러 시에도 항상 exit `0`) |
+| [extract-frames.mjs](../bin/extract-frames.mjs#L1-L56) | 56 | `parsePositiveInt` | `--force`, `--fps`, `--size` 인자를 받아 `extractWebmFrames()` 실행 |
 
 ### 2.2 코어 엔진 · 인프라 (`src/`)
 
 | 파일 | 행 수 | 주요 심볼 | 역할 |
 | :--- | :---: | :--- | :--- |
-| [paths.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/paths.mjs#L1-L52) | 52 | `getPaths`, `readJson`, `writeJsonAtomic` | 환경변수 기반 경로 해석(`pluginDir`, `runtimeDir`, `frameCacheDir`) 및 안전한 JSON 입출력 |
-| [frames.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/frames.mjs#L1-L139) | 139 | `DEFAULT_FPS`, `DEFAULT_SIZE`, `loadActions`, `extractWebmFrames`, `resolveActionFrames` | `actions.json` 로드, `ffmpeg` VP9 WebM→24fps RGBA PNG 추출/매니페스트 캐싱, 정적 PNG 폴백 |
-| [state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L1-L1140) | 1140 | `EDGE_PEEK_CLIP_RATIO_WIDE`, `EDGE_PEEK_CLIP_RATIO_SQUARE`, `getPoseLayout`, `createFastPoseScheduler`, `detectDefaultRenderer`, `createCompanionEngine` | 훅·텔레메트리·컨텍스트·할당량 통합, `transitionMode`(`'loop-end'` 기본/`'immediate'`) 포즈·프레임·말풍선 스케줄링, `pendingPose`/`pendingFramePaths` 추적, 사용자 상호작용 처리, `tui-config.json` 영속화 |
-| [types.d.ts](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/types.d.ts#L1-L571) | 571 | `TransitionMode`, `CompanionSnapshot`, `CompanionEngineOptions`, `ContextSelection` | 엔진·스냅샷·옵션·플러그인 경계 TypeScript 타입 계약(`pendingPose`, `pendingFramePaths`, `transitionMode`) |
+| [paths.mjs](../src/paths.mjs#L1-L52) | 52 | `getPaths`, `readJson`, `writeJsonAtomic` | 환경변수 기반 경로 해석(`pluginDir`, `runtimeDir`, `frameCacheDir`) 및 안전한 JSON 입출력 |
+| [frames.mjs](../src/frames.mjs#L1-L139) | 139 | `DEFAULT_FPS`, `DEFAULT_SIZE`, `loadActions`, `extractWebmFrames`, `resolveActionFrames` | `actions.json` 로드, `ffmpeg` VP9 WebM→24fps RGBA PNG 추출/매니페스트 캐싱, 정적 PNG 폴백 |
+| [state.mjs](../src/state.mjs#L1-L1140) | 1140 | `EDGE_PEEK_CLIP_RATIO_WIDE`, `EDGE_PEEK_CLIP_RATIO_SQUARE`, `getPoseLayout`, `createFastPoseScheduler`, `detectDefaultRenderer`, `createCompanionEngine` | 훅·텔레메트리·컨텍스트·할당량 통합, `transitionMode`(`'loop-end'` 기본/`'immediate'`) 포즈·프레임·말풍선 스케줄링, `pendingPose`/`pendingFramePaths` 추적, 사용자 상호작용 처리, `tui-config.json` 영속화 |
+| [types.d.ts](../src/types.d.ts#L1-L571) | 571 | `TransitionMode`, `CompanionSnapshot`, `CompanionEngineOptions`, `ContextSelection` | 엔진·스냅샷·옵션·플러그인 경계 TypeScript 타입 계약(`pendingPose`, `pendingFramePaths`, `transitionMode`) |
 
 ### 2.3 훅 · 대기 · Wayland 오버레이
 
@@ -81,21 +81,21 @@ flowchart LR
 
 | 파일 | 행 수 | 주요 심볼 | 역할 |
 | :--- | :---: | :--- | :--- |
-| [tui.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/tui.mjs#L1-L790) | 790 | `computeLayout`, `formatBubbleBox`, `preloadPoseLookahead`, `runTui` | 적응형 레이아웃, 동기화 프레임 출력(`\x1b[?2026h/l`), `fs.watch`+16ms 루프, 리사이즈 복구, 루프 경계 근접 시 대기 포즈 프리로드 및 Kitty 에러 대응 |
-| [render-kitty.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/render-kitty.mjs#L1-L200) | 200 | `DEFAULT_MAX_IMAGES`, `createKittyRenderer` | Kitty Graphics Base64 청크 업로드, 배치(`a=p`), LRU 캐시 및 핀 보호, `d=i`/`d=a`/`d=I`/`d=A`, `shrinkBudget` |
-| [render-halfblock.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/render-halfblock.mjs#L1-L164) | 164 | `renderHalfblock`, `createHalfblockRenderer` | 프리멀티플라이드 알파 박스 샘플링, 24비트 Truecolor `▀`/`▄` 변환, PNG/프레임 LRU 캐시 |
-| [png.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/png.mjs#L1-L153) | 153 | `decodePng` | 외부 의존성 없는 8비트 비인터레이스 PNG 디코더(필터 0~4, 컬러 타입 `0, 2, 3, 4, 6` → RGBA) |
-| [input.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/input.mjs#L1-L271) | 271 | `createTerminalInputParser`, `parseTerminalInput`, `parseKeyInput` | 분할된 UTF-8·ESC/CSI/OSC/APC 스트림 버퍼링 파싱, 일반 단축키(`feed`) 및 이름 입력(`feedText`), Kitty APC 에러 추출 |
-| [text.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/text.mjs#L1-L198) | 198 | `stripAnsi`, `splitGraphemes`, `charWidth`, `graphemeWidth`, `displayWidth`, `truncateDisplay`, `padRight`, `wrapText` | ANSI 제거, `Intl.Segmenter` 그래핌 분리, CJK/이모지(VS16/ZWJ) 표시 폭 계산, 말줄임·패딩·다중 행 개행 |
+| [tui.mjs](../src/tui.mjs#L1-L790) | 790 | `computeLayout`, `formatBubbleBox`, `preloadPoseLookahead`, `runTui` | 적응형 레이아웃, 동기화 프레임 출력(`\x1b[?2026h/l`), `fs.watch`+16ms 루프, 리사이즈 복구, 루프 경계 근접 시 대기 포즈 프리로드 및 Kitty 에러 대응 |
+| [render-kitty.mjs](../src/render-kitty.mjs#L1-L200) | 200 | `DEFAULT_MAX_IMAGES`, `createKittyRenderer` | Kitty Graphics Base64 청크 업로드, 배치(`a=p`), LRU 캐시 및 핀 보호, `d=i`/`d=a`/`d=I`/`d=A`, `shrinkBudget` |
+| [render-halfblock.mjs](../src/render-halfblock.mjs#L1-L164) | 164 | `renderHalfblock`, `createHalfblockRenderer` | 프리멀티플라이드 알파 박스 샘플링, 24비트 Truecolor `▀`/`▄` 변환, PNG/프레임 LRU 캐시 |
+| [png.mjs](../src/png.mjs#L1-L153) | 153 | `decodePng` | 외부 의존성 없는 8비트 비인터레이스 PNG 디코더(필터 0~4, 컬러 타입 `0, 2, 3, 4, 6` → RGBA) |
+| [input.mjs](../src/input.mjs#L1-L271) | 271 | `createTerminalInputParser`, `parseTerminalInput`, `parseKeyInput` | 분할된 UTF-8·ESC/CSI/OSC/APC 스트림 버퍼링 파싱, 일반 단축키(`feed`) 및 이름 입력(`feedText`), Kitty APC 에러 추출 |
+| [text.mjs](../src/text.mjs#L1-L198) | 198 | `stripAnsi`, `splitGraphemes`, `charWidth`, `graphemeWidth`, `displayWidth`, `truncateDisplay`, `padRight`, `wrapText` | ANSI 제거, `Intl.Segmenter` 그래핌 분리, CJK/이모지(VS16/ZWJ) 표시 폭 계산, 말줄임·패딩·다중 행 개행 |
 
 ### 2.5 로컬라이제이션 · 페르소나 · 테스트 (`src/`, `tests/`, `docs/`)
 
 | 파일 | 행 수 / 규모 | 주요 심볼 / 내용 | 역할 |
 | :--- | :---: | :--- | :--- |
-| [i18n-ko.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/i18n-ko.mjs#L1-L324) | 324 | `SUPPORTED_LANGS`, `DEFAULT_LANG`, `normalizeLanguage`, `KO_ACTION_COPY`, `KO_WORK_POKE`, `t`, `actionLabel`, `quotaName`, `formatCountdown`, `mergeQuotesWithKo`, `wrapPetPokes` | 한국어 UI/라벨/카운트다운 포맷, `KO_WORK_POKE` 및 `wrapPetPokes` 래퍼, 다국어(KO/EN/JA/ZH) 통합 인터페이스 |
-| [player-name.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/player-name.mjs#L1-L149) | 149 | `MAX_PLAYER_NAME_WIDTH`, `sanitizePlayerName`, `hasBatchim`, `resolveKoreanJosa`, `formatPlayerDialogue` | 이름 제어문자·길이(`16` 컬럼) 정제, 한글/숫자/영문 받침 판별, 조사 및 `{?name:...\|...}` 조건부 템플릿 치환 |
-| [quotes-ko.json](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/quotes-ko.json#L1-L484) | 484 | `states` (29동작, 309), `ambient` (24), `pout` (12), `workPoke` (26), `system` (11) | 한국어 전용 대사 풀 총 382문장 (상세 규칙 및 개수는 [PERSONA.md](file:///home/lemn5584j/.local/share/gemini-chan-tui/docs/PERSONA.md#L116-L125) 참고) |
-| [tui.test.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/tui.test.mjs#L1-L1223) | 1223 | 37개 `test(...)` 케이스 | 1루프 경계 전환·최신 병합·짧은 에러 래치·Kitty 대기 프레임 프리로드, `immediate` 모드, PNG, 렌더러, 24fps 타이밍, 입력 파서, 브리지, 레이아웃, 한국어 대사/조사/표시 폭 회귀 검증 |
+| [i18n-ko.mjs](../src/i18n-ko.mjs#L1-L324) | 324 | `SUPPORTED_LANGS`, `DEFAULT_LANG`, `normalizeLanguage`, `KO_ACTION_COPY`, `KO_WORK_POKE`, `t`, `actionLabel`, `quotaName`, `formatCountdown`, `mergeQuotesWithKo`, `wrapPetPokes` | 한국어 UI/라벨/카운트다운 포맷, `KO_WORK_POKE` 및 `wrapPetPokes` 래퍼, 다국어(KO/EN/JA/ZH) 통합 인터페이스 |
+| [player-name.mjs](../src/player-name.mjs#L1-L149) | 149 | `MAX_PLAYER_NAME_WIDTH`, `sanitizePlayerName`, `hasBatchim`, `resolveKoreanJosa`, `formatPlayerDialogue` | 이름 제어문자·길이(`16` 컬럼) 정제, 한글/숫자/영문 받침 판별, 조사 및 `{?name:...\|...}` 조건부 템플릿 치환 |
+| [quotes-ko.json](../src/quotes-ko.json#L1-L484) | 484 | `states` (29동작, 309), `ambient` (24), `pout` (12), `workPoke` (26), `system` (11) | 한국어 전용 대사 풀 총 382문장 (상세 규칙 및 개수는 [PERSONA.md](PERSONA.md#L116-L125) 참고) |
+| [tui.test.mjs](../tests/tui.test.mjs#L1-L1223) | 1223 | 37개 `test(...)` 케이스 | 1루프 경계 전환·최신 병합·짧은 에러 래치·Kitty 대기 프레임 프리로드, `immediate` 모드, PNG, 렌더러, 24fps 타이밍, 입력 파서, 브리지, 레이아웃, 한국어 대사/조사/표시 폭 회귀 검증 |
 
 ---
 
@@ -105,7 +105,7 @@ flowchart LR
 
 ### 3.1 동적 로드 및 에셋 참조 (`getPaths().pluginDir` 기준)
 
-`createCompanionEngine()`은 `paths.pluginDir`로부터 다음 플러그인 모듈을 `import()`합니다([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L221-L237)):
+`createCompanionEngine()`은 `paths.pluginDir`로부터 다음 플러그인 모듈을 `import()`합니다([state.mjs](../src/state.mjs#L221-L237)):
 
 | 플러그인 상대 경로 | 가져오는 심볼 / 데이터 | TUI 내 역할 |
 | :--- | :--- | :--- |
@@ -121,14 +121,14 @@ flowchart LR
 
 ### 3.2 정적 경로 주의사항 (Verified Caveat)
 
-- [i18n-ko.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/i18n-ko.mjs#L1-L6)는 `sidecars/gemini_chan/i18n.mjs`와 `quota-format.mjs`를 `getPaths().pluginDir`이 아닌 **하드코딩된 절대 경로**(`/home/lemn5584j/.gemini/config/plugins/gemini-chan/...`)로 정적 `import`합니다. 따라서 `GEMINI_CHAN_PLUGIN_DIR` 환경변수를 바꿔도 해당 두 모듈은 기본 플러그인 경로에서 로드됩니다.
-- [tui.test.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/tests/tui.test.mjs#L20) 역시 테스트 내 `PLUGIN_DIR` 상수에 동일 경로를 사용합니다.
+- [i18n-ko.mjs](../src/i18n-ko.mjs#L1-L15)는 `sidecars/gemini_chan/i18n.mjs`와 `quota-format.mjs`를 `getPaths().pluginDir` 기준 동적 `import()`로 불러오므로 `GEMINI_CHAN_PLUGIN_DIR` 재정의를 따릅니다.
+- 단, [tui.test.mjs](../tests/tui.test.mjs#L26)의 `PLUGIN_DIR` 상수는 여전히 특정 사용자 홈의 절대 경로로 하드코딩되어 있어, 다른 환경에서는 테스트가 원본 플러그인을 찾지 못할 수 있습니다.
 
 ---
 
-## 4. 상태 엔진 상세 ([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L1-L1140))
+## 4. 상태 엔진 상세 ([state.mjs](../src/state.mjs#L1-L1140))
 
-### 4.1 전환 모드 및 포즈 결정 우선순위 (`advanceLoopPose` [state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L653-L787), `computeEffectivePose` [state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L598-L645))
+### 4.1 전환 모드 및 포즈 결정 우선순위 (`advanceLoopPose` [state.mjs](../src/state.mjs#L653-L787), `computeEffectivePose` [state.mjs](../src/state.mjs#L598-L645))
 
 `createCompanionEngine`은 `options.transitionMode`(`'loop-end' | 'immediate'`, 기본 `'loop-end'`)에 따라 동작하며, `transitionMode`와 전환 대기 필드(`pendingPose`, `pendingFramePaths`)는 `tui-config.json`에 영속 저장하지 않습니다.
 
@@ -150,21 +150,21 @@ flowchart LR
 | 8 | `quota-reset` | `lowQuota`(`< 25%`) 직후 최대 풀 잔여 비율이 `>= 0.9`로 회복되면 8초간 `reset_hype` 표시 |
 | 9 | `idle` | `idleCycle(now, lastActivity, true, quotaInfo.lowQuota)` 결과(`idle`, `sleeping`, `coffee`, `edge_peek`, `low_quota` 등) |
 
-### 4.2 저지연 작업 포즈 스케줄러 (`createFastPoseScheduler`, [state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L61-L149))
+### 4.2 저지연 작업 포즈 스케줄러 (`createFastPoseScheduler`, [state.mjs](../src/state.mjs#L61-L149))
 
 - `IMMEDIATE_POSES`: `error`, `done`, `proud`, `spin`, `wave`, `reset_hype`는 스케줄러 내부 지연 없이 즉시 통과합니다(`loop-end` 모드에서는 자동 전환 시 루프 경계에서 커밋).
 - `WORK_POOLS`: `src/tool-classifier.mjs`에서 `thinking`, `coding`, `notes`, `running`, `wrench`, `reading`, `searching`, `holo_desk`, `holo_panels` 작업 풀을 정의합니다.
 - TUI 기본값은 `minPoseDwellMs = 0`, `workToIdleHoldMs = 0`이며, 동일 작업 단계가 지속되면 **5초(65%) 또는 10초(35%)** 주기로 풀 내 다른 포즈로 순환합니다.
 - `schedule.peek(...)`: 내부 `activePose`/`rotateAt` 상태를 변경하지 않고 다음 예상 포즈를 조회하며(`now + 50 >= rotateAt` 허용 오차 적용), 로테이션 시점이 도래했을 때만 `plannedRotationPose`를 지연 고정해 대기 중에도 일관된 `pendingPose`를 제공합니다.
 
-### 4.3 말풍선 우선순위 및 갱신 정책 ([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L551-L597))
+### 4.3 말풍선 우선순위 및 갱신 정책 ([state.mjs](../src/state.mjs#L551-L597))
 
 1. **`manualBubble`** (쓰다듬기, 찌르기, 간식, 핀 전환, 자동 복귀, 이름 설정 시 생성; `bubbleDurationMs` 또는 지정 기간 유지)
 2. **`eventBubble`** (`eventBubbles`가 생성하는 훅 이벤트·할당량 경고·idle 앰비언트 버블)
-3. **`poseBubble` (`ko` 모드 전용)**: `config.language === 'ko'`이고 `showBubble`이 켜져 있을 때 포즈 전환 즉시 또는 **12~18초**(`nextPoseRefreshDelay`)마다 해당 동작의 대사 풀에서 갱신됩니다. 비한국어 모드에서는 `manualBubble`·`eventBubble`이 없을 때 `tui.mjs`가 `poseLabel`을 표시합니다([tui.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/tui.mjs#L125)).
+3. **`poseBubble` (`ko` 모드 전용)**: `config.language === 'ko'`이고 `showBubble`이 켜져 있을 때 포즈 전환 즉시 또는 **12~18초**(`nextPoseRefreshDelay`)마다 해당 동작의 대사 풀에서 갱신됩니다. 비한국어 모드에서는 `manualBubble`·`eventBubble`이 없을 때 `tui.mjs`가 `poseLabel`을 표시합니다([tui.mjs](../src/tui.mjs#L125)).
 
 ### 4.4 컨텍스트 · 할당량 · 파일 변경 감지
 
-- **파일 변경 감지**: `statFingerprint()`([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L152-L155))가 `ino:mtimeMs:size`를 비교해 변경 시에만 `state.json`, `cli-telemetry.json`, `custom-quotes.json`을 다시 읽습니다.
-- **컨텍스트 계산**: `parseTelemetryContext()`([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L228-L272))가 `current_usage` → `total_input_tokens + total_output_tokens` → `used_percentage * limit` 순으로 사용량을 계산하고 프롬프트 캐시 적중률(`cacheHitPct`)을 산출합니다. 텔레메트리가 없으면 `resolveFallbackContext()`([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L561-L582))가 플러그인 `contextSource`로 폴백합니다.
-- **할당량 계산**: `parseTelemetryQuota()`([state.mjs](file:///home/lemn5584j/.local/share/gemini-chan-tui/src/state.mjs#L185-L221))가 비활성(`disabled`)이 아닌 풀 중 잔여 비율이 가장 낮은 풀을 `selected`로 선택하며, `fraction < 0.25`이면 `lowQuota = true`로 표시합니다.
+- **파일 변경 감지**: `statFingerprint()`([state.mjs](../src/state.mjs#L152-L155))가 `ino:mtimeMs:size`를 비교해 변경 시에만 `state.json`, `cli-telemetry.json`, `custom-quotes.json`을 다시 읽습니다.
+- **컨텍스트 계산**: `parseTelemetryContext()`([state.mjs](../src/state.mjs#L228-L272))가 `current_usage` → `total_input_tokens + total_output_tokens` → `used_percentage * limit` 순으로 사용량을 계산하고 프롬프트 캐시 적중률(`cacheHitPct`)을 산출합니다. 텔레메트리가 없으면 `resolveFallbackContext()`([state.mjs](../src/state.mjs#L561-L582))가 플러그인 `contextSource`로 폴백합니다.
+- **할당량 계산**: `parseTelemetryQuota()`([state.mjs](../src/state.mjs#L185-L221))가 비활성(`disabled`)이 아닌 풀 중 잔여 비율이 가장 낮은 풀을 `selected`로 선택하며, `fraction < 0.25`이면 `lowQuota = true`로 표시합니다.
