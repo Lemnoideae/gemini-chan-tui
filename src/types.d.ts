@@ -61,6 +61,7 @@ export type TuiActionName =
   | 'auto'
   | 'edit_name'
   | 'cycle_language'
+  | 'cycle_skin'
   | 'cycle_scale'
   | 'scale_up'
   | 'scale_down'
@@ -181,6 +182,7 @@ export interface KittyErrorEvent {
 export interface CompanionPaths {
   pluginDir: string;
   runtimeDir: string;
+  skinPacksDir: string;
   hookStatePath: string;
   hookHintPath: string;
   overlayConfigPath: string;
@@ -327,7 +329,18 @@ export interface TerminalInputParser {
   readonly pendingLength: number;
 }
 
+export interface SkinSummary { id: string; name: string; names?: Record<string, string>; }
+export interface SkinPack extends SkinSummary {
+  actions: Record<string, { video?: string; frames?: string[] }>;
+  files: Map<string, { path: string; dev: bigint; ino: bigint }>;
+  priority: number;
+}
+export interface PluginAssetResolverModule {
+  discoverSkinPacks(directories: string[], log: (...args: unknown[]) => void): Map<string, SkinPack>;
+  resolveActiveSkinId(selection: string, routine: Routine, packs: Map<string, SkinPack>): string;
+}
 export interface TuiConfig {
+  skin: string;
   configVersion: number;
   renderer: RendererKind;
   scale: ScaleMode;
@@ -529,6 +542,8 @@ export interface CustomQuotesFile {
 }
 
 export interface CompanionSnapshot {
+  activeSkinId: string;
+  availableSkins: SkinSummary[];
   antigravityRunning: boolean;
   visibilityOverride: VisibilityOverride;
   characterVisible: boolean;
@@ -557,6 +572,7 @@ export interface CompanionSnapshot {
 }
 
 export interface CompanionEngineOptions {
+  skin?: string;
   alwaysShow?: boolean;
   presenceDetector?: (now: number, hook: HookSessionState | null, telemetry: TelemetryPayload | null) => boolean;
   backgroundTaskMonitor?: (hint: HookHintConversation | null, antigravityRunning: boolean, now: number) => boolean;
@@ -603,6 +619,7 @@ export interface HandleActionResult {
   toyAction?: string;
   toyBusy?: boolean;
   showHelp?: boolean;
+  skin?: string;
 }
 
 export interface CompanionEngine {
@@ -614,6 +631,7 @@ export interface CompanionEngine {
   showNotice(text: string, style?: BubbleStyle, now?: number, durationMs?: number): void;
   setPlayerName(rawName: string, now?: number): { playerName: string };
   setLanguage(lang: SupportedLang, now?: number): { language: SupportedLang };
+  setSkin(selection: string, now?: number): { skin: string };
   setQuotaSelection(poolId: string | null, now?: number): { quotaSelection: string | null };
   cycleQuotaPool(delta?: 1 | -1, now?: number): { quotaSelection: string | null };
   setToy(kind: ToyKind | null, now?: number): { toy: ToyKind | null };

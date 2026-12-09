@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPaths, readJson, writeJsonAtomic } from '../src/paths.mjs';
 import { createOverlayBridge } from '../src/overlay-bridge.mjs';
+import { discoverSkins, isSkinSelection } from '../src/frames.mjs';
 
 /** @param {number} pid */
 export function isPidAlive(pid) {
@@ -29,6 +30,7 @@ Usage: gemini-chan-overlay [options]
   --no-bubble --no-ctx --no-quota  Hide overlay components
   --always-show              Show even when Antigravity is absent
   --lang <ko|en|ja|zh> --name <name>
+  --skin <auto|default|id>  Select outfit for this session
   --toggle | --show | --hide | --quit  Control the running overlay
   -h, --help                 Show this help
 
@@ -46,6 +48,8 @@ async function main(args) {
   const options = {};
   /** @type {string | null} */
   let remote = null;
+  /** @type {string | undefined} */
+  let skin;
   for (let i=0;i<args.length;i++) {
     const arg = args[i];
     if (arg === '--help' || arg === '-h') { printHelp(); return; }
@@ -54,7 +58,7 @@ async function main(args) {
     if (arg === '--no-bubble') { options.showBubble = false; continue; }
     if (arg === '--no-ctx') { options.showCtx = false; continue; }
     if (arg === '--no-quota') { options.showQuota = false; continue; }
-    if (!['--size','--anchor','--margin-x','--margin-y','--layer','--shadow','--lang','--name'].includes(arg) || i+1 >= args.length) throw new Error(`Invalid option: ${arg}`);
+    if (!['--size','--anchor','--margin-x','--margin-y','--layer','--shadow','--lang','--name','--skin'].includes(arg) || i+1 >= args.length) throw new Error(`Invalid option: ${arg}`);
     const value = args[++i];
     if (arg === '--size' || arg === '--margin-x' || arg === '--margin-y') {
       if (!(arg === '--size' ? /^\d+$/ : /^-?\d+$/).test(value)) throw new Error(`Invalid value for ${arg}`);
@@ -70,6 +74,10 @@ async function main(args) {
       if (!['off','soft','medium','strong'].includes(value)) throw new Error('Invalid shadow'); options.shadow = /** @type {import('../src/types.d.ts').OverlayShadow} */ (value);
     } else if (arg === '--lang') {
       if (!['ko','en','ja','zh'].includes(value)) throw new Error('Invalid language'); options.language = value;
+    } else if (arg === '--skin') {
+      const paths = getPaths();
+      if (!isSkinSelection(value) || (value !== 'auto' && value !== 'default' && !discoverSkins(paths).has(value))) throw new Error('Invalid skin');
+      skin = value;
     } else options.playerName = value;
   }
   const paths = getPaths();
@@ -118,7 +126,7 @@ async function main(args) {
     child.stdin.on('error', error => { if (!closing) { console.error(error.message); process.exitCode = 1; shutdown(); } });
     child.once('error', error => { console.error(error.message); process.exitCode = 1; shutdown(); });
     child.once('exit', code => { if (!closing && code !== 0) process.exitCode = code || 1; shutdown(); });
-    bridge = await createOverlayBridge({input:child.stdout,output:child.stdin,paths,overlayOverrides:options,onQuit:shutdown});
+    bridge = await createOverlayBridge({input:child.stdout,output:child.stdin,paths,engineOptions:{skin},overlayOverrides:options,onQuit:shutdown});
     if (closing) { bridge.stop(); return; }
     process.on('SIGUSR1',()=>bridge?.setVisibility('toggle'));
     process.on('SIGUSR2',()=>{
@@ -135,4 +143,4 @@ function isMainEntry() {
   try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); }
   catch { return resolve(process.argv[1]) === fileURLToPath(import.meta.url); }
 }
-if (isMainEntry()) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+if (isMainEntry()) main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = /Invalid (?:skin|option)/.test(error.message) ? 2 : 1; });

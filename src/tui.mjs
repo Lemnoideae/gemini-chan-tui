@@ -471,7 +471,8 @@ function buildHeaderLayout(snap, cols, _scaleClamped, mouseEnabled) {
   }
 
   const leftBudget = Math.max(1, cols - rightW - 1);
-  const leftPlain = truncateDisplay(`${icon} Gemini-chan · ${snap.poseLabel}`, leftBudget);
+  const outfit = snap.activeSkinId && snap.activeSkinId !== 'default' ? '☾ ' : '';
+  const leftPlain = truncateDisplay(`${outfit}${icon} Gemini-chan · ${snap.poseLabel}`, leftBudget);
   const gap = Math.max(1, cols - displayWidth(leftPlain) - rightW);
   /** @type {import('./types.d.ts').HeaderHitRegion[]} */
   const regions = [];
@@ -564,6 +565,7 @@ export function formatHelpLines(cols, rows, translate) {
     translate('tui.help.auto'),
     translate('tui.help.name'),
     translate('tui.help.lang'),
+    translate('tui.help.skin'),
     translate('tui.help.bubbles'),
     translate('tui.help.quota'),
     translate('tui.help.toy'),
@@ -574,7 +576,7 @@ export function formatHelpLines(cols, rows, translate) {
   const fullItems = [translate('tui.help.title'), '───────────────────────────', ...shortcuts];
   const compactItems = [
     translate('tui.help.title'),
-    ...shortcuts.filter((_item, index) => index !== 4 && index !== 6 && index !== shortcuts.length - 2),
+    ...shortcuts.filter((_item, index) => index !== 2 && index !== 4 && index !== 6 && index !== shortcuts.length - 2),
   ];
   // Omit the title divider (and toggle-help row on <= 16 rows) so Quota, Toy, and Quit stay visible at 24x40.
   const items = rows >= fullItems.length + 2

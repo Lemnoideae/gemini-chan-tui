@@ -1,12 +1,12 @@
 import { createInterface } from 'node:readline';
 import { join } from 'node:path';
-import { actionLabel, SUPPORTED_LANGS } from './i18n-ko.mjs';
+import { actionLabel, skinLabel, SUPPORTED_LANGS } from './i18n-ko.mjs';
 import { getPaths, readJson, writeJsonAtomic } from './paths.mjs';
 import { createCompanionEngine } from './state.mjs';
 
 /** @type {Required<Omit<import('./types.d.ts').OverlayConfig, 'scale'>>} */
 export const OVERLAY_DEFAULTS = { size: 220, anchor: 'bottom-right', marginX: 24, marginY: 24, layer: 'top', showCharacter: true, showBubble: true, showCtx: true, showQuota: true, alwaysShow: false, ctxPos: null, quotaPos: null, ctxReadout: 'percent', shadow: 'medium' };
-const LABEL_KEYS = ['bubble','ctx','quota','layer','top','overlay','size','pet','poke','feed','auto','next','hide','quit','show','alwaysShow','widgets','character','actions','poses','poseGroup.work','poseGroup.reaction','poseGroup.vibe','toy','toyFeather','toyYarn','toyNone','quotaPool','refreshQuota','ctxReadout','percent','tokens','anchor','anchor.bottom-right','anchor.bottom-left','anchor.top-right','anchor.top-left','resetPositions','language','ctxCardTitle','quotaCardTitle','cacheHit','noData','shadow','shadow.off','shadow.soft','shadow.medium','shadow.strong'];
+const LABEL_KEYS = ['skin','skinAuto','skinDefault','bubble','ctx','quota','layer','top','overlay','size','pet','poke','feed','auto','next','hide','quit','show','alwaysShow','widgets','character','actions','poses','poseGroup.work','poseGroup.reaction','poseGroup.vibe','toy','toyFeather','toyYarn','toyNone','quotaPool','refreshQuota','ctxReadout','percent','tokens','anchor','anchor.bottom-right','anchor.bottom-left','anchor.top-right','anchor.top-left','resetPositions','language','ctxCardTitle','quotaCardTitle','cacheHit','noData','shadow','shadow.off','shadow.soft','shadow.medium','shadow.strong'];
 const ACTIONS = new Set(['toggle_renderer','toggle_visibility','pet','poke','feed','pin_next','pin_prev','open_pose_picker','auto','edit_name','cycle_language','cycle_scale','scale_up','scale_down','toggle_mouse','set_scale_auto','set_scale_1x','set_scale_2x','set_scale_3x','set_scale_4x','set_scale_5x','set_scale_6x','toggle_bubbles','cycle_quota_pool','refresh_quota','cycle_toy','play_toy','toggle_help','quit']);
 
 /** @param {unknown} raw @returns {import('./types.d.ts').OverlayConfig} */
@@ -67,15 +67,15 @@ export async function createOverlayBridge({input, output, paths = {}, engineOpti
     if (stopped) return;
     if (grabbing) engine.refreshGrabBubble();
     snap = engine.tick();
-    const {framePath, pose, poseLabel, poseLayout, isAgentWorking, antigravityRunning, visibilityOverride, characterVisible, backgroundTasksActive, activeWorkCategory, bubble, context, quota, toy, modelName, tool} = snap;
-    const {language, playerName, petCount, autoMode, pinned, showBubble} = snap.config;
+    const {activeSkinId, availableSkins, framePath, pose, poseLabel, poseLayout, isAgentWorking, antigravityRunning, visibilityOverride, characterVisible, backgroundTasksActive, activeWorkCategory, bubble, context, quota, toy, modelName, tool} = snap;
+    const {language, playerName, petCount, autoMode, pinned, showBubble, skin} = snap.config;
     if (language !== metadataLanguage) {
       metadataLanguage = language;
       const translate = snap.t;
       labels = Object.fromEntries(LABEL_KEYS.map(key => [key, translate(`overlay.${key}`)]));
       actions = engine.actions.map(action => ({id:action.id, label:actionLabel(language, action), group:action.group ?? 'vibe', oneShot:action.oneShot === true}));
     }
-    const line = JSON.stringify({type:'snapshot', framePath, pose, poseLabel, poseLayout, isAgentWorking, antigravityRunning, visibilityOverride, characterVisible, backgroundTasksActive, activeWorkCategory, bubble, context, quota, toy, modelName, tool, config:{language, playerName, petCount, autoMode, pinned, showBubble}, overlayConfig:config(), labels, actions, logoPath});
+    const line = JSON.stringify({type:'snapshot', activeSkinId, availableSkins: availableSkins.map(entry => ({...entry, label: skinLabel(language, entry)})), framePath, pose, poseLabel, poseLayout, isAgentWorking, antigravityRunning, visibilityOverride, characterVisible, backgroundTasksActive, activeWorkCategory, bubble, context, quota, toy, modelName, tool, config:{language, playerName, petCount, autoMode, pinned, showBubble, skin}, overlayConfig:config(), labels, actions, logoPath});
     if (line !== last) { output.write(line + '\n'); last = line; }
   }
   /** @param {'toggle'|'show'|'hide'} mode */
@@ -101,6 +101,7 @@ export async function createOverlayBridge({input, output, paths = {}, engineOpti
     else if (cmd.type === 'grab_end') { grabbing = false; engine.endGrab(); emit(); }
     else if (cmd.type === 'set_visibility' && ['toggle','show','hide'].includes(cmd.mode)) setVisibility(cmd.mode);
     else if (cmd.type === 'select_pose' && (cmd.poseId == null || typeof cmd.poseId === 'string')) { engine.selectPose(cmd.poseId ?? null); emit(); }
+    else if (cmd.type === 'set_skin' && typeof cmd.skinId === 'string') { engine.setSkin(cmd.skinId); emit(); }
     else if (cmd.type === 'set_language' && SUPPORTED_LANGS.includes(cmd.language)) { engine.setLanguage(cmd.language); emit(); }
     else if (cmd.type === 'set_quota_pool' && (cmd.poolId == null || typeof cmd.poolId === 'string')) { engine.setQuotaSelection(cmd.poolId ?? null); emit(); }
     else if (cmd.type === 'cycle_quota_pool') { engine.cycleQuotaPool(cmd.delta === -1 ? -1 : 1); emit(); }

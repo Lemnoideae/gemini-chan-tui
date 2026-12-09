@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { installUserHook, uninstallUserHook } from '../src/hook-installer.mjs';
-import { extractWebmFrames } from '../src/frames.mjs';
+import { discoverSkins, extractWebmFrames, isSkinSelection } from '../src/frames.mjs';
 import { getPaths } from '../src/paths.mjs';
 import { runTui } from '../src/tui.mjs';
 import { normalizeScale } from '../src/sprite-geometry.mjs';
@@ -20,6 +20,7 @@ Options:
   --scale <auto|1x–6x>              Set sprite scale for this session (1–6 accepted)
   --lang <ko|en|ja|zh>               Select UI & quote language (default: ko)
   --name <name>                      Set/clear player name ("" to clear)
+  --skin <auto|default|id>           Select outfit for this session
   --no-mouse                         Disable mouse reporting for this session
   --mouse                            Enable mouse reporting for this session
   --always-show                      Show character even without Antigravity
@@ -42,6 +43,7 @@ Keybindings inside TUI:
   a          Resume Auto mode
   n          Set player name
   l          Cycle language (KO / EN / JA / ZH)
+  o / O      Cycle outfit
   b          Toggle speech bubbles
   x          Toggle mouse (drag to copy)
   ?          Toggle help overlay
@@ -59,6 +61,8 @@ let scale;
 let language;
 /** @type {string | undefined} */
 let playerName;
+/** @type {string | undefined} */
+let skin;
 /** @type {boolean | undefined} */
 let mouse;
 let extractOnly = false;
@@ -96,6 +100,13 @@ for (let i = 0; i < args.length; i++) {
     language = args[++i];
   } else if (arg.startsWith('--lang=')) {
     language = arg.slice('--lang='.length);
+  } else if (arg === '--skin' || arg.startsWith('--skin=')) {
+    skin = arg === '--skin' ? args[++i] : arg.slice('--skin='.length);
+    const paths = getPaths();
+    if (!isSkinSelection(skin) || (skin !== 'auto' && skin !== 'default' && !discoverSkins(paths).has(skin))) {
+      process.stderr.write(`Invalid value for --skin: ${skin ?? ''}\n`);
+      process.exit(2);
+    }
   } else if (arg === '--name' && i + 1 < args.length) {
     playerName = args[++i];
   } else if (arg.startsWith('--name=')) {
@@ -115,10 +126,11 @@ if (hookAction) {
 }
 
 if (extractOnly) {
-  const { pluginDir, frameCacheDir } = getPaths();
+  const { pluginDir, frameCacheDir, skinPacksDir } = getPaths();
   const res = extractWebmFrames({
     pluginDir,
     cacheDir: frameCacheDir,
+    skinPacksDir,
     force: true,
     /** @type {(index: number, total: number, id: string, frames: number) => void} */
     onProgress: (index, total, id, frames) => {
@@ -129,4 +141,4 @@ if (extractOnly) {
   process.exit(0);
 }
 
-await runTui({ renderer, scale, language, playerName, mouse, alwaysShow });
+await runTui({ renderer, scale, language, playerName, skin, mouse, alwaysShow });

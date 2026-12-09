@@ -34,6 +34,7 @@ gemini-chan-overlay --quit     # 종료
 | `--no-bubble`, `--no-ctx`, `--no-quota` | 말풍선·CTX 링·Quota 링 숨김 | 모두 표시 |
 | `--always-show` | Antigravity가 없어도 표시 | 꺼짐 |
 | `--lang <ko\|en\|ja\|zh>`, `--name <name>` | 언어, 플레이어 이름 | TUI와 공유 |
+| `--skin <auto\|default\|id>` | 이번 세션의 의상 선택 | TUI와 공유 |
 | `--toggle`, `--show`, `--hide`, `--quit` | 실행 중인 오버레이 제어 | - |
 | `-h`, `--help` | 도움말 출력 | - |
 

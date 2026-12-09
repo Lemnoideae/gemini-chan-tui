@@ -60,6 +60,16 @@ class OverlayHeadlessTest(unittest.TestCase):
         snap['quota']['selection'] = None
         self.assertTrue(by_id(by_id(module.build_menu_spec(snap), 'quotaPool')['children'], 'pool.auto')['checked'])
 
+    def test_skin_submenu_is_one_level_in_overlay_and_tray(self):
+        snap = {'config': {'skin': 'pajamas'}, 'labels': {'skin': 'Outfit', 'skinAuto': 'Auto', 'skinDefault': 'Default'}, 'availableSkins': [{'id': 'default', 'name': 'Default'}, {'id': 'pajamas', 'label': 'Pajamas'}]}
+        for menu in (module.build_menu_spec(snap), module.build_tray_menu_spec(snap)):
+            skin = next(item for item in menu if item['id'] == 'skin')
+            self.assertEqual(skin['kind'], 'submenu')
+            self.assertEqual([child['id'] for child in skin['children']], ['skin.auto', 'skin.default', 'skin.pajamas'])
+            self.assertTrue(skin['children'][2]['checked'])
+            self.assertEqual(skin['children'][2]['command'], {'type': 'set_skin', 'skinId': 'pajamas'})
+            self.assertTrue(all(not child['children'] for child in skin['children']))
+
     def test_dbus_menu_layout_properties_event_and_no_bus(self):
         tray = importlib.import_module('tray')
         command = {'type': 'set_visibility', 'mode': 'toggle'}

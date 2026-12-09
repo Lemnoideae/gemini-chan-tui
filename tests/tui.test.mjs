@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createTerminalInputParser, parseKeyInput, parsePickerInput, parseTerminalInput } from '../src/input.mjs';
 import { applyPosePickerEvent, buildPosePickerItems, createPosePickerState, filterPosePickerItems, formatPosePickerLines, hitTestPosePicker, openPosePicker } from '../src/pose-picker.mjs';
-import { extractWebmFrames, resolveActionFrames } from '../src/frames.mjs';
+import { discoverSkins, extractWebmFrames, resolveActionFrames, resolveActiveSkinId } from '../src/frames.mjs';
 import { KO_ACTION_COPY, actionLabel, getSleepVariant, getIdleTimeSlot, quotaPoolLabel, t as translate, wrapPetPokes } from '../src/i18n-ko.mjs';
 import { getPaths, writeJsonAtomic } from '../src/paths.mjs';
 import { formatPlayerDialogue, hasBatchim, sanitizePlayerName } from '../src/player-name.mjs';
@@ -42,6 +42,126 @@ function loopFixture() {
   const hook = state => writeJsonAtomic(paths.hookStatePath, { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], ...state } } });
   return { paths, hook, cleanup: () => rmSync(dir, { recursive: true, force: true }) };
 }
+
+test('skin extraction isolates custom nonstandard videos and resolves frames with fallback', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gchan-skins-'));
+  try {
+    const pluginDir = join(dir, 'plugin');
+    const skinPacksDir = join(dir, 'runtime', 'packs', 'skins');
+    const packDir = join(skinPacksDir, 'custom');
+    mkdirSync(packDir, { recursive: true });
+    mkdirSync(join(pluginDir, 'sidecars', 'gemini_chan'), { recursive: true });
+    mkdirSync(join(pluginDir, 'assets', 'states'), { recursive: true });
+    writeFileSync(join(pluginDir, 'assets', 'states', 'idle_01.png'), readFileSync(join(PLUGIN_DIR, 'assets', 'states', 'idle_01.png')));
+    writeJsonAtomic(join(pluginDir, 'sidecars', 'gemini_chan', 'actions.json'), [{ id: 'idle', frames: [] }]);
+    execFileSync('ffmpeg', ['-v','error','-f','lavfi','-i','color=c=red:s=80x80:r=2:d=1','-c:v','libvpx-vp9',join(packDir,'clip.webm')]);
+    writeFileSync(join(packDir, 'still.png'), readFileSync(join(PLUGIN_DIR, 'assets', 'states', 'idle_01.png')));
+    writeJsonAtomic(join(packDir, 'pack.json'), { name:'Custom', priority:20, autoTrigger:{routineSlots:['late_night']}, actions:{ idle:{video:'clip.webm',frames:['still.png']}, coding:{video:'clip.webm'} } });
+    const packs = discoverSkins({pluginDir, skinPacksDir});
+    const pack = packs.get('custom');
+    assert.ok(pack);
+    assert.equal(resolveActiveSkinId('auto', {slot:'late_night',localDateKey:'2026-12-09',isNoonWindow:false,greetingScene:null,greetingDateKey:null}, packs), 'custom');
+    const action = {id:'idle'};
+    assert.equal(resolveActionFrames(action, {pluginDir,frameCacheDir:join(dir,'cache')}, {skinPack:pack}).paths[0],join(packDir,'still.png'));
+    assert.equal(resolveActionFrames({id:'coding',frames:['idle_01.png']}, {pluginDir,frameCacheDir:join(dir,'cache')}, {skinPack:pack}).paths[0],join(pluginDir,'assets','states','idle_01.png'));
+    const first = extractWebmFrames({pluginDir,skinPacksDir,cacheDir:join(dir,'cache'),fps:2,width:80,height:50});
+    assert.equal(first.find(result=>result.id === 'custom/idle')?.status,'extracted');
+    const cached = resolveActionFrames(action, {pluginDir,frameCacheDir:join(dir,'cache')}, {skinPack:pack});
+    assert.equal(cached.source,'webm-cache');
+    assert.match(cached.paths[0], /_skins\/custom\/idle\//);
+    const decoded = decodePng(readFileSync(cached.paths[0]));
+    assert.equal(decoded.width,80);
+    assert.equal(decoded.height,50);
+    assert.equal(decoded.data[3],0, 'letterbox padding remains transparent');
+    assert.equal(extractWebmFrames({pluginDir,skinPacksDir,cacheDir:join(dir,'cache'),fps:2,width:80,height:50}).find(result=>result.id === 'custom/idle')?.status,'cached');
+    assert.equal(resolveActionFrames({id:'missing'}, {pluginDir,frameCacheDir:join(dir,'cache')}, {skinPack:pack}).source,'static-png');
+  } finally { rmSync(dir, {recursive:true,force:true}); }
+});
+
+test('skin keys, CLI validation and narrow help are available', () => {
+  assert.deepEqual(parseKeyInput('oOrR'), ['cycle_skin','cycle_skin']);
+  const run = (/** @type {string[]} */ args) => spawnSync(process.execPath, ['bin/gemini-chan-tui.mjs', ...args], {encoding:'utf8'});
+  assert.equal(run(['--skin','../bad']).status,2);
+  assert.equal(run(['--skin','missing-pack']).status,2);
+  for (const lang of /** @type {const} */ (['ko','en','ja','zh'])) {
+    const lines = formatHelpLines(40,16,key=>translate(lang,key));
+    assert.ok(lines.some(line=>line.includes('o / O')));
+    assert.ok(lines.every(line=>displayWidth(line)<=40));
+  }
+});
+
+test('skin auto boundaries, manual selection, persistence and special-loop deferral', async () => {
+  const f = loopFixture();
+  try {
+    const folder = join(f.paths.frameCacheDir, '_skins', 'pajamas', 'idle');
+    mkdirSync(folder,{recursive:true});
+    writeJsonAtomic(join(folder,'.manifest.json'),{version:1,fps:10,frames:['0.png','1.png']});
+    writeFileSync(join(folder,'0.png'),'skin0'); writeFileSync(join(folder,'1.png'),'skin1');
+    const engine = await createCompanionEngine({paths:f.paths,enableQuotaPolling:false,claimGreeting:()=>false});
+    const day = new Date(2026,5,2,14,0).getTime();
+    const night = new Date(2026,5,2,23,0).getTime();
+    let snap = engine.tick(day);
+    assert.equal(snap.activeSkinId,'default');
+    assert.ok(snap.availableSkins.some(s=>s.id==='pajamas'));
+    snap = engine.tick(night);
+    assert.equal(snap.activeSkinId,'pajamas');
+    assert.match(snap.framePath ?? '', /_skins\/pajamas\/idle\//);
+    engine.setSkin('default',night+1);
+    snap = engine.tick(night+1); assert.equal(snap.activeSkinId,'default');
+    engine.setSkin('pajamas',night+2);
+    snap = engine.tick(night+2); assert.equal(snap.activeSkinId,'pajamas');
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8')).skin,'pajamas');
+    engine.setSkin('auto',day);
+    const boundary = new Date(2026,5,2,21,59,59).getTime();
+    engine.tick(boundary);
+    engine.handleAction('feed',boundary+1);
+    snap = engine.tick(boundary+1); assert.equal(snap.pose,'eat_tokens');
+    snap = engine.tick(boundary+1100); assert.equal(snap.activeSkinId,'default');
+    snap = engine.tick(boundary+6000); assert.equal(snap.activeSkinId,'pajamas');
+    engine.setSkin('default',boundary+6001);
+    assert.equal(engine.tick(boundary+6001).activeSkinId,'default');
+    engine.dispose?.();
+    const restored = await createCompanionEngine({paths:f.paths,skin:'pajamas',enableQuotaPolling:false,claimGreeting:()=>false});
+    assert.equal(restored.tick(day).activeSkinId,'pajamas');
+    restored.handleAction('toggle_bubbles',day);
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8')).skin,'default');
+    restored.handleAction('cycle_skin',day);
+    assert.equal(JSON.parse(readFileSync(f.paths.tuiConfigPath,'utf8')).skin,'auto');
+    restored.dispose?.();
+  } finally { f.cleanup(); }
+});
+
+test('switching skins invalidates pending frames and keeps the narrow header bounded', async () => {
+  const f = loopFixture();
+  try {
+    const skinPacksDir = join(f.paths.runtimeDir,'packs','skins');
+    for (const [id,priority] of [['first',10],['second',20]]) {
+      const dir = join(skinPacksDir,String(id));
+      mkdirSync(dir,{recursive:true});
+      writeFileSync(join(dir,'reading.png'),'frame');
+      writeJsonAtomic(join(dir,'pack.json'),{name:id,priority,autoTrigger:{routineSlots:['late_night']},actions:{reading:{frames:['reading.png']}}});
+    }
+    const packs = discoverSkins({pluginDir:PLUGIN_DIR,skinPacksDir});
+    assert.equal(resolveActiveSkinId('auto',{slot:'late_night',localDateKey:'2026-01-01',isNoonWindow:false,greetingScene:null,greetingDateKey:null},packs),'second');
+    const now = new Date(2026,5,2,14).getTime();
+    f.hook({event:'PreToolUse',state:'coding',updatedAt:now,eventId:'coding'});
+    const engine = await createCompanionEngine({paths:{...f.paths,skinPacksDir},skin:'first',enableQuotaPolling:false,claimGreeting:()=>false});
+    assert.equal(engine.tick(now).pose,'coding');
+    f.hook({event:'PreToolUse',state:'reading',updatedAt:now+10,eventId:'reading'});
+    let snap = engine.tick(now+10);
+    assert.equal(snap.pendingPose,'reading');
+    assert.match(snap.pendingFramePaths[0],/first\/reading.png$/);
+    engine.setSkin('second',now+11);
+    snap = engine.tick(now+11);
+    assert.match(snap.pendingFramePaths[0],/second\/reading.png$/);
+    assert.ok(displayWidth(formatHeader(snap,40))<=40);
+    assert.match(formatHeader(snap,40),/☾/);
+    const kitty = createKittyRenderer({readFile:()=>Buffer.from('image')});
+    kitty.preloadFrame(join(skinPacksDir,'first','reading.png'));
+    assert.equal(kitty.isCached(join(skinPacksDir,'second','reading.png')),false);
+    engine.dispose?.();
+  } finally { f.cleanup(); }
+});
 
 test('pinned petting never increments affection without a manual pet', async () => {
   for (const mode of /** @type {const} */ (['loop-end', 'immediate'])) {

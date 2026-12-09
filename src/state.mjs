@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { loadActions, resolveActionFrames } from './frames.mjs';
+import { discoverSkins, isSkinSelection, loadActions, resolveActionFrames, resolveActiveSkinId } from './frames.mjs';
 import {
   actionLabel,
   DEFAULT_LANG,
@@ -10,6 +10,7 @@ import {
   getIdleTimeSlot,
   mergeQuotesWithKo,
   normalizeLanguage,
+  skinLabel,
   quotaName,
   SUPPORTED_LANGS,
   t,
@@ -518,6 +519,12 @@ export async function createCompanionEngine(options = {}) {
       (!options.paths.hookHintPath || options.paths.hookHintPath === defaultPaths.hookHintPath)) {
     paths.hookHintPath = join(options.paths.runtimeDir, 'tui-hook-hint.json');
   }
+  if (options.paths?.runtimeDir && options.paths.runtimeDir !== defaultPaths.runtimeDir &&
+      (!options.paths.skinPacksDir || options.paths.skinPacksDir === defaultPaths.skinPacksDir)) {
+    paths.skinPacksDir = join(paths.runtimeDir, 'packs', 'skins');
+  }
+  const skinPacks = discoverSkins(paths);
+  const availableSkins = [{ id: 'default', name: 'Default' }, ...[...skinPacks.values()].map(({ id, name, names }) => ({ id, name, ...(names && { names }) }))];
   /** @param {string} rel @returns {string} */
   const pluginUrl = rel => pathToFileURL(join(paths.pluginDir, rel)).href;
 
@@ -596,9 +603,11 @@ export async function createCompanionEngine(options = {}) {
   const initialPlayerName = hasExplicitName ? sanitizePlayerName(options.playerName) : savedPlayerName;
 
   let persistedScale = normalizeScale(savedConfig.scale);
+  let persistedSkin = isSkinSelection(savedConfig.skin) ? /** @type {string} */ (savedConfig.skin) : 'auto';
   /** @type {import('./types.d.ts').TuiConfig} */
   const config = {
     configVersion: 2,
+    skin: isSkinSelection(options.skin) ? /** @type {string} */ (options.skin) : persistedSkin,
     renderer: initialRenderer,
     transitionMode: options.transitionMode === 'immediate' ? 'immediate' : 'loop-end',
     scale: options.scale === undefined ? persistedScale : normalizeScale(options.scale),
@@ -622,7 +631,7 @@ export async function createCompanionEngine(options = {}) {
     }
     try {
       const { transitionMode: _transitionMode, ...persisted } = config;
-      writeJsonAtomic(paths.tuiConfigPath, { ...savedConfig, ...persisted, scale: persistedScale });
+      writeJsonAtomic(paths.tuiConfigPath, { ...savedConfig, ...persisted, scale: persistedScale, skin: persistedSkin });
     } catch {
       // Never crash the TUI on transient disk errors.
     }
@@ -880,7 +889,11 @@ export async function createCompanionEngine(options = {}) {
 
   // Frame animation cursor
   let currentPose = 'idle';
-  let currentFrameInfo = resolveActionFrames(actionsById.get('idle'), paths);
+  let activeSkinId = 'default';
+  let lastTickNow = Date.now();
+  /** @param {import('./types.d.ts').ActionDef | undefined} action */
+  function skinFrames(action) { return resolveActionFrames(action, paths, { skinPack: skinPacks.get(activeSkinId) }); }
+  let currentFrameInfo = skinFrames(actionsById.get('idle'));
   let frameIndex = 0;
   let lastFrameAdvance = Date.now();
   let poseStartedAt = lastFrameAdvance;
@@ -913,7 +926,7 @@ export async function createCompanionEngine(options = {}) {
   /** @type {string[]} */
   let pendingFramePaths = [];
   /** @type {string | null} */
-  let pendingFramePose = null;
+  let pendingFrameKey = null;
   /** @type {import('./types.d.ts').PokeReaction | null} */
   let manualPoke = null;
   /** @type {{ action: string; token: string; until: number } | null} */
@@ -1222,7 +1235,7 @@ export async function createCompanionEngine(options = {}) {
 
     if (immediateTokenRewardPending) {
       immediateTokenRewardPending = false;
-      const frames = resolveActionFrames(actionsById.get('eat_tokens'), paths);
+      const frames = skinFrames(actionsById.get('eat_tokens'));
       const duration = Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500);
       immediateTokenRewardUntil = now + duration;
     }
@@ -1372,6 +1385,7 @@ export async function createCompanionEngine(options = {}) {
     }
     // Started specials finish their current cycle even when a new automatic target arrives.
     const playingSpecial = !loopCompleted && ['manual-hold', 'manual-oneshot', 'poke', 'toy', 'hook-oneshot', 'hook-error', 'sleep-startle', 'sleep-edge', 'token-reward', 'quota-reset'].includes(currentSource);
+    if (!playingSpecial) applyActiveSkin(now);
     let target = manual || autoTarget(canCommit && !playingSpecial);
     const edge = sleepEdges(target.pose, {
       routine: routineModule.evaluateRoutine(new Date(now)), hasActiveWork: Boolean(work || tel), availableActionIds,
@@ -1385,11 +1399,12 @@ export async function createCompanionEngine(options = {}) {
     const commit = manualChanged || ((canCommit || forceImmediateTransition) && (!playingSpecial || forceImmediateTransition));
     pendingPose = !manual && !commit && target.pose !== currentPose ? target.pose : null;
     if (pendingPose) {
-      if (pendingPose !== pendingFramePose) {
-        pendingFramePose = pendingPose;
-        pendingFramePaths = resolveActionFrames(actionsById.get(pendingPose), paths).paths;
+      const key = `${activeSkinId}:${pendingPose}`;
+      if (key !== pendingFrameKey) {
+        pendingFrameKey = key;
+        pendingFramePaths = skinFrames(actionsById.get(pendingPose)).paths;
       }
-    } else { pendingFramePose = null; pendingFramePaths = []; }
+    } else { pendingFrameKey = null; pendingFramePaths = []; }
     if (commit) {
       const nextPose = actionsById.has(target.pose) ? target.pose : 'idle';
       const changed = nextPose !== currentPose || target.source !== currentSource || Boolean(target.token && target.token !== currentToken);
@@ -1419,7 +1434,7 @@ export async function createCompanionEngine(options = {}) {
         currentPose = nextPose;
         currentSource = target.source;
         currentToken = target.token || '';
-        currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
+        currentFrameInfo = skinFrames(actionsById.get(nextPose));
         frameIndex = 0;
         lastFrameAdvance = poseStartedAt = now;
         if (target.source === 'token-reward') {
@@ -1460,8 +1475,33 @@ export async function createCompanionEngine(options = {}) {
     eventBubble = { id: 'sleep-startle', text: config.language === 'ko' ? pickSleepQuote('startledWork', now) : pickQuote('error', false, now), style: 'burst', expiresAt: now + bubbleDurationMs };
   }
 
+  /** @param {number} now */
+  function applyActiveSkin(now) {
+    const next = resolveActiveSkinId(config.skin, routineModule.evaluateRoutine(new Date(now)), skinPacks);
+    if (next === activeSkinId) return;
+    activeSkinId = next;
+    currentFrameInfo = skinFrames(actionsById.get(currentPose));
+    frameIndex = Math.max(0, Math.min(frameIndex, currentFrameInfo.paths.length - 1));
+    pendingFrameKey = null;
+  }
+
+  /** @param {string} selection @param {number} [now] */
+  function setSkin(selection, now = lastTickNow) {
+    if (!isSkinSelection(selection) || (selection !== 'auto' && selection !== 'default' && !skinPacks.has(selection))) return { skin: config.skin };
+    config.skin = persistedSkin = selection;
+    applyActiveSkin(now);
+    if (pendingPose) {
+      pendingFrameKey = `${activeSkinId}:${pendingPose}`;
+      pendingFramePaths = skinFrames(actionsById.get(pendingPose)).paths;
+    }
+    persistConfig();
+    return { skin: config.skin };
+  }
+
   /** @param {number} [now] @returns {import('./types.d.ts').CompanionSnapshot} */
   function tick(now = Date.now()) {
+    lastTickNow = now;
+    if (config.transitionMode === 'immediate') applyActiveSkin(now);
     refreshFiles(now);
     const fingerprint = statFingerprint(paths.hookHintPath);
     if (fingerprint !== hintFp) {
@@ -1539,7 +1579,7 @@ export async function createCompanionEngine(options = {}) {
     const work = resolveActiveHookWork(now);
     const tel = resolveActiveTelemetryState(now);
     if (currentPose === 'sleeping' && !manualHold && !manualOneShot && shouldFollowTask(work, tel) && (work || (tel && tel !== 'error')) && !hookErrorActive && immediateSleepStartleUntil <= now) {
-      const frames = resolveActionFrames(actionsById.get('error'), paths);
+      const frames = skinFrames(actionsById.get('error'));
       immediateSleepStartleUntil = now + Math.max(800, frames.paths.length * frames.frameMs);
       showSleepStartleBubble(now);
     }
@@ -1593,7 +1633,7 @@ export async function createCompanionEngine(options = {}) {
     if (nextPose !== currentPose || isNewOneShot) {
       const prevPose = currentPose;
       currentPose = nextPose;
-      currentFrameInfo = resolveActionFrames(actionsById.get(nextPose), paths);
+      currentFrameInfo = skinFrames(actionsById.get(nextPose));
       frameIndex = 0;
       lastFrameAdvance = poseStartedAt = now;
       activeOneShotToken = isNewOneShot ? (resolved.token || '') : '';
@@ -1691,6 +1731,7 @@ export async function createCompanionEngine(options = {}) {
     if (poppedPoseBubble && (poppedPoseBubble.pose !== currentPose || now >= poppedPoseBubble.until)) poppedPoseBubble = null;
     const defaultBubble = config.language === 'ko' && !poppedPoseBubble ? poseBubble : null;
     const activeBubble = config.showBubble ? (manualBubble || eventBubble || defaultBubble) : null;
+    frameIndex = Math.max(0, Math.min(frameIndex, currentFrameInfo.paths.length - 1));
     const action = actionsById.get(currentPose);
     const poseLabel = activeSource === 'sleep-startle' && config.language === 'ko' ? '화들짝 기상!' : actionLabel(config.language, action, now);
     const activeTelState = resolveActiveTelemetryState(now);
@@ -1702,6 +1743,8 @@ export async function createCompanionEngine(options = {}) {
       || t(config.language, 'Default model');
 
     return {
+      activeSkinId,
+      availableSkins,
       antigravityRunning,
       visibilityOverride,
       characterVisible: isCharacterVisible(),
@@ -1739,7 +1782,7 @@ export async function createCompanionEngine(options = {}) {
   function captureManualPoke(state, now) {
     manualPoke = petPokes.resolve(state, now) || null;
     if (manualPoke && currentToken !== manualPoke.token) {
-      const frames = resolveActionFrames(actionsById.get(manualPoke.id), paths);
+      const frames = skinFrames(actionsById.get(manualPoke.id));
       manualPoke.until = Math.max(manualPoke.until || 0, now + frames.paths.length * frames.frameMs + 500);
     }
     manualOneShot = null;
@@ -1751,6 +1794,13 @@ export async function createCompanionEngine(options = {}) {
    * @returns {import('./types.d.ts').HandleActionResult}
    */
   function handleAction(name, now = Date.now()) {
+    if (name === 'cycle_skin') {
+      const choices = ['auto', 'default', ...skinPacks.keys()];
+      const result = setSkin(choices[(choices.indexOf(config.skin) + 1) % choices.length], now);
+      const selected = availableSkins.find(entry => entry.id === result.skin) || { id: result.skin, name: result.skin };
+      showBubble('idle', skinLabel(config.language, selected), 'speech', now, 3000);
+      return result;
+    }
     lastActivity = now;
 
     switch (name) {
@@ -1793,7 +1843,7 @@ export async function createCompanionEngine(options = {}) {
         clearToyBurst(now);
         if (currentPose === 'sleeping') {
           sleepTaps.reset();
-          const frames = resolveActionFrames(actionsById.get('wave'), paths);
+          const frames = skinFrames(actionsById.get('wave'));
           const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
           manualOneShot = { id: 'wave', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
           forceImmediateTransition = true;
@@ -1827,7 +1877,7 @@ export async function createCompanionEngine(options = {}) {
         clearPendingTokenReward();
         clearToyBurst(now);
         manualPoke = null;
-        const frames = resolveActionFrames(actionsById.get('eat_tokens'), paths);
+        const frames = skinFrames(actionsById.get('eat_tokens'));
         const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
         manualOneShot = { id: 'eat_tokens', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
         showBubble('eat_tokens', null, 'love', now);
@@ -1921,7 +1971,7 @@ export async function createCompanionEngine(options = {}) {
         clearPendingTokenReward();
         manualOneShot = null;
         manualPoke = null;
-        const frames = resolveActionFrames(actionsById.get(play.action), paths);
+        const frames = skinFrames(actionsById.get(play.action));
         const clipMs = frames.paths.length * frames.frameMs;
         activeToyBurst = {
           action: play.action,
@@ -1973,7 +2023,7 @@ export async function createCompanionEngine(options = {}) {
       return { pinned: chosen.id, mode: 'loop' };
     }
     manualPoke = null;
-    const frameInfo = resolveActionFrames(chosen, paths);
+    const frameInfo = skinFrames(chosen);
     const clipMs = frameInfo.paths.length * frameInfo.frameMs;
     const durationMs = Math.max(oneShotMs, clipMs + 500);
     manualOneShot = { id: chosen.id, until: now + durationMs, onceClip: true, token: ++manualOneShotSeq };
@@ -1988,7 +2038,7 @@ export async function createCompanionEngine(options = {}) {
     /** @type {Set<string>} */
     const seen = new Set();
     for (const action of actions) {
-      const first = resolveActionFrames(action, paths).paths[0];
+      const first = skinFrames(action).paths[0];
       if (first && !seen.has(first)) {
         seen.add(first);
         firsts.push(first);
@@ -2029,7 +2079,7 @@ export async function createCompanionEngine(options = {}) {
     if (!manualHold) return { dropped: false };
     manualHold = null;
     lastActivity = now;
-    const frames = resolveActionFrames(actionsById.get('pout_turn'), paths);
+    const frames = skinFrames(actionsById.get('pout_turn'));
     const duration = config.transitionMode === 'loop-end' ? Math.max(oneShotMs, frames.paths.length * frames.frameMs + 500) : oneShotMs;
     manualOneShot = { id: 'pout_turn', until: now + duration, onceClip: config.transitionMode === 'loop-end', token: ++manualOneShotSeq };
     forceImmediateTransition = true;
@@ -2171,6 +2221,7 @@ export async function createCompanionEngine(options = {}) {
     selectPose,
     setPlayerName,
     setLanguage,
+    setSkin,
     setQuotaSelection,
     cycleQuotaPool,
     setToy,

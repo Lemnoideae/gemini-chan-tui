@@ -19,6 +19,14 @@ export const SUPPORTED_LANGS = ['ko', 'en', 'ja', 'zh'];
 /** @type {import('./types.d.ts').SupportedLang} */
 export const DEFAULT_LANG = 'ko';
 
+/** @param {import('./types.d.ts').SupportedLang} lang @param {import('./types.d.ts').SkinSummary} skin */
+export function skinLabel(lang, skin) {
+  if (skin.id === 'auto') return t(lang, 'overlay.skinAuto');
+  if (skin.id === 'default') return t(lang, 'overlay.skinDefault');
+  if (skin.id === 'pajamas' && lang === 'ko') return '별빛 파자마';
+  return skin.names?.[lang] || skin.name;
+}
+
 /**
  * Normalize a locale tag into a supported TUI language code.
  * @param {string | undefined | null} lang
@@ -202,6 +210,10 @@ const TUI_UI_COPY = {
   'overlay.anchor.top-left': {ko:'왼쪽 위', en:'Top left', ja:'左上', zh:'左上'},
   'overlay.resetPositions': {ko:'위치 초기화', en:'Reset positions', ja:'位置をリセット', zh:'重置位置'},
   'overlay.language': {ko:'언어', en:'Language', ja:'言語', zh:'语言'},
+  'overlay.skin': {ko:'의상', en:'Outfit', ja:'衣装', zh:'服装'},
+  'overlay.skinAuto': {ko:'자동', en:'Auto', ja:'自動', zh:'自动'},
+  'overlay.skinDefault': {ko:'기본', en:'Default', ja:'標準', zh:'默认'},
+  'tui.help.skin': {ko:'o / O      의상 순환', en:'o / O      Cycle outfit', ja:'o / O      衣装切替', zh:'o / O      切换服装'},
   'overlay.ctxCardTitle': {ko:'컨텍스트 상세', en:'Context details', ja:'コンテキスト詳細', zh:'上下文详情'},
   'overlay.quotaCardTitle': {ko:'할당량 상세', en:'Quota details', ja:'クォータ詳細', zh:'配额详情'},
   'overlay.cacheHit': {ko:'캐시 적중률', en:'Cache hit', ja:'キャッシュヒット率', zh:'缓存命中率'},

@@ -19,6 +19,8 @@ const SINGLE_KEY_MAP = new Map([
   ['A', 'auto'],
   ['n', 'edit_name'],
   ['N', 'edit_name'],
+  ['o', 'cycle_skin'],
+  ['O', 'cycle_skin'],
   ['l', 'cycle_language'],
   ['L', 'cycle_language'],
   ['s', 'cycle_scale'],
