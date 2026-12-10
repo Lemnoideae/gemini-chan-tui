@@ -35,6 +35,14 @@ fn quota_functions_should_match_node_pool_tiers_and_freshness() {
             row["result"],
             "{row}"
         );
+        let iso_parser = |s: &str| {
+            gc_engine::upstream::date_parse::parse_iso_in_zone(s, &jiff::tz::TimeZone::UTC)
+        };
+        assert_eq!(
+            parse_quota_with(&row["payload"], &iso_parser).unwrap(),
+            row["result"],
+            "{row}"
+        );
     }
     for row in data["signals"].as_array().unwrap() {
         assert_eq!(

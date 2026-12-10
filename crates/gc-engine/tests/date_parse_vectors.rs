@@ -1,12 +1,20 @@
 //! Differential vectors for explicit-offset ISO parsing.
-use gc_engine::upstream::date_parse::parse_iso_offset;
+use gc_engine::upstream::date_parse::{parse_iso_in_zone, parse_iso_offset};
 use serde_json::Value;
 #[test]
 fn date_parser_should_match_node_for_explicit_offset_subset() {
-    let rows: Vec<Value> = serde_json::from_str(include_str!("vectors/date-parse.json")).unwrap();
-    for row in rows {
+    let data: Value = serde_json::from_str(include_str!("vectors/date-parse.json")).unwrap();
+    for row in data["rows"].as_array().unwrap() {
         assert_eq!(
             parse_iso_offset(row["input"].as_str().unwrap()),
+            row["output"].as_f64(),
+            "{row}"
+        );
+    }
+    for row in data["local"].as_array().unwrap() {
+        let zone = jiff::tz::TimeZone::get(row["zone"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            parse_iso_in_zone(row["input"].as_str().unwrap(), &zone),
             row["output"].as_f64(),
             "{row}"
         );

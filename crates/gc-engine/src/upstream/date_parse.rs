@@ -1,4 +1,4 @@
-//! JavaScript date-string parser, currently only the explicit-offset ISO subset.
+//! JavaScript date-string parser, currently a subset of ISO syntax.
 
 fn digits(bytes: &[u8]) -> Option<i64> {
     if bytes.is_empty() {
@@ -12,6 +12,31 @@ fn digits(bytes: &[u8]) -> Option<i64> {
         }
     })
 }
+/// Parse an ISO date/time without an offset using the supplied local time zone.
+///
+/// This is a partial adapter: date-only strings use UTC, while local date-times outside
+/// Jiff's representable range currently return `None`. Legacy forms are not supported.
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    reason = "ISO parser returns integral TimeClip-bounded milliseconds"
+)]
+pub fn parse_iso_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
+    if !input.contains('T') {
+        return parse_iso_offset(input);
+    }
+    if let Some(value) = parse_iso_offset(input) {
+        return Some(value);
+    }
+    let civil_ms = parse_iso_offset(&format!("{input}Z"))? as i64;
+    let utc = jiff::Timestamp::from_millisecond(civil_ms)
+        .ok()?
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC);
+    let local = utc.datetime().to_zoned_datetime(zone.clone()).ok()?;
+    Some(local.timestamp().as_millisecond() as f64)
+}
+
 fn days_from_civil(mut year: i64, month: i64, day: i64) -> i64 {
     year -= i64::from(month <= 2);
     let era = year.div_euclid(400);
