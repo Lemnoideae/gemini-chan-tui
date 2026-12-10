@@ -1,0 +1,1472 @@
+{
+  "translations": {
+    "Reset Desktop Positions": {
+      "en": "Reset Desktop Positions",
+      "zh": "恢复桌面默认位置",
+      "ja": "デスクトップの配置をリセット",
+      "zh-TW": "恢復桌面預設位置"
+    },
+    "Ignore Reduced Motion": {
+      "en": "Ignore Reduced Motion",
+      "zh": "忽略系统减少动画设置",
+      "ja": "OS のアニメーション設定を無視",
+      "zh-TW": "忽略系統減少動態效果設定"
+    },
+    "Edge Inset": {
+      "en": "Edge Inset",
+      "zh": "贴边缩进",
+      "ja": "画面端の余白詰め",
+      "zh-TW": "螢幕邊緣留白"
+    },
+    "Show Dock Icon": {
+      "en": "Show Dock Icon",
+      "zh": "在程序坞显示图标",
+      "ja": "Dock にアイコンを表示",
+      "zh-TW": "在 Dock 顯示圖示"
+    },
+    "Show Taskbar Icon": {
+      "en": "Show Taskbar Icon",
+      "zh": "在任务栏显示图标",
+      "ja": "タスクバーにアイコンを表示",
+      "zh-TW": "在工作列顯示圖示"
+    },
+    "Show Dock / Taskbar Icon": {
+      "en": "Show Dock / Taskbar Icon",
+      "zh": "在程序坞/任务栏显示图标",
+      "ja": "Dock・タスクバーにアイコンを表示",
+      "zh-TW": "在 Dock／工作列顯示圖示"
+    },
+    "Click to pet & toggle rings · Drag to move · Right-click for actions": {
+      "en": "Click to pet & toggle rings · Drag to move · Right-click for actions",
+      "zh": "点击摸头并切换圆环 · 拖动移动 · 右键打开菜单",
+      "ja": "クリックでなでる・メーター切替 · ドラッグで移動 · 右クリックでメニュー",
+      "zh-TW": "點擊摸頭並切換圓環 · 拖曳移動 · 按右鍵開啟選單"
+    },
+    "Always Show": {
+      "en": "Always Show",
+      "zh": "常显",
+      "ja": "常に表示",
+      "zh-TW": "一律顯示"
+    },
+    "Click to Show": {
+      "en": "Click to Show",
+      "zh": "单击显示",
+      "ja": "クリックで表示",
+      "zh-TW": "點擊顯示"
+    },
+    "Hide Gemini-chan": {
+      "en": "Hide Gemini-chan",
+      "zh": "隐藏猫娘",
+      "ja": "Gemini-chanを隠す",
+      "zh-TW": "隱藏貓娘"
+    },
+    "Hide Quota Ring": {
+      "en": "Hide Quota Ring",
+      "zh": "隐藏用量圆盘",
+      "ja": "利用枠メーターを隠す",
+      "zh-TW": "隱藏用量圓盤"
+    },
+    "Hide Context Ring": {
+      "en": "Hide Context Ring",
+      "zh": "隐藏上下文圆盘",
+      "ja": "コンテキストメーターを隠す",
+      "zh-TW": "隱藏上下文圓盤"
+    },
+    "Close All Desktop Windows": {
+      "en": "Close All Desktop Windows",
+      "zh": "关闭全部桌面浮窗",
+      "ja": "デスクトップのフローティングウィンドウをすべて閉じる",
+      "zh-TW": "關閉全部桌面浮窗"
+    },
+    "Hide": {
+      "en": "Hide",
+      "zh": "隐藏",
+      "ja": "非表示",
+      "zh-TW": "隱藏"
+    },
+    "Hide the desktop overlay temporarily": {
+      "en": "Hide the desktop overlay temporarily",
+      "zh": "点击暂隐桌面悬浮",
+      "ja": "クリックしてデスクトップ表示を一時的に隠す",
+      "zh-TW": "點擊暫時隱藏桌面懸浮"
+    },
+    "Show the desktop overlay": {
+      "en": "Show the desktop overlay",
+      "zh": "点击开启桌面悬浮",
+      "ja": "クリックしてデスクトップ表示をオンにする",
+      "zh-TW": "點擊開啟桌面懸浮"
+    },
+    "Show the desktop pet": {
+      "en": "Show the desktop pet",
+      "zh": "点击显示桌宠",
+      "ja": "クリックしてデスクトップペットを表示する",
+      "zh-TW": "點擊顯示桌寵"
+    },
+    "Outfit": {
+      "en": "Outfit",
+      "zh": "服装",
+      "ja": "衣装",
+      "zh-TW": "服裝"
+    },
+    "Auto · Follow Routine": {
+      "en": "Auto · Follow Routine",
+      "zh": "自动 · 跟随作息",
+      "ja": "自動 · 時間帯に連動",
+      "zh-TW": "自動 · 跟隨作息"
+    },
+    "Default": {
+      "en": "Default",
+      "zh": "默认装",
+      "ja": "既定の衣装",
+      "zh-TW": "預設服裝"
+    },
+    "Settings": {
+      "en": "Settings",
+      "zh": "设置",
+      "ja": "設定",
+      "zh-TW": "設定"
+    },
+    "Close": {
+      "en": "Close",
+      "zh": "关闭",
+      "ja": "閉じる",
+      "zh-TW": "關閉"
+    },
+    "Sidebar": {
+      "en": "Sidebar",
+      "zh": "侧边栏",
+      "ja": "サイドバー",
+      "zh-TW": "側邊欄"
+    },
+    "General": {
+      "en": "General",
+      "zh": "通用",
+      "ja": "一般",
+      "zh-TW": "一般"
+    },
+    "Show Desktop Controls": {
+      "en": "Show Desktop Controls",
+      "zh": "显示桌宠控件",
+      "ja": "デスクトップ操作を表示",
+      "zh-TW": "顯示桌寵控制項"
+    },
+    "Show Context Card": {
+      "en": "Show Context Card",
+      "zh": "显示上下文卡片",
+      "ja": "コンテキストカードを表示",
+      "zh-TW": "顯示上下文卡片"
+    },
+    "Context Ring Readout": {
+      "en": "Context Ring Readout",
+      "zh": "上下文圆盘主读数",
+      "ja": "コンテキストメーターの主表示",
+      "zh-TW": "上下文圓盤主讀數"
+    },
+    "Percentage": {
+      "en": "Percentage",
+      "zh": "百分比",
+      "ja": "割合",
+      "zh-TW": "百分比"
+    },
+    "Tokens": {
+      "en": "Tokens",
+      "zh": "Token 数",
+      "ja": "トークン数",
+      "zh-TW": "Token 數"
+    },
+    "Gemini · 5h": {
+      "en": "Gemini · 5h",
+      "zh": "Gemini · 5 小时",
+      "ja": "Gemini · 5 時間",
+      "zh-TW": "Gemini · 5 小時"
+    },
+    "Gemini · Weekly": {
+      "en": "Gemini · Weekly",
+      "zh": "Gemini · 每周",
+      "ja": "Gemini · 週間",
+      "zh-TW": "Gemini · 每週"
+    },
+    "Claude / GPT · 5h": {
+      "en": "Claude / GPT · 5h",
+      "zh": "Claude / GPT · 5 小时",
+      "ja": "Claude / GPT · 5 時間",
+      "zh-TW": "Claude / GPT · 5 小時"
+    },
+    "Claude / GPT · Weekly": {
+      "en": "Claude / GPT · Weekly",
+      "zh": "Claude / GPT · 每周",
+      "ja": "Claude / GPT · 週間",
+      "zh-TW": "Claude / GPT · 每週"
+    },
+    "Details": {
+      "en": "Details",
+      "zh": "明细",
+      "ja": "詳細",
+      "zh-TW": "明細"
+    },
+    "Default model": {
+      "en": "Default model",
+      "zh": "默认模型",
+      "ja": "既定のモデル",
+      "zh-TW": "預設模型"
+    },
+    "Conversation Messages": {
+      "en": "Conversation Messages",
+      "zh": "对话消息",
+      "ja": "会話メッセージ",
+      "zh-TW": "對話訊息"
+    },
+    "Agent Replies": {
+      "en": "Agent Replies",
+      "zh": "智能体回复",
+      "ja": "エージェントの応答",
+      "zh-TW": "代理回覆"
+    },
+    "Tool Calls": {
+      "en": "Tool Calls",
+      "zh": "工具调用",
+      "ja": "ツール呼び出し",
+      "zh-TW": "工具呼叫"
+    },
+    "System & Extensions": {
+      "en": "System & Extensions",
+      "zh": "系统提示与扩展",
+      "ja": "システム指示と拡張機能",
+      "zh-TW": "系統提示與擴充功能"
+    },
+    "{category}: {tokens} tokens ({percent}%)": {
+      "en": "{category}: {tokens} tokens ({percent}%)",
+      "zh": "{category}：{tokens} tokens（{percent}%）",
+      "ja": "{category}：{tokens} トークン（{percent}%）",
+      "zh-TW": "{category}：{tokens} tokens（{percent}%）"
+    },
+    "Cache hit {percent}% ({tokens})": {
+      "en": "Cache hit {percent}% ({tokens})",
+      "zh": "缓存命中 {percent}% ({tokens})",
+      "ja": "キャッシュヒット {percent}%（{tokens}）",
+      "zh-TW": "快取命中 {percent}% ({tokens})"
+    },
+    "Cache {percent}%": {
+      "en": "Cache {percent}%",
+      "zh": "缓存 {percent}%",
+      "ja": "キャッシュ {percent}%",
+      "zh-TW": "快取 {percent}%"
+    },
+    "{tokens} free": {
+      "en": "{tokens} free",
+      "zh": "剩余 {tokens}",
+      "ja": "残り {tokens}",
+      "zh-TW": "剩餘 {tokens}"
+    },
+    "Compacted {count} · Saved {tokens}": {
+      "en": "Compacted {count} · Saved {tokens}",
+      "zh": "已压缩 {count} 次 · 省 {tokens}",
+      "ja": "圧縮 {count} 回 · {tokens} 節約",
+      "zh-TW": "已壓縮 {count} 次 · 省下 {tokens}"
+    },
+    "{skills} skills · {mcp} MCP": {
+      "en": "{skills} skills · {mcp} MCP",
+      "zh": "{skills} 项技能 · {mcp} 个 MCP",
+      "ja": "スキル {skills} 件 · MCP {mcp} 件",
+      "zh-TW": "{skills} 項技能 · {mcp} 個 MCP"
+    },
+    "Could not change the desktop toy.": {
+      "en": "Could not change the desktop toy.",
+      "zh": "无法切换桌面玩具。",
+      "ja": "デスクトップのおもちゃを切り替えられませんでした。",
+      "zh-TW": "無法切換桌面玩具。"
+    },
+    "Actions": {
+      "en": "Actions",
+      "zh": "动作",
+      "ja": "アクション",
+      "zh-TW": "動作"
+    },
+    "Companion": {
+      "en": "Companion",
+      "zh": "看板娘",
+      "ja": "マスコット",
+      "zh-TW": "看板娘"
+    },
+    "Companion actions": {
+      "en": "Companion actions",
+      "zh": "看板娘动作",
+      "ja": "マスコットのアクション",
+      "zh-TW": "看板娘動作"
+    },
+    "Desktop Pet": {
+      "en": "Desktop Pet",
+      "zh": "桌宠",
+      "ja": "デスクトップペット",
+      "zh-TW": "桌寵"
+    },
+    "Desktop Display": {
+      "en": "Desktop Display",
+      "zh": "桌面显示",
+      "ja": "デスクトップ表示",
+      "zh-TW": "桌面顯示"
+    },
+    "Pet": {
+      "en": "Pet",
+      "zh": "桌宠",
+      "ja": "ペット",
+      "zh-TW": "桌寵"
+    },
+    "Pet {name}": {
+      "en": "Pet {name}",
+      "zh": "摸摸{name}",
+      "ja": "{name}をなでる",
+      "zh-TW": "摸摸{name}"
+    },
+    "{count} pets": {
+      "en": "{count} pets",
+      "zh": "摸了 {count} 次",
+      "ja": "なでた回数 {count} 回",
+      "zh-TW": "摸了 {count} 次"
+    },
+    "Click to pet · Drag to move · Right-click for actions": {
+      "en": "Click to pet · Drag to move · Right-click for actions",
+      "zh": "点击摸头 · 拖动移动 · 右键打开菜单",
+      "ja": "クリックでなでる · ドラッグで移動 · 右クリックでメニュー",
+      "zh-TW": "點擊摸頭 · 拖曳移動 · 右鍵開啟選單"
+    },
+    "Show Pet": {
+      "en": "Show Pet",
+      "zh": "显示桌宠",
+      "ja": "ペットを表示",
+      "zh-TW": "顯示桌寵"
+    },
+    "Show Quota Ring": {
+      "en": "Show Quota Ring",
+      "zh": "显示额度圆盘",
+      "ja": "利用枠メーターを表示",
+      "zh-TW": "顯示額度圓盤"
+    },
+    "Show Context Ring": {
+      "en": "Show Context Ring",
+      "zh": "显示上下文圆盘",
+      "ja": "文脈メーターを表示",
+      "zh-TW": "顯示上下文圓盤"
+    },
+    "Context Ring": {
+      "en": "Context Ring",
+      "zh": "上下文圆盘",
+      "ja": "コンテキストメーター",
+      "zh-TW": "上下文圓盤"
+    },
+    "Quota Ring": {
+      "en": "Quota Ring",
+      "zh": "额度圆盘",
+      "ja": "利用枠メーター",
+      "zh-TW": "額度圓盤"
+    },
+    "Quota": {
+      "en": "Quota",
+      "zh": "额度",
+      "ja": "枠",
+      "zh-TW": "額度"
+    },
+    "CTX": {
+      "en": "CTX",
+      "zh": "上下文",
+      "ja": "文脈",
+      "zh-TW": "上下文"
+    },
+    "Language": {
+      "en": "Language",
+      "zh": "语言",
+      "ja": "言語",
+      "zh-TW": "語言"
+    },
+    "Auto": {
+      "en": "Auto",
+      "zh": "自动",
+      "ja": "自動",
+      "zh-TW": "自動"
+    },
+    "Manual": {
+      "en": "Manual",
+      "zh": "手动",
+      "ja": "手動",
+      "zh-TW": "手動"
+    },
+    "Auto · Follow Agent": {
+      "en": "Auto · Follow Agent",
+      "zh": "自动 · 跟随智能体",
+      "ja": "自動 · エージェントに連動",
+      "zh-TW": "自動 · 跟隨代理"
+    },
+    "Auto · Follow Antigravity": {
+      "en": "Auto · Follow Antigravity",
+      "zh": "自动 · 跟随 Antigravity",
+      "ja": "自動 · Antigravity に連動",
+      "zh-TW": "自動 · 跟隨 Antigravity"
+    },
+    "Resume Auto · Follow Agent": {
+      "en": "Resume Auto · Follow Agent",
+      "zh": "恢复自动 · 跟随智能体",
+      "ja": "自動に戻す · エージェントに連動",
+      "zh-TW": "恢復自動 · 跟隨代理"
+    },
+    "Choose an action": {
+      "en": "Choose an action",
+      "zh": "选择动作",
+      "ja": "アクションを選ぶ",
+      "zh-TW": "選擇動作"
+    },
+    "{count} active": {
+      "en": "{count} active",
+      "zh": "{count} 项进行中",
+      "ja": "{count} 件が実行中",
+      "zh-TW": "{count} 項進行中"
+    },
+    "Pinned: {action}": {
+      "en": "Pinned: {action}",
+      "zh": "已固定：{action}",
+      "ja": "固定中：{action}",
+      "zh-TW": "已固定：{action}"
+    },
+    "Work States": {
+      "en": "Work States",
+      "zh": "工作状态",
+      "ja": "作業中のしぐさ",
+      "zh-TW": "工作狀態"
+    },
+    "Reactions & Specials": {
+      "en": "Reactions & Specials",
+      "zh": "互动与特效",
+      "ja": "リアクション・特別演出",
+      "zh-TW": "互動與特效"
+    },
+    "Chill & Vibes": {
+      "en": "Chill & Vibes",
+      "zh": "休闲时刻",
+      "ja": "リラックス",
+      "zh-TW": "休閒時刻"
+    },
+    "Model Quotas": {
+      "en": "Model Quotas",
+      "zh": "模型额度",
+      "ja": "モデルの利用枠",
+      "zh-TW": "模型額度"
+    },
+    "Refresh Quota": {
+      "en": "Refresh Quota",
+      "zh": "刷新额度",
+      "ja": "利用枠を更新",
+      "zh-TW": "重新整理額度"
+    },
+    "Checking quotas…": {
+      "en": "Checking quotas…",
+      "zh": "正在查询额度…",
+      "ja": "利用枠を確認中…",
+      "zh-TW": "正在查詢額度…"
+    },
+    "Quota unavailable": {
+      "en": "Quota unavailable",
+      "zh": "暂无额度数据",
+      "ja": "利用枠の情報なし",
+      "zh-TW": "暫無額度資料"
+    },
+    "Weekly limit": {
+      "en": "Weekly limit",
+      "zh": "每周额度",
+      "ja": "週間の上限",
+      "zh-TW": "每週額度"
+    },
+    "5h limit": {
+      "en": "5h limit",
+      "zh": "5 小时额度",
+      "ja": "5 時間の上限",
+      "zh-TW": "5 小時額度"
+    },
+    "Weekly": {
+      "en": "Weekly",
+      "zh": "每周",
+      "ja": "週間",
+      "zh-TW": "每週"
+    },
+    "5h": {
+      "en": "5h",
+      "zh": "5 小时",
+      "ja": "5 時間",
+      "zh-TW": "5 小時"
+    },
+    "Gemini Models": {
+      "en": "Gemini Models",
+      "zh": "Gemini 模型",
+      "ja": "Gemini モデル",
+      "zh-TW": "Gemini 模型"
+    },
+    "Claude and GPT models": {
+      "en": "Claude and GPT models",
+      "zh": "Claude 和 GPT 模型",
+      "ja": "Claude と GPT のモデル",
+      "zh-TW": "Claude 與 GPT 模型"
+    },
+    "Reset due": {
+      "en": "Reset due",
+      "zh": "等待重置",
+      "ja": "リセット待ち",
+      "zh-TW": "等待重設"
+    },
+    "Resets in {time}": {
+      "en": "Resets in {time}",
+      "zh": "{time}后重置",
+      "ja": "あと {time} でリセット",
+      "zh-TW": "{time}後重設"
+    },
+    "Ring": {
+      "en": "Ring",
+      "zh": "圆盘",
+      "ja": "メーター",
+      "zh-TW": "圓盤"
+    },
+    "{percent} remaining": {
+      "en": "{percent} remaining",
+      "zh": "剩余 {percent}",
+      "ja": "残り {percent}",
+      "zh-TW": "剩餘 {percent}"
+    },
+    "Show model quotas": {
+      "en": "Show model quotas",
+      "zh": "展开模型额度",
+      "ja": "モデルの利用枠を表示",
+      "zh-TW": "展開模型額度"
+    },
+    "Context": {
+      "en": "Context",
+      "zh": "上下文",
+      "ja": "コンテキスト",
+      "zh-TW": "上下文"
+    },
+    "Context: {usage}": {
+      "en": "Context: {usage}",
+      "zh": "上下文：{usage}",
+      "ja": "コンテキスト：{usage}",
+      "zh-TW": "上下文：{usage}"
+    },
+    "Context: unavailable": {
+      "en": "Context: unavailable",
+      "zh": "暂无上下文数据",
+      "ja": "コンテキストの情報なし",
+      "zh-TW": "暫無上下文資料"
+    },
+    "Usage unavailable": {
+      "en": "Usage unavailable",
+      "zh": "暂无用量数据",
+      "ja": "使用量の情報なし",
+      "zh-TW": "暫無用量資料"
+    },
+    "Toggle context details": {
+      "en": "Toggle context details",
+      "zh": "展开或收起上下文详情",
+      "ja": "コンテキストの詳細を切り替え",
+      "zh-TW": "展開或收合上下文詳情"
+    },
+    "Play with toy": {
+      "en": "Play with toy",
+      "zh": "用玩具逗猫",
+      "ja": "おもちゃで遊ぶ",
+      "zh-TW": "用玩具逗貓"
+    },
+    "Lock Selected Action": {
+      "en": "Lock Selected Action",
+      "zh": "锁定所选动作",
+      "ja": "選択したアクションを固定",
+      "zh-TW": "鎖定所選動作"
+    },
+    "Always on Top": {
+      "en": "Always on Top",
+      "zh": "窗口置顶",
+      "ja": "常に手前に表示",
+      "zh-TW": "視窗置頂"
+    },
+    "Quiet Bubbles": {
+      "en": "Quiet Bubbles",
+      "zh": "减少闲聊气泡",
+      "ja": "ひとりごとを控えめに",
+      "zh-TW": "減少閒聊氣泡"
+    },
+    "Play Toy": {
+      "en": "Play Toy",
+      "zh": "逗猫玩具",
+      "ja": "おもちゃで遊ぶ",
+      "zh-TW": "逗貓玩具"
+    },
+    "Feed Tokens": {
+      "en": "Feed Tokens",
+      "zh": "投喂 Token",
+      "ja": "トークンをあげる",
+      "zh-TW": "投餵 Token"
+    },
+    "Feather Wand": {
+      "en": "Feather Wand",
+      "zh": "羽毛逗猫棒",
+      "ja": "猫じゃらし",
+      "zh-TW": "羽毛逗貓棒"
+    },
+    "Yarn Ball": {
+      "en": "Yarn Ball",
+      "zh": "毛线球",
+      "ja": "毛糸玉",
+      "zh-TW": "毛線球"
+    },
+    "Put Away": {
+      "en": "Put Away",
+      "zh": "收起玩具",
+      "ja": "おもちゃを片付ける",
+      "zh-TW": "收起玩具"
+    },
+    "Automatic Bubbles": {
+      "en": "Automatic Bubbles",
+      "zh": "自动气泡",
+      "ja": "自動でふきだしを表示",
+      "zh-TW": "自動氣泡"
+    },
+    "Sound Effects": {
+      "en": "Sound Effects",
+      "zh": "音效",
+      "ja": "効果音",
+      "zh-TW": "音效"
+    },
+    "Check for updates": {
+      "en": "Check for updates",
+      "zh": "检查新版本",
+      "ja": "アップデート確認",
+      "zh-TW": "檢查新版本"
+    },
+    "Check now": {
+      "en": "Check now",
+      "zh": "立即检查",
+      "ja": "今すぐ確認",
+      "zh-TW": "立即檢查"
+    },
+    "Checking for updates…": {
+      "en": "Checking for updates…",
+      "zh": "正在检查新版本…",
+      "ja": "アップデートを確認中…",
+      "zh-TW": "正在檢查新版本…"
+    },
+    "You’re up to date.": {
+      "en": "You’re up to date.",
+      "zh": "已是最新版本。",
+      "ja": "最新版です。",
+      "zh-TW": "已是最新版本。"
+    },
+    "Update check failed.": {
+      "en": "Update check failed.",
+      "zh": "检查失败。",
+      "ja": "アップデートを確認できませんでした。",
+      "zh-TW": "檢查失敗。"
+    },
+    "New version {version}": {
+      "en": "New version {version}",
+      "zh": "发现新版本 {version}",
+      "ja": "新バージョン {version}",
+      "zh-TW": "發現新版本 {version}"
+    },
+    "Copy command": {
+      "en": "Copy command",
+      "zh": "复制命令",
+      "ja": "コマンドをコピー",
+      "zh-TW": "複製指令"
+    },
+    "Copy update command": {
+      "en": "Copy update command",
+      "zh": "复制更新命令",
+      "ja": "更新コマンドをコピー",
+      "zh-TW": "複製更新指令"
+    },
+    "Update command": {
+      "en": "Update command",
+      "zh": "更新命令",
+      "ja": "更新コマンド",
+      "zh-TW": "更新指令"
+    },
+    "Release notes": {
+      "en": "Release notes",
+      "zh": "发布说明",
+      "ja": "リリースノート",
+      "zh-TW": "發行說明"
+    },
+    "Ignore this version": {
+      "en": "Ignore this version",
+      "zh": "忽略此版本",
+      "ja": "このバージョンを無視",
+      "zh-TW": "忽略此版本"
+    },
+    "Copied": {
+      "en": "Copied",
+      "zh": "已复制",
+      "ja": "コピーしました",
+      "zh-TW": "已複製"
+    },
+    "Show Quota Card": {
+      "en": "Show Quota Card",
+      "zh": "显示额度卡片",
+      "ja": "利用枠カードを表示",
+      "zh-TW": "顯示額度卡片"
+    },
+    "Layout Side": {
+      "en": "Layout Side",
+      "zh": "布局位置",
+      "ja": "レイアウト位置",
+      "zh-TW": "版面位置"
+    },
+    "Left": {
+      "en": "Left",
+      "zh": "左侧",
+      "ja": "左",
+      "zh-TW": "左側"
+    },
+    "Right": {
+      "en": "Right",
+      "zh": "右侧",
+      "ja": "右",
+      "zh-TW": "右側"
+    },
+    "Size": {
+      "en": "Size",
+      "zh": "大小",
+      "ja": "サイズ",
+      "zh-TW": "大小"
+    },
+    "Small (60%)": {
+      "en": "Small (60%)",
+      "zh": "小号（60%）",
+      "ja": "小さめ（60%）",
+      "zh-TW": "小號（60%）"
+    },
+    "Compact (80%)": {
+      "en": "Compact (80%)",
+      "zh": "紧凑（80%）",
+      "ja": "コンパクト（80%）",
+      "zh-TW": "精簡（80%）"
+    },
+    "Normal (100%)": {
+      "en": "Normal (100%)",
+      "zh": "标准（100%）",
+      "ja": "標準（100%）",
+      "zh-TW": "標準（100%）"
+    },
+    "Large (120%)": {
+      "en": "Large (120%)",
+      "zh": "放大（120%）",
+      "ja": "大きめ（120%）",
+      "zh-TW": "放大（120%）"
+    },
+    "Extra Large (140%)": {
+      "en": "Extra Large (140%)",
+      "zh": "超大（140%）",
+      "ja": "特大（140%）",
+      "zh-TW": "超大（140%）"
+    },
+    "Hide Desktop Window": {
+      "en": "Hide Desktop Window",
+      "zh": "隐藏桌面窗口",
+      "ja": "デスクトップウィンドウを隠す",
+      "zh-TW": "隱藏桌面視窗"
+    },
+    "Show Desktop Window": {
+      "en": "Show Desktop Window",
+      "zh": "显示桌面窗口",
+      "ja": "デスクトップウィンドウを表示",
+      "zh-TW": "顯示桌面視窗"
+    },
+    "Quit": {
+      "en": "Quit",
+      "zh": "退出",
+      "ja": "終了",
+      "zh-TW": "結束"
+    },
+    "Desktop install command": {
+      "en": "Desktop install command",
+      "zh": "桌宠安装命令",
+      "ja": "デスクトップペットのインストールコマンド",
+      "zh-TW": "桌寵安裝指令"
+    },
+    "Copy desktop install command": {
+      "en": "Copy desktop install command",
+      "zh": "复制桌宠安装命令",
+      "ja": "インストールコマンドをコピー",
+      "zh-TW": "複製桌寵安裝指令"
+    },
+    "Copied. Run in a terminal.": {
+      "en": "Copied. Run in a terminal.",
+      "zh": "已复制，请在终端运行",
+      "ja": "コピーしました。ターミナルで実行してください。",
+      "zh-TW": "已複製，請在終端機執行"
+    },
+    "Pop speech bubble": {
+      "en": "Pop speech bubble",
+      "zh": "戳破气泡",
+      "ja": "吹き出しを割る",
+      "zh-TW": "戳破氣泡"
+    },
+    "Could not close the desktop pet. Try its tray menu.": {
+      "en": "Could not close the desktop pet. Try its tray menu.",
+      "zh": "无法关闭桌宠，请试试菜单栏图标。",
+      "ja": "デスクトップペットを終了できませんでした。トレイメニューからお試しください。",
+      "zh-TW": "無法關閉桌寵，請試試系統匣圖示選單。"
+    },
+    "Could not start the desktop pet. Try again.": {
+      "en": "Could not start the desktop pet. Try again.",
+      "zh": "无法启动桌宠，请重试。",
+      "ja": "デスクトップペットを起動できませんでした。もう一度お試しください。",
+      "zh-TW": "無法啟動桌寵，請重試。"
+    },
+    "Could not reach the desktop pet controls. Try again.": {
+      "en": "Could not reach the desktop pet controls. Try again.",
+      "zh": "无法连接桌宠控制，请重试。",
+      "ja": "デスクトップペットを操作できませんでした。もう一度お試しください。",
+      "zh-TW": "無法連線桌寵控制項，請重試。"
+    },
+    "Could not change the desktop ring. Try again.": {
+      "en": "Could not change the desktop ring. Try again.",
+      "zh": "无法切换桌面圆盘额度，请重试。",
+      "ja": "デスクトップのメーターを切り替えられませんでした。もう一度お試しください。",
+      "zh-TW": "無法切換桌面圓盤額度，請重試。"
+    },
+    "Quota refresh could not reach Gemini-chan.": {
+      "en": "Quota refresh could not reach Gemini-chan.",
+      "zh": "无法联系 Gemini-chan 刷新额度。",
+      "ja": "Gemini-chan に接続できず、利用枠を更新できませんでした。",
+      "zh-TW": "無法聯繫 Gemini-chan 重新整理額度。"
+    },
+    "Gemini-chan could not save the change.": {
+      "en": "Gemini-chan could not save the change.",
+      "zh": "Gemini-chan 没能保存这次修改。",
+      "ja": "Gemini-chan が変更を保存できませんでした。",
+      "zh-TW": "Gemini-chan 沒能儲存這次變更。"
+    },
+    "Gemini-chan could not load its actions. Reopen the panel to try again.": {
+      "en": "Gemini-chan could not load its actions. Reopen the panel to try again.",
+      "zh": "动作加载失败，请重新打开面板。",
+      "ja": "アクションを読み込めませんでした。パネルを開き直してください。",
+      "zh-TW": "動作載入失敗，請重新開啟面板。"
+    },
+    "Reconnecting to Gemini-chan…": {
+      "en": "Reconnecting to Gemini-chan…",
+      "zh": "正在重新连接 Gemini-chan…",
+      "ja": "Gemini-chan に再接続中…",
+      "zh-TW": "正在重新連線 Gemini-chan…"
+    }
+  },
+  "actions": {
+    "idle": {
+      "en": "fallback",
+      "zh": "待机",
+      "ja": "待機",
+      "zh-TW": "待機"
+    },
+    "thinking": {
+      "en": "fallback",
+      "zh": "思考",
+      "ja": "考え中",
+      "zh-TW": "思考"
+    },
+    "coding": {
+      "en": "fallback",
+      "zh": "写代码",
+      "ja": "コーディング",
+      "zh-TW": "寫程式"
+    },
+    "reading": {
+      "en": "fallback",
+      "zh": "读资料",
+      "ja": "読書中",
+      "zh-TW": "讀資料"
+    },
+    "running": {
+      "en": "fallback",
+      "zh": "运行中",
+      "ja": "実行中",
+      "zh-TW": "執行中"
+    },
+    "done": {
+      "en": "fallback",
+      "zh": "任务完成",
+      "ja": "作業完了",
+      "zh-TW": "任務完成"
+    },
+    "error": {
+      "en": "fallback",
+      "zh": "报错慌张",
+      "ja": "エラーであたふた",
+      "zh-TW": "報錯慌張"
+    },
+    "low_quota": {
+      "en": "fallback",
+      "zh": "额度告急",
+      "ja": "利用枠わずか",
+      "zh-TW": "額度告急"
+    },
+    "petting": {
+      "en": "fallback",
+      "zh": "摸摸头",
+      "ja": "なでなで",
+      "zh-TW": "摸摸頭"
+    },
+    "reset_hype": {
+      "en": "fallback",
+      "zh": "额度回满",
+      "ja": "利用枠が回復",
+      "zh-TW": "額度回滿"
+    },
+    "searching": {
+      "en": "fallback",
+      "zh": "寻找线索",
+      "ja": "調べ物",
+      "zh-TW": "尋找線索"
+    },
+    "sweat": {
+      "en": "fallback",
+      "zh": "赶工",
+      "ja": "追い込み",
+      "zh-TW": "趕工"
+    },
+    "sleeping": {
+      "en": "fallback",
+      "zh": "打个盹",
+      "ja": "お昼寝",
+      "zh-TW": "打個盹"
+    },
+    "coffee": {
+      "en": "fallback",
+      "zh": "咖啡时间",
+      "ja": "コーヒー休憩",
+      "zh-TW": "咖啡時間"
+    },
+    "proud": {
+      "en": "fallback",
+      "zh": "得意一下",
+      "ja": "ドヤ顔",
+      "zh-TW": "得意一下"
+    },
+    "music": {
+      "en": "fallback",
+      "zh": "听歌摇摆",
+      "ja": "音楽にノる",
+      "zh-TW": "聽歌搖擺"
+    },
+    "waiting": {
+      "en": "fallback",
+      "zh": "等一会儿",
+      "ja": "待ち時間",
+      "zh-TW": "等一會兒"
+    },
+    "magic": {
+      "en": "fallback",
+      "zh": "星光魔法",
+      "ja": "星の魔法",
+      "zh-TW": "星光魔法"
+    },
+    "spin": {
+      "en": "fallback",
+      "zh": "转个圈",
+      "ja": "ひと回り",
+      "zh-TW": "轉個圈"
+    },
+    "wave": {
+      "en": "fallback",
+      "zh": "挥手打招呼",
+      "ja": "手を振る",
+      "zh-TW": "揮手打招呼"
+    },
+    "wrench": {
+      "en": "fallback",
+      "zh": "扳手修理",
+      "ja": "レンチで修理",
+      "zh-TW": "扳手修理"
+    },
+    "notes": {
+      "en": "fallback",
+      "zh": "记笔记",
+      "ja": "メモを取る",
+      "zh-TW": "記筆記"
+    },
+    "brainstorm": {
+      "en": "fallback",
+      "zh": "灵光一闪",
+      "ja": "ひらめき",
+      "zh-TW": "靈光一閃"
+    },
+    "dangling": {
+      "en": "fallback",
+      "zh": "悬空晃脚",
+      "ja": "ぶら下がる",
+      "zh-TW": "懸空晃腳"
+    },
+    "eat_tokens": {
+      "en": "fallback",
+      "zh": "吃 Token",
+      "ja": "トークンのおやつ",
+      "zh-TW": "吃 Token"
+    },
+    "edge_peek": {
+      "en": "fallback",
+      "zh": "贴边探头",
+      "ja": "端からひょっこり",
+      "zh-TW": "貼邊探頭"
+    },
+    "holo_desk": {
+      "en": "fallback",
+      "zh": "全息工作台",
+      "ja": "ホログラム作業机",
+      "zh-TW": "全息工作台"
+    },
+    "holo_panels": {
+      "en": "fallback",
+      "zh": "悬浮面板",
+      "ja": "空中パネル",
+      "zh-TW": "懸浮面板"
+    },
+    "pout_turn": {
+      "en": "fallback",
+      "zh": "傲娇转身",
+      "ja": "ぷいっとそっぽ",
+      "zh-TW": "傲嬌轉身"
+    },
+    "morning_stretch": {
+      "en": "fallback",
+      "zh": "晨起伸懒腰",
+      "ja": "朝の伸び",
+      "zh-TW": "晨起伸懶腰"
+    },
+    "noon_wrist_stretch": {
+      "en": "fallback",
+      "zh": "午间伸腕",
+      "ja": "お昼の手首ストレッチ",
+      "zh-TW": "午間伸腕"
+    },
+    "evening_lamp": {
+      "en": "fallback",
+      "zh": "点亮月牙灯",
+      "ja": "三日月ランプ",
+      "zh-TW": "點亮月牙燈"
+    },
+    "bedtime_blanket": {
+      "en": "fallback",
+      "zh": "盖上星星毯",
+      "ja": "星の毛布",
+      "zh-TW": "蓋上星星毯"
+    },
+    "planet_flick": {
+      "en": "fallback",
+      "zh": "拨小行星",
+      "ja": "小惑星をつつく",
+      "zh-TW": "撥小行星"
+    },
+    "pet_nuzzle": {
+      "en": "fallback",
+      "zh": "蹭蹭手心",
+      "ja": "手のひらにすりすり",
+      "zh-TW": "蹭蹭手心"
+    },
+    "head_tilt_wait": {
+      "en": "fallback",
+      "zh": "歪头等候",
+      "ja": "首をかしげて待つ",
+      "zh-TW": "歪頭等候"
+    },
+    "quota_half": {
+      "en": "fallback",
+      "zh": "半瓶星光",
+      "ja": "半分の星明かり",
+      "zh-TW": "半瓶星光"
+    }
+  },
+  "cases": [
+    {
+      "lang": "en",
+      "key": "Resets in {time}",
+      "values": {},
+      "result": "Resets in {time}"
+    },
+    {
+      "lang": "en",
+      "key": "Resets in {time}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "Resets in 3h"
+    },
+    {
+      "lang": "en",
+      "key": "Resets in {time}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "Resets in {time}"
+    },
+    {
+      "lang": "en",
+      "key": "{count} active",
+      "values": {},
+      "result": "{count} active"
+    },
+    {
+      "lang": "en",
+      "key": "{count} active",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "0 active"
+    },
+    {
+      "lang": "en",
+      "key": "{count} active",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "false active"
+    },
+    {
+      "lang": "en",
+      "key": "untranslated {x}",
+      "values": {},
+      "result": "untranslated {x}"
+    },
+    {
+      "lang": "en",
+      "key": "untranslated {x}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "untranslated X"
+    },
+    {
+      "lang": "en",
+      "key": "untranslated {x}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "untranslated {count}"
+    },
+    {
+      "lang": "zh",
+      "key": "Resets in {time}",
+      "values": {},
+      "result": "{time}后重置"
+    },
+    {
+      "lang": "zh",
+      "key": "Resets in {time}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "3h后重置"
+    },
+    {
+      "lang": "zh",
+      "key": "Resets in {time}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "{time}后重置"
+    },
+    {
+      "lang": "zh",
+      "key": "{count} active",
+      "values": {},
+      "result": "{count} 项进行中"
+    },
+    {
+      "lang": "zh",
+      "key": "{count} active",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "0 项进行中"
+    },
+    {
+      "lang": "zh",
+      "key": "{count} active",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "false 项进行中"
+    },
+    {
+      "lang": "zh",
+      "key": "untranslated {x}",
+      "values": {},
+      "result": "untranslated {x}"
+    },
+    {
+      "lang": "zh",
+      "key": "untranslated {x}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "untranslated X"
+    },
+    {
+      "lang": "zh",
+      "key": "untranslated {x}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "untranslated {count}"
+    },
+    {
+      "lang": "ja",
+      "key": "Resets in {time}",
+      "values": {},
+      "result": "あと {time} でリセット"
+    },
+    {
+      "lang": "ja",
+      "key": "Resets in {time}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "あと 3h でリセット"
+    },
+    {
+      "lang": "ja",
+      "key": "Resets in {time}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "あと {time} でリセット"
+    },
+    {
+      "lang": "ja",
+      "key": "{count} active",
+      "values": {},
+      "result": "{count} 件が実行中"
+    },
+    {
+      "lang": "ja",
+      "key": "{count} active",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "0 件が実行中"
+    },
+    {
+      "lang": "ja",
+      "key": "{count} active",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "false 件が実行中"
+    },
+    {
+      "lang": "ja",
+      "key": "untranslated {x}",
+      "values": {},
+      "result": "untranslated {x}"
+    },
+    {
+      "lang": "ja",
+      "key": "untranslated {x}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "untranslated X"
+    },
+    {
+      "lang": "ja",
+      "key": "untranslated {x}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "untranslated {count}"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "Resets in {time}",
+      "values": {},
+      "result": "{time}後重設"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "Resets in {time}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "3h後重設"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "Resets in {time}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "{time}後重設"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "{count} active",
+      "values": {},
+      "result": "{count} 項進行中"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "{count} active",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "0 項進行中"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "{count} active",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "false 項進行中"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "untranslated {x}",
+      "values": {},
+      "result": "untranslated {x}"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "untranslated {x}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "untranslated X"
+    },
+    {
+      "lang": "zh-TW",
+      "key": "untranslated {x}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "untranslated {count}"
+    },
+    {
+      "lang": "ko",
+      "key": "Resets in {time}",
+      "values": {},
+      "result": "Resets in {time}"
+    },
+    {
+      "lang": "ko",
+      "key": "Resets in {time}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "Resets in 3h"
+    },
+    {
+      "lang": "ko",
+      "key": "Resets in {time}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "Resets in {time}"
+    },
+    {
+      "lang": "ko",
+      "key": "{count} active",
+      "values": {},
+      "result": "{count} active"
+    },
+    {
+      "lang": "ko",
+      "key": "{count} active",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "0 active"
+    },
+    {
+      "lang": "ko",
+      "key": "{count} active",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "false active"
+    },
+    {
+      "lang": "ko",
+      "key": "untranslated {x}",
+      "values": {},
+      "result": "untranslated {x}"
+    },
+    {
+      "lang": "ko",
+      "key": "untranslated {x}",
+      "values": {
+        "time": "3h",
+        "count": 0,
+        "x": "X"
+      },
+      "result": "untranslated X"
+    },
+    {
+      "lang": "ko",
+      "key": "untranslated {x}",
+      "values": {
+        "time": null,
+        "count": false,
+        "x": "{count}"
+      },
+      "result": "untranslated {count}"
+    }
+  ]
+}
