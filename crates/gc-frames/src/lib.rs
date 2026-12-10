@@ -5,6 +5,7 @@
 pub mod actions;
 pub mod cache;
 pub mod decode;
+pub mod extract;
 pub mod manifest;
 pub mod prefetch;
 pub mod resolve;

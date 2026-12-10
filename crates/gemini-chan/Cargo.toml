@@ -11,3 +11,12 @@ workspace = true
 
 [dependencies]
 anyhow.workspace = true
+gc-core.workspace = true
+gc-frames.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[features]
+oracle = []

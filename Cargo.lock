@@ -107,6 +107,10 @@ name = "gemini-chan"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "gc-core",
+ "gc-frames",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]
