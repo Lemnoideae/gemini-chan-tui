@@ -14,3 +14,7 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+
+[features]
+# Re-runs the Node generators in tests/oracle/p1 and compares them with the committed vectors.
+oracle = []
