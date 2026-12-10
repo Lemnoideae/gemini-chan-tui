@@ -105,17 +105,26 @@ impl QuoteItem {
         }
     }
 }
+/// A quote pool cannot be iterated by JavaScript's spread operation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct NonIterablePool;
+impl std::fmt::Display for NonIterablePool {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("quote pool is not iterable")
+    }
+}
+impl std::error::Error for NonIterablePool {}
 fn draw(
     bag: &mut Vec<QuoteItem>,
-    pool: &[QuoteItem],
+    pool: Option<&[QuoteItem]>,
     previous: Option<&QuoteItem>,
     rng: &mut impl Rng,
-) -> Option<QuoteItem> {
+) -> Result<Option<QuoteItem>, NonIterablePool> {
     if !bag
         .iter()
         .any(|line| previous.is_none_or(|p| !line.same_as(p)))
     {
-        bag.clone_from(&pool.to_vec());
+        *bag = pool.ok_or(NonIterablePool)?.to_vec();
         for i in (1..bag.len()).rev() {
             #[expect(
                 clippy::cast_possible_truncation,
@@ -127,19 +136,23 @@ fn draw(
             bag.swap(i, j);
         }
     }
-    bag.iter()
+    Ok(bag
+        .iter()
         .position(|line| previous.is_none_or(|p| !line.same_as(p)))
-        .map(|index| bag.remove(index))
+        .map(|index| bag.remove(index)))
 }
 impl QuotePicker {
     /// Pick a quote for an action, consuming the shared random stream.
+    ///
+    /// # Errors
+    /// Returns an error when a selected pool must be refilled but is not iterable.
     pub fn pick(
         &mut self,
         id: &str,
         allow_ambient: bool,
         book: &Value,
         rng: &mut impl Rng,
-    ) -> Option<Value> {
+    ) -> Result<Option<Value>, NonIterablePool> {
         let previous = self.last.get(id).cloned();
         let pool_value = book
             .get("states")
@@ -148,48 +161,82 @@ impl QuotePicker {
             .or_else(|| {
                 id.strip_prefix("greeting_")
                     .and_then(|key| book.get("greetings").and_then(|g| g.get(key)))
-            });
-        let raw = |value: Option<&Value>, origin: &str| {
-            value
-                .and_then(Value::as_array)
-                .map_or_else(Vec::new, |array| {
-                    array
-                        .iter()
-                        .enumerate()
-                        .map(|(index, value)| QuoteItem {
-                            value: value.clone(),
-                            origin: origin.to_owned(),
-                            index,
-                        })
-                        .collect()
-                })
+            })
+            .filter(|value| !value.is_null());
+        let raw = |value: Option<&Value>, origin: &str| -> Option<Vec<QuoteItem>> {
+            let values: Vec<Value> = match value {
+                None => Vec::new(),
+                Some(Value::Array(items)) => items.clone(),
+                Some(Value::String(text)) => {
+                    text.chars().map(|c| Value::String(c.to_string())).collect()
+                }
+                _ => return None,
+            };
+            Some(
+                values
+                    .into_iter()
+                    .enumerate()
+                    .map(|(index, value)| QuoteItem {
+                        value,
+                        origin: origin.to_owned(),
+                        index,
+                    })
+                    .collect(),
+            )
         };
         let pool = raw(pool_value, id);
         let ambient = raw(book.get("ambient"), "\0ambient");
-        let use_ambient = id == "idle" && allow_ambient && !ambient.is_empty();
+        let use_ambient = if id != "idle" || !allow_ambient {
+            false
+        } else {
+            match book.get("ambient") {
+                None | Some(Value::Null) => return Err(NonIterablePool),
+                Some(Value::Array(values)) => !values.is_empty(),
+                Some(Value::String(text)) => !text.is_empty(),
+                Some(Value::Object(map)) => match map.get("length") {
+                    Some(length) => {
+                        gc_core::js::to_number(length).map_err(|_| NonIterablePool)? > 0.0
+                    }
+                    None => false,
+                },
+                Some(_) => false,
+            }
+        };
         let prefer_ambient = use_ambient && rng.next_f64() < 0.25;
         let state_bag = self.bags.entry(id.to_owned()).or_default();
         let quote = if prefer_ambient {
-            draw(&mut self.ambient_bag, &ambient, previous.as_ref(), rng)
-                .filter(|item| !item.value.is_null())
-                .or_else(|| draw(state_bag, &pool, previous.as_ref(), rng))
+            let first = draw(
+                &mut self.ambient_bag,
+                ambient.as_deref(),
+                previous.as_ref(),
+                rng,
+            )?;
+            if first.as_ref().is_none_or(|v| v.value.is_null()) {
+                draw(state_bag, pool.as_deref(), previous.as_ref(), rng)?
+            } else {
+                first
+            }
         } else {
-            draw(state_bag, &pool, previous.as_ref(), rng)
-                .filter(|item| !item.value.is_null())
-                .or_else(|| {
-                    if use_ambient {
-                        draw(&mut self.ambient_bag, &ambient, previous.as_ref(), rng)
-                    } else {
-                        None
-                    }
-                })
+            let first = draw(state_bag, pool.as_deref(), previous.as_ref(), rng)?;
+            if first.as_ref().is_none_or(|v| v.value.is_null()) && use_ambient {
+                draw(
+                    &mut self.ambient_bag,
+                    ambient.as_deref(),
+                    previous.as_ref(),
+                    rng,
+                )?
+            } else if first.as_ref().is_some_and(|v| v.value.is_null()) {
+                None
+            } else {
+                first
+            }
         };
         if let Some(line) = &quote {
             self.last.insert(id.into(), line.clone());
         }
-        quote
+        Ok(quote
             .filter(|item| !item.value.is_null())
             .or(previous)
-            .map(|item| item.value)
+            .map(|item| item.value))
     }
 }

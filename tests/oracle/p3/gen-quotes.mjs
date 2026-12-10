@@ -30,5 +30,17 @@ for(const seed of [0,1,42,0xdeadbeef]) {
  const events=[];for(const id of ['idle','coding','idle','other','idle','greeting_morning','coding','idle','idle','other','idle','idle','idle','coding','coding','coding']){const before=calls;const value=pick(id,true);events.push({id,value:value??null,calls:calls-before});}
  rawDraws.push({seed,events});
 }
-const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
+const oddPools=[];
+for (const pool of ['abc','A😸B','',false,0,{},null]) for (const seed of [1,42]) {
+ const word=mulberry32(seed);let calls=0;const book={states:{coding:pool},ambient:[]};const pick=m.createQuotePicker(book,()=>{calls++;return word()/4294967296});const events=[];
+ for(let i=0;i<5;i++){const before=calls;try{events.push({value:pick('coding')??null,error:false,calls:calls-before});}catch{events.push({value:null,error:true,calls:calls-before});}}
+ oddPools.push({book,seed,events});
+}
+const oddAmbient=[];
+for (const ambient of [null,'xy',false,0,{}, {length:2}, {length:0}, {length:{toString:0}}]) for (const seed of [1,42]) {
+ const word=mulberry32(seed);let calls=0;const book={states:{idle:['a']},ambient};const pick=m.createQuotePicker(book,()=>{calls++;return word()/4294967296});const events=[];
+ for(let i=0;i<4;i++){const before=calls;try{events.push({value:pick('idle')??null,error:false,calls:calls-before});}catch{events.push({value:null,error:true,calls:calls-before});}}
+ oddAmbient.push({book,seed,events});
+}
+const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws,oddPools,oddAmbient},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quote vectors differ');console.log('quote vectors OK');}else{writeFileSync(dest,output);console.log('wrote quote vectors');}

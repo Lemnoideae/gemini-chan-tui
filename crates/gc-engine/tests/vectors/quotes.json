@@ -865,5 +865,1057 @@
         }
       ]
     }
+  ],
+  "oddPools": [
+    {
+      "book": {
+        "states": {
+          "coding": "abc"
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "c",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "b",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "c",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": "abc"
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "c",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "b",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "b",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": "A😸B"
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "B",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "A",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "😸",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "A",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "B",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": "A😸B"
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "B",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "A",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "😸",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "A",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "😸",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": ""
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": ""
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": false
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": false
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": 0
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": 0
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": {}
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": {}
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": null
+        },
+        "ambient": []
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "coding": null
+        },
+        "ambient": []
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": false,
+          "calls": 0
+        }
+      ]
+    }
+  ],
+  "oddAmbient": [
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": null
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": null
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": "xy"
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 1
+        },
+        {
+          "value": "x",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 1
+        },
+        {
+          "value": "y",
+          "error": false,
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": "xy"
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 1
+        },
+        {
+          "value": "x",
+          "error": false,
+          "calls": 2
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 1
+        },
+        {
+          "value": "y",
+          "error": false,
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": false
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": false
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": 0
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": 0
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {}
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {}
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {
+          "length": 2
+        }
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 1
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 1
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 1
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {
+          "length": 2
+        }
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 1
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 1
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 1
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {
+          "length": 0
+        }
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {
+          "length": 0
+        }
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        },
+        {
+          "value": "a",
+          "error": false,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {
+          "length": {
+            "toString": 0
+          }
+        }
+      },
+      "seed": 1,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "book": {
+        "states": {
+          "idle": [
+            "a"
+          ]
+        },
+        "ambient": {
+          "length": {
+            "toString": 0
+          }
+        }
+      },
+      "seed": 42,
+      "events": [
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        },
+        {
+          "value": null,
+          "error": true,
+          "calls": 0
+        }
+      ]
+    }
   ]
 }
