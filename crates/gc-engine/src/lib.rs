@@ -4,6 +4,7 @@
 //! generators. External observations are interfaces so trace fixtures need no host data.
 
 pub mod clock;
+pub mod engine;
 pub mod random;
 pub mod snapshot;
 pub mod sources;
