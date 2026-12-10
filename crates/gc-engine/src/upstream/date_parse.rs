@@ -23,7 +23,7 @@ fn digits(bytes: &[u8]) -> Option<i64> {
     reason = "ISO parser returns integral TimeClip-bounded milliseconds"
 )]
 pub fn parse_iso_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
-    if !input.contains('T') {
+    if !input.contains(['T', 't', ' ']) {
         return parse_iso_offset(input);
     }
     if let Some(value) = parse_iso_offset(input) {
@@ -83,7 +83,7 @@ pub fn parse_iso_offset(input: &str) -> Option<f64> {
     let mut time = 0_i64;
     let mut offset = 0_i64;
     if pos < b.len() {
-        if b.get(pos) != Some(&b'T') {
+        if !matches!(b.get(pos), Some(b'T' | b't' | b' ')) {
             return None;
         }
         pos += 1;
@@ -126,7 +126,7 @@ pub fn parse_iso_offset(input: &str) -> Option<f64> {
         }
         time = ((hour * 60 + minute) * 60 + second) * 1000 + milli;
         match b.get(pos)? {
-            b'Z' => {
+            b'Z' | b'z' => {
                 pos += 1;
             }
             sign @ (b'+' | b'-') => {
@@ -134,10 +134,9 @@ pub fn parse_iso_offset(input: &str) -> Option<f64> {
                 pos += 1;
                 let h = digits(b.get(pos..pos + 2)?)?;
                 pos += 2;
-                if b.get(pos) != Some(&b':') {
-                    return None;
+                if b.get(pos) == Some(&b':') {
+                    pos += 1;
                 }
-                pos += 1;
                 let m = digits(b.get(pos..pos + 2)?)?;
                 pos += 2;
                 if h > 23 || m > 59 {
