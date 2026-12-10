@@ -9507,5 +9507,1355 @@
         "reset": false
       }
     }
-  ]
+  ],
+  "parses": [
+    {
+      "payload": null,
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "FAIL"
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.1,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.4,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 1,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "1970-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0,
+            "resetTime": "2024-01-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.1,
+            "resetTime": "2024-01-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.4,
+            "resetTime": "2024-01-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 1,
+            "resetTime": "2024-01-01T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-01T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.1,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.4,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 1,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.1,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.4,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 1,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "garbage"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0,
+            "resetTime": "+275760-09-13T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.1,
+            "resetTime": "+275760-09-13T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.4,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.4,
+            "resetTime": "+275760-09-13T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 1,
+            "resetTime": "+275760-09-13T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": -1,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 2,
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "+275760-09-13T00:00:00.000Z"
+                  },
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": "0.5",
+                    "reset_time": "2024-01-02T00:00:00Z"
+                  },
+                  {
+                    "id": "3p-5h",
+                    "remaining_fraction": 0.75,
+                    "disabled": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": false,
+        "windows": {}
+      }
+    }
+  ],
+  "parsedDates": {
+    "1970-01-01T00:00:00Z": 0,
+    "2024-01-01T00:00:00Z": 1704067200000,
+    "2024-01-02T00:00:00Z": 1704153600000,
+    "garbage": null,
+    "+275760-09-13T00:00:00.000Z": 8640000000000000
+  }
 }

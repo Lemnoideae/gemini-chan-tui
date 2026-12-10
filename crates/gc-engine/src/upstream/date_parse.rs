@@ -1,0 +1,131 @@
+//! JavaScript date-string parser, currently only the explicit-offset ISO subset.
+
+fn digits(bytes: &[u8]) -> Option<i64> {
+    if bytes.is_empty() {
+        return None;
+    }
+    bytes.iter().try_fold(0_i64, |n, b| {
+        if b.is_ascii_digit() {
+            Some(n * 10 + i64::from(*b - b'0'))
+        } else {
+            None
+        }
+    })
+}
+fn days_from_civil(mut year: i64, month: i64, day: i64) -> i64 {
+    year -= i64::from(month <= 2);
+    let era = year.div_euclid(400);
+    let yoe = year - era * 400;
+    let mp = month + if month > 2 { -3 } else { 9 };
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
+}
+/// Parse the explicit-offset subset of JavaScript ISO date strings.
+///
+/// This does not yet implement legacy date forms or local-time date-times.
+#[must_use]
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "TimeClip milliseconds fit exactly into IEEE-754 integers"
+)]
+pub fn parse_iso_offset(input: &str) -> Option<f64> {
+    let b = input.as_bytes();
+    let (year, mut pos) = if matches!(b.first(), Some(b'+' | b'-')) {
+        let negative = b[0] == b'-';
+        let value = digits(b.get(1..7)?)?;
+        if negative && value == 0 {
+            return None;
+        }
+        (if negative { -value } else { value }, 7)
+    } else {
+        (digits(b.get(..4)?)?, 4)
+    };
+    if b.get(pos) != Some(&b'-') {
+        return None;
+    }
+    pos += 1;
+    let month = digits(b.get(pos..pos + 2)?)?;
+    pos += 2;
+    if b.get(pos) != Some(&b'-') {
+        return None;
+    }
+    pos += 1;
+    let day = digits(b.get(pos..pos + 2)?)?;
+    pos += 2;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let mut time = 0_i64;
+    let mut offset = 0_i64;
+    if pos < b.len() {
+        if b.get(pos) != Some(&b'T') {
+            return None;
+        }
+        pos += 1;
+        let hour = digits(b.get(pos..pos + 2)?)?;
+        pos += 2;
+        if b.get(pos) != Some(&b':') {
+            return None;
+        }
+        pos += 1;
+        let minute = digits(b.get(pos..pos + 2)?)?;
+        pos += 2;
+        let mut second = 0;
+        let mut milli = 0;
+        if b.get(pos) == Some(&b':') {
+            pos += 1;
+            second = digits(b.get(pos..pos + 2)?)?;
+            pos += 2;
+            if b.get(pos) == Some(&b'.') {
+                pos += 1;
+                let start = pos;
+                while b.get(pos).is_some_and(u8::is_ascii_digit) {
+                    pos += 1;
+                }
+                if pos == start {
+                    return None;
+                }
+                let end = (start + 3).min(pos);
+                milli = digits(&b[start..end])?;
+                for _ in end - start..3 {
+                    milli *= 10;
+                }
+            }
+        }
+        if hour > 24
+            || minute > 59
+            || second > 59
+            || (hour == 24 && (minute != 0 || second != 0 || milli != 0))
+        {
+            return None;
+        }
+        time = ((hour * 60 + minute) * 60 + second) * 1000 + milli;
+        match b.get(pos)? {
+            b'Z' => {
+                pos += 1;
+            }
+            sign @ (b'+' | b'-') => {
+                let sign = if *sign == b'+' { 1 } else { -1 };
+                pos += 1;
+                let h = digits(b.get(pos..pos + 2)?)?;
+                pos += 2;
+                if b.get(pos) != Some(&b':') {
+                    return None;
+                }
+                pos += 1;
+                let m = digits(b.get(pos..pos + 2)?)?;
+                pos += 2;
+                if h > 23 || m > 59 {
+                    return None;
+                }
+                offset = sign * (h * 60 + m) * 60_000;
+            }
+            _ => return None,
+        }
+    }
+    if pos != b.len() {
+        return None;
+    }
+    let ms = days_from_civil(year, month, day) * 86_400_000 + time - offset;
+    (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
+}

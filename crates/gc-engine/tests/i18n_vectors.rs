@@ -1,5 +1,5 @@
 //! Differential vectors for pinned upstream translations.
-use gc_engine::upstream::i18n::{action_label, normalize_language, t};
+use gc_engine::upstream::i18n::{action_label, context_tooltip, normalize_language, quota_name, t};
 use serde_json::Value;
 #[test]
 fn i18n_should_match_node_for_catalog_and_interpolation() {
@@ -30,6 +30,20 @@ fn i18n_should_match_node_for_catalog_and_interpolation() {
                 &row["values"]
             )
             .unwrap(),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
+    for row in data["names"].as_array().unwrap() {
+        assert_eq!(
+            quota_name(row["lang"].as_str().unwrap(), row["name"].as_str().unwrap()).unwrap(),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
+    for row in data["contexts"].as_array().unwrap() {
+        assert_eq!(
+            context_tooltip(row["lang"].as_str().unwrap(), &row["context"]).unwrap(),
             row["result"].as_str().unwrap(),
             "{row}"
         );

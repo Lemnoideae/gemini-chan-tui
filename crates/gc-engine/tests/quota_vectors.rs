@@ -1,6 +1,6 @@
 //! Node-generated quota function vectors.
 use gc_engine::upstream::quota::{
-    bound_quota_tier, fresh_quota, is_quota_selection, quota_pool, quota_signals,
+    bound_quota_tier, fresh_quota, is_quota_selection, parse_quota_with, quota_pool, quota_signals,
 };
 use serde_json::Value;
 #[test]
@@ -24,6 +24,14 @@ fn quota_functions_should_match_node_pool_tiers_and_freshness() {
                 10_000_000.0 - row["age"].as_f64().unwrap(),
                 10_000_000.0
             ),
+            row["result"],
+            "{row}"
+        );
+    }
+    for row in data["parses"].as_array().unwrap() {
+        let parser = |s: &str| data["parsedDates"].get(s).and_then(Value::as_f64);
+        assert_eq!(
+            parse_quota_with(&row["payload"], &parser).unwrap(),
             row["result"],
             "{row}"
         );

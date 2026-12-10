@@ -1468,5 +1468,354 @@
       },
       "result": "untranslated {count}"
     }
+  ],
+  "names": [
+    {
+      "lang": "en",
+      "name": "Gemini · 5h",
+      "result": "Gemini · 5h"
+    },
+    {
+      "lang": "en",
+      "name": "Claude & GPT · Weekly",
+      "result": "Claude / GPT · Weekly"
+    },
+    {
+      "lang": "en",
+      "name": "Other · Weekly",
+      "result": "Other · Weekly"
+    },
+    {
+      "lang": "en",
+      "name": "Other · 5h",
+      "result": "Other · 5h"
+    },
+    {
+      "lang": "en",
+      "name": "Other",
+      "result": "Other"
+    },
+    {
+      "lang": "zh",
+      "name": "Gemini · 5h",
+      "result": "Gemini · 5 小时"
+    },
+    {
+      "lang": "zh",
+      "name": "Claude & GPT · Weekly",
+      "result": "Claude / GPT · 每周"
+    },
+    {
+      "lang": "zh",
+      "name": "Other · Weekly",
+      "result": "Other · 每周"
+    },
+    {
+      "lang": "zh",
+      "name": "Other · 5h",
+      "result": "Other · 5 小时"
+    },
+    {
+      "lang": "zh",
+      "name": "Other",
+      "result": "Other"
+    },
+    {
+      "lang": "ja",
+      "name": "Gemini · 5h",
+      "result": "Gemini · 5 時間"
+    },
+    {
+      "lang": "ja",
+      "name": "Claude & GPT · Weekly",
+      "result": "Claude / GPT · 週間"
+    },
+    {
+      "lang": "ja",
+      "name": "Other · Weekly",
+      "result": "Other · 週間"
+    },
+    {
+      "lang": "ja",
+      "name": "Other · 5h",
+      "result": "Other · 5 時間"
+    },
+    {
+      "lang": "ja",
+      "name": "Other",
+      "result": "Other"
+    },
+    {
+      "lang": "zh-TW",
+      "name": "Gemini · 5h",
+      "result": "Gemini · 5 小時"
+    },
+    {
+      "lang": "zh-TW",
+      "name": "Claude & GPT · Weekly",
+      "result": "Claude / GPT · 每週"
+    },
+    {
+      "lang": "zh-TW",
+      "name": "Other · Weekly",
+      "result": "Other · 每週"
+    },
+    {
+      "lang": "zh-TW",
+      "name": "Other · 5h",
+      "result": "Other · 5 小時"
+    },
+    {
+      "lang": "zh-TW",
+      "name": "Other",
+      "result": "Other"
+    },
+    {
+      "lang": "ko",
+      "name": "Gemini · 5h",
+      "result": "Gemini · 5h"
+    },
+    {
+      "lang": "ko",
+      "name": "Claude & GPT · Weekly",
+      "result": "Claude / GPT · Weekly"
+    },
+    {
+      "lang": "ko",
+      "name": "Other · Weekly",
+      "result": "Other · Weekly"
+    },
+    {
+      "lang": "ko",
+      "name": "Other · 5h",
+      "result": "Other · 5h"
+    },
+    {
+      "lang": "ko",
+      "name": "Other",
+      "result": "Other"
+    }
+  ],
+  "contexts": [
+    {
+      "lang": "en",
+      "context": null,
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "en",
+      "context": {},
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "en",
+      "context": {
+        "details": []
+      },
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "en",
+      "context": {
+        "details": [
+          "12k"
+        ]
+      },
+      "result": "Context: 12k"
+    },
+    {
+      "lang": "en",
+      "context": {
+        "details": [
+          0
+        ]
+      },
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "en",
+      "context": {
+        "details": [
+          true
+        ]
+      },
+      "result": "Context: true"
+    },
+    {
+      "lang": "zh",
+      "context": null,
+      "result": "暂无上下文数据"
+    },
+    {
+      "lang": "zh",
+      "context": {},
+      "result": "暂无上下文数据"
+    },
+    {
+      "lang": "zh",
+      "context": {
+        "details": []
+      },
+      "result": "暂无上下文数据"
+    },
+    {
+      "lang": "zh",
+      "context": {
+        "details": [
+          "12k"
+        ]
+      },
+      "result": "上下文：12k"
+    },
+    {
+      "lang": "zh",
+      "context": {
+        "details": [
+          0
+        ]
+      },
+      "result": "暂无上下文数据"
+    },
+    {
+      "lang": "zh",
+      "context": {
+        "details": [
+          true
+        ]
+      },
+      "result": "上下文：true"
+    },
+    {
+      "lang": "ja",
+      "context": null,
+      "result": "コンテキストの情報なし"
+    },
+    {
+      "lang": "ja",
+      "context": {},
+      "result": "コンテキストの情報なし"
+    },
+    {
+      "lang": "ja",
+      "context": {
+        "details": []
+      },
+      "result": "コンテキストの情報なし"
+    },
+    {
+      "lang": "ja",
+      "context": {
+        "details": [
+          "12k"
+        ]
+      },
+      "result": "コンテキスト：12k"
+    },
+    {
+      "lang": "ja",
+      "context": {
+        "details": [
+          0
+        ]
+      },
+      "result": "コンテキストの情報なし"
+    },
+    {
+      "lang": "ja",
+      "context": {
+        "details": [
+          true
+        ]
+      },
+      "result": "コンテキスト：true"
+    },
+    {
+      "lang": "zh-TW",
+      "context": null,
+      "result": "暫無上下文資料"
+    },
+    {
+      "lang": "zh-TW",
+      "context": {},
+      "result": "暫無上下文資料"
+    },
+    {
+      "lang": "zh-TW",
+      "context": {
+        "details": []
+      },
+      "result": "暫無上下文資料"
+    },
+    {
+      "lang": "zh-TW",
+      "context": {
+        "details": [
+          "12k"
+        ]
+      },
+      "result": "上下文：12k"
+    },
+    {
+      "lang": "zh-TW",
+      "context": {
+        "details": [
+          0
+        ]
+      },
+      "result": "暫無上下文資料"
+    },
+    {
+      "lang": "zh-TW",
+      "context": {
+        "details": [
+          true
+        ]
+      },
+      "result": "上下文：true"
+    },
+    {
+      "lang": "ko",
+      "context": null,
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "ko",
+      "context": {},
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "ko",
+      "context": {
+        "details": []
+      },
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "ko",
+      "context": {
+        "details": [
+          "12k"
+        ]
+      },
+      "result": "Context: 12k"
+    },
+    {
+      "lang": "ko",
+      "context": {
+        "details": [
+          0
+        ]
+      },
+      "result": "Context: unavailable"
+    },
+    {
+      "lang": "ko",
+      "context": {
+        "details": [
+          true
+        ]
+      },
+      "result": "Context: true"
+    }
   ]
 }

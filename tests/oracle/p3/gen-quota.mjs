@@ -13,5 +13,13 @@ const rows=[];
 for(const quota of quotas)for(const id of ids)rows.push({quota,id,selection:m.isQuotaSelection(id),pool:m.quotaPool(quota,id)??null,tier:m.boundQuotaTier(quota,id)});
 const fresh=[];for(const quota of quotas)for(const age of [-1,0,1199999,1200000])fresh.push({quota,age,result:m.freshQuota(quota,10000000-age,10000000)});
 const signals=[];for(const previous of quotas)for(const current of quotas)signals.push({previous,current,result:m.quotaSignals(previous,current)});
-const output=JSON.stringify({rows,fresh,signals},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota.json');
+const dates=['1970-01-01T00:00:00Z','2024-01-01T00:00:00Z','2024-01-02T00:00:00Z','garbage','+275760-09-13T00:00:00.000Z'];
+const parsedDates=Object.fromEntries(dates.map(s=>[s,Number.isFinite(Date.parse(s))?Date.parse(s):null]));
+/** @type {unknown[]} */ const payloads=[null,{status:'FAIL'}];
+for (const reset_time of dates) for (const remaining_fraction of [0,0.1,0.4,1,-1,2,'0.5']) {
+ const buckets=[{id:'gemini-weekly',remaining_fraction,reset_time},{id:'gemini-weekly',remaining_fraction,reset_time:'2024-01-02T00:00:00Z'},{id:'3p-5h',remaining_fraction:0.75,disabled:true}];
+ payloads.push({status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets}]}}});
+}
+const parses=payloads.map(payload=>({payload,result:m.parseQuota(payload)}));
+const output=JSON.stringify({rows,fresh,signals,parses,parsedDates},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quota vectors differ');console.log('quota vectors OK');}else{writeFileSync(dest,output);console.log('wrote quota vectors');}

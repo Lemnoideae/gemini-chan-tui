@@ -50,6 +50,85 @@ pub const ENTRIES: [QuotaEntry; 4] = [
         period: "5h limit",
     },
 ];
+/// Parse provider quota buckets, using an injected JavaScript-compatible date parser.
+///
+/// The parser returns `None` for `Date.parse`'s `NaN`. This seam is provisional until
+/// the JavaScript date-string parser is implemented.
+///
+/// # Errors
+/// Propagates an invalid time error if the parser returns a non-TimeClip timestamp.
+#[expect(
+    clippy::float_cmp,
+    reason = "JavaScript compares quota fractions with exact strict equality"
+)]
+pub fn parse_quota_with(
+    payload: &Value,
+    parse_date: &impl Fn(&str) -> Option<f64>,
+) -> Result<Value, crate::clock::InvalidTimeValue> {
+    let empty = || json!({"available":false,"windows":{}});
+    if payload.get("status").and_then(Value::as_str) != Some("SUCCESS")
+        || payload
+            .get("command")
+            .and_then(|c| c.get("name"))
+            .and_then(Value::as_str)
+            != Some("usage")
+    {
+        return Ok(empty());
+    }
+    let mut windows = serde_json::Map::new();
+    let groups = payload
+        .pointer("/command/data/groups")
+        .and_then(Value::as_array);
+    for group in groups.into_iter().flatten() {
+        let buckets = group.get("buckets").and_then(Value::as_array);
+        for bucket in buckets.into_iter().flatten() {
+            let Some(entry) = ENTRIES
+                .iter()
+                .find(|entry| bucket.get("id").and_then(Value::as_str) == Some(entry.bucket))
+            else {
+                continue;
+            };
+            if bucket.get("disabled") == Some(&Value::Bool(true)) {
+                continue;
+            }
+            let Some(fraction) = bucket
+                .get("remaining_fraction")
+                .and_then(Value::as_f64)
+                .filter(|v| (0.0..=1.0).contains(v))
+            else {
+                continue;
+            };
+            let parsed = bucket
+                .get("reset_time")
+                .and_then(Value::as_str)
+                .and_then(parse_date)
+                .filter(|v| v.is_finite() && *v > 0.0);
+            let reset = parsed.map(crate::clock::to_iso_string).transpose()?;
+            let previous = windows.get(entry.key);
+            let replace = previous.is_none_or(|value: &Value| {
+                let old = value["fraction"].as_f64().unwrap_or(f64::NAN);
+                fraction < old
+                    || (fraction == old
+                        && reset.as_ref().is_some_and(|new| {
+                            value["resetTime"]
+                                .as_str()
+                                .is_none_or(|old| new.as_str() < old)
+                        }))
+            });
+            if replace {
+                windows.insert(
+                    entry.key.to_owned(),
+                    json!({"fraction":bucket["remaining_fraction"],"resetTime":reset}),
+                );
+            }
+        }
+    }
+    if windows.is_empty() {
+        Ok(empty())
+    } else {
+        Ok(json!({"available":true,"windows":windows}))
+    }
+}
 /// Whether an identifier names a quota pool.
 #[must_use]
 pub fn is_quota_selection(id: &str) -> bool {

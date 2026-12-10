@@ -1,0 +1,27 @@
+//! Differential vectors for explicit-offset ISO parsing.
+use gc_engine::upstream::date_parse::parse_iso_offset;
+use serde_json::Value;
+#[test]
+fn date_parser_should_match_node_for_explicit_offset_subset() {
+    let rows: Vec<Value> = serde_json::from_str(include_str!("vectors/date-parse.json")).unwrap();
+    for row in rows {
+        assert_eq!(
+            parse_iso_offset(row["input"].as_str().unwrap()),
+            row["output"].as_f64(),
+            "{row}"
+        );
+    }
+}
+#[cfg(feature = "oracle")]
+#[test]
+fn date_parse_vectors_should_match_fresh_node_output_when_oracle_enabled() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert!(
+        std::process::Command::new("node")
+            .arg(root.join("tests/oracle/p3/gen-date-parse.mjs"))
+            .arg("--check")
+            .status()
+            .unwrap()
+            .success()
+    );
+}

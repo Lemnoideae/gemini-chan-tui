@@ -17,5 +17,7 @@ const translations=Object.fromEntries(keys.map(key=>[key,Object.fromEntries(lang
 const actions=Object.fromEntries(actionKeys.map(id=>[id,Object.fromEntries(languages.map(lang=>[lang,m.actionLabel(lang,{id,label:'fallback'})]))]));
 const cases=[];
 for(const lang of [...languages,'ko'])for(const key of ['Resets in {time}','{count} active','untranslated {x}'])for(const values of [{},{time:'3h',count:0,x:'X'},{time:null,count:false,x:'{count}'}])cases.push({lang,key,values,result:m.t(lang,key,values)});
-const output=JSON.stringify({translations,actions,cases},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/i18n.json');
+const names=[];for(const lang of [...languages,'ko'])for(const name of ['Gemini · 5h','Claude & GPT · Weekly','Other · Weekly','Other · 5h','Other'])names.push({lang,name,result:m.quotaName(lang,name)});
+const contexts=[];for(const lang of [...languages,'ko'])for(const context of [null,{}, {details:[]},{details:['12k']},{details:[0]},{details:[true]}])contexts.push({lang,context,result:m.contextTooltip(lang,context)});
+const output=JSON.stringify({translations,actions,cases,names,contexts},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/i18n.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('i18n vectors differ');console.log('i18n vectors OK');}else{writeFileSync(dest,output);console.log('wrote i18n vectors');}
