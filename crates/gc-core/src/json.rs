@@ -19,6 +19,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
+pub(crate) use stringify::{array_index, write_number};
 pub use stringify::{js_entries, to_js_string};
 pub use write::{WriteStyle, write_json_atomic};
 

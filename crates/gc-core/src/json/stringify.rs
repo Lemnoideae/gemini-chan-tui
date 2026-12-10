@@ -75,7 +75,7 @@ pub fn js_entries(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
 
 /// Returns the index when `key` is an array index: `ToString(ToUint32(key)) == key` and the value
 /// is below 2^32 - 1.
-fn array_index(key: &str) -> Option<u32> {
+pub(crate) fn array_index(key: &str) -> Option<u32> {
     let canonical = key == "0" || (!key.starts_with('0') && !key.is_empty());
     if !canonical || key.len() > 10 || !key.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -85,7 +85,7 @@ fn array_index(key: &str) -> Option<u32> {
 
 /// Writes `Number::toString(x)` for radix 10, or `null` for non-finite values as `JSON.stringify`
 /// does.
-fn write_number(out: &mut String, x: f64) {
+pub(crate) fn write_number(out: &mut String, x: f64) {
     if !x.is_finite() {
         out.push_str("null");
         return;
