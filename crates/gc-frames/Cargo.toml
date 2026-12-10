@@ -9,7 +9,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+oracle = []
+
 [dependencies]
+gc-core = { path = "../gc-core" }
 serde_json.workspace = true
 
 [dev-dependencies]

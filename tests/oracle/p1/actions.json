@@ -1,0 +1,479 @@
+[
+  {
+    "id": "idle",
+    "label": "Idle",
+    "group": "work",
+    "icon": "✦",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "thinking",
+    "label": "Thinking",
+    "group": "work",
+    "icon": "⋯",
+    "frameMs": 450,
+    "frames": [
+      "thinking_01.png",
+      "thinking_02.png"
+    ],
+    "bubbleStyle": "thought"
+  },
+  {
+    "id": "coding",
+    "label": "Coding",
+    "group": "work",
+    "icon": "⌘",
+    "frameMs": 450,
+    "frames": [
+      "coding_01.png",
+      "coding_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "reading",
+    "label": "Reading",
+    "group": "work",
+    "icon": "≡",
+    "frameMs": 450,
+    "frames": [
+      "reading_01.png",
+      "reading_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "idleAmbient": true
+  },
+  {
+    "id": "running",
+    "playbackRate": 1.18,
+    "label": "Running",
+    "group": "work",
+    "icon": "▷",
+    "frameMs": 450,
+    "frames": [
+      "running_01.png",
+      "running_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "done",
+    "playbackRate": 1.2,
+    "label": "Done",
+    "group": "work",
+    "icon": "✓",
+    "frameMs": 450,
+    "frames": [
+      "done_01.png",
+      "done_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "error",
+    "label": "Error Panic",
+    "group": "reaction",
+    "icon": "!",
+    "frameMs": 450,
+    "frames": [
+      "error_01.png",
+      "error_02.png"
+    ],
+    "bubbleStyle": "burst"
+  },
+  {
+    "id": "low_quota",
+    "label": "Low Quota",
+    "group": "reaction",
+    "icon": "◔",
+    "frameMs": 450,
+    "frames": [
+      "low_quota_01.png",
+      "low_quota_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "petting",
+    "label": "Petting",
+    "group": "reaction",
+    "icon": "♡",
+    "frameMs": 450,
+    "frames": [
+      "petting_01.png",
+      "petting_02.png"
+    ],
+    "bubbleStyle": "love"
+  },
+  {
+    "id": "reset_hype",
+    "playbackRate": 1.22,
+    "label": "Quota Reset Hype",
+    "group": "reaction",
+    "icon": "✧",
+    "frameMs": 450,
+    "frames": [
+      "reset_hype_01.png",
+      "reset_hype_02.png"
+    ],
+    "bubbleStyle": "burst"
+  },
+  {
+    "id": "searching",
+    "label": "Searching",
+    "group": "work",
+    "icon": "⌕",
+    "frameMs": 450,
+    "frames": [
+      "searching_01.png",
+      "searching_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "sweat",
+    "label": "Crunching",
+    "group": "work",
+    "icon": "⚡",
+    "frameMs": 450,
+    "frames": [
+      "sweat_01.png",
+      "sweat_02.png"
+    ],
+    "bubbleStyle": "burst"
+  },
+  {
+    "id": "sleeping",
+    "label": "Napping",
+    "group": "vibe",
+    "icon": "☾",
+    "frameMs": 450,
+    "frames": [
+      "sleeping_01.png",
+      "sleeping_02.png"
+    ],
+    "bubbleStyle": "thought"
+  },
+  {
+    "id": "coffee",
+    "label": "Coffee Break",
+    "group": "vibe",
+    "icon": "☕",
+    "frameMs": 450,
+    "frames": [
+      "coffee_01.png",
+      "coffee_02.png"
+    ],
+    "idleAmbient": true,
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "proud",
+    "label": "Smug SOTA",
+    "group": "vibe",
+    "icon": "★",
+    "frameMs": 450,
+    "frames": [
+      "proud_01.png",
+      "proud_02.png"
+    ],
+    "idleAmbient": true,
+    "bubbleStyle": "burst"
+  },
+  {
+    "id": "music",
+    "label": "Vibing",
+    "group": "vibe",
+    "icon": "♪",
+    "frameMs": 450,
+    "frames": [
+      "music_01.png",
+      "music_02.png"
+    ],
+    "idleAmbient": true,
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "waiting",
+    "label": "Waiting",
+    "group": "vibe",
+    "icon": "◔",
+    "frameMs": 450,
+    "frames": [
+      "waiting_01.png",
+      "waiting_02.png"
+    ],
+    "idleAmbient": true,
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "magic",
+    "label": "Starlight Cast",
+    "group": "vibe",
+    "icon": "✦",
+    "frameMs": 450,
+    "frames": [
+      "magic_01.png",
+      "magic_02.png"
+    ],
+    "idleAmbient": true,
+    "bubbleStyle": "burst"
+  },
+  {
+    "id": "spin",
+    "playbackRate": 1.25,
+    "label": "360° Spin",
+    "group": "vibe",
+    "icon": "↻",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "idleAmbient": true,
+    "oneShot": true,
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "wave",
+    "label": "Wave Hi",
+    "group": "vibe",
+    "icon": "✿",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "idleAmbient": true,
+    "oneShot": true,
+    "bubbleStyle": "love"
+  },
+  {
+    "id": "wrench",
+    "label": "Wrench Work",
+    "group": "work",
+    "icon": "🔧",
+    "frameMs": 450,
+    "frames": [
+      "coding_01.png",
+      "coding_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "notes",
+    "label": "Taking Notes",
+    "group": "work",
+    "icon": "✎",
+    "frameMs": 450,
+    "frames": [
+      "reading_01.png",
+      "reading_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "idleAmbient": true
+  },
+  {
+    "id": "brainstorm",
+    "label": "Bright Idea",
+    "group": "work",
+    "icon": "✦",
+    "frameMs": 450,
+    "frames": [
+      "thinking_01.png",
+      "thinking_02.png"
+    ],
+    "bubbleStyle": "thought"
+  },
+  {
+    "id": "dangling",
+    "label": "Dangling",
+    "group": "reaction",
+    "icon": "↕",
+    "frameMs": 450,
+    "frames": [
+      "sweat_01.png",
+      "sweat_02.png"
+    ],
+    "bubbleStyle": "burst"
+  },
+  {
+    "id": "eat_tokens",
+    "label": "Token Snack",
+    "group": "reaction",
+    "icon": "✧",
+    "frameMs": 450,
+    "frames": [
+      "done_01.png",
+      "done_02.png"
+    ],
+    "bubbleStyle": "love",
+    "oneShot": true
+  },
+  {
+    "id": "edge_peek",
+    "label": "Peekaboo",
+    "group": "vibe",
+    "icon": "👀",
+    "frameMs": 450,
+    "frames": [
+      "waiting_01.png",
+      "waiting_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "idleAmbient": true
+  },
+  {
+    "id": "holo_desk",
+    "label": "Holographic Desk",
+    "group": "work",
+    "icon": "⌨",
+    "frameMs": 450,
+    "frames": [
+      "coding_01.png",
+      "coding_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "holo_panels",
+    "label": "Holographic Panels",
+    "group": "work",
+    "icon": "❖",
+    "frameMs": 450,
+    "frames": [
+      "searching_01.png",
+      "searching_02.png"
+    ],
+    "bubbleStyle": "speech"
+  },
+  {
+    "id": "pout_turn",
+    "label": "Pout & Turn",
+    "group": "reaction",
+    "icon": "💢",
+    "frameMs": 450,
+    "frames": [
+      "sweat_01.png",
+      "sweat_02.png"
+    ],
+    "bubbleStyle": "burst",
+    "oneShot": true
+  },
+  {
+    "id": "morning_stretch",
+    "label": "Morning Stretch",
+    "group": "vibe",
+    "icon": "☀",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "oneShot": true,
+    "idleAmbient": true
+  },
+  {
+    "id": "noon_wrist_stretch",
+    "label": "Wrist Stretch",
+    "group": "vibe",
+    "icon": "✋",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "oneShot": true,
+    "idleAmbient": true
+  },
+  {
+    "id": "evening_lamp",
+    "label": "Moon Lamp",
+    "group": "vibe",
+    "icon": "☽",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "bubbleStyle": "love",
+    "oneShot": true,
+    "idleAmbient": true
+  },
+  {
+    "id": "bedtime_blanket",
+    "label": "Starry Blanket",
+    "group": "vibe",
+    "icon": "☾",
+    "frameMs": 450,
+    "frames": [
+      "sleeping_01.png",
+      "sleeping_02.png"
+    ],
+    "bubbleStyle": "thought",
+    "oneShot": true,
+    "idleAmbient": true
+  },
+  {
+    "id": "planet_flick",
+    "label": "Planet Flick",
+    "group": "vibe",
+    "icon": "🪐",
+    "frameMs": 450,
+    "frames": [
+      "idle_01.png",
+      "idle_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "oneShot": true,
+    "idleAmbient": true
+  },
+  {
+    "id": "pet_nuzzle",
+    "label": "Happy Nuzzle",
+    "group": "reaction",
+    "icon": "♡",
+    "frameMs": 450,
+    "frames": [
+      "petting_01.png",
+      "petting_02.png"
+    ],
+    "bubbleStyle": "love",
+    "oneShot": true
+  },
+  {
+    "id": "head_tilt_wait",
+    "label": "Head Tilt",
+    "group": "vibe",
+    "icon": "◔",
+    "frameMs": 450,
+    "frames": [
+      "waiting_01.png",
+      "waiting_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "oneShot": true,
+    "idleAmbient": true
+  },
+  {
+    "id": "quota_half",
+    "label": "Half Star Jar",
+    "group": "reaction",
+    "icon": "✧",
+    "frameMs": 450,
+    "frames": [
+      "low_quota_01.png",
+      "low_quota_02.png"
+    ],
+    "bubbleStyle": "speech",
+    "oneShot": true,
+    "idleAmbient": true
+  }
+]

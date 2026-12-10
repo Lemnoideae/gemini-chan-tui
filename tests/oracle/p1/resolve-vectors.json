@@ -1,0 +1,4262 @@
+{
+  "pluginVersion": "1.2.0",
+  "cases": [
+    {
+      "name": "v2/idle",
+      "output": {
+        "paths": [
+          "caches/v2/idle/001.png",
+          "caches/v2/idle/002.png",
+          "caches/v2/idle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/thinking",
+      "output": {
+        "paths": [
+          "caches/v2/thinking/001.png",
+          "caches/v2/thinking/002.png",
+          "caches/v2/thinking/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/coding",
+      "output": {
+        "paths": [
+          "caches/v2/coding/001.png",
+          "caches/v2/coding/002.png",
+          "caches/v2/coding/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/reading",
+      "output": {
+        "paths": [
+          "caches/v2/reading/001.png",
+          "caches/v2/reading/002.png",
+          "caches/v2/reading/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/running",
+      "output": {
+        "paths": [
+          "caches/v2/running/001.png",
+          "caches/v2/running/002.png",
+          "caches/v2/running/003.png"
+        ],
+        "frameMs": 35.31073446327684,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/done",
+      "output": {
+        "paths": [
+          "caches/v2/done/001.png",
+          "caches/v2/done/002.png",
+          "caches/v2/done/003.png"
+        ],
+        "frameMs": 34.72222222222223,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/error",
+      "output": {
+        "paths": [
+          "caches/v2/error/001.png",
+          "caches/v2/error/002.png",
+          "caches/v2/error/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/low_quota",
+      "output": {
+        "paths": [
+          "caches/v2/low_quota/001.png",
+          "caches/v2/low_quota/002.png",
+          "caches/v2/low_quota/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/petting",
+      "output": {
+        "paths": [
+          "caches/v2/petting/001.png",
+          "caches/v2/petting/002.png",
+          "caches/v2/petting/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/reset_hype",
+      "output": {
+        "paths": [
+          "caches/v2/reset_hype/001.png",
+          "caches/v2/reset_hype/002.png",
+          "caches/v2/reset_hype/003.png"
+        ],
+        "frameMs": 34.15300546448087,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/searching",
+      "output": {
+        "paths": [
+          "caches/v2/searching/001.png",
+          "caches/v2/searching/002.png",
+          "caches/v2/searching/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/sweat",
+      "output": {
+        "paths": [
+          "caches/v2/sweat/001.png",
+          "caches/v2/sweat/002.png",
+          "caches/v2/sweat/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/sleeping",
+      "output": {
+        "paths": [
+          "caches/v2/sleeping/001.png",
+          "caches/v2/sleeping/002.png",
+          "caches/v2/sleeping/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/coffee",
+      "output": {
+        "paths": [
+          "caches/v2/coffee/001.png",
+          "caches/v2/coffee/002.png",
+          "caches/v2/coffee/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/proud",
+      "output": {
+        "paths": [
+          "caches/v2/proud/001.png",
+          "caches/v2/proud/002.png",
+          "caches/v2/proud/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/music",
+      "output": {
+        "paths": [
+          "caches/v2/music/001.png",
+          "caches/v2/music/002.png",
+          "caches/v2/music/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/waiting",
+      "output": {
+        "paths": [
+          "caches/v2/waiting/001.png",
+          "caches/v2/waiting/002.png",
+          "caches/v2/waiting/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/magic",
+      "output": {
+        "paths": [
+          "caches/v2/magic/001.png",
+          "caches/v2/magic/002.png",
+          "caches/v2/magic/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/spin",
+      "output": {
+        "paths": [
+          "caches/v2/spin/001.png",
+          "caches/v2/spin/002.png",
+          "caches/v2/spin/003.png"
+        ],
+        "frameMs": 33.333333333333336,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/wave",
+      "output": {
+        "paths": [
+          "caches/v2/wave/001.png",
+          "caches/v2/wave/002.png",
+          "caches/v2/wave/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/wrench",
+      "output": {
+        "paths": [
+          "caches/v2/wrench/001.png",
+          "caches/v2/wrench/002.png",
+          "caches/v2/wrench/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/notes",
+      "output": {
+        "paths": [
+          "caches/v2/notes/001.png",
+          "caches/v2/notes/002.png",
+          "caches/v2/notes/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/brainstorm",
+      "output": {
+        "paths": [
+          "caches/v2/brainstorm/001.png",
+          "caches/v2/brainstorm/002.png",
+          "caches/v2/brainstorm/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/dangling",
+      "output": {
+        "paths": [
+          "caches/v2/dangling/001.png",
+          "caches/v2/dangling/002.png",
+          "caches/v2/dangling/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/eat_tokens",
+      "output": {
+        "paths": [
+          "caches/v2/eat_tokens/001.png",
+          "caches/v2/eat_tokens/002.png",
+          "caches/v2/eat_tokens/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/edge_peek",
+      "output": {
+        "paths": [
+          "caches/v2/edge_peek/001.png",
+          "caches/v2/edge_peek/002.png",
+          "caches/v2/edge_peek/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/holo_desk",
+      "output": {
+        "paths": [
+          "caches/v2/holo_desk/001.png",
+          "caches/v2/holo_desk/002.png",
+          "caches/v2/holo_desk/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/holo_panels",
+      "output": {
+        "paths": [
+          "caches/v2/holo_panels/001.png",
+          "caches/v2/holo_panels/002.png",
+          "caches/v2/holo_panels/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/pout_turn",
+      "output": {
+        "paths": [
+          "caches/v2/pout_turn/001.png",
+          "caches/v2/pout_turn/002.png",
+          "caches/v2/pout_turn/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/morning_stretch",
+      "output": {
+        "paths": [
+          "caches/v2/morning_stretch/001.png",
+          "caches/v2/morning_stretch/002.png",
+          "caches/v2/morning_stretch/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "caches/v2/noon_wrist_stretch/001.png",
+          "caches/v2/noon_wrist_stretch/002.png",
+          "caches/v2/noon_wrist_stretch/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/evening_lamp",
+      "output": {
+        "paths": [
+          "caches/v2/evening_lamp/001.png",
+          "caches/v2/evening_lamp/002.png",
+          "caches/v2/evening_lamp/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/bedtime_blanket",
+      "output": {
+        "paths": [
+          "caches/v2/bedtime_blanket/001.png",
+          "caches/v2/bedtime_blanket/002.png",
+          "caches/v2/bedtime_blanket/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/planet_flick",
+      "output": {
+        "paths": [
+          "caches/v2/planet_flick/001.png",
+          "caches/v2/planet_flick/002.png",
+          "caches/v2/planet_flick/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/pet_nuzzle",
+      "output": {
+        "paths": [
+          "caches/v2/pet_nuzzle/001.png",
+          "caches/v2/pet_nuzzle/002.png",
+          "caches/v2/pet_nuzzle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/head_tilt_wait",
+      "output": {
+        "paths": [
+          "caches/v2/head_tilt_wait/001.png",
+          "caches/v2/head_tilt_wait/002.png",
+          "caches/v2/head_tilt_wait/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "v2/quota_half",
+      "output": {
+        "paths": [
+          "caches/v2/quota_half/001.png",
+          "caches/v2/quota_half/002.png",
+          "caches/v2/quota_half/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-manifest/idle",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/thinking",
+      "output": {
+        "paths": [
+          "plugin/assets/states/thinking_01.png",
+          "plugin/assets/states/thinking_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/coding",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/reading",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reading_01.png",
+          "plugin/assets/states/reading_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/running",
+      "output": {
+        "paths": [
+          "plugin/assets/states/running_01.png",
+          "plugin/assets/states/running_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/done",
+      "output": {
+        "paths": [
+          "plugin/assets/states/done_01.png",
+          "plugin/assets/states/done_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/error",
+      "output": {
+        "paths": [
+          "plugin/assets/states/error_01.png",
+          "plugin/assets/states/error_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/low_quota",
+      "output": {
+        "paths": [
+          "plugin/assets/states/low_quota_01.png",
+          "plugin/assets/states/low_quota_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/petting",
+      "output": {
+        "paths": [
+          "plugin/assets/states/petting_01.png",
+          "plugin/assets/states/petting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/reset_hype",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reset_hype_01.png",
+          "plugin/assets/states/reset_hype_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/searching",
+      "output": {
+        "paths": [
+          "plugin/assets/states/searching_01.png",
+          "plugin/assets/states/searching_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/sweat",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/sleeping",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sleeping_01.png",
+          "plugin/assets/states/sleeping_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/coffee",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coffee_01.png",
+          "plugin/assets/states/coffee_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/proud",
+      "output": {
+        "paths": [
+          "plugin/assets/states/proud_01.png",
+          "plugin/assets/states/proud_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/music",
+      "output": {
+        "paths": [
+          "plugin/assets/states/music_01.png",
+          "plugin/assets/states/music_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/waiting",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/magic",
+      "output": {
+        "paths": [
+          "plugin/assets/states/magic_01.png",
+          "plugin/assets/states/magic_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/spin",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/wave",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/wrench",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/notes",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reading_01.png",
+          "plugin/assets/states/reading_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/brainstorm",
+      "output": {
+        "paths": [
+          "plugin/assets/states/thinking_01.png",
+          "plugin/assets/states/thinking_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/dangling",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/eat_tokens",
+      "output": {
+        "paths": [
+          "plugin/assets/states/done_01.png",
+          "plugin/assets/states/done_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/edge_peek",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/holo_desk",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/holo_panels",
+      "output": {
+        "paths": [
+          "plugin/assets/states/searching_01.png",
+          "plugin/assets/states/searching_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/pout_turn",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/morning_stretch",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/evening_lamp",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/bedtime_blanket",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sleeping_01.png",
+          "plugin/assets/states/sleeping_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/planet_flick",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/pet_nuzzle",
+      "output": {
+        "paths": [
+          "plugin/assets/states/petting_01.png",
+          "plugin/assets/states/petting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/head_tilt_wait",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "missing-manifest/quota_half",
+      "output": {
+        "paths": [
+          "plugin/assets/states/low_quota_01.png",
+          "plugin/assets/states/low_quota_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "partial/idle",
+      "output": {
+        "paths": [
+          "caches/partial/idle/001.png",
+          "caches/partial/idle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/thinking",
+      "output": {
+        "paths": [
+          "caches/partial/thinking/001.png",
+          "caches/partial/thinking/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/coding",
+      "output": {
+        "paths": [
+          "caches/partial/coding/001.png",
+          "caches/partial/coding/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/reading",
+      "output": {
+        "paths": [
+          "caches/partial/reading/001.png",
+          "caches/partial/reading/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/running",
+      "output": {
+        "paths": [
+          "caches/partial/running/001.png",
+          "caches/partial/running/003.png"
+        ],
+        "frameMs": 35.31073446327684,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/done",
+      "output": {
+        "paths": [
+          "caches/partial/done/001.png",
+          "caches/partial/done/003.png"
+        ],
+        "frameMs": 34.72222222222223,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/error",
+      "output": {
+        "paths": [
+          "caches/partial/error/001.png",
+          "caches/partial/error/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/low_quota",
+      "output": {
+        "paths": [
+          "caches/partial/low_quota/001.png",
+          "caches/partial/low_quota/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/petting",
+      "output": {
+        "paths": [
+          "caches/partial/petting/001.png",
+          "caches/partial/petting/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/reset_hype",
+      "output": {
+        "paths": [
+          "caches/partial/reset_hype/001.png",
+          "caches/partial/reset_hype/003.png"
+        ],
+        "frameMs": 34.15300546448087,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/searching",
+      "output": {
+        "paths": [
+          "caches/partial/searching/001.png",
+          "caches/partial/searching/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/sweat",
+      "output": {
+        "paths": [
+          "caches/partial/sweat/001.png",
+          "caches/partial/sweat/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/sleeping",
+      "output": {
+        "paths": [
+          "caches/partial/sleeping/001.png",
+          "caches/partial/sleeping/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/coffee",
+      "output": {
+        "paths": [
+          "caches/partial/coffee/001.png",
+          "caches/partial/coffee/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/proud",
+      "output": {
+        "paths": [
+          "caches/partial/proud/001.png",
+          "caches/partial/proud/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/music",
+      "output": {
+        "paths": [
+          "caches/partial/music/001.png",
+          "caches/partial/music/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/waiting",
+      "output": {
+        "paths": [
+          "caches/partial/waiting/001.png",
+          "caches/partial/waiting/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/magic",
+      "output": {
+        "paths": [
+          "caches/partial/magic/001.png",
+          "caches/partial/magic/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/spin",
+      "output": {
+        "paths": [
+          "caches/partial/spin/001.png",
+          "caches/partial/spin/003.png"
+        ],
+        "frameMs": 33.333333333333336,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/wave",
+      "output": {
+        "paths": [
+          "caches/partial/wave/001.png",
+          "caches/partial/wave/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/wrench",
+      "output": {
+        "paths": [
+          "caches/partial/wrench/001.png",
+          "caches/partial/wrench/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/notes",
+      "output": {
+        "paths": [
+          "caches/partial/notes/001.png",
+          "caches/partial/notes/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/brainstorm",
+      "output": {
+        "paths": [
+          "caches/partial/brainstorm/001.png",
+          "caches/partial/brainstorm/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/dangling",
+      "output": {
+        "paths": [
+          "caches/partial/dangling/001.png",
+          "caches/partial/dangling/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/eat_tokens",
+      "output": {
+        "paths": [
+          "caches/partial/eat_tokens/001.png",
+          "caches/partial/eat_tokens/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/edge_peek",
+      "output": {
+        "paths": [
+          "caches/partial/edge_peek/001.png",
+          "caches/partial/edge_peek/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/holo_desk",
+      "output": {
+        "paths": [
+          "caches/partial/holo_desk/001.png",
+          "caches/partial/holo_desk/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/holo_panels",
+      "output": {
+        "paths": [
+          "caches/partial/holo_panels/001.png",
+          "caches/partial/holo_panels/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/pout_turn",
+      "output": {
+        "paths": [
+          "caches/partial/pout_turn/001.png",
+          "caches/partial/pout_turn/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/morning_stretch",
+      "output": {
+        "paths": [
+          "caches/partial/morning_stretch/001.png",
+          "caches/partial/morning_stretch/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "caches/partial/noon_wrist_stretch/001.png",
+          "caches/partial/noon_wrist_stretch/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/evening_lamp",
+      "output": {
+        "paths": [
+          "caches/partial/evening_lamp/001.png",
+          "caches/partial/evening_lamp/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/bedtime_blanket",
+      "output": {
+        "paths": [
+          "caches/partial/bedtime_blanket/001.png",
+          "caches/partial/bedtime_blanket/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/planet_flick",
+      "output": {
+        "paths": [
+          "caches/partial/planet_flick/001.png",
+          "caches/partial/planet_flick/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/pet_nuzzle",
+      "output": {
+        "paths": [
+          "caches/partial/pet_nuzzle/001.png",
+          "caches/partial/pet_nuzzle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/head_tilt_wait",
+      "output": {
+        "paths": [
+          "caches/partial/head_tilt_wait/001.png",
+          "caches/partial/head_tilt_wait/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "partial/quota_half",
+      "output": {
+        "paths": [
+          "caches/partial/quota_half/001.png",
+          "caches/partial/quota_half/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "all-missing/idle",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/thinking",
+      "output": {
+        "paths": [
+          "plugin/assets/states/thinking_01.png",
+          "plugin/assets/states/thinking_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/coding",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/reading",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reading_01.png",
+          "plugin/assets/states/reading_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/running",
+      "output": {
+        "paths": [
+          "plugin/assets/states/running_01.png",
+          "plugin/assets/states/running_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/done",
+      "output": {
+        "paths": [
+          "plugin/assets/states/done_01.png",
+          "plugin/assets/states/done_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/error",
+      "output": {
+        "paths": [
+          "plugin/assets/states/error_01.png",
+          "plugin/assets/states/error_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/low_quota",
+      "output": {
+        "paths": [
+          "plugin/assets/states/low_quota_01.png",
+          "plugin/assets/states/low_quota_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/petting",
+      "output": {
+        "paths": [
+          "plugin/assets/states/petting_01.png",
+          "plugin/assets/states/petting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/reset_hype",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reset_hype_01.png",
+          "plugin/assets/states/reset_hype_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/searching",
+      "output": {
+        "paths": [
+          "plugin/assets/states/searching_01.png",
+          "plugin/assets/states/searching_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/sweat",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/sleeping",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sleeping_01.png",
+          "plugin/assets/states/sleeping_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/coffee",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coffee_01.png",
+          "plugin/assets/states/coffee_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/proud",
+      "output": {
+        "paths": [
+          "plugin/assets/states/proud_01.png",
+          "plugin/assets/states/proud_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/music",
+      "output": {
+        "paths": [
+          "plugin/assets/states/music_01.png",
+          "plugin/assets/states/music_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/waiting",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/magic",
+      "output": {
+        "paths": [
+          "plugin/assets/states/magic_01.png",
+          "plugin/assets/states/magic_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/spin",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/wave",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/wrench",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/notes",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reading_01.png",
+          "plugin/assets/states/reading_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/brainstorm",
+      "output": {
+        "paths": [
+          "plugin/assets/states/thinking_01.png",
+          "plugin/assets/states/thinking_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/dangling",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/eat_tokens",
+      "output": {
+        "paths": [
+          "plugin/assets/states/done_01.png",
+          "plugin/assets/states/done_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/edge_peek",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/holo_desk",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/holo_panels",
+      "output": {
+        "paths": [
+          "plugin/assets/states/searching_01.png",
+          "plugin/assets/states/searching_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/pout_turn",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/morning_stretch",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/evening_lamp",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/bedtime_blanket",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sleeping_01.png",
+          "plugin/assets/states/sleeping_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/planet_flick",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/pet_nuzzle",
+      "output": {
+        "paths": [
+          "plugin/assets/states/petting_01.png",
+          "plugin/assets/states/petting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/head_tilt_wait",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "all-missing/quota_half",
+      "output": {
+        "paths": [
+          "plugin/assets/states/low_quota_01.png",
+          "plugin/assets/states/low_quota_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/idle",
+      "output": {
+        "paths": [
+          "caches/v1/idle/001.png",
+          "caches/v1/idle/002.png",
+          "caches/v1/idle/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/thinking",
+      "output": {
+        "paths": [
+          "caches/v1/thinking/001.png",
+          "caches/v1/thinking/002.png",
+          "caches/v1/thinking/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/coding",
+      "output": {
+        "paths": [
+          "caches/v1/coding/001.png",
+          "caches/v1/coding/002.png",
+          "caches/v1/coding/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/reading",
+      "output": {
+        "paths": [
+          "caches/v1/reading/001.png",
+          "caches/v1/reading/002.png",
+          "caches/v1/reading/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/running",
+      "output": {
+        "paths": [
+          "caches/v1/running/001.png",
+          "caches/v1/running/002.png",
+          "caches/v1/running/003.png"
+        ],
+        "frameMs": 70.62146892655367,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/done",
+      "output": {
+        "paths": [
+          "caches/v1/done/001.png",
+          "caches/v1/done/002.png",
+          "caches/v1/done/003.png"
+        ],
+        "frameMs": 69.44444444444446,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/error",
+      "output": {
+        "paths": [
+          "caches/v1/error/001.png",
+          "caches/v1/error/002.png",
+          "caches/v1/error/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/low_quota",
+      "output": {
+        "paths": [
+          "caches/v1/low_quota/001.png",
+          "caches/v1/low_quota/002.png",
+          "caches/v1/low_quota/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/petting",
+      "output": {
+        "paths": [
+          "caches/v1/petting/001.png",
+          "caches/v1/petting/002.png",
+          "caches/v1/petting/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/reset_hype",
+      "output": {
+        "paths": [
+          "caches/v1/reset_hype/001.png",
+          "caches/v1/reset_hype/002.png",
+          "caches/v1/reset_hype/003.png"
+        ],
+        "frameMs": 68.30601092896174,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/searching",
+      "output": {
+        "paths": [
+          "caches/v1/searching/001.png",
+          "caches/v1/searching/002.png",
+          "caches/v1/searching/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/sweat",
+      "output": {
+        "paths": [
+          "caches/v1/sweat/001.png",
+          "caches/v1/sweat/002.png",
+          "caches/v1/sweat/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/sleeping",
+      "output": {
+        "paths": [
+          "caches/v1/sleeping/001.png",
+          "caches/v1/sleeping/002.png",
+          "caches/v1/sleeping/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/coffee",
+      "output": {
+        "paths": [
+          "caches/v1/coffee/001.png",
+          "caches/v1/coffee/002.png",
+          "caches/v1/coffee/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/proud",
+      "output": {
+        "paths": [
+          "caches/v1/proud/001.png",
+          "caches/v1/proud/002.png",
+          "caches/v1/proud/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/music",
+      "output": {
+        "paths": [
+          "caches/v1/music/001.png",
+          "caches/v1/music/002.png",
+          "caches/v1/music/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/waiting",
+      "output": {
+        "paths": [
+          "caches/v1/waiting/001.png",
+          "caches/v1/waiting/002.png",
+          "caches/v1/waiting/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/magic",
+      "output": {
+        "paths": [
+          "caches/v1/magic/001.png",
+          "caches/v1/magic/002.png",
+          "caches/v1/magic/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/spin",
+      "output": {
+        "paths": [
+          "caches/v1/spin/001.png",
+          "caches/v1/spin/002.png",
+          "caches/v1/spin/003.png"
+        ],
+        "frameMs": 66.66666666666667,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/wave",
+      "output": {
+        "paths": [
+          "caches/v1/wave/001.png",
+          "caches/v1/wave/002.png",
+          "caches/v1/wave/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/wrench",
+      "output": {
+        "paths": [
+          "caches/v1/wrench/001.png",
+          "caches/v1/wrench/002.png",
+          "caches/v1/wrench/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/notes",
+      "output": {
+        "paths": [
+          "caches/v1/notes/001.png",
+          "caches/v1/notes/002.png",
+          "caches/v1/notes/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/brainstorm",
+      "output": {
+        "paths": [
+          "caches/v1/brainstorm/001.png",
+          "caches/v1/brainstorm/002.png",
+          "caches/v1/brainstorm/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/dangling",
+      "output": {
+        "paths": [
+          "caches/v1/dangling/001.png",
+          "caches/v1/dangling/002.png",
+          "caches/v1/dangling/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/eat_tokens",
+      "output": {
+        "paths": [
+          "caches/v1/eat_tokens/001.png",
+          "caches/v1/eat_tokens/002.png",
+          "caches/v1/eat_tokens/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/edge_peek",
+      "output": {
+        "paths": [
+          "caches/v1/edge_peek/001.png",
+          "caches/v1/edge_peek/002.png",
+          "caches/v1/edge_peek/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/holo_desk",
+      "output": {
+        "paths": [
+          "caches/v1/holo_desk/001.png",
+          "caches/v1/holo_desk/002.png",
+          "caches/v1/holo_desk/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/holo_panels",
+      "output": {
+        "paths": [
+          "caches/v1/holo_panels/001.png",
+          "caches/v1/holo_panels/002.png",
+          "caches/v1/holo_panels/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/pout_turn",
+      "output": {
+        "paths": [
+          "caches/v1/pout_turn/001.png",
+          "caches/v1/pout_turn/002.png",
+          "caches/v1/pout_turn/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/morning_stretch",
+      "output": {
+        "paths": [
+          "caches/v1/morning_stretch/001.png",
+          "caches/v1/morning_stretch/002.png",
+          "caches/v1/morning_stretch/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "caches/v1/noon_wrist_stretch/001.png",
+          "caches/v1/noon_wrist_stretch/002.png",
+          "caches/v1/noon_wrist_stretch/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/evening_lamp",
+      "output": {
+        "paths": [
+          "caches/v1/evening_lamp/001.png",
+          "caches/v1/evening_lamp/002.png",
+          "caches/v1/evening_lamp/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/bedtime_blanket",
+      "output": {
+        "paths": [
+          "caches/v1/bedtime_blanket/001.png",
+          "caches/v1/bedtime_blanket/002.png",
+          "caches/v1/bedtime_blanket/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/planet_flick",
+      "output": {
+        "paths": [
+          "caches/v1/planet_flick/001.png",
+          "caches/v1/planet_flick/002.png",
+          "caches/v1/planet_flick/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/pet_nuzzle",
+      "output": {
+        "paths": [
+          "caches/v1/pet_nuzzle/001.png",
+          "caches/v1/pet_nuzzle/002.png",
+          "caches/v1/pet_nuzzle/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/head_tilt_wait",
+      "output": {
+        "paths": [
+          "caches/v1/head_tilt_wait/001.png",
+          "caches/v1/head_tilt_wait/002.png",
+          "caches/v1/head_tilt_wait/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "v1/quota_half",
+      "output": {
+        "paths": [
+          "caches/v1/quota_half/001.png",
+          "caches/v1/quota_half/002.png",
+          "caches/v1/quota_half/003.png"
+        ],
+        "frameMs": 83.33333333333333,
+        "source": "webm-cache",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/idle",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/thinking",
+      "output": {
+        "paths": [
+          "plugin/assets/states/thinking_01.png",
+          "plugin/assets/states/thinking_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/coding",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/reading",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reading_01.png",
+          "plugin/assets/states/reading_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/running",
+      "output": {
+        "paths": [
+          "plugin/assets/states/running_01.png",
+          "plugin/assets/states/running_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/done",
+      "output": {
+        "paths": [
+          "plugin/assets/states/done_01.png",
+          "plugin/assets/states/done_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/error",
+      "output": {
+        "paths": [
+          "plugin/assets/states/error_01.png",
+          "plugin/assets/states/error_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/low_quota",
+      "output": {
+        "paths": [
+          "plugin/assets/states/low_quota_01.png",
+          "plugin/assets/states/low_quota_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/petting",
+      "output": {
+        "paths": [
+          "plugin/assets/states/petting_01.png",
+          "plugin/assets/states/petting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/reset_hype",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reset_hype_01.png",
+          "plugin/assets/states/reset_hype_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/searching",
+      "output": {
+        "paths": [
+          "plugin/assets/states/searching_01.png",
+          "plugin/assets/states/searching_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/sweat",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/sleeping",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sleeping_01.png",
+          "plugin/assets/states/sleeping_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/coffee",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coffee_01.png",
+          "plugin/assets/states/coffee_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/proud",
+      "output": {
+        "paths": [
+          "plugin/assets/states/proud_01.png",
+          "plugin/assets/states/proud_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/music",
+      "output": {
+        "paths": [
+          "plugin/assets/states/music_01.png",
+          "plugin/assets/states/music_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/waiting",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/magic",
+      "output": {
+        "paths": [
+          "plugin/assets/states/magic_01.png",
+          "plugin/assets/states/magic_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/spin",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/wave",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/wrench",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/notes",
+      "output": {
+        "paths": [
+          "plugin/assets/states/reading_01.png",
+          "plugin/assets/states/reading_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/brainstorm",
+      "output": {
+        "paths": [
+          "plugin/assets/states/thinking_01.png",
+          "plugin/assets/states/thinking_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/dangling",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/eat_tokens",
+      "output": {
+        "paths": [
+          "plugin/assets/states/done_01.png",
+          "plugin/assets/states/done_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/edge_peek",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/holo_desk",
+      "output": {
+        "paths": [
+          "plugin/assets/states/coding_01.png",
+          "plugin/assets/states/coding_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/holo_panels",
+      "output": {
+        "paths": [
+          "plugin/assets/states/searching_01.png",
+          "plugin/assets/states/searching_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/pout_turn",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sweat_01.png",
+          "plugin/assets/states/sweat_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/morning_stretch",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/evening_lamp",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/bedtime_blanket",
+      "output": {
+        "paths": [
+          "plugin/assets/states/sleeping_01.png",
+          "plugin/assets/states/sleeping_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/planet_flick",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/pet_nuzzle",
+      "output": {
+        "paths": [
+          "plugin/assets/states/petting_01.png",
+          "plugin/assets/states/petting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/head_tilt_wait",
+      "output": {
+        "paths": [
+          "plugin/assets/states/waiting_01.png",
+          "plugin/assets/states/waiting_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "broken/quota_half",
+      "output": {
+        "paths": [
+          "plugin/assets/states/low_quota_01.png",
+          "plugin/assets/states/low_quota_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "zero-fps/idle",
+      "output": {
+        "paths": [
+          "caches/zero-fps/idle/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/thinking",
+      "output": {
+        "paths": [
+          "caches/zero-fps/thinking/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/coding",
+      "output": {
+        "paths": [
+          "caches/zero-fps/coding/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/reading",
+      "output": {
+        "paths": [
+          "caches/zero-fps/reading/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/running",
+      "output": {
+        "paths": [
+          "caches/zero-fps/running/001.png"
+        ],
+        "frameMs": 35.31073446327684,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/done",
+      "output": {
+        "paths": [
+          "caches/zero-fps/done/001.png"
+        ],
+        "frameMs": 34.72222222222223,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/error",
+      "output": {
+        "paths": [
+          "caches/zero-fps/error/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/low_quota",
+      "output": {
+        "paths": [
+          "caches/zero-fps/low_quota/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/petting",
+      "output": {
+        "paths": [
+          "caches/zero-fps/petting/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/reset_hype",
+      "output": {
+        "paths": [
+          "caches/zero-fps/reset_hype/001.png"
+        ],
+        "frameMs": 34.15300546448087,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/searching",
+      "output": {
+        "paths": [
+          "caches/zero-fps/searching/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/sweat",
+      "output": {
+        "paths": [
+          "caches/zero-fps/sweat/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/sleeping",
+      "output": {
+        "paths": [
+          "caches/zero-fps/sleeping/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/coffee",
+      "output": {
+        "paths": [
+          "caches/zero-fps/coffee/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/proud",
+      "output": {
+        "paths": [
+          "caches/zero-fps/proud/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/music",
+      "output": {
+        "paths": [
+          "caches/zero-fps/music/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/waiting",
+      "output": {
+        "paths": [
+          "caches/zero-fps/waiting/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/magic",
+      "output": {
+        "paths": [
+          "caches/zero-fps/magic/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/spin",
+      "output": {
+        "paths": [
+          "caches/zero-fps/spin/001.png"
+        ],
+        "frameMs": 33.333333333333336,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/wave",
+      "output": {
+        "paths": [
+          "caches/zero-fps/wave/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/wrench",
+      "output": {
+        "paths": [
+          "caches/zero-fps/wrench/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/notes",
+      "output": {
+        "paths": [
+          "caches/zero-fps/notes/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/brainstorm",
+      "output": {
+        "paths": [
+          "caches/zero-fps/brainstorm/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/dangling",
+      "output": {
+        "paths": [
+          "caches/zero-fps/dangling/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/eat_tokens",
+      "output": {
+        "paths": [
+          "caches/zero-fps/eat_tokens/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/edge_peek",
+      "output": {
+        "paths": [
+          "caches/zero-fps/edge_peek/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/holo_desk",
+      "output": {
+        "paths": [
+          "caches/zero-fps/holo_desk/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/holo_panels",
+      "output": {
+        "paths": [
+          "caches/zero-fps/holo_panels/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/pout_turn",
+      "output": {
+        "paths": [
+          "caches/zero-fps/pout_turn/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/morning_stretch",
+      "output": {
+        "paths": [
+          "caches/zero-fps/morning_stretch/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "caches/zero-fps/noon_wrist_stretch/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/evening_lamp",
+      "output": {
+        "paths": [
+          "caches/zero-fps/evening_lamp/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/bedtime_blanket",
+      "output": {
+        "paths": [
+          "caches/zero-fps/bedtime_blanket/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/planet_flick",
+      "output": {
+        "paths": [
+          "caches/zero-fps/planet_flick/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/pet_nuzzle",
+      "output": {
+        "paths": [
+          "caches/zero-fps/pet_nuzzle/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/head_tilt_wait",
+      "output": {
+        "paths": [
+          "caches/zero-fps/head_tilt_wait/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "zero-fps/quota_half",
+      "output": {
+        "paths": [
+          "caches/zero-fps/quota_half/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/idle",
+      "output": {
+        "paths": [
+          "caches/missing-fps/idle/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/thinking",
+      "output": {
+        "paths": [
+          "caches/missing-fps/thinking/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/coding",
+      "output": {
+        "paths": [
+          "caches/missing-fps/coding/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/reading",
+      "output": {
+        "paths": [
+          "caches/missing-fps/reading/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/running",
+      "output": {
+        "paths": [
+          "caches/missing-fps/running/001.png"
+        ],
+        "frameMs": 35.31073446327684,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/done",
+      "output": {
+        "paths": [
+          "caches/missing-fps/done/001.png"
+        ],
+        "frameMs": 34.72222222222223,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/error",
+      "output": {
+        "paths": [
+          "caches/missing-fps/error/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/low_quota",
+      "output": {
+        "paths": [
+          "caches/missing-fps/low_quota/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/petting",
+      "output": {
+        "paths": [
+          "caches/missing-fps/petting/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/reset_hype",
+      "output": {
+        "paths": [
+          "caches/missing-fps/reset_hype/001.png"
+        ],
+        "frameMs": 34.15300546448087,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/searching",
+      "output": {
+        "paths": [
+          "caches/missing-fps/searching/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/sweat",
+      "output": {
+        "paths": [
+          "caches/missing-fps/sweat/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/sleeping",
+      "output": {
+        "paths": [
+          "caches/missing-fps/sleeping/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/coffee",
+      "output": {
+        "paths": [
+          "caches/missing-fps/coffee/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/proud",
+      "output": {
+        "paths": [
+          "caches/missing-fps/proud/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/music",
+      "output": {
+        "paths": [
+          "caches/missing-fps/music/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/waiting",
+      "output": {
+        "paths": [
+          "caches/missing-fps/waiting/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/magic",
+      "output": {
+        "paths": [
+          "caches/missing-fps/magic/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/spin",
+      "output": {
+        "paths": [
+          "caches/missing-fps/spin/001.png"
+        ],
+        "frameMs": 33.333333333333336,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/wave",
+      "output": {
+        "paths": [
+          "caches/missing-fps/wave/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/wrench",
+      "output": {
+        "paths": [
+          "caches/missing-fps/wrench/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/notes",
+      "output": {
+        "paths": [
+          "caches/missing-fps/notes/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/brainstorm",
+      "output": {
+        "paths": [
+          "caches/missing-fps/brainstorm/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/dangling",
+      "output": {
+        "paths": [
+          "caches/missing-fps/dangling/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/eat_tokens",
+      "output": {
+        "paths": [
+          "caches/missing-fps/eat_tokens/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/edge_peek",
+      "output": {
+        "paths": [
+          "caches/missing-fps/edge_peek/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/holo_desk",
+      "output": {
+        "paths": [
+          "caches/missing-fps/holo_desk/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/holo_panels",
+      "output": {
+        "paths": [
+          "caches/missing-fps/holo_panels/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/pout_turn",
+      "output": {
+        "paths": [
+          "caches/missing-fps/pout_turn/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/morning_stretch",
+      "output": {
+        "paths": [
+          "caches/missing-fps/morning_stretch/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/noon_wrist_stretch",
+      "output": {
+        "paths": [
+          "caches/missing-fps/noon_wrist_stretch/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/evening_lamp",
+      "output": {
+        "paths": [
+          "caches/missing-fps/evening_lamp/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/bedtime_blanket",
+      "output": {
+        "paths": [
+          "caches/missing-fps/bedtime_blanket/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/planet_flick",
+      "output": {
+        "paths": [
+          "caches/missing-fps/planet_flick/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/pet_nuzzle",
+      "output": {
+        "paths": [
+          "caches/missing-fps/pet_nuzzle/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/head_tilt_wait",
+      "output": {
+        "paths": [
+          "caches/missing-fps/head_tilt_wait/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "missing-fps/quota_half",
+      "output": {
+        "paths": [
+          "caches/missing-fps/quota_half/001.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "none",
+      "output": {
+        "paths": [
+          "plugin/assets/states/idle_01.png",
+          "plugin/assets/states/idle_02.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 512,
+        "height": 512,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "skin/video-cache",
+      "output": {
+        "paths": [
+          "skins-cache/video-cache/_skins/pack/idle/001.png",
+          "skins-cache/video-cache/_skins/pack/idle/002.png",
+          "skins-cache/video-cache/_skins/pack/idle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "skin/video-no-cache-static-wide",
+      "output": {
+        "paths": [
+          "skin/wide.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 640,
+        "height": 360,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "skin/video-no-cache-base",
+      "output": {
+        "paths": [
+          "skins-cache/video-no-cache-base/idle/001.png",
+          "skins-cache/video-no-cache-base/idle/002.png",
+          "skins-cache/video-no-cache-base/idle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "skin/static-square-no-base",
+      "output": {
+        "paths": [
+          "skin/square.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      }
+    },
+    {
+      "name": "skin/static-wide-no-base",
+      "output": {
+        "paths": [
+          "skin/wide.png"
+        ],
+        "frameMs": 450,
+        "source": "static-png",
+        "width": 640,
+        "height": 360,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "skin/missing-media-base",
+      "output": {
+        "paths": [
+          "skins-cache/missing-media-base/idle/001.png",
+          "skins-cache/missing-media-base/idle/002.png",
+          "skins-cache/missing-media-base/idle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    },
+    {
+      "name": "skin/empty-override-base",
+      "output": {
+        "paths": [
+          "skins-cache/empty-override-base/idle/001.png",
+          "skins-cache/empty-override-base/idle/002.png",
+          "skins-cache/empty-override-base/idle/003.png"
+        ],
+        "frameMs": 41.666666666666664,
+        "source": "webm-cache",
+        "width": 392,
+        "height": 252,
+        "cropKind": "wide"
+      }
+    }
+  ]
+}
