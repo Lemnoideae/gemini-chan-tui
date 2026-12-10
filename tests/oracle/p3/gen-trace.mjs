@@ -1,12 +1,12 @@
 // Regenerate pinned full-mode traces in fresh processes, one scenario and seed at a time.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const repo = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const scenarioDir = join(repo, 'tests/oracle/scenarios');
-const plugin = process.env.GEMINI_CHAN_PLUGIN_DIR;
-if (!plugin) throw new Error('GEMINI_CHAN_PLUGIN_DIR must point to the pinned read-only plugin');
+const plugin = process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(), '.gemini', 'config', 'plugins', 'gemini-chan');
 const version = JSON.parse(readFileSync(join(plugin, 'package.json'), 'utf8')).version;
 if (version !== '1.2.0') throw new Error(`expected plugin 1.2.0, got ${version}`);
 const seeds = [1, 42, 0xdeadbeef];

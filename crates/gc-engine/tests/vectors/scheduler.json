@@ -1,0 +1,1524 @@
+{
+  "phases": [
+    {
+      "tool": "write_file",
+      "result": "coding"
+    },
+    {
+      "tool": "replace_file_content",
+      "result": "coding"
+    },
+    {
+      "tool": "delete_file",
+      "result": "coding"
+    },
+    {
+      "tool": "search",
+      "result": "searching"
+    },
+    {
+      "tool": "grep_code",
+      "result": "searching"
+    },
+    {
+      "tool": "view_file",
+      "result": "reading"
+    },
+    {
+      "tool": "read_x",
+      "result": "reading"
+    },
+    {
+      "tool": "list_a",
+      "result": "reading"
+    },
+    {
+      "tool": "open_url_a",
+      "result": "reading"
+    },
+    {
+      "tool": "browse",
+      "result": "reading"
+    },
+    {
+      "tool": "webfetch",
+      "result": "reading"
+    },
+    {
+      "tool": "run_x",
+      "result": "wrench"
+    },
+    {
+      "tool": "exec",
+      "result": "wrench"
+    },
+    {
+      "tool": "terminal",
+      "result": "wrench"
+    },
+    {
+      "tool": "shell",
+      "result": "wrench"
+    },
+    {
+      "tool": "send_command_input",
+      "result": "wrench"
+    },
+    {
+      "tool": "call_mcp_tool",
+      "result": "searching"
+    },
+    {
+      "tool": "unknown",
+      "result": "thinking"
+    },
+    {
+      "tool": "EDIT",
+      "result": "thinking"
+    }
+  ],
+  "hooks": [
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "event": "Other",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "event": "Other",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": "coding",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": "coding",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": "thinking",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "thinking",
+        "event": "Other",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": "thinking",
+      "leased": "thinking",
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Stop",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": "idle",
+        "event": "Other",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": null,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 0,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 90000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 180000,
+        "turnId": "turn",
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 0,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 90000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Stop",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    },
+    {
+      "hook": {
+        "state": null,
+        "event": "Other",
+        "updatedAt": 180000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "recovering": false
+    }
+  ],
+  "coercions": [
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": null,
+        "errorTool": "read_file"
+      },
+      "phase": "reading",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": 0,
+        "errorTool": "read_file"
+      },
+      "phase": "thinking",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": true,
+        "errorTool": "read_file"
+      },
+      "phase": "thinking",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": [
+          "write_file"
+        ],
+        "errorTool": "read_file"
+      },
+      "phase": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": [
+          "shell",
+          3
+        ],
+        "errorTool": "read_file"
+      },
+      "phase": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": {},
+        "errorTool": "read_file"
+      },
+      "phase": "thinking",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": {
+          "toString": 1
+        },
+        "errorTool": "read_file"
+      },
+      "phase": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "tool": {
+          "toString": 1,
+          "valueOf": 2
+        },
+        "errorTool": "read_file"
+      },
+      "phase": null,
+      "error": true
+    }
+  ],
+  "scripts": [
+    [
+      {
+        "next": "coding",
+        "now": 0,
+        "result": "coding"
+      },
+      {
+        "next": "coding",
+        "now": 4999,
+        "result": "coding"
+      },
+      {
+        "next": "coding",
+        "now": 5000,
+        "result": "holo_desk"
+      },
+      {
+        "next": "reading",
+        "now": 5500,
+        "result": "holo_desk"
+      },
+      {
+        "next": "reading",
+        "now": 7800,
+        "result": "reading"
+      },
+      {
+        "next": "idle",
+        "now": 8000,
+        "result": "reading"
+      },
+      {
+        "next": "idle",
+        "now": 10199,
+        "result": "reading"
+      },
+      {
+        "next": "idle",
+        "now": 10200,
+        "result": "idle"
+      }
+    ],
+    [
+      {
+        "next": "thinking",
+        "now": 0,
+        "result": "thinking"
+      },
+      {
+        "next": "idle",
+        "now": 100,
+        "result": "thinking"
+      },
+      {
+        "next": "error",
+        "now": 200,
+        "result": "error"
+      },
+      {
+        "next": "wrench",
+        "now": 300,
+        "result": "wrench"
+      },
+      {
+        "next": "idle",
+        "now": 400,
+        "result": "wrench"
+      }
+    ],
+    [
+      {
+        "next": "wrench",
+        "now": 0,
+        "result": "wrench"
+      },
+      {
+        "next": "wrench",
+        "now": 5000,
+        "result": "holo_panels"
+      },
+      {
+        "next": "wrench",
+        "now": 10000,
+        "result": "coding"
+      },
+      {
+        "next": "done",
+        "now": 11000,
+        "result": "done"
+      },
+      {
+        "next": "coding",
+        "now": 12000,
+        "result": "coding"
+      }
+    ]
+  ]
+}

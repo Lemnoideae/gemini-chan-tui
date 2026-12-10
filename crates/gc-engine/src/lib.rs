@@ -4,8 +4,10 @@
 //! generators. External observations are interfaces so trace fixtures need no host data.
 
 pub mod clock;
+pub mod random;
 pub mod snapshot;
 pub mod sources;
+pub mod upstream;
 
 /// Shared frame types used by engine consumers.
 pub use gc_frames as frames;

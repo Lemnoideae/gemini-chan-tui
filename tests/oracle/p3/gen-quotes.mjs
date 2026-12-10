@@ -1,0 +1,27 @@
+// Differential vectors for quote merging and shared-RNG bag draws.
+import {homedir} from 'node:os';
+import {join,dirname} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {mulberry32} from '../prng.mjs';
+const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
+const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(),'.gemini','config','plugins','gemini-chan');
+if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
+const m=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quotes.mjs')).href);
+const ids=['idle','coding','wave','other'];
+const builtin={states:{idle:[' hello ','same','same','',4],coding:['code','same'],wave:null},upcomingActions:{wave:['pending']},ambient:['same','ambient',' z '],greetings:{morning:['morning','same']},pout:{mild:['no']}};
+const custom={states:{idle:['hello','custom',' same '],coding:[]},ambient:['ambient','extra'],languages:{ja:{ambient:['extra']}}};
+const localized={ja:{states:{idle:['日本語','same']},ambient:['休み']}};
+const merged=m.mergeQuotes(ids,builtin,custom), mergedLocalized=m.mergeLocalizedQuotes(ids,builtin,localized,custom);
+const draws=[];
+for(const seed of [0,1,42,0xdeadbeef]) {
+ const word=mulberry32(seed);let calls=0;
+ const pick=m.createQuotePicker(merged,()=>{calls++;return word()/4294967296});
+ const events=[];
+ for(const id of ['idle','idle','coding','idle','greeting_morning','idle','wave','other','idle','idle','coding','greeting_morning','idle','idle','idle']) {
+  const before=calls; const value=pick(id,true); events.push({id,value:value??null,calls:calls-before});
+ }
+ draws.push({seed,events});
+}
+const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
+if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quote vectors differ');console.log('quote vectors OK');}else{writeFileSync(dest,output);console.log('wrote quote vectors');}

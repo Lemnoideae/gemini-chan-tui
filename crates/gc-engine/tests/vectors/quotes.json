@@ -1,0 +1,486 @@
+{
+  "ids": [
+    "idle",
+    "coding",
+    "wave",
+    "other"
+  ],
+  "builtin": {
+    "states": {
+      "idle": [
+        " hello ",
+        "same",
+        "same",
+        "",
+        4
+      ],
+      "coding": [
+        "code",
+        "same"
+      ],
+      "wave": null
+    },
+    "upcomingActions": {
+      "wave": [
+        "pending"
+      ]
+    },
+    "ambient": [
+      "same",
+      "ambient",
+      " z "
+    ],
+    "greetings": {
+      "morning": [
+        "morning",
+        "same"
+      ]
+    },
+    "pout": {
+      "mild": [
+        "no"
+      ]
+    }
+  },
+  "custom": {
+    "states": {
+      "idle": [
+        "hello",
+        "custom",
+        " same "
+      ],
+      "coding": []
+    },
+    "ambient": [
+      "ambient",
+      "extra"
+    ],
+    "languages": {
+      "ja": {
+        "ambient": [
+          "extra"
+        ]
+      }
+    }
+  },
+  "localized": {
+    "ja": {
+      "states": {
+        "idle": [
+          "日本語",
+          "same"
+        ]
+      },
+      "ambient": [
+        "休み"
+      ]
+    }
+  },
+  "merged": {
+    "states": {
+      "idle": [
+        "hello",
+        "same",
+        "custom"
+      ],
+      "coding": [
+        "code",
+        "same"
+      ],
+      "wave": [
+        "pending"
+      ],
+      "other": []
+    },
+    "greetings": {
+      "morning": [
+        "morning",
+        "same"
+      ]
+    },
+    "ambient": [
+      "same",
+      "ambient",
+      "z",
+      "extra"
+    ],
+    "pout": {
+      "mild": [
+        "no"
+      ]
+    }
+  },
+  "mergedLocalized": {
+    "en": {
+      "states": {
+        "idle": [
+          "hello",
+          "same",
+          "custom"
+        ],
+        "coding": [
+          "code",
+          "same"
+        ],
+        "wave": [
+          "pending"
+        ],
+        "other": []
+      },
+      "greetings": {
+        "morning": [
+          "morning",
+          "same"
+        ]
+      },
+      "ambient": [
+        "same",
+        "ambient",
+        "z",
+        "extra"
+      ],
+      "pout": {
+        "mild": [
+          "no"
+        ]
+      }
+    },
+    "ja": {
+      "states": {
+        "idle": [
+          "日本語",
+          "same"
+        ],
+        "coding": [],
+        "wave": [],
+        "other": []
+      },
+      "ambient": [
+        "休み",
+        "extra"
+      ]
+    }
+  },
+  "draws": [
+    {
+      "seed": 0,
+      "events": [
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "z",
+          "calls": 4
+        },
+        {
+          "id": "coding",
+          "value": "code",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 1
+        },
+        {
+          "id": "greeting_morning",
+          "value": "morning",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "wave",
+          "value": "pending",
+          "calls": 0
+        },
+        {
+          "id": "other",
+          "value": null,
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "extra",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "same",
+          "calls": 0
+        },
+        {
+          "id": "greeting_morning",
+          "value": "same",
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "seed": 1,
+      "events": [
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "code",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "greeting_morning",
+          "value": "morning",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 3
+        },
+        {
+          "id": "wave",
+          "value": "pending",
+          "calls": 0
+        },
+        {
+          "id": "other",
+          "value": null,
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "same",
+          "calls": 0
+        },
+        {
+          "id": "greeting_morning",
+          "value": "same",
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "extra",
+          "calls": 4
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 1
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "events": [
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "greeting_morning",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 3
+        },
+        {
+          "id": "wave",
+          "value": "pending",
+          "calls": 0
+        },
+        {
+          "id": "other",
+          "value": null,
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "ambient",
+          "calls": 4
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "code",
+          "calls": 0
+        },
+        {
+          "id": "greeting_morning",
+          "value": "morning",
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 3
+        }
+      ]
+    },
+    {
+      "seed": 3735928559,
+      "events": [
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "greeting_morning",
+          "value": "same",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 3
+        },
+        {
+          "id": "wave",
+          "value": "pending",
+          "calls": 0
+        },
+        {
+          "id": "other",
+          "value": null,
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "coding",
+          "value": "code",
+          "calls": 0
+        },
+        {
+          "id": "greeting_morning",
+          "value": "morning",
+          "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "custom",
+          "calls": 3
+        },
+        {
+          "id": "idle",
+          "value": "hello",
+          "calls": 1
+        },
+        {
+          "id": "idle",
+          "value": "same",
+          "calls": 1
+        }
+      ]
+    }
+  ]
+}
