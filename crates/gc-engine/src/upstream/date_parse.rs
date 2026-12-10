@@ -2,15 +2,19 @@
 
 /// Parse supported JavaScript date strings in a supplied local time zone.
 ///
-/// This is incomplete: besides ISO-like inputs it currently accepts numeric slash dates
-/// without a time or zone suffix. Do not use it as a complete `Date.parse` replacement.
+/// This is incomplete: besides ISO-like inputs it accepts a subset of numeric slash
+/// date-times. Do not use it as a complete `Date.parse` replacement.
 #[must_use]
 pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
     if let Some(value) = parse_iso_in_zone(input, zone) {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
-    let fields = input.split('/').collect::<Vec<_>>();
+    let boundary = input
+        .find(|c: char| !c.is_ascii_digit() && c != '/')
+        .unwrap_or(input.len());
+    let (date, suffix) = input.split_at(boundary);
+    let fields = date.split('/').collect::<Vec<_>>();
     if !(2..=3).contains(&fields.len()) {
         return None;
     }
@@ -49,7 +53,67 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
     } else {
         format!("+{year:06}")
     };
-    parse_iso_in_zone(&format!("{year}-{month:02}-{day:02}T00:00:00"), zone)
+    let (time, offset) = slash_time(suffix)?;
+    parse_iso_in_zone(&format!("{year}-{month:02}-{day:02}T{time}{offset}"), zone)
+}
+
+/// Normalize the supported legacy time suffixes to an ISO time and offset.
+fn slash_time(suffix: &str) -> Option<(String, &'static str)> {
+    let suffix = gc_core::js::trim(suffix);
+    let (time, name) = if suffix.is_empty() {
+        ("", "")
+    } else if let Some((time, name)) = suffix.split_once(char::is_whitespace) {
+        (time, gc_core::js::trim(name))
+    } else if suffix.ends_with(['Z', 'z']) {
+        (&suffix[..suffix.len() - 1], "Z")
+    } else if suffix.contains(':') {
+        (suffix, "")
+    } else {
+        ("", suffix)
+    };
+    let offset = match name.to_ascii_uppercase().as_str() {
+        "" => "",
+        "Z" | "UTC" | "GMT" => "Z",
+        "EST" | "CDT" => "-05:00",
+        "EDT" => "-04:00",
+        "CST" | "MDT" => "-06:00",
+        "MST" | "PDT" => "-07:00",
+        "PST" => "-08:00",
+        _ => return None,
+    };
+    if time.is_empty() {
+        return Some(("00:00:00".into(), offset));
+    }
+    let fields = time.split(':').collect::<Vec<_>>();
+    if !(2..=3).contains(&fields.len()) {
+        return None;
+    }
+    let number = |s: &str| -> Option<u32> {
+        if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        s.parse().ok()
+    };
+    let hour = number(fields[0])?;
+    let minute = number(fields[1])?;
+    let (seconds, fraction) = match fields.get(2) {
+        Some(field) => field
+            .split_once('.')
+            .map_or((*field, None), |(s, f)| (s, Some(f))),
+        None => ("0", None),
+    };
+    let seconds = number(seconds)?;
+    let fraction = match fraction {
+        Some(value) if !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) => {
+            format!(".{value}")
+        }
+        Some(_) => return None,
+        None => String::new(),
+    };
+    Some((
+        format!("{hour:02}:{minute:02}:{seconds:02}{fraction}"),
+        offset,
+    ))
 }
 
 fn digits(bytes: &[u8]) -> Option<i64> {

@@ -2045,6 +2045,81 @@
       "output": 1735603200000
     },
     {
+      "zone": "UTC",
+      "input": "1/2/2024 1:2",
+      "output": 1704157320000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 1:02",
+      "output": 1704157320000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 24:00",
+      "output": 1704240000000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 12:00Z",
+      "output": 1704196800000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 12:00 UTC",
+      "output": 1704196800000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 12:00 EST",
+      "output": 1704214800000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 12:00:00.123456",
+      "output": 1704196800123
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024Z",
+      "output": 1704153600000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024T12:00:00Z",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 12:3:4Z",
+      "output": 1704196984000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 GMT",
+      "output": 1704153600000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 PDT",
+      "output": 1704178800000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 12:00:00.0000",
+      "output": 1704196800000
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 23:60",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "1/2/2024 25:00",
+      "output": null
+    },
+    {
       "zone": "America/New_York",
       "input": "1/2/2024",
       "output": 1704171600000
@@ -2163,6 +2238,81 @@
       "zone": "America/New_York",
       "input": "  12/31/2024  ",
       "output": 1735621200000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 1:2",
+      "output": 1704175320000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 1:02",
+      "output": 1704175320000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 24:00",
+      "output": 1704258000000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 12:00Z",
+      "output": 1704196800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 12:00 UTC",
+      "output": 1704196800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 12:00 EST",
+      "output": 1704214800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 12:00:00.123456",
+      "output": 1704214800123
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024Z",
+      "output": 1704153600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024T12:00:00Z",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 12:3:4Z",
+      "output": 1704196984000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 GMT",
+      "output": 1704153600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 PDT",
+      "output": 1704178800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 12:00:00.0000",
+      "output": 1704214800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 23:60",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "1/2/2024 25:00",
+      "output": null
     },
     {
       "zone": "Asia/Seoul",
@@ -2285,6 +2435,81 @@
       "output": 1735570800000
     },
     {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 1:2",
+      "output": 1704124920000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 1:02",
+      "output": 1704124920000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 24:00",
+      "output": 1704207600000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 12:00Z",
+      "output": 1704196800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 12:00 UTC",
+      "output": 1704196800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 12:00 EST",
+      "output": 1704214800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 12:00:00.123456",
+      "output": 1704164400123
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024Z",
+      "output": 1704153600000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024T12:00:00Z",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 12:3:4Z",
+      "output": 1704196984000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 GMT",
+      "output": 1704153600000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 PDT",
+      "output": 1704178800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 12:00:00.0000",
+      "output": 1704164400000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 23:60",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "1/2/2024 25:00",
+      "output": null
+    },
+    {
       "zone": "Pacific/Apia",
       "input": "1/2/2024",
       "output": 1704106800000
@@ -2403,6 +2628,81 @@
       "zone": "Pacific/Apia",
       "input": "  12/31/2024  ",
       "output": 1735556400000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 1:2",
+      "output": 1704110520000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 1:02",
+      "output": 1704110520000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 24:00",
+      "output": 1704193200000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 12:00Z",
+      "output": 1704196800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 12:00 UTC",
+      "output": 1704196800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 12:00 EST",
+      "output": 1704214800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 12:00:00.123456",
+      "output": 1704150000123
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024Z",
+      "output": 1704153600000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024T12:00:00Z",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 12:3:4Z",
+      "output": 1704196984000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 GMT",
+      "output": 1704153600000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 PDT",
+      "output": 1704178800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 12:00:00.0000",
+      "output": 1704150000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 23:60",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "1/2/2024 25:00",
+      "output": null
     }
   ]
 }
