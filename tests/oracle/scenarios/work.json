@@ -1,0 +1,9 @@
+{"transitionMode":"immediate","events":[
+{"at":1780315200000,"type":"hook","value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}},
+{"at":1780315200000,"type":"tick"},
+{"at":1780315291000,"type":"tick"},
+{"at":1780315292000,"type":"hook","value":{"event":"PreToolUse","state":"reading","eventId":"read","turnId":"turn"}},
+{"at":1780315292000,"type":"tick"},
+{"at":1780315293000,"type":"hook","value":{"event":"Stop","state":"done","eventId":"stop","turnId":null,"until":1780315302000}},
+{"at":1780315293000,"type":"tick"},{"at":1780315298000,"type":"tick"}
+]}
