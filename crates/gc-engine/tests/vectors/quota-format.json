@@ -49,6 +49,57 @@
       "result": "200%"
     }
   ],
+  "percentValues": [
+    {
+      "value": null,
+      "result": "0%",
+      "error": false
+    },
+    {
+      "value": true,
+      "result": "100%",
+      "error": false
+    },
+    {
+      "value": false,
+      "result": "0%",
+      "error": false
+    },
+    {
+      "value": "0.5",
+      "result": "NaN%",
+      "error": false
+    },
+    {
+      "value": "",
+      "result": "0%",
+      "error": false
+    },
+    {
+      "value": [],
+      "result": "0%",
+      "error": false
+    },
+    {
+      "value": [
+        0.5
+      ],
+      "result": "NaN%",
+      "error": false
+    },
+    {
+      "value": {},
+      "result": "NaN%",
+      "error": false
+    },
+    {
+      "value": {
+        "toString": 0
+      },
+      "result": null,
+      "error": true
+    }
+  ],
   "countdowns": [
     {
       "lang": "en",
@@ -289,6 +340,172 @@
       "target": 1700090060000,
       "now": 1700000000000,
       "result": "あと 1日1時間 でリセット"
+    }
+  ],
+  "conversions": {
+    "0": 946652400000,
+    "null": null,
+    "garbage": null,
+    "2024-01-01T00:00:00Z": 1704067200000,
+    "2023-01-01T00:00:00Z": 1672531200000,
+    "[object Object]": null
+  },
+  "parsed": [
+    {
+      "input": null,
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": null,
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": null,
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "garbage",
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "garbage",
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "garbage",
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "en",
+      "result": "Resets in 47d 1h",
+      "error": false
+    },
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "zh",
+      "result": "47 天 1 小时后重置",
+      "error": false
+    },
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": "2023-01-01T00:00:00Z",
+      "lang": "en",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": "2023-01-01T00:00:00Z",
+      "lang": "zh",
+      "result": "等待重置",
+      "error": false
+    },
+    {
+      "input": "2023-01-01T00:00:00Z",
+      "lang": "ko",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "en",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "zh",
+      "result": "等待重置",
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "ko",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01T00:00:00Z"
+      ],
+      "lang": "en",
+      "result": "Resets in 47d 1h",
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01T00:00:00Z"
+      ],
+      "lang": "zh",
+      "result": "47 天 1 小时后重置",
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01T00:00:00Z"
+      ],
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {},
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {},
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {},
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "en",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "zh",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "ko",
+      "result": null,
+      "error": true
     }
   ]
 }

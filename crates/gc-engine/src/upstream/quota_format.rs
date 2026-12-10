@@ -2,6 +2,26 @@
 use super::i18n;
 use serde_json::json;
 
+/// Format a JSON input using JavaScript addition, numeric conversion and rounding.
+///
+/// # Errors
+/// Propagates JavaScript primitive conversion errors.
+pub fn format_percent_value(value: &serde_json::Value) -> Result<String, gc_core::js::TypeError> {
+    let sum = match value {
+        serde_json::Value::String(_)
+        | serde_json::Value::Array(_)
+        | serde_json::Value::Object(_) => {
+            let text =
+                gc_core::js::to_string(value)? + &gc_core::js::number_to_string(f64::EPSILON);
+            gc_core::js::string_to_number(&text)
+        }
+        _ => gc_core::js::to_number(value)? + f64::EPSILON,
+    };
+    Ok(format!(
+        "{}%",
+        gc_core::js::number_to_string(gc_core::js::math_round(sum * 100.0))
+    ))
+}
 /// Format a fraction with JavaScript rounding and number rendering.
 #[must_use]
 pub fn format_percent(fraction: f64) -> String {
@@ -10,12 +30,28 @@ pub fn format_percent(fraction: f64) -> String {
         gc_core::js::number_to_string(gc_core::js::math_round((fraction + f64::EPSILON) * 100.0))
     )
 }
-/// Format a countdown from an already parsed timestamp.
-///
-/// Returns `None` for an unsupported language. Parsing JS date strings is a separate pending adapter.
+/// Format a countdown using an injected JavaScript-compatible date-string parser.
 ///
 /// # Errors
-/// Propagates interpolation conversion errors.
+/// Propagates coercion errors and unsupported language errors.
+pub fn format_countdown_with(
+    reset_time: &serde_json::Value,
+    now: f64,
+    language: &str,
+    parse_date: &impl Fn(&str) -> Option<f64>,
+) -> Result<Option<String>, gc_core::js::TypeError> {
+    let text = gc_core::js::to_string(reset_time)?;
+    let Some(target) = parse_date(&text) else {
+        return Ok(None);
+    };
+    format_countdown_ms(target, now, language)
+}
+/// Format a countdown from an already parsed timestamp.
+///
+/// Returns `None` for a non-finite target. Parsing JS date strings is a separate pending adapter.
+///
+/// # Errors
+/// Reports an unsupported language for a future reset or interpolation conversion errors.
 pub fn format_countdown_ms(
     target: f64,
     now: f64,
@@ -36,7 +72,7 @@ pub fn format_countdown_ms(
         "zh" => ([" 天", " 小时", " 分钟"], "不到 1 分钟"),
         "zh-TW" => ([" 天", " 小時", " 分鐘"], "不到 1 分鐘"),
         "ja" => (["日", "時間", "分"], "1分未満"),
-        _ => return Ok(None),
+        _ => return Err(gc_core::js::TypeError),
     };
     let n = gc_core::js::number_to_string;
     let parts = if days > 0.0 {
