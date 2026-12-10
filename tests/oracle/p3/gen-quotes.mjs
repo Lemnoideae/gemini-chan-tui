@@ -23,5 +23,12 @@ for(const seed of [0,1,42,0xdeadbeef]) {
  }
  draws.push({seed,events});
 }
-const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
+const rawBook={states:{idle:[null,1,1,false,'',{},{}],coding:[null,0,'same'],other:[null]},ambient:[null,0,'same',{},{}],greetings:{morning:['same',null]}};
+const rawDraws=[];
+for(const seed of [0,1,42,0xdeadbeef]) {
+ const word=mulberry32(seed);let calls=0;const pick=m.createQuotePicker(rawBook,()=>{calls++;return word()/4294967296});
+ const events=[];for(const id of ['idle','coding','idle','other','idle','greeting_morning','coding','idle','idle','other','idle','idle','idle','coding','coding','coding']){const before=calls;const value=pick(id,true);events.push({id,value:value??null,calls:calls-before});}
+ rawDraws.push({seed,events});
+}
+const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quote vectors differ');console.log('quote vectors OK');}else{writeFileSync(dest,output);console.log('wrote quote vectors');}

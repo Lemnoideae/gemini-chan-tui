@@ -84,17 +84,37 @@ pub fn merge_localized_quotes(
 /// Quote shuffle bags and per-action previous quote.
 #[derive(Debug, Default)]
 pub struct QuotePicker {
-    bags: HashMap<String, Vec<String>>,
-    ambient_bag: Vec<String>,
-    last: HashMap<String, String>,
+    bags: HashMap<String, Vec<QuoteItem>>,
+    ambient_bag: Vec<QuoteItem>,
+    last: HashMap<String, QuoteItem>,
+}
+#[derive(Clone, Debug)]
+struct QuoteItem {
+    value: Value,
+    origin: String,
+    index: usize,
+}
+impl QuoteItem {
+    fn same_as(&self, other: &Self) -> bool {
+        match (&self.value, &other.value) {
+            (Value::Array(_) | Value::Object(_), Value::Array(_) | Value::Object(_)) => {
+                self.origin == other.origin && self.index == other.index
+            }
+            (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+            (a, b) => a == b,
+        }
+    }
 }
 fn draw(
-    bag: &mut Vec<String>,
-    pool: &[String],
-    previous: Option<&str>,
+    bag: &mut Vec<QuoteItem>,
+    pool: &[QuoteItem],
+    previous: Option<&QuoteItem>,
     rng: &mut impl Rng,
-) -> Option<String> {
-    if !bag.iter().any(|line| Some(line.as_str()) != previous) {
+) -> Option<QuoteItem> {
+    if !bag
+        .iter()
+        .any(|line| previous.is_none_or(|p| !line.same_as(p)))
+    {
         bag.clone_from(&pool.to_vec());
         for i in (1..bag.len()).rev() {
             #[expect(
@@ -108,7 +128,7 @@ fn draw(
         }
     }
     bag.iter()
-        .position(|line| Some(line.as_str()) != previous)
+        .position(|line| previous.is_none_or(|p| !line.same_as(p)))
         .map(|index| bag.remove(index))
 }
 impl QuotePicker {
@@ -119,7 +139,7 @@ impl QuotePicker {
         allow_ambient: bool,
         book: &Value,
         rng: &mut impl Rng,
-    ) -> Option<String> {
+    ) -> Option<Value> {
         let previous = self.last.get(id).cloned();
         let pool_value = book
             .get("states")
@@ -129,37 +149,47 @@ impl QuotePicker {
                 id.strip_prefix("greeting_")
                     .and_then(|key| book.get("greetings").and_then(|g| g.get(key)))
             });
-        let raw = |value: Option<&Value>| {
+        let raw = |value: Option<&Value>, origin: &str| {
             value
                 .and_then(Value::as_array)
                 .map_or_else(Vec::new, |array| {
                     array
                         .iter()
-                        .filter_map(Value::as_str)
-                        .map(String::from)
+                        .enumerate()
+                        .map(|(index, value)| QuoteItem {
+                            value: value.clone(),
+                            origin: origin.to_owned(),
+                            index,
+                        })
                         .collect()
                 })
         };
-        let pool = raw(pool_value);
-        let ambient = raw(book.get("ambient"));
+        let pool = raw(pool_value, id);
+        let ambient = raw(book.get("ambient"), "\0ambient");
         let use_ambient = id == "idle" && allow_ambient && !ambient.is_empty();
         let prefer_ambient = use_ambient && rng.next_f64() < 0.25;
         let state_bag = self.bags.entry(id.to_owned()).or_default();
         let quote = if prefer_ambient {
-            draw(&mut self.ambient_bag, &ambient, previous.as_deref(), rng)
-                .or_else(|| draw(state_bag, &pool, previous.as_deref(), rng))
+            draw(&mut self.ambient_bag, &ambient, previous.as_ref(), rng)
+                .filter(|item| !item.value.is_null())
+                .or_else(|| draw(state_bag, &pool, previous.as_ref(), rng))
         } else {
-            draw(state_bag, &pool, previous.as_deref(), rng).or_else(|| {
-                if use_ambient {
-                    draw(&mut self.ambient_bag, &ambient, previous.as_deref(), rng)
-                } else {
-                    None
-                }
-            })
+            draw(state_bag, &pool, previous.as_ref(), rng)
+                .filter(|item| !item.value.is_null())
+                .or_else(|| {
+                    if use_ambient {
+                        draw(&mut self.ambient_bag, &ambient, previous.as_ref(), rng)
+                    } else {
+                        None
+                    }
+                })
         };
         if let Some(line) = &quote {
             self.last.insert(id.into(), line.clone());
         }
-        quote.or(previous)
+        quote
+            .filter(|item| !item.value.is_null())
+            .or(previous)
+            .map(|item| item.value)
     }
 }

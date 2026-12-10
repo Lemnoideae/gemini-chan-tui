@@ -16,23 +16,21 @@ fn quote_picker_should_match_node_merges_and_draw_counts() {
         merge_localized_quotes(&ids, &data["builtin"], &data["localized"], &data["custom"]),
         data["mergedLocalized"]
     );
-    for script in data["draws"].as_array().unwrap() {
-        let mut rng = Mulberry32::new(u32::try_from(script["seed"].as_u64().unwrap()).unwrap());
-        let mut picker = QuotePicker::default();
-        for event in script["events"].as_array().unwrap() {
-            let before = rng.calls();
-            let result = picker.pick(
-                event["id"].as_str().unwrap(),
-                true,
-                &data["merged"],
-                &mut rng,
-            );
-            assert_eq!(result.as_deref(), event["value"].as_str(), "{event}");
-            assert_eq!(
-                rng.calls() - before,
-                event["calls"].as_u64().unwrap(),
-                "{event}"
-            );
+    for (field, book) in [("draws", "merged"), ("rawDraws", "rawBook")] {
+        for script in data[field].as_array().unwrap() {
+            let mut rng = Mulberry32::new(u32::try_from(script["seed"].as_u64().unwrap()).unwrap());
+            let mut picker = QuotePicker::default();
+            for event in script["events"].as_array().unwrap() {
+                let before = rng.calls();
+                let result =
+                    picker.pick(event["id"].as_str().unwrap(), true, &data[book], &mut rng);
+                assert_eq!(result.unwrap_or(Value::Null), event["value"], "{event}");
+                assert_eq!(
+                    rng.calls() - before,
+                    event["calls"].as_u64().unwrap(),
+                    "{event}"
+                );
+            }
         }
     }
 }
