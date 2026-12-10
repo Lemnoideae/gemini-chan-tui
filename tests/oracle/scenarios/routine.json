@@ -1,0 +1,7 @@
+{"transitionMode":"immediate","events":[
+{"at":1780315200000,"type":"tick"},{"at":1780315500000,"type":"tick"},{"at":1780315505000,"type":"tick"},
+{"at":1780354800000,"type":"tick"},{"at":1780354860000,"type":"tick"},
+{"at":1780359600000,"type":"tick"},{"at":1780359660000,"type":"tick"},
+{"at":1780380000000,"type":"telemetry","value":{"context_window":{"context_window_size":100000,"used_percentage":25}}},
+{"at":1780380000000,"type":"tick"},{"at":1780380005000,"type":"tick"},{"at":1780380060000,"type":"tick"}
+]}

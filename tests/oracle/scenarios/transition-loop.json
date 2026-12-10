@@ -1,0 +1,5 @@
+{"transitionMode":"loop-end","events":[
+{"at":1780315200000,"type":"tick"},
+{"at":1780315200100,"type":"hook","value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}},
+{"at":1780315200100,"type":"tick"},{"at":1780315204900,"type":"tick"},{"at":1780315205000,"type":"tick"}
+]}

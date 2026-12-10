@@ -1,0 +1,6 @@
+{"transitionMode":"immediate","events":[
+{"at":1780315200000,"type":"quota","value":{"available":true,"windows":{"gemini5h":{"fraction":0.12,"resetTime":"2026-06-01T13:00:00.000Z"}}}},
+{"at":1780315200000,"type":"tick"},
+{"at":1780315201000,"type":"quota","value":{"available":true,"windows":{"gemini5h":{"fraction":0.95,"resetTime":"2026-06-01T18:00:00.000Z"}}}},
+{"at":1780315201000,"type":"tick"},{"at":1780315206000,"type":"tick"}
+]}

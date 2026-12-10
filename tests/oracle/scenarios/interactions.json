@@ -1,0 +1,10 @@
+{"events":[
+{"at":1780315200000,"type":"tick"},
+{"at":1780315200010,"type":"action","value":"pet"},{"at":1780315200010,"type":"tick"},
+{"at":1780315200110,"type":"action","value":"pet"},{"at":1780315200110,"type":"tick"},
+{"at":1780315200111,"type":"action","value":"pet"},{"at":1780315200111,"type":"tick"},
+{"at":1780315200112,"type":"action","value":"pet"},{"at":1780315200112,"type":"tick"},
+{"at":1780315200113,"type":"action","value":"pet"},{"at":1780315200113,"type":"tick"},
+{"at":1780315210000,"type":"action","value":"poke"},{"at":1780315210000,"type":"tick"},
+{"at":1780315220000,"type":"action","value":"feed"},{"at":1780315220000,"type":"tick"}
+]}
