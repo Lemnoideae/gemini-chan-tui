@@ -12,7 +12,10 @@
         "same",
         "same",
         "",
-        4
+        4,
+        "﻿BOM﻿",
+        "not-js-space",
+        "﻿"
       ],
       "coding": [
         "code",
@@ -81,6 +84,8 @@
       "idle": [
         "hello",
         "same",
+        "BOM",
+        "not-js-space",
         "custom"
       ],
       "coding": [
@@ -116,6 +121,8 @@
         "idle": [
           "hello",
           "same",
+          "BOM",
+          "not-js-space",
           "custom"
         ],
         "coding": [
@@ -168,12 +175,12 @@
         {
           "id": "idle",
           "value": "same",
-          "calls": 3
+          "calls": 5
         },
         {
           "id": "idle",
-          "value": "z",
-          "calls": 4
+          "value": "BOM",
+          "calls": 1
         },
         {
           "id": "coding",
@@ -182,17 +189,17 @@
         },
         {
           "id": "idle",
-          "value": "custom",
+          "value": "not-js-space",
           "calls": 1
         },
         {
           "id": "greeting_morning",
-          "value": "morning",
+          "value": "same",
           "calls": 1
         },
         {
           "id": "idle",
-          "value": "same",
+          "value": "custom",
           "calls": 1
         },
         {
@@ -207,8 +214,8 @@
         },
         {
           "id": "idle",
-          "value": "extra",
-          "calls": 1
+          "value": "ambient",
+          "calls": 4
         },
         {
           "id": "idle",
@@ -222,22 +229,22 @@
         },
         {
           "id": "greeting_morning",
-          "value": "same",
+          "value": "morning",
           "calls": 0
         },
         {
           "id": "idle",
-          "value": "same",
-          "calls": 3
+          "value": "not-js-space",
+          "calls": 5
         },
         {
           "id": "idle",
-          "value": "hello",
+          "value": "extra",
           "calls": 1
         },
         {
           "id": "idle",
-          "value": "custom",
+          "value": "hello",
           "calls": 1
         }
       ]
@@ -248,7 +255,7 @@
         {
           "id": "idle",
           "value": "custom",
-          "calls": 3
+          "calls": 5
         },
         {
           "id": "idle",
@@ -262,18 +269,18 @@
         },
         {
           "id": "idle",
-          "value": "hello",
+          "value": "not-js-space",
           "calls": 1
         },
         {
           "id": "greeting_morning",
-          "value": "morning",
+          "value": "same",
           "calls": 1
         },
         {
           "id": "idle",
-          "value": "custom",
-          "calls": 3
+          "value": "BOM",
+          "calls": 1
         },
         {
           "id": "wave",
@@ -292,8 +299,8 @@
         },
         {
           "id": "idle",
-          "value": "same",
-          "calls": 1
+          "value": "not-js-space",
+          "calls": 5
         },
         {
           "id": "coding",
@@ -302,8 +309,13 @@
         },
         {
           "id": "greeting_morning",
-          "value": "same",
+          "value": "morning",
           "calls": 0
+        },
+        {
+          "id": "idle",
+          "value": "BOM",
+          "calls": 1
         },
         {
           "id": "idle",
@@ -313,11 +325,6 @@
         {
           "id": "idle",
           "value": "same",
-          "calls": 3
-        },
-        {
-          "id": "idle",
-          "value": "custom",
           "calls": 1
         }
       ]
@@ -327,12 +334,12 @@
       "events": [
         {
           "id": "idle",
-          "value": "hello",
-          "calls": 3
+          "value": "same",
+          "calls": 5
         },
         {
           "id": "idle",
-          "value": "custom",
+          "value": "hello",
           "calls": 1
         },
         {
@@ -342,18 +349,18 @@
         },
         {
           "id": "idle",
-          "value": "same",
+          "value": "custom",
           "calls": 1
         },
         {
           "id": "greeting_morning",
-          "value": "same",
+          "value": "morning",
           "calls": 1
         },
         {
           "id": "idle",
-          "value": "hello",
-          "calls": 3
+          "value": "not-js-space",
+          "calls": 1
         },
         {
           "id": "wave",
@@ -382,23 +389,23 @@
         },
         {
           "id": "greeting_morning",
-          "value": "morning",
+          "value": "same",
           "calls": 0
         },
         {
           "id": "idle",
-          "value": "custom",
-          "calls": 1
-        },
-        {
-          "id": "idle",
-          "value": "same",
+          "value": "BOM",
           "calls": 1
         },
         {
           "id": "idle",
           "value": "custom",
-          "calls": 3
+          "calls": 5
+        },
+        {
+          "id": "idle",
+          "value": "z",
+          "calls": 1
         }
       ]
     },
@@ -407,12 +414,12 @@
       "events": [
         {
           "id": "idle",
-          "value": "custom",
-          "calls": 3
+          "value": "BOM",
+          "calls": 5
         },
         {
           "id": "idle",
-          "value": "same",
+          "value": "hello",
           "calls": 1
         },
         {
@@ -422,7 +429,7 @@
         },
         {
           "id": "idle",
-          "value": "hello",
+          "value": "custom",
           "calls": 1
         },
         {
@@ -433,7 +440,7 @@
         {
           "id": "idle",
           "value": "same",
-          "calls": 3
+          "calls": 4
         },
         {
           "id": "wave",
@@ -447,12 +454,12 @@
         },
         {
           "id": "idle",
-          "value": "custom",
+          "value": "not-js-space",
           "calls": 1
         },
         {
           "id": "idle",
-          "value": "hello",
+          "value": "same",
           "calls": 1
         },
         {
@@ -467,17 +474,17 @@
         },
         {
           "id": "idle",
-          "value": "custom",
-          "calls": 3
+          "value": "BOM",
+          "calls": 5
         },
         {
           "id": "idle",
-          "value": "hello",
+          "value": "z",
           "calls": 1
         },
         {
           "id": "idle",
-          "value": "same",
+          "value": "not-js-space",
           "calls": 1
         }
       ]

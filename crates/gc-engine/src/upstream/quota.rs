@@ -1,0 +1,121 @@
+//! Quota pool selection and signals.
+use serde_json::{Value, json};
+
+/// Snapshot freshness threshold in milliseconds.
+pub const QUOTA_SNAPSHOT_MAX_AGE_MS: f64 = 1_200_000.0;
+/// Refresh interval in milliseconds.
+pub const QUOTA_REFRESH_INTERVAL_MS: f64 = 900_000.0;
+/// A quota pool's stable names.
+#[derive(Clone, Copy, Debug)]
+pub struct QuotaEntry {
+    /// Public pool identifier.
+    pub id: &'static str,
+    /// Snapshot windows key.
+    pub key: &'static str,
+    /// Provider's bucket identifier.
+    pub bucket: &'static str,
+    /// Human-readable pool name.
+    pub name: &'static str,
+    /// Human-readable period name.
+    pub period: &'static str,
+}
+/// Pools in upstream iteration order.
+pub const ENTRIES: [QuotaEntry; 4] = [
+    QuotaEntry {
+        id: "gemini:weekly",
+        key: "geminiWeekly",
+        bucket: "gemini-weekly",
+        name: "Gemini · Weekly",
+        period: "Weekly limit",
+    },
+    QuotaEntry {
+        id: "gemini:5h",
+        key: "gemini5h",
+        bucket: "gemini-5h",
+        name: "Gemini · 5h",
+        period: "5h limit",
+    },
+    QuotaEntry {
+        id: "claude:weekly",
+        key: "claudeWeekly",
+        bucket: "3p-weekly",
+        name: "Claude / GPT · Weekly",
+        period: "Weekly limit",
+    },
+    QuotaEntry {
+        id: "claude:5h",
+        key: "claude5h",
+        bucket: "3p-5h",
+        name: "Claude / GPT · 5h",
+        period: "5h limit",
+    },
+];
+/// Whether an identifier names a quota pool.
+#[must_use]
+pub fn is_quota_selection(id: &str) -> bool {
+    ENTRIES.iter().any(|entry| entry.id == id)
+}
+/// Return the available quota snapshot only while fresh.
+#[must_use]
+pub fn fresh_quota(quota: &Value, updated_at: f64, now: f64) -> Value {
+    let age = now - updated_at;
+    if quota.get("available") == Some(&Value::Bool(true))
+        && quota.get("windows").is_some_and(Value::is_object)
+        && (0.0..QUOTA_SNAPSHOT_MAX_AGE_MS).contains(&age)
+    {
+        json!({"available":true,"windows":quota["windows"]})
+    } else {
+        json!({"available":false,"windows":{}})
+    }
+}
+/// Look up a valid quota window and attach its pool label.
+#[must_use]
+pub fn quota_pool(quota: &Value, id: &str) -> Option<Value> {
+    let entry = ENTRIES.iter().find(|entry| entry.id == id)?;
+    if !quota.get("available").is_some_and(gc_core::js::truthy) {
+        return None;
+    }
+    let pool = quota.get("windows")?.get(entry.key)?;
+    let fraction = pool.get("fraction")?.as_f64()?;
+    if !(0.0..=1.0).contains(&fraction) {
+        return None;
+    }
+    Some(
+        json!({"name":entry.name,"fraction":pool["fraction"],"resetTime":pool.get("resetTime").filter(|v|!v.is_null()).unwrap_or(&Value::Null)}),
+    )
+}
+/// Determine the tier bound to a selected pool.
+#[must_use]
+pub fn bound_quota_tier(quota: &Value, id: &str) -> Value {
+    let Some(pool) = quota_pool(quota, id) else {
+        return json!({"tier":"normal","low":false,"fraction":null});
+    };
+    let Some(fraction) = pool["fraction"].as_f64() else {
+        return json!({"tier":"normal","low":false,"fraction":null});
+    };
+    let tier = if fraction == 0.0 {
+        "empty"
+    } else if fraction < 0.1 {
+        "critical"
+    } else if fraction < 0.25 {
+        "low"
+    } else if fraction <= 0.5 {
+        "half"
+    } else {
+        "normal"
+    };
+    json!({"tier":tier,"low":fraction<0.25,"fraction":pool["fraction"],"poolLabel":pool["name"]})
+}
+/// Low and reset signals across all pools.
+#[must_use]
+pub fn quota_signals(previous: &Value, current: &Value) -> Value {
+    let mut low = false;
+    let mut reset = false;
+    for entry in ENTRIES {
+        let before = quota_pool(previous, entry.id).and_then(|p| p["fraction"].as_f64());
+        let after = quota_pool(current, entry.id).and_then(|p| p["fraction"].as_f64());
+        low |= after.is_some_and(|n| n < 0.25);
+        reset |= before.is_some_and(|n| n < 0.25) && after.is_some_and(|n| n >= 0.9);
+    }
+    json!({"low":low,"reset":reset})
+}

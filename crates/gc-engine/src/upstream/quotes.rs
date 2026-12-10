@@ -10,7 +10,7 @@ fn clean(value: Option<&Value>) -> Vec<String> {
             array
                 .iter()
                 .filter_map(Value::as_str)
-                .map(str::trim)
+                .map(gc_core::js::trim)
                 .filter(|s| !s.is_empty())
                 .map(String::from)
                 .collect()

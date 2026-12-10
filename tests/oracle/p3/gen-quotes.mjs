@@ -9,7 +9,7 @@ const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(),'.gemini','con
 if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
 const m=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quotes.mjs')).href);
 const ids=['idle','coding','wave','other'];
-const builtin={states:{idle:[' hello ','same','same','',4],coding:['code','same'],wave:null},upcomingActions:{wave:['pending']},ambient:['same','ambient',' z '],greetings:{morning:['morning','same']},pout:{mild:['no']}};
+const builtin={states:{idle:[' hello ','same','same','',4,'\ufeffBOM\ufeff','\u0085not-js-space\u0085','\ufeff'],coding:['code','same'],wave:null},upcomingActions:{wave:['pending']},ambient:['same','ambient',' z '],greetings:{morning:['morning','same']},pout:{mild:['no']}};
 const custom={states:{idle:['hello','custom',' same '],coding:[]},ambient:['ambient','extra'],languages:{ja:{ambient:['extra']}}};
 const localized={ja:{states:{idle:['日本語','same']},ambient:['休み']}};
 const merged=m.mergeQuotes(ids,builtin,custom), mergedLocalized=m.mergeLocalizedQuotes(ids,builtin,localized,custom);
