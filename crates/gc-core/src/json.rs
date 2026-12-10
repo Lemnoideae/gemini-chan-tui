@@ -19,7 +19,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-pub use stringify::to_js_string;
+pub use stringify::{js_entries, to_js_string};
 pub use write::{WriteStyle, write_json_atomic};
 
 /// Reads and parses a JSON file, returning `None` when it is missing, unreadable or invalid.

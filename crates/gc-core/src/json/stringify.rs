@@ -43,7 +43,7 @@ fn write_value(out: &mut String, value: &Value) {
         }
         Value::Object(map) => {
             out.push('{');
-            for (index, (key, item)) in js_key_order(map).into_iter().enumerate() {
+            for (index, (key, item)) in js_entries(map).into_iter().enumerate() {
                 if index > 0 {
                     out.push(',');
                 }
@@ -56,8 +56,10 @@ fn write_value(out: &mut String, value: &Value) {
     }
 }
 
-/// Orders object entries as JavaScript enumerates own properties.
-fn js_key_order(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
+/// Returns the entries of `map` in the order JavaScript enumerates the own properties of the
+/// object `JSON.parse` would build (`Object.entries`, `for...in`, `JSON.stringify`).
+#[must_use]
+pub fn js_entries(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
     let mut indexed: Vec<(u32, &String, &Value)> = map
         .iter()
         .filter_map(|(key, value)| array_index(key).map(|index| (index, key, value)))

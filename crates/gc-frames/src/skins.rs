@@ -1,10 +1,14 @@
 //! Skin packs, ported from `scanSkinPackDirectory` in the upstream `scripts/asset-resolver.mjs`
-//! (plugin v1.2.0). This module currently holds the data model; discovery arrives in WP-E.
+//! (plugin v1.2.0): the validated data model and [`discover_skin_packs`].
+
+mod discover;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use serde_json::Value;
+
+pub use discover::discover_skin_packs;
 
 /// One media file of a pack, identified by device and inode when it was discovered.
 #[derive(Debug, Clone, PartialEq, Eq)]
