@@ -13,6 +13,7 @@ publish = false
 anyhow = "1.0.105"
 gc-core = { path = "crates/gc-core" }
 libc = "0.2.191"
+png = "0.18.1"
 # preserve_order keeps object key order (JavaScript insertion order); float_roundtrip makes
 # parsing match JSON.parse bit for bit.
 serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
