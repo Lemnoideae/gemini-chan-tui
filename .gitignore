@@ -8,6 +8,10 @@ GEMINI.md
 # Dependencies & tooling caches
 node_modules/
 *.tsbuildinfo
+target/
+
+# Local benchmark output (machine-specific)
+bench/results/
 
 # Environment, logs, and OS/editor junk
 .env
