@@ -14,11 +14,11 @@ fn digits(bytes: &[u8]) -> Option<i64> {
 }
 /// Parse an ISO date/time without an offset using the supplied local time zone.
 ///
-/// This is a partial adapter: date-only strings use UTC, while local date-times outside
-/// Jiff's representable range currently return `None`. Legacy forms are not supported.
+/// This partial adapter uses UTC for date-only strings and local time for date-times.
+/// Out-of-range local years are mapped into equivalent 400-year Gregorian cycles;
+/// legacy formats and arbitrary time-zone histories have not yet been verified.
 #[must_use]
 #[expect(
-    clippy::cast_possible_truncation,
     clippy::cast_precision_loss,
     reason = "ISO parser returns integral TimeClip-bounded milliseconds"
 )]
@@ -29,12 +29,32 @@ pub fn parse_iso_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> 
     if let Some(value) = parse_iso_offset(input) {
         return Some(value);
     }
-    let civil_ms = parse_iso_offset(&format!("{input}Z"))? as i64;
-    let utc = jiff::Timestamp::from_millisecond(civil_ms)
+    let civil_ms = iso_millis(&format!("{input}Z"))?;
+    let (mapped_ms, shift_ms) = if jiff::Timestamp::from_millisecond(civil_ms).is_ok() {
+        (civil_ms, 0)
+    } else {
+        let bytes = input.as_bytes();
+        let year = if matches!(bytes.first(), Some(b'+' | b'-')) {
+            let magnitude = digits(bytes.get(1..7)?)?;
+            if bytes[0] == b'-' {
+                -magnitude
+            } else {
+                magnitude
+            }
+        } else {
+            digits(bytes.get(..4)?)?
+        };
+        let base = if year < 0 { 100 } else { 9000 };
+        let equivalent = base + (year - base).rem_euclid(400);
+        let shift = (days_from_civil(year, 1, 1) - days_from_civil(equivalent, 1, 1)) * 86_400_000;
+        (civil_ms - shift, shift)
+    };
+    let utc = jiff::Timestamp::from_millisecond(mapped_ms)
         .ok()?
         .to_zoned_datetime(jiff::tz::TimeZone::UTC);
     let local = utc.datetime().to_zoned_datetime(zone.clone()).ok()?;
-    Some(local.timestamp().as_millisecond() as f64)
+    let result = local.timestamp().as_millisecond().checked_add(shift_ms)?;
+    (result.abs() <= 8_640_000_000_000_000).then_some(result as f64)
 }
 
 fn days_from_civil(mut year: i64, month: i64, day: i64) -> i64 {
@@ -54,6 +74,11 @@ fn days_from_civil(mut year: i64, month: i64, day: i64) -> i64 {
     reason = "TimeClip milliseconds fit exactly into IEEE-754 integers"
 )]
 pub fn parse_iso_offset(input: &str) -> Option<f64> {
+    let ms = iso_millis(input)?;
+    (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
+}
+
+fn iso_millis(input: &str) -> Option<i64> {
     let b = input.as_bytes();
     let (year, mut pos) = if matches!(b.first(), Some(b'+' | b'-')) {
         let negative = b[0] == b'-';
@@ -150,6 +175,5 @@ pub fn parse_iso_offset(input: &str) -> Option<f64> {
     if pos != b.len() {
         return None;
     }
-    let ms = days_from_civil(year, month, day) * 86_400_000 + time - offset;
-    (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
+    Some(days_from_civil(year, month, day) * 86_400_000 + time - offset)
 }
