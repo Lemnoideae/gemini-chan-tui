@@ -1,4 +1,8 @@
 //! CLI for the Rust companion.
+mod hook;
+mod install;
+mod statusline;
+
 use gc_core::paths::Paths;
 use gc_frames::extract::{
     DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, ExtractStatus, extract_webm_frames,
@@ -10,11 +14,8 @@ struct Options {
     width: u32,
     force: bool,
 }
-fn js_whitespace(c: char) -> bool {
-    matches!(c, '\u{0009}'..='\u{000d}' | '\u{0020}' | '\u{00a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
-}
 fn positive_int(value: &str) -> Option<u32> {
-    let rest = value.trim_start_matches(js_whitespace);
+    let rest = value.trim_start_matches(gc_core::js::is_whitespace);
     let (negative, rest) = if let Some(s) = rest.strip_prefix('-') {
         (true, s)
     } else {
@@ -113,6 +114,10 @@ fn main() -> anyhow::Result<()> {
             Ok(())
         }
         Some("extract-frames") => std::process::exit(run(&args[1..])),
+        Some("hook") => std::process::exit(hook::run(&args[1..])),
+        Some("statusline") => std::process::exit(statusline::run(&args[1..])),
+        Some("install-hook") => std::process::exit(install::install(&args[1..])),
+        Some("uninstall-hook") => std::process::exit(install::uninstall(&args[1..])),
         Some(other) => anyhow::bail!("unknown command: {other}"),
     }
 }

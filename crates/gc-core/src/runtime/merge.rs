@@ -78,14 +78,9 @@ pub fn overlay_defaults() -> Map<String, Value> {
     m
 }
 fn rounded(value: &Value, min: f64, max: f64) -> Option<Value> {
-    let x = value.as_f64()?.clamp(min, max);
-    let floor = x.floor();
-    let rounded = if x - floor >= 0.5 { floor + 1.0 } else { floor };
-    Some(json!(if rounded == 0.0 && x.is_sign_negative() {
-        -0.0
-    } else {
-        rounded
-    }))
+    Some(json!(crate::js::math_round(
+        value.as_f64()?.clamp(min, max)
+    )))
 }
 /// Validates an overlay patch without applying it.
 #[must_use]
