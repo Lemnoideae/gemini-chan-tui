@@ -1,0 +1,16 @@
+{
+  "pluginVersion": "1.2.0",
+  "actionsFile": "actions.json",
+  "cacheFrames": ["001.png", "002.png", "003.png"],
+  "scenarios": [
+    {"name":"v2", "manifest":{"version":2,"fps":24,"width":392,"height":252}, "present":["001.png","002.png","003.png"]},
+    {"name":"missing-manifest", "manifest":null, "present":[]},
+    {"name":"partial", "manifest":{"version":2,"fps":24,"width":392,"height":252}, "present":["001.png","003.png"]},
+    {"name":"all-missing", "manifest":{"version":2,"fps":24,"width":392,"height":252}, "present":[]},
+    {"name":"v1", "manifest":{"version":1,"fps":12}, "present":["001.png","002.png","003.png"]},
+    {"name":"broken", "manifest":"broken", "present":["001.png"]},
+    {"name":"zero-fps", "manifest":{"version":2,"fps":0,"width":0,"height":0}, "present":["001.png"]},
+    {"name":"missing-fps", "manifest":{"version":2}, "present":["001.png"]}
+  ],
+  "skinCases": ["video-cache", "video-no-cache-static-wide", "video-no-cache-base", "static-square-no-base", "static-wide-no-base", "missing-media-base", "empty-override-base"]
+}

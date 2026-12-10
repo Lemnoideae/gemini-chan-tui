@@ -1,0 +1,1820 @@
+{
+  "generator": "tests/oracle/p1/gen-json.mjs",
+  "cases": [
+    {
+      "kind": "number",
+      "source": "0",
+      "expected": "0"
+    },
+    {
+      "kind": "number",
+      "source": "-0",
+      "expected": "0"
+    },
+    {
+      "kind": "number",
+      "source": "0.0",
+      "expected": "0"
+    },
+    {
+      "kind": "number",
+      "source": "-0.0",
+      "expected": "0"
+    },
+    {
+      "kind": "number",
+      "source": "1",
+      "expected": "1"
+    },
+    {
+      "kind": "number",
+      "source": "-1",
+      "expected": "-1"
+    },
+    {
+      "kind": "number",
+      "source": "1.0",
+      "expected": "1"
+    },
+    {
+      "kind": "number",
+      "source": "1.5",
+      "expected": "1.5"
+    },
+    {
+      "kind": "number",
+      "source": "0.1",
+      "expected": "0.1"
+    },
+    {
+      "kind": "number",
+      "source": "0.2",
+      "expected": "0.2"
+    },
+    {
+      "kind": "number",
+      "source": "0.30000000000000004",
+      "expected": "0.30000000000000004"
+    },
+    {
+      "kind": "number",
+      "source": "100",
+      "expected": "100"
+    },
+    {
+      "kind": "number",
+      "source": "1E2",
+      "expected": "100"
+    },
+    {
+      "kind": "number",
+      "source": "1e+2",
+      "expected": "100"
+    },
+    {
+      "kind": "number",
+      "source": "1e2",
+      "expected": "100"
+    },
+    {
+      "kind": "number",
+      "source": "123.456",
+      "expected": "123.456"
+    },
+    {
+      "kind": "number",
+      "source": "-123.456",
+      "expected": "-123.456"
+    },
+    {
+      "kind": "number",
+      "source": "4.35",
+      "expected": "4.35"
+    },
+    {
+      "kind": "number",
+      "source": "0.000001",
+      "expected": "0.000001"
+    },
+    {
+      "kind": "number",
+      "source": "0.0000001",
+      "expected": "1e-7"
+    },
+    {
+      "kind": "number",
+      "source": "0.000001234",
+      "expected": "0.000001234"
+    },
+    {
+      "kind": "number",
+      "source": "1.5e-7",
+      "expected": "1.5e-7"
+    },
+    {
+      "kind": "number",
+      "source": "1e-6",
+      "expected": "0.000001"
+    },
+    {
+      "kind": "number",
+      "source": "1e-7",
+      "expected": "1e-7"
+    },
+    {
+      "kind": "number",
+      "source": "1e20",
+      "expected": "100000000000000000000"
+    },
+    {
+      "kind": "number",
+      "source": "1e21",
+      "expected": "1e+21"
+    },
+    {
+      "kind": "number",
+      "source": "1e22",
+      "expected": "1e+22"
+    },
+    {
+      "kind": "number",
+      "source": "123456789012345680000",
+      "expected": "123456789012345680000"
+    },
+    {
+      "kind": "number",
+      "source": "999999999999999900000",
+      "expected": "999999999999999900000"
+    },
+    {
+      "kind": "number",
+      "source": "1.2345678901234567e20",
+      "expected": "123456789012345670000"
+    },
+    {
+      "kind": "number",
+      "source": "1.2345678901234567e21",
+      "expected": "1.2345678901234568e+21"
+    },
+    {
+      "kind": "number",
+      "source": "9007199254740991",
+      "expected": "9007199254740991"
+    },
+    {
+      "kind": "number",
+      "source": "9007199254740992",
+      "expected": "9007199254740992"
+    },
+    {
+      "kind": "number",
+      "source": "9007199254740993",
+      "expected": "9007199254740992"
+    },
+    {
+      "kind": "number",
+      "source": "-9007199254740993",
+      "expected": "-9007199254740992"
+    },
+    {
+      "kind": "number",
+      "source": "18446744073709551615",
+      "expected": "18446744073709552000"
+    },
+    {
+      "kind": "number",
+      "source": "18446744073709551616",
+      "expected": "18446744073709552000"
+    },
+    {
+      "kind": "number",
+      "source": "-18446744073709551616",
+      "expected": "-18446744073709552000"
+    },
+    {
+      "kind": "number",
+      "source": "123456789012345678901234567890",
+      "expected": "1.2345678901234568e+29"
+    },
+    {
+      "kind": "number",
+      "source": "5e-324",
+      "expected": "5e-324"
+    },
+    {
+      "kind": "number",
+      "source": "2.2250738585072014e-308",
+      "expected": "2.2250738585072014e-308"
+    },
+    {
+      "kind": "number",
+      "source": "2.225073858507201e-308",
+      "expected": "2.225073858507201e-308"
+    },
+    {
+      "kind": "number",
+      "source": "1.7976931348623157e308",
+      "expected": "1.7976931348623157e+308"
+    },
+    {
+      "kind": "number",
+      "source": "1e300",
+      "expected": "1e+300"
+    },
+    {
+      "kind": "number",
+      "source": "123e-20",
+      "expected": "1.23e-18"
+    },
+    {
+      "kind": "number",
+      "source": "1e-400",
+      "expected": "0"
+    },
+    {
+      "kind": "number",
+      "source": "1796819423573.7322",
+      "expected": "1796819423573.7322"
+    },
+    {
+      "kind": "number",
+      "source": "1796819423573",
+      "expected": "1796819423573"
+    },
+    {
+      "kind": "number",
+      "source": "0.1e-6",
+      "expected": "1e-7"
+    },
+    {
+      "kind": "number",
+      "source": "12345678.9",
+      "expected": "12345678.9"
+    },
+    {
+      "kind": "number",
+      "source": "1.18",
+      "expected": "1.18"
+    },
+    {
+      "kind": "number",
+      "source": "1.2",
+      "expected": "1.2"
+    },
+    {
+      "kind": "number",
+      "source": "1.22",
+      "expected": "1.22"
+    },
+    {
+      "kind": "number",
+      "source": "1000000000000000128",
+      "expected": "1000000000000000100"
+    },
+    {
+      "kind": "number",
+      "source": "4294967295",
+      "expected": "4294967295"
+    },
+    {
+      "kind": "number",
+      "source": "4294967296",
+      "expected": "4294967296"
+    },
+    {
+      "kind": "number",
+      "source": "0.5",
+      "expected": "0.5"
+    },
+    {
+      "kind": "number",
+      "source": "2.5e-5",
+      "expected": "0.000025"
+    },
+    {
+      "kind": "number",
+      "source": "7e-7",
+      "expected": "7e-7"
+    },
+    {
+      "kind": "number",
+      "source": "9.999999999999999e20",
+      "expected": "999999999999999900000"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.4427754422401724e-243",
+      "expected": "1.4427754422401724e-243"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.2199212226988893e+100",
+      "expected": "2.2199212226988893e+100"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.1141679308961279e-114",
+      "expected": "-1.1141679308961279e-114"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.5351064531638965e+296",
+      "expected": "1.5351064531638965e+296"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.6383440606005431e-227",
+      "expected": "-1.638344060600543e-227"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.2377569472211426e-164",
+      "expected": "-1.2377569472211426e-164"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.4918394899649603e+103",
+      "expected": "-2.4918394899649603e+103"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.897919830026583e+189",
+      "expected": "3.897919830026583e+189"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-6.7699964882987592e-271",
+      "expected": "-6.769996488298759e-271"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-4.375465676347136e+91",
+      "expected": "-4.375465676347136e+91"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "7.3582864291652527e-308",
+      "expected": "7.358286429165253e-308"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.739949161675147e-17",
+      "expected": "-3.739949161675147e-17"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.0442200637596018e-121",
+      "expected": "1.0442200637596018e-121"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.89452780564266e+212",
+      "expected": "-1.89452780564266e+212"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "5.9104916336796005e-216",
+      "expected": "5.9104916336796e-216"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "9.014060074073613e+99",
+      "expected": "9.014060074073613e+99"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.6104882325689648e-130",
+      "expected": "2.6104882325689648e-130"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.4076903861379024e-294",
+      "expected": "1.4076903861379024e-294"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.5232321933596744e+129",
+      "expected": "-2.5232321933596744e+129"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "9.335744933994957e-17",
+      "expected": "9.335744933994957e-17"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-5.0585407392329175e-157",
+      "expected": "-5.0585407392329175e-157"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.6990709035471285e-94",
+      "expected": "-1.6990709035471285e-94"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.4404857144352931e-43",
+      "expected": "-3.440485714435293e-43"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.6263507844002757e-10",
+      "expected": "2.6263507844002757e-10"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.0873596857482799e-97",
+      "expected": "-1.0873596857482799e-97"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "5.084767197776064e+190",
+      "expected": "5.084767197776064e+190"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.9449096231843793e-286",
+      "expected": "-1.9449096231843793e-286"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-7.568625859645095e+167",
+      "expected": "-7.568625859645095e+167"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.5091633379172769e-296",
+      "expected": "3.509163337917277e-296"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.406682039091876e-251",
+      "expected": "2.406682039091876e-251"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.1468885996100290e+276",
+      "expected": "3.146888599610029e+276"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-5.156778470917841e-267",
+      "expected": "-5.156778470917841e-267"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-4.3516995105622939e+46",
+      "expected": "-4.351699510562294e+46"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.0880999080775699e-242",
+      "expected": "1.0880999080775699e-242"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.5393666730024944e+192",
+      "expected": "-3.5393666730024944e+192"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-4.86316685362126e-270",
+      "expected": "-4.86316685362126e-270"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.8373787085470519e-168",
+      "expected": "1.837378708547052e-168"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "8.967197795417662e-143",
+      "expected": "8.967197795417662e-143"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-8.6979386031989724e-293",
+      "expected": "-8.697938603198972e-293"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.913975954059015e-217",
+      "expected": "3.913975954059015e-217"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.1827415027932726e-132",
+      "expected": "3.1827415027932726e-132"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.8109818889284195e+226",
+      "expected": "-2.8109818889284195e+226"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "8.4332668933830410e+287",
+      "expected": "8.433266893383041e+287"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.7311507119552926e+191",
+      "expected": "-3.7311507119552926e+191"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "6.1686267975907554e-171",
+      "expected": "6.168626797590755e-171"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-9.924037513175321e-84",
+      "expected": "-9.924037513175321e-84"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-8.3943384506833865e-243",
+      "expected": "-8.394338450683387e-243"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.89881637284993e+284",
+      "expected": "-2.89881637284993e+284"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.9720230461312206e+213",
+      "expected": "-3.9720230461312206e+213"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.4074337013955528e+179",
+      "expected": "-1.4074337013955528e+179"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.4876189388591839e+19",
+      "expected": "-14876189388591840000"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.079235580945484e+47",
+      "expected": "4.079235580945484e+47"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-4.1359187192405298e-224",
+      "expected": "-4.13591871924053e-224"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.5004550301232017e+81",
+      "expected": "2.5004550301232017e+81"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.0737270106920687e-104",
+      "expected": "-1.0737270106920687e-104"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.999381473822603e+126",
+      "expected": "-3.999381473822603e+126"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.6207587224201364e-140",
+      "expected": "3.6207587224201364e-140"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.1570871195067811e-92",
+      "expected": "1.1570871195067811e-92"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.1583949755500868e-79",
+      "expected": "1.1583949755500868e-79"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.3554225627402163e-187",
+      "expected": "-2.3554225627402163e-187"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.9640585144178871e-100",
+      "expected": "3.964058514417887e-100"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-6.17870555989076e+259",
+      "expected": "-6.17870555989076e+259"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-5.1812335980328667e-173",
+      "expected": "-5.181233598032867e-173"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.1723181296022678e-201",
+      "expected": "1.1723181296022678e-201"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.0113797408137891e+252",
+      "expected": "-3.011379740813789e+252"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.520584468044824e-201",
+      "expected": "3.520584468044824e-201"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.1633779705291942e-150",
+      "expected": "1.1633779705291942e-150"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.352455665809795e-238",
+      "expected": "-1.352455665809795e-238"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.0526401862162723e-233",
+      "expected": "-1.0526401862162723e-233"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.887699450767311e-166",
+      "expected": "4.887699450767311e-166"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.3435345735168984e-280",
+      "expected": "-3.3435345735168984e-280"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.176638758053522e+56",
+      "expected": "-2.176638758053522e+56"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.0727755633490885e-181",
+      "expected": "1.0727755633490885e-181"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.619027179482821e+150",
+      "expected": "-2.619027179482821e+150"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-6.6401881145827064e-53",
+      "expected": "-6.640188114582706e-53"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.323287522235822e-148",
+      "expected": "3.323287522235822e-148"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.8880858615536703e-238",
+      "expected": "-2.8880858615536703e-238"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-5783194.543374799",
+      "expected": "-5783194.543374799"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "7.7566175672735138",
+      "expected": "7.756617567273514"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.5281544928189104e-141",
+      "expected": "4.5281544928189104e-141"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.7153955290989627e+132",
+      "expected": "-2.7153955290989627e+132"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.0014579324032256e+124",
+      "expected": "4.0014579324032256e+124"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.4981779733398906e-137",
+      "expected": "4.498177973339891e-137"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.0224424023688048e+296",
+      "expected": "-1.0224424023688048e+296"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-4.2846144223806442e+232",
+      "expected": "-4.284614422380644e+232"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "6.486735111873042e+156",
+      "expected": "6.486735111873042e+156"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.9177856922135651e+72",
+      "expected": "1.917785692213565e+72"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.6552291079447678e+102",
+      "expected": "-1.6552291079447678e+102"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.1478422672088957e-140",
+      "expected": "4.1478422672088957e-140"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.128916481009046e-234",
+      "expected": "4.128916481009046e-234"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "9.6700687837245235e+272",
+      "expected": "9.670068783724523e+272"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.9793661468752357e-287",
+      "expected": "4.9793661468752357e-287"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.9002824793624192e-68",
+      "expected": "1.9002824793624192e-68"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.7756801181717152e+244",
+      "expected": "-1.7756801181717152e+244"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-2.4084721338093905e+278",
+      "expected": "-2.4084721338093905e+278"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "5.959698408205065e+223",
+      "expected": "5.959698408205065e+223"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.6750470996581453e+272",
+      "expected": "4.675047099658145e+272"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.2286068985007987e-22",
+      "expected": "3.2286068985007987e-22"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.7118237961983272e+282",
+      "expected": "2.711823796198327e+282"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.9108593979880105e-235",
+      "expected": "2.9108593979880105e-235"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.0542443770843815e-108",
+      "expected": "1.0542443770843815e-108"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.2059899948478435e-300",
+      "expected": "-3.2059899948478435e-300"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-8.3365863927981526e-110",
+      "expected": "-8.336586392798153e-110"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.3457124274385074e-265",
+      "expected": "4.3457124274385074e-265"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.5729280119576982e+189",
+      "expected": "1.5729280119576982e+189"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.8834726953872893e-141",
+      "expected": "1.8834726953872893e-141"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "7.1901853498123578e-214",
+      "expected": "7.190185349812358e-214"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.0422239742025086e-235",
+      "expected": "-1.0422239742025086e-235"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.3081280600924849e+86",
+      "expected": "4.308128060092485e+86"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-3.8740385327064744e-231",
+      "expected": "-3.8740385327064744e-231"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "3.7920278428206247e-288",
+      "expected": "3.792027842820625e-288"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.5344500472254965e+99",
+      "expected": "-1.5344500472254965e+99"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "5.0473769894007003e-179",
+      "expected": "5.0473769894007e-179"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "1.3049639383134882e-85",
+      "expected": "1.3049639383134882e-85"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "4.7044764080301378e+261",
+      "expected": "4.704476408030138e+261"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "5.13951665842515e-116",
+      "expected": "5.13951665842515e-116"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.4675836436146527e+116",
+      "expected": "2.4675836436146527e+116"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "2.0867846770694275e-216",
+      "expected": "2.0867846770694275e-216"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "-1.2323355818594613e-62",
+      "expected": "-1.2323355818594613e-62"
+    },
+    {
+      "kind": "number-random-bits",
+      "source": "7.435201843954484e+74",
+      "expected": "7.435201843954484e+74"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "815737e-12",
+      "expected": "8.15737e-7"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5575920e-13",
+      "expected": "5.57592e-7"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "1661094e-22",
+      "expected": "1.661094e-16"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9127708e-10",
+      "expected": "0.0009127708"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "2353686e-16",
+      "expected": "2.353686e-10"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5171763e3",
+      "expected": "5171763000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8497445e-10",
+      "expected": "0.0008497445"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3329827e12",
+      "expected": "3329827000000000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "1067847e21",
+      "expected": "1.067847e+27"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6129580e-16",
+      "expected": "6.12958e-10"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "699591e-11",
+      "expected": "0.00000699591"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4744060e10",
+      "expected": "47440600000000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5444765e-7",
+      "expected": "0.5444765"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "568603e-9",
+      "expected": "0.000568603"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8854472e-17",
+      "expected": "8.854472e-11"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3246077e9",
+      "expected": "3246077000000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8881407e-6",
+      "expected": "8.881407"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6353882e-7",
+      "expected": "0.6353882"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "7273437e16",
+      "expected": "7.273437e+22"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "695133e16",
+      "expected": "6.95133e+21"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3629164e2",
+      "expected": "362916400"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6831636e-15",
+      "expected": "6.831636e-9"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9306477e7",
+      "expected": "93064770000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5179764e-2",
+      "expected": "51797.64"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6015878e-5",
+      "expected": "60.15878"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3283281e-21",
+      "expected": "3.283281e-15"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3275864e15",
+      "expected": "3.275864e+21"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4540305e-9",
+      "expected": "0.004540305"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "2573532e-18",
+      "expected": "2.573532e-12"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6822516e28",
+      "expected": "6.822516e+34"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9528882e-6",
+      "expected": "9.528882"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8602143e-24",
+      "expected": "8.602143e-18"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5477010e-27",
+      "expected": "5.47701e-21"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9214603e16",
+      "expected": "9.214603e+22"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9966974e0",
+      "expected": "9966974"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "1437102e-20",
+      "expected": "1.437102e-14"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9649400e-19",
+      "expected": "9.6494e-13"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "803447e20",
+      "expected": "8.03447e+25"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4832076e-22",
+      "expected": "4.832076e-16"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4104804e-3",
+      "expected": "4104.804"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6726118e7",
+      "expected": "67261180000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9435820e-11",
+      "expected": "0.0000943582"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3978063e17",
+      "expected": "3.978063e+23"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "2216918e1",
+      "expected": "22169180"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "1022486e6",
+      "expected": "1022486000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8122726e26",
+      "expected": "8.122726e+32"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5363249e24",
+      "expected": "5.363249e+30"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4736040e-21",
+      "expected": "4.73604e-15"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "7812732e-5",
+      "expected": "78.12732"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "2943137e-27",
+      "expected": "2.943137e-21"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9429331e-19",
+      "expected": "9.429331e-13"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6599687e-7",
+      "expected": "0.6599687"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3717585e3",
+      "expected": "3717585000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4601862e7",
+      "expected": "46018620000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8632470e-30",
+      "expected": "8.63247e-24"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6860380e13",
+      "expected": "68603800000000000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "629543e-18",
+      "expected": "6.29543e-13"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8227094e29",
+      "expected": "8.227094e+35"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "2626441e-11",
+      "expected": "0.00002626441"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5727347e-28",
+      "expected": "5.727347e-22"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "1423315e3",
+      "expected": "1423315000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "671667e4",
+      "expected": "6716670000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "7484279e2",
+      "expected": "748427900"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "4185175e19",
+      "expected": "4.185175e+25"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3670227e17",
+      "expected": "3.670227e+23"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9212581e-11",
+      "expected": "0.00009212581"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9679940e-18",
+      "expected": "9.67994e-12"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "7540448e-28",
+      "expected": "7.540448e-22"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3544812e29",
+      "expected": "3.544812e+35"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6538007e24",
+      "expected": "6.538007e+30"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "8416844e-14",
+      "expected": "8.416844e-8"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6199820e11",
+      "expected": "619982000000000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "3970431e26",
+      "expected": "3.970431e+32"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "5945207e7",
+      "expected": "59452070000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "1318181e-1",
+      "expected": "131818.1"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "251027e19",
+      "expected": "2.51027e+24"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "7625375e4",
+      "expected": "76253750000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "6285074e12",
+      "expected": "6285074000000000000"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "9212533e-24",
+      "expected": "9.212533e-18"
+    },
+    {
+      "kind": "number-random-decimal",
+      "source": "2318376e9",
+      "expected": "2318376000000000"
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0000\"",
+      "expected": "\"\\u0000\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0000\"",
+      "expected": "\"\\u0000\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0001\"",
+      "expected": "\"\\u0001\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0001\"",
+      "expected": "\"\\u0001\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0002\"",
+      "expected": "\"\\u0002\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0002\"",
+      "expected": "\"\\u0002\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0003\"",
+      "expected": "\"\\u0003\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0003\"",
+      "expected": "\"\\u0003\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0004\"",
+      "expected": "\"\\u0004\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0004\"",
+      "expected": "\"\\u0004\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0005\"",
+      "expected": "\"\\u0005\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0005\"",
+      "expected": "\"\\u0005\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0006\"",
+      "expected": "\"\\u0006\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0006\"",
+      "expected": "\"\\u0006\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0007\"",
+      "expected": "\"\\u0007\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0007\"",
+      "expected": "\"\\u0007\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\b\"",
+      "expected": "\"\\b\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0008\"",
+      "expected": "\"\\b\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\t\"",
+      "expected": "\"\\t\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0009\"",
+      "expected": "\"\\t\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\n\"",
+      "expected": "\"\\n\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u000A\"",
+      "expected": "\"\\n\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u000b\"",
+      "expected": "\"\\u000b\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u000B\"",
+      "expected": "\"\\u000b\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\f\"",
+      "expected": "\"\\f\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u000C\"",
+      "expected": "\"\\f\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\r\"",
+      "expected": "\"\\r\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u000D\"",
+      "expected": "\"\\r\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u000e\"",
+      "expected": "\"\\u000e\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u000E\"",
+      "expected": "\"\\u000e\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u000f\"",
+      "expected": "\"\\u000f\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u000F\"",
+      "expected": "\"\\u000f\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0010\"",
+      "expected": "\"\\u0010\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0010\"",
+      "expected": "\"\\u0010\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0011\"",
+      "expected": "\"\\u0011\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0011\"",
+      "expected": "\"\\u0011\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0012\"",
+      "expected": "\"\\u0012\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0012\"",
+      "expected": "\"\\u0012\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0013\"",
+      "expected": "\"\\u0013\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0013\"",
+      "expected": "\"\\u0013\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0014\"",
+      "expected": "\"\\u0014\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0014\"",
+      "expected": "\"\\u0014\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0015\"",
+      "expected": "\"\\u0015\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0015\"",
+      "expected": "\"\\u0015\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0016\"",
+      "expected": "\"\\u0016\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0016\"",
+      "expected": "\"\\u0016\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0017\"",
+      "expected": "\"\\u0017\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0017\"",
+      "expected": "\"\\u0017\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0018\"",
+      "expected": "\"\\u0018\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0018\"",
+      "expected": "\"\\u0018\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u0019\"",
+      "expected": "\"\\u0019\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u0019\"",
+      "expected": "\"\\u0019\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u001a\"",
+      "expected": "\"\\u001a\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u001A\"",
+      "expected": "\"\\u001a\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u001b\"",
+      "expected": "\"\\u001b\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u001B\"",
+      "expected": "\"\\u001b\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u001c\"",
+      "expected": "\"\\u001c\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u001C\"",
+      "expected": "\"\\u001c\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u001d\"",
+      "expected": "\"\\u001d\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u001D\"",
+      "expected": "\"\\u001d\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u001e\"",
+      "expected": "\"\\u001e\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u001E\"",
+      "expected": "\"\\u001e\""
+    },
+    {
+      "kind": "string-control",
+      "source": "\"\\u001f\"",
+      "expected": "\"\\u001f\""
+    },
+    {
+      "kind": "string-control-escaped",
+      "source": "\"\\u001F\"",
+      "expected": "\"\\u001f\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\"",
+      "expected": "\"\""
+    },
+    {
+      "kind": "string",
+      "source": "\"plain\"",
+      "expected": "\"plain\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\\"quote\\\"\"",
+      "expected": "\"\\\"quote\\\"\""
+    },
+    {
+      "kind": "string",
+      "source": "\"back\\\\slash\"",
+      "expected": "\"back\\\\slash\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\/slash\"",
+      "expected": "\"/slash\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\b\\f\\n\\r\\t\"",
+      "expected": "\"\\b\\f\\n\\r\\t\""
+    },
+    {
+      "kind": "string",
+      "source": "\" del\"",
+      "expected": "\" del\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\u007F\"",
+      "expected": "\"\""
+    },
+    {
+      "kind": "string",
+      "source": "\"  \"",
+      "expected": "\"  \""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\u2028\\u2029\"",
+      "expected": "\"  \""
+    },
+    {
+      "kind": "string",
+      "source": "\" ÿ\"",
+      "expected": "\" ÿ\""
+    },
+    {
+      "kind": "string",
+      "source": "\"한국어 텍스트\"",
+      "expected": "\"한국어 텍스트\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\uD55C\\uAD6D\"",
+      "expected": "\"한국\""
+    },
+    {
+      "kind": "string",
+      "source": "\"😀\"",
+      "expected": "\"😀\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\ud83d\\ude00\"",
+      "expected": "\"😀\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\uD83D\\uDE00x\"",
+      "expected": "\"😀x\""
+    },
+    {
+      "kind": "string",
+      "source": "\"￿﻿\"",
+      "expected": "\"￿﻿\""
+    },
+    {
+      "kind": "string",
+      "source": "\"\\ufeff\"",
+      "expected": "\"﻿\""
+    },
+    {
+      "kind": "string",
+      "source": "\"tab\\there\"",
+      "expected": "\"tab\\there\""
+    },
+    {
+      "kind": "string",
+      "source": "\"mixed \\u0001 é \\u00E9 𝄞\"",
+      "expected": "\"mixed \\u0001 é é 𝄞\""
+    },
+    {
+      "kind": "structure",
+      "source": "{}",
+      "expected": "{}"
+    },
+    {
+      "kind": "structure",
+      "source": "[]",
+      "expected": "[]"
+    },
+    {
+      "kind": "structure",
+      "source": "[[]]",
+      "expected": "[[]]"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"a\":{}}",
+      "expected": "{\"a\":{}}"
+    },
+    {
+      "kind": "structure",
+      "source": "[1,\"a\",null,true,false,{\"b\":[]}]",
+      "expected": "[1,\"a\",null,true,false,{\"b\":[]}]"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"b\":1,\"2\":0,\"a\":2,\"1\":0}",
+      "expected": "{\"1\":0,\"2\":0,\"b\":1,\"a\":2}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"z\":1,\"10\":1,\"9\":1,\"00\":1,\"0\":1,\"-1\":1,\"1.0\":1,\"4294967294\":1,\"4294967295\":1,\"1e3\":1}",
+      "expected": "{\"0\":1,\"9\":1,\"10\":1,\"4294967294\":1,\"z\":1,\"00\":1,\"-1\":1,\"1.0\":1,\"4294967295\":1,\"1e3\":1}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"a\":1,\"b\":2,\"a\":3}",
+      "expected": "{\"a\":3,\"b\":2}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"1\":1,\"a\":2,\"1\":3}",
+      "expected": "{\"1\":3,\"a\":2}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"a\":{\"y\":1,\"x\":2},\"0\":[{\"1\":1,\"0\":0}]}",
+      "expected": "{\"0\":[{\"0\":0,\"1\":1}],\"a\":{\"y\":1,\"x\":2}}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"\\u0000\":0,\"\\\"\":1,\" \":2}",
+      "expected": "{\"\\u0000\":0,\"\\\"\":1,\" \":2}"
+    },
+    {
+      "kind": "structure",
+      "source": " \t\n\r{ \"a\" : [ 1 , 2 ] }\r\n",
+      "expected": "{\"a\":[1,2]}"
+    },
+    {
+      "kind": "structure",
+      "source": "\"top-level string\"",
+      "expected": "\"top-level string\""
+    },
+    {
+      "kind": "structure",
+      "source": "null",
+      "expected": "null"
+    },
+    {
+      "kind": "structure",
+      "source": "true",
+      "expected": "true"
+    },
+    {
+      "kind": "structure",
+      "source": "42",
+      "expected": "42"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"playerName\":\"Tester\",\"language\":\"en\",\"scale\":1.5,\"skin\":\"default\",\"sound\":true}",
+      "expected": "{\"playerName\":\"Tester\",\"language\":\"en\",\"scale\":1.5,\"skin\":\"default\",\"sound\":true}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"version\":2,\"fps\":24,\"width\":392,\"height\":252,\"crop\":{\"x\":40,\"y\":0,\"w\":560,\"h\":360},\"sourceMtimeMs\":1796819423573.7322,\"sourceSize\":181234,\"frames\":[\"001.png\",\"002.png\"]}",
+      "expected": "{\"version\":2,\"fps\":24,\"width\":392,\"height\":252,\"crop\":{\"x\":40,\"y\":0,\"w\":560,\"h\":360},\"sourceMtimeMs\":1796819423573.7322,\"sourceSize\":181234,\"frames\":[\"001.png\",\"002.png\"]}"
+    },
+    {
+      "kind": "structure",
+      "source": "{\"position\":{\"x\":-12.5,\"y\":0},\"side\":\"right\",\"hidden\":false,\"opacity\":0.85}",
+      "expected": "{\"position\":{\"x\":-12.5,\"y\":0},\"side\":\"right\",\"hidden\":false,\"opacity\":0.85}"
+    }
+  ]
+}
