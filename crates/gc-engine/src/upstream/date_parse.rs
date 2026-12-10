@@ -65,18 +65,18 @@ pub fn parse_iso_offset(input: &str) -> Option<f64> {
     } else {
         (digits(b.get(..4)?)?, 4)
     };
-    if b.get(pos) != Some(&b'-') {
-        return None;
+    let mut month = 1;
+    let mut day = 1;
+    if b.get(pos) == Some(&b'-') {
+        pos += 1;
+        month = digits(b.get(pos..pos + 2)?)?;
+        pos += 2;
+        if b.get(pos) == Some(&b'-') {
+            pos += 1;
+            day = digits(b.get(pos..pos + 2)?)?;
+            pos += 2;
+        }
     }
-    pos += 1;
-    let month = digits(b.get(pos..pos + 2)?)?;
-    pos += 2;
-    if b.get(pos) != Some(&b'-') {
-        return None;
-    }
-    pos += 1;
-    let day = digits(b.get(pos..pos + 2)?)?;
-    pos += 2;
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
