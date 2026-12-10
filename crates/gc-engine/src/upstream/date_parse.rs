@@ -1,5 +1,57 @@
 //! JavaScript date-string parser, currently a subset of ISO syntax.
 
+/// Parse supported JavaScript date strings in a supplied local time zone.
+///
+/// This is incomplete: besides ISO-like inputs it currently accepts numeric slash dates
+/// without a time or zone suffix. Do not use it as a complete `Date.parse` replacement.
+#[must_use]
+pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
+    if let Some(value) = parse_iso_in_zone(input, zone) {
+        return Some(value);
+    }
+    let input = gc_core::js::trim(input);
+    let fields = input.split('/').collect::<Vec<_>>();
+    if !(2..=3).contains(&fields.len()) {
+        return None;
+    }
+    let number = |field: &str| {
+        if field.is_empty() || !field.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        let significant = field.trim_start_matches('0');
+        if significant.len() > 6 {
+            return None;
+        }
+        if significant.is_empty() {
+            Some(0)
+        } else {
+            digits(significant.as_bytes())
+        }
+    };
+    let first = number(fields[0])?;
+    let second = number(fields[1])?;
+    let third = match fields.get(2) {
+        Some(field) => Some(number(field)?),
+        None => None,
+    };
+    let (year, month, day) = if first == 0 || first >= 32 {
+        (first, second, third.unwrap_or(1))
+    } else {
+        (third.unwrap_or(2001), first, second)
+    };
+    let year = match year {
+        0..=49 => year + 2000,
+        50..=99 => year + 1900,
+        _ => year,
+    };
+    let year = if year <= 9999 {
+        format!("{year:04}")
+    } else {
+        format!("+{year:06}")
+    };
+    parse_iso_in_zone(&format!("{year}-{month:02}-{day:02}T00:00:00"), zone)
+}
+
 fn digits(bytes: &[u8]) -> Option<i64> {
     if bytes.is_empty() {
         return None;

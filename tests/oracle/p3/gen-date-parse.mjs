@@ -12,5 +12,8 @@ for(const year of [-200000,-10000,-9999,9999,10000,12345,100000,200000,275000]) 
 }
 const local=[];
 for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']){process.env.TZ=zone;for(const input of localStrings){const value=Date.parse(input);local.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local},null,2)+'\n';
+const slash=[];
+const slashStrings=['1/2/2024','2024/1/2','01/02/03','50/01/01','0000/01/01','1/1/0001','2024/02/31','2024/13/01','1/2','31/1/1','32/1/1','49/1/1','13/1/1','1/2/999','1/2/10000','123/1/1','1/2/0','1/2/49','0/1','2024/1','1/1/1234567','1/2/3/4','1/0/1','  12/31/2024  '];
+for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']) {process.env.TZ=zone; for(const input of slashStrings){const value=Date.parse(input);slash.push({zone,input,output:Number.isFinite(value)?value:null});}}
+const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local,slash},null,2)+'\n';
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('date parse vectors differ');console.log('date parse vectors OK');}else{writeFileSync(dest,output);console.log('wrote date parse vectors');}
