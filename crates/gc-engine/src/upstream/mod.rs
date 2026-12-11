@@ -3,6 +3,7 @@ pub mod date_parse;
 pub mod i18n;
 pub mod idle;
 pub mod idle_cycle;
+pub mod interactions;
 pub mod pose_scheduler;
 pub mod quota;
 pub mod quota_format;
