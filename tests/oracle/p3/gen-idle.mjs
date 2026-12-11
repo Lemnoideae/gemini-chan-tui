@@ -45,5 +45,23 @@ for(const step of clipSteps) {
  const a=clip.active;const active=a?{key:a.key,label:a.label,token:a.token,deadline:a.deadline}:null;
  clips.push({...step,output,active,completions});
 }
-const output=JSON.stringify({rows,clips},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/idle.json');
+const hookSteps=[
+ {op:'resolve',now:0,hook:null}, {op:'resolve',now:0,hook:{state:'coding',until:500,eventId:'bad',updatedAt:0}},
+ {op:'resolve',now:1,hook:{state:'wave',until:100,eventId:'a',updatedAt:1}},
+ {op:'resolve',now:2,hook:{state:'wave',until:100,eventId:'a',updatedAt:1}},
+ {op:'finish',token:'missing'}, {op:'finish',token:'a'},
+ {op:'resolve',now:3,hook:{state:'wave',until:100,eventId:'a',updatedAt:1}},
+ {op:'resolve',now:4,hook:{state:'spin',until:200,eventId:'b',updatedAt:4}},
+ {op:'finish',token:'a'}, {op:'finish',token:'b'},
+ {op:'resolve',now:5,hook:{state:'spin',until:200,eventId:'b',updatedAt:4}},
+ {op:'resolve',now:100,hook:{state:'wave',until:101,eventId:'a',updatedAt:1}},
+ {op:'resolve',now:101,hook:{state:'wave',until:101,eventId:'a',updatedAt:1}},
+ {op:'resolve',now:102,hook:{state:'done',until:300,updatedAt:42}},
+ {op:'finish',token:'done:42'}, {op:'resolve',now:103,hook:{state:'done',until:300,updatedAt:42}},
+ {op:'resolve',now:104,hook:{state:'proud',until:150}},
+ {op:'resolve',now:150,hook:{state:'proud',until:150}}, {op:'finish',token:'proud:undefined'}
+];
+const hookController=idle.createHookOneShots();
+const hooks=hookSteps.map(step=>{let output=null;if(step.op==='finish')hookController.finish(step.token);else output=hookController.resolve(step.hook,step.now);return {...step,output};});
+const output=JSON.stringify({rows,clips,hooks},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/idle.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('idle vectors differ');console.log('idle vectors OK');}else{writeFileSync(dest,output);console.log('wrote idle vectors');}

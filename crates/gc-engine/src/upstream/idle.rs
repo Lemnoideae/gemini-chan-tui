@@ -1,5 +1,75 @@
 //! Stateful idle-controller components from the pinned upstream plugin.
 use super::routine::{self, Routine};
+use std::collections::HashMap;
+
+/// An upstream hook event eligible for a one-shot animation.
+#[derive(Clone, Debug)]
+pub struct HookClip<'a> {
+    /// Hook animation state.
+    pub state: &'a str,
+    /// End of the event's validity in epoch milliseconds.
+    pub until: f64,
+    /// Producer event ID, if present.
+    pub event_id: Option<&'a str>,
+    /// Producer update time, used when the event ID is absent.
+    pub updated_at: Option<f64>,
+}
+
+/// One-shot decision. A finished event returns `idle` and no token.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HookDecision {
+    /// Animation state to show.
+    pub state: String,
+    /// Receipt token, absent for an already-finished event.
+    pub token: Option<String>,
+}
+
+/// Tracks offered and finished hook event receipts until they expire.
+#[derive(Debug, Default)]
+pub struct HookOneShots {
+    finished: HashMap<String, f64>,
+    offered: HashMap<String, f64>,
+}
+impl HookOneShots {
+    /// Resolve a producer hook, expiring old receipts first.
+    pub fn resolve(&mut self, hook: Option<&HookClip<'_>>, now: f64) -> Option<HookDecision> {
+        self.finished.retain(|_, until| *until > now);
+        self.offered.retain(|_, until| *until > now);
+        let hook = hook?;
+        if !matches!(hook.state, "wave" | "spin" | "done" | "proud")
+            || hook.until <= now
+            || !hook.until.is_finite()
+        {
+            return None;
+        }
+        let token = hook.event_id.map_or_else(
+            || {
+                let stamp = hook
+                    .updated_at
+                    .map_or_else(|| "undefined".to_owned(), gc_core::js::number_to_string);
+                format!("{}:{stamp}", hook.state)
+            },
+            str::to_owned,
+        );
+        if self.finished.contains_key(&token) {
+            return Some(HookDecision {
+                state: "idle".to_owned(),
+                token: None,
+            });
+        }
+        self.offered.insert(token.clone(), hook.until);
+        Some(HookDecision {
+            state: hook.state.to_owned(),
+            token: Some(token),
+        })
+    }
+    /// Mark an offered event finished. Unknown or stale tokens have no effect.
+    pub fn finish(&mut self, token: &str) {
+        if let Some(until) = self.offered.remove(token) {
+            self.finished.insert(token.to_owned(), until);
+        }
+    }
+}
 
 /// Maximum lifetime for a pending clip, in milliseconds.
 pub const CLIP_TIMEOUT_MS: f64 = 12_000.0;

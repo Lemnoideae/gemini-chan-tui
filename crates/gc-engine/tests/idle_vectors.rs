@@ -2,7 +2,7 @@
 use gc_engine::{
     clock::LocalClock,
     upstream::{
-        idle::{ActiveClip, ClipCandidate, ClipPlayback, SleepEdges},
+        idle::{ActiveClip, ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
         routine,
     },
 };
@@ -70,6 +70,37 @@ fn clip_playback_should_match_node_for_receipts_and_interruptions() {
             js(&row["completions"]),
             "{row}"
         );
+    }
+}
+#[test]
+fn hook_one_shots_should_match_node_for_reoffering_and_stale_receipts() {
+    let data: Value = serde_json::from_str(include_str!("vectors/idle.json")).unwrap();
+    let mut controller = HookOneShots::default();
+    for row in data["hooks"].as_array().unwrap() {
+        let actual = if row["op"] == "finish" {
+            controller.finish(row["token"].as_str().unwrap());
+            Value::Null
+        } else {
+            let hook = row
+                .get("hook")
+                .filter(|v| !v.is_null())
+                .map(|value| HookClip {
+                    state: value["state"].as_str().unwrap(),
+                    until: value["until"].as_f64().unwrap(),
+                    event_id: value.get("eventId").and_then(Value::as_str),
+                    updated_at: value.get("updatedAt").and_then(Value::as_f64),
+                });
+            controller
+                .resolve(hook.as_ref(), row["now"].as_f64().unwrap())
+                .map_or(Value::Null, |decision| {
+                    let mut result = serde_json::json!({"state":decision.state});
+                    if let Some(token) = decision.token {
+                        result["token"] = Value::String(token);
+                    }
+                    result
+                })
+        };
+        assert_eq!(actual, row["output"], "{row}");
     }
 }
 #[cfg(feature = "oracle")]
