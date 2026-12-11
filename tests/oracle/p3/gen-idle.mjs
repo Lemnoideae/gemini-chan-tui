@@ -22,5 +22,28 @@ const steps=[
  {state:'idle',eligible:true,work:false,now:1704142800000,available:[]},
 ];
 const edges=idle.createSleepEdges();const rows=steps.map(step=>({...step,output:edges(step.state,{eligible:step.eligible,routine:routine.evaluateRoutine(new Date(step.now)),hasActiveWork:step.work,availableActionIds:new Set(step.available)})}));
-const output=JSON.stringify({rows},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/idle.json');
+const clipSteps=[
+ {op:'resolve',now:0,key:'a',label:'A'}, {op:'resolve',now:1,key:'b',label:'B'},
+ {op:'finish',now:2,token:99}, {op:'resolve',now:3,key:'a',label:'A',interrupt:true},
+ {op:'resolve',now:4,key:'b',label:'B',ready:false}, {op:'resolve',now:5,key:'b',label:'B'},
+ {op:'finish',now:6,token:1}, {op:'expire',now:12004}, {op:'expire',now:12005},
+ {op:'resolve',now:12006,key:'c',label:'C'}, {op:'resolve',now:12007,key:'d',label:'D',interrupt:true},
+ {op:'cancel',now:12008}, {op:'cancel',now:12009}, {op:'resolve',now:13000,key:'e',label:'E'},
+ {op:'resolve',now:25000,key:'e',label:'E'}, {op:'resolve',now:25001,key:'f',label:'F'}
+];
+const clip=idle.createClipPlayback();const clips=[];
+/** @type {Array<{label:string|undefined,now:number}>} */ let completions=[];
+for(const step of clipSteps) {
+ let output=null; completions=[];
+ if(step.op==='resolve') {
+  const candidate={key:step.key,label:step.label,complete:/** @param {number} now */ now=>completions.push({label:step.label,now})};
+  const result=clip.resolve(candidate,step.now,{interrupt:step.interrupt??false,ready:step.ready??true});
+  output=result?{key:result.key,label:result.label,token:result.token,deadline:result.deadline}:null;
+ } else if(step.op==='finish') output=clip.finish(step.token,step.now);
+ else if(step.op==='cancel') output=clip.cancel(step.now);
+ else clip.expire(step.now);
+ const a=clip.active;const active=a?{key:a.key,label:a.label,token:a.token,deadline:a.deadline}:null;
+ clips.push({...step,output,active,completions});
+}
+const output=JSON.stringify({rows,clips},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/idle.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('idle vectors differ');console.log('idle vectors OK');}else{writeFileSync(dest,output);console.log('wrote idle vectors');}

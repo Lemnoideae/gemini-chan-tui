@@ -110,5 +110,254 @@
       "available": [],
       "output": null
     }
+  ],
+  "clips": [
+    {
+      "op": "resolve",
+      "now": 0,
+      "key": "a",
+      "label": "A",
+      "output": {
+        "key": "a",
+        "label": "A",
+        "token": 1,
+        "deadline": 12000
+      },
+      "active": {
+        "key": "a",
+        "label": "A",
+        "token": 1,
+        "deadline": 12000
+      },
+      "completions": []
+    },
+    {
+      "op": "resolve",
+      "now": 1,
+      "key": "b",
+      "label": "B",
+      "output": {
+        "key": "a",
+        "label": "A",
+        "token": 1,
+        "deadline": 12000
+      },
+      "active": {
+        "key": "a",
+        "label": "A",
+        "token": 1,
+        "deadline": 12000
+      },
+      "completions": []
+    },
+    {
+      "op": "finish",
+      "now": 2,
+      "token": 99,
+      "output": false,
+      "active": {
+        "key": "a",
+        "label": "A",
+        "token": 1,
+        "deadline": 12000
+      },
+      "completions": []
+    },
+    {
+      "op": "resolve",
+      "now": 3,
+      "key": "a",
+      "label": "A",
+      "interrupt": true,
+      "output": null,
+      "active": null,
+      "completions": [
+        {
+          "label": "A",
+          "now": 3
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 4,
+      "key": "b",
+      "label": "B",
+      "ready": false,
+      "output": null,
+      "active": null,
+      "completions": []
+    },
+    {
+      "op": "resolve",
+      "now": 5,
+      "key": "b",
+      "label": "B",
+      "output": {
+        "key": "b",
+        "label": "B",
+        "token": 2,
+        "deadline": 12005
+      },
+      "active": {
+        "key": "b",
+        "label": "B",
+        "token": 2,
+        "deadline": 12005
+      },
+      "completions": []
+    },
+    {
+      "op": "finish",
+      "now": 6,
+      "token": 1,
+      "output": false,
+      "active": {
+        "key": "b",
+        "label": "B",
+        "token": 2,
+        "deadline": 12005
+      },
+      "completions": []
+    },
+    {
+      "op": "expire",
+      "now": 12004,
+      "output": null,
+      "active": {
+        "key": "b",
+        "label": "B",
+        "token": 2,
+        "deadline": 12005
+      },
+      "completions": []
+    },
+    {
+      "op": "expire",
+      "now": 12005,
+      "output": null,
+      "active": null,
+      "completions": [
+        {
+          "label": "B",
+          "now": 12005
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 12006,
+      "key": "c",
+      "label": "C",
+      "output": {
+        "key": "c",
+        "label": "C",
+        "token": 3,
+        "deadline": 24006
+      },
+      "active": {
+        "key": "c",
+        "label": "C",
+        "token": 3,
+        "deadline": 24006
+      },
+      "completions": []
+    },
+    {
+      "op": "resolve",
+      "now": 12007,
+      "key": "d",
+      "label": "D",
+      "interrupt": true,
+      "output": {
+        "key": "d",
+        "label": "D",
+        "token": 4,
+        "deadline": 24007
+      },
+      "active": {
+        "key": "d",
+        "label": "D",
+        "token": 4,
+        "deadline": 24007
+      },
+      "completions": [
+        {
+          "label": "C",
+          "now": 12007
+        }
+      ]
+    },
+    {
+      "op": "cancel",
+      "now": 12008,
+      "output": true,
+      "active": null,
+      "completions": [
+        {
+          "label": "D",
+          "now": 12008
+        }
+      ]
+    },
+    {
+      "op": "cancel",
+      "now": 12009,
+      "output": false,
+      "active": null,
+      "completions": []
+    },
+    {
+      "op": "resolve",
+      "now": 13000,
+      "key": "e",
+      "label": "E",
+      "output": {
+        "key": "e",
+        "label": "E",
+        "token": 5,
+        "deadline": 25000
+      },
+      "active": {
+        "key": "e",
+        "label": "E",
+        "token": 5,
+        "deadline": 25000
+      },
+      "completions": []
+    },
+    {
+      "op": "resolve",
+      "now": 25000,
+      "key": "e",
+      "label": "E",
+      "output": null,
+      "active": null,
+      "completions": [
+        {
+          "label": "E",
+          "now": 25000
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 25001,
+      "key": "f",
+      "label": "F",
+      "output": {
+        "key": "f",
+        "label": "F",
+        "token": 6,
+        "deadline": 37001
+      },
+      "active": {
+        "key": "f",
+        "label": "F",
+        "token": 6,
+        "deadline": 37001
+      },
+      "completions": []
+    }
   ]
 }
