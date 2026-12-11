@@ -71,6 +71,14 @@
       "output": "gemini-2.5-pro"
     },
     {
+      "input": "last_selected_agent_model: MODEL_GOOGLEGEMINI_2_5_PRO",
+      "output": "gemini-2.5-pro"
+    },
+    {
+      "input": "last_selected_agent_model: MODEL_OPENAIGPT_OSS_120B_MEDIUM",
+      "output": "gpt-oss-120b-medium"
+    },
+    {
       "input": "last_selected_agent_model: MODEL_GEMINI_2_5_FLASH",
       "output": "gemini-2.5-flash"
     },

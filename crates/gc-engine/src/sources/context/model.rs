@@ -127,6 +127,28 @@ pub fn model_id(id: u32) -> Option<&'static str> {
         _ => return None,
     })
 }
+/// Select metadata, pbtxt, or latest accounted planner model, in upstream priority order.
+#[must_use]
+pub fn choose_model(database_model: &str, selected: &str, steps: &[serde_json::Value]) -> String {
+    if !database_model.is_empty() {
+        return database_model.to_owned();
+    }
+    if !selected.is_empty() {
+        return selected.to_owned();
+    }
+    let latest = steps.iter().rev().find(|step| {
+        step.get("type").and_then(serde_json::Value::as_str) == Some("PLANNER_RESPONSE")
+            && ["input_tokens", "cache_read_tokens"].iter().any(|key| {
+                step.get(*key)
+                    .and_then(super::safe_integer)
+                    .is_some_and(|value| value > 0)
+            })
+    });
+    latest
+        .and_then(|step| step.get("model"))
+        .and_then(serde_json::Value::as_str)
+        .map_or_else(String::new, model_slug)
+}
 /// Extract the selected agent model from `antigravity_state.pbtxt`.
 #[must_use]
 pub fn selected_model(text: &str) -> String {
@@ -165,9 +187,8 @@ pub fn selected_model(text: &str) -> String {
         let legacy = legacy
             .strip_prefix("GOOGLE")
             .or_else(|| legacy.strip_prefix("OPENAI"))
-            .unwrap_or(legacy)
-            .strip_prefix('_')
             .unwrap_or(legacy);
+        let legacy = legacy.strip_prefix('_').unwrap_or(legacy);
         if matches!(
             legacy,
             "GEMINI_2_5_FLASH" | "GEMINI_2_5_PRO" | "GPT_OSS_120B_MEDIUM" | "CLAUDE_4_5_HAIKU"
