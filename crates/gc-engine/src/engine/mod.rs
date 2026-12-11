@@ -2,4 +2,5 @@
 pub mod docked_idle;
 pub mod fast_scheduler;
 pub mod pure;
+pub mod quota;
 pub mod telemetry;
