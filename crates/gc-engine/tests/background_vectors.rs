@@ -64,6 +64,46 @@ fn host_probe_should_check_task_log_mtime_window() {
     assert!(!probe_background_tasks(Some(hint), now + 1000.0));
     std::fs::remove_dir_all(dir).unwrap();
 }
+#[cfg(target_os = "linux")]
+#[test]
+fn host_probe_should_find_open_stale_task_log_in_proc() {
+    use gc_engine::sources::background::probe_background_tasks;
+    let root = std::env::temp_dir().join(format!("gc-p3-proc-{}", std::process::id()));
+    let tasks = root.join(".system_generated/tasks");
+    std::fs::create_dir_all(&tasks).unwrap();
+    let tasks = tasks.canonicalize().unwrap();
+    let log = std::fs::File::create(tasks.join("task-open.log")).unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs_f64()
+        * 1000.0
+        + 61_000.0;
+    let hint = tasks.to_str().unwrap();
+    #[cfg(feature = "oracle")]
+    let node_probe = || {
+        let script = "import {probeBackgroundTasks} from './src/background-tasks.mjs'; console.log(probeBackgroundTasks({tasksDirHint: process.argv[1], now: Number(process.argv[2])}))";
+        let output = std::process::Command::new("node")
+            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
+            .args(["--input-type=module", "-e", script, hint, &now.to_string()])
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        String::from_utf8(output.stdout).unwrap().trim() == "true"
+    };
+    assert!(probe_background_tasks(Some(hint), now));
+    #[cfg(feature = "oracle")]
+    assert!(node_probe());
+    drop(log);
+    assert!(!probe_background_tasks(Some(hint), now));
+    #[cfg(feature = "oracle")]
+    assert!(!node_probe());
+    std::fs::remove_dir_all(root).unwrap();
+}
 #[cfg(feature = "oracle")]
 #[test]
 fn background_vectors_should_match_fresh_node_output() {
