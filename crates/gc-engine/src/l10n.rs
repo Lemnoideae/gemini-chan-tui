@@ -7,6 +7,7 @@ use crate::{
 use serde_json::Value;
 use std::sync::OnceLock;
 
+pub mod name_width;
 pub mod pet_pokes;
 pub mod player_name;
 
