@@ -2216,6 +2216,111 @@
     },
     {
       "zone": "UTC",
+      "input": "Fri, 21 Nov 1997 09:55:06 -0600",
+      "output": 880127706000
+    },
+    {
+      "zone": "UTC",
+      "input": "Thu, 21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "UTC",
+      "input": "21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "UTC",
+      "input": "Nov 21 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "UTC",
+      "input": "November 21, 1997",
+      "output": 880070400000
+    },
+    {
+      "zone": "UTC",
+      "input": "21 November 97",
+      "output": 880070400000
+    },
+    {
+      "zone": "UTC",
+      "input": "January 1, 0001",
+      "output": 978307200000
+    },
+    {
+      "zone": "UTC",
+      "input": "01 Jan 0000 GMT",
+      "output": 946684800000
+    },
+    {
+      "zone": "UTC",
+      "input": "Wed Jan 01 2025 09:33:00 GMT+0900 (Korean Standard Time)",
+      "output": 1735691580000
+    },
+    {
+      "zone": "UTC",
+      "input": "Jan 2024",
+      "output": 1704067200000
+    },
+    {
+      "zone": "UTC",
+      "input": "Nov 21 1997 (garbage) bad",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "Nov 21 1997 (garbage",
+      "output": 880070400000
+    },
+    {
+      "zone": "UTC",
+      "input": "Nov,,,,21,,,,1997",
+      "output": 880070400000
+    },
+    {
+      "zone": "UTC",
+      "input": "21 Nov 1997",
+      "output": 880070400000
+    },
+    {
+      "zone": "UTC",
+      "input": "21 novermber 1997",
+      "output": 880070400000
+    },
+    {
+      "zone": "UTC",
+      "input": "21 xyz 1997",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "2024 Jan 2",
+      "output": 1704153600000
+    },
+    {
+      "zone": "UTC",
+      "input": "2 Jan",
+      "output": 978393600000
+    },
+    {
+      "zone": "UTC",
+      "input": "Jan 2",
+      "output": 978393600000
+    },
+    {
+      "zone": "UTC",
+      "input": "2024 Jan",
+      "output": 1704067200000
+    },
+    {
+      "zone": "UTC",
+      "input": "Fri Jan 2 2024 3:00 GMT+0900",
+      "output": 1704132000000
+    },
+    {
+      "zone": "UTC",
       "input": "1/2/2024 12:00 +999999999999999999999999:00",
       "output": 886794448000
     },
@@ -2543,6 +2648,111 @@
       "zone": "America/New_York",
       "input": "1/2/2024 GMT+0900",
       "output": 1704121200000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Fri, 21 Nov 1997 09:55:06 -0600",
+      "output": 880127706000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Thu, 21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Nov 21 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "November 21, 1997",
+      "output": 880088400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "21 November 97",
+      "output": 880088400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "January 1, 0001",
+      "output": 978325200000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "01 Jan 0000 GMT",
+      "output": 946684800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Wed Jan 01 2025 09:33:00 GMT+0900 (Korean Standard Time)",
+      "output": 1735691580000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Jan 2024",
+      "output": 1704085200000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Nov 21 1997 (garbage) bad",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Nov 21 1997 (garbage",
+      "output": 880088400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Nov,,,,21,,,,1997",
+      "output": 880088400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "21 Nov 1997",
+      "output": 880088400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "21 novermber 1997",
+      "output": 880088400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "21 xyz 1997",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "2024 Jan 2",
+      "output": 1704171600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "2 Jan",
+      "output": 978411600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Jan 2",
+      "output": 978411600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "2024 Jan",
+      "output": 1704085200000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "Fri Jan 2 2024 3:00 GMT+0900",
+      "output": 1704132000000
     },
     {
       "zone": "America/New_York",
@@ -2876,6 +3086,111 @@
     },
     {
       "zone": "Asia/Seoul",
+      "input": "Fri, 21 Nov 1997 09:55:06 -0600",
+      "output": 880127706000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Thu, 21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Nov 21 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "November 21, 1997",
+      "output": 880038000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "21 November 97",
+      "output": 880038000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "January 1, 0001",
+      "output": 978274800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "01 Jan 0000 GMT",
+      "output": 946684800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Wed Jan 01 2025 09:33:00 GMT+0900 (Korean Standard Time)",
+      "output": 1735691580000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Jan 2024",
+      "output": 1704034800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Nov 21 1997 (garbage) bad",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Nov 21 1997 (garbage",
+      "output": 880038000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Nov,,,,21,,,,1997",
+      "output": 880038000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "21 Nov 1997",
+      "output": 880038000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "21 novermber 1997",
+      "output": 880038000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "21 xyz 1997",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "2024 Jan 2",
+      "output": 1704121200000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "2 Jan",
+      "output": 978361200000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Jan 2",
+      "output": 978361200000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "2024 Jan",
+      "output": 1704034800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "Fri Jan 2 2024 3:00 GMT+0900",
+      "output": 1704132000000
+    },
+    {
+      "zone": "Asia/Seoul",
       "input": "1/2/2024 12:00 +999999999999999999999999:00",
       "output": 886794448000
     },
@@ -3203,6 +3518,111 @@
       "zone": "Pacific/Apia",
       "input": "1/2/2024 GMT+0900",
       "output": 1704121200000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Fri, 21 Nov 1997 09:55:06 -0600",
+      "output": 880127706000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Thu, 21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "21 Nov 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Nov 21 1997 09:55:06 GMT",
+      "output": 880106106000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "November 21, 1997",
+      "output": 880110000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "21 November 97",
+      "output": 880110000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "January 1, 0001",
+      "output": 978346800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "01 Jan 0000 GMT",
+      "output": 946684800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Wed Jan 01 2025 09:33:00 GMT+0900 (Korean Standard Time)",
+      "output": 1735691580000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Jan 2024",
+      "output": 1704020400000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Nov 21 1997 (garbage) bad",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Nov 21 1997 (garbage",
+      "output": 880110000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Nov,,,,21,,,,1997",
+      "output": 880110000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "21 Nov 1997",
+      "output": 880110000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "21 novermber 1997",
+      "output": 880110000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "21 xyz 1997",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "2024 Jan 2",
+      "output": 1704106800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "2 Jan",
+      "output": 978433200000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Jan 2",
+      "output": 978433200000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "2024 Jan",
+      "output": 1704020400000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "Fri Jan 2 2024 3:00 GMT+0900",
+      "output": 1704132000000
     },
     {
       "zone": "Pacific/Apia",

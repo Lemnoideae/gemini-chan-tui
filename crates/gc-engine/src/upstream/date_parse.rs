@@ -10,6 +10,9 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
+    if !input.contains('/') {
+        return parse_english_month(input, zone);
+    }
     let boundary = input
         .find(|c: char| !c.is_ascii_digit() && c != '/')
         .unwrap_or(input.len());
@@ -67,6 +70,93 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
             (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
         }
     }
+}
+
+/// Parse common English month-name date forms into the numeric legacy parser.
+fn parse_english_month(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
+    let mut depth = 0_usize;
+    let mut uncommented = String::new();
+    for c in input.chars() {
+        if c == '(' {
+            depth = depth.saturating_add(1);
+        } else if c == ')' && depth > 0 {
+            depth -= 1;
+        } else if depth == 0 {
+            uncommented.push(c);
+        }
+    }
+    let fields = uncommented
+        .split(|c: char| c.is_ascii_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>();
+    let mut start = 0;
+    if fields.first().is_some_and(|field| {
+        matches!(
+            field.to_ascii_lowercase().as_str(),
+            "sun" | "mon" | "tue" | "wed" | "thu" | "fri" | "sat"
+        )
+    }) {
+        start += 1;
+    }
+    let first = *fields.get(start)?;
+    let second = *fields.get(start + 1)?;
+    let month_number = |s: &str| -> Option<usize> {
+        if s.len() < 3 || !s.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return None;
+        }
+        [
+            "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+        ]
+        .iter()
+        .position(|m| s[..3].eq_ignore_ascii_case(m))
+        .map(|i| i + 1)
+    };
+    let numeric = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let (month, leading) = if let Some(month) = month_number(first) {
+        (month, None)
+    } else {
+        if !numeric(first) {
+            return None;
+        }
+        (month_number(second)?, Some(first))
+    };
+    let mut index = start + if leading.is_some() { 2 } else { 1 };
+    let after = fields.get(index).copied().filter(|s| numeric(s));
+    if after.is_some() {
+        index += 1;
+    }
+    let (leading, after) = if leading.is_none() && after.is_some() {
+        let second_number = fields.get(index).copied().filter(|s| numeric(s));
+        if second_number.is_some() {
+            index += 1;
+            (after, second_number)
+        } else {
+            (leading, after)
+        }
+    } else {
+        (leading, after)
+    };
+    let (year, day) = match (leading, after) {
+        (Some(before), Some(after)) => {
+            let value = digits(before.as_bytes())?;
+            if value == 0 || value >= 32 {
+                (before, after)
+            } else {
+                (after, before)
+            }
+        }
+        (Some(before), None) | (None, Some(before)) => {
+            let value = digits(before.as_bytes())?;
+            if value == 0 || value >= 32 {
+                (before, "1")
+            } else {
+                ("2001", before)
+            }
+        }
+        (None, None) => return None,
+    };
+    let suffix = fields[index..].join(" ");
+    parse_in_zone(&format!("{month}/{day}/{year} {suffix}"), zone)
 }
 
 /// Normalize the supported legacy time suffixes to an ISO time and offset.
