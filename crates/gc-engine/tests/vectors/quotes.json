@@ -18420,5 +18420,282 @@
         }
       }
     }
+  ],
+  "fileBooks": {
+    "en": {
+      "states": {
+        "idle": [
+          "idle"
+        ],
+        "coding": [],
+        "wave": [],
+        "other": []
+      },
+      "greetings": {
+        "morning": [
+          {
+            "text": "same"
+          },
+          {
+            "text": "same"
+          },
+          null,
+          "hello"
+        ]
+      },
+      "ambient": [
+        "ambient"
+      ]
+    },
+    "ja": {
+      "states": {
+        "idle": [
+          "休み"
+        ],
+        "coding": [],
+        "wave": [],
+        "other": []
+      },
+      "greetings": {
+        "morning": [
+          {
+            "text": "same"
+          },
+          "おはよう",
+          null
+        ]
+      },
+      "ambient": []
+    }
+  },
+  "filePickers": [
+    {
+      "seed": 1,
+      "events": [
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "hello",
+          "calls": 3
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 2
+        },
+        {
+          "language": "en",
+          "id": "idle",
+          "reload": false,
+          "value": "idle",
+          "calls": 1
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "おはよう",
+          "calls": 0
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": true,
+          "value": {
+            "text": "same"
+          },
+          "calls": 3
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "おはよう",
+          "calls": 2
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "events": [
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 3
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "hello",
+          "calls": 0
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "おはよう",
+          "calls": 2
+        },
+        {
+          "language": "en",
+          "id": "idle",
+          "reload": false,
+          "value": "idle",
+          "calls": 1
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": true,
+          "value": {
+            "text": "same"
+          },
+          "calls": 3
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": null,
+          "calls": 2
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "seed": 123456,
+      "events": [
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 3
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "hello",
+          "calls": 0
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "おはよう",
+          "calls": 2
+        },
+        {
+          "language": "en",
+          "id": "idle",
+          "reload": false,
+          "value": "ambient",
+          "calls": 1
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "おはよう",
+          "calls": 0
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": "hello",
+          "calls": 0
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": true,
+          "value": null,
+          "calls": 3
+        },
+        {
+          "language": "ja",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": null,
+          "calls": 2
+        },
+        {
+          "language": "en",
+          "id": "greeting_morning",
+          "reload": false,
+          "value": {
+            "text": "same"
+          },
+          "calls": 0
+        }
+      ]
+    }
   ]
 }

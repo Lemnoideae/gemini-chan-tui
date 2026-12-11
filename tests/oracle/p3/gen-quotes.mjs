@@ -51,5 +51,19 @@ for(const rawBuiltin of rawFiles)for(const customFile of rawFiles){
  const localizedBooks={ja:effective,zh:{states:{idle:['文']}},'zh-TW':{states:{},ambient:[]}};
  rawLocalized.push({builtin:effective,localized:localizedBooks,custom:customFile,result:m.mergeLocalizedQuotes(ids,effective,localizedBooks,customFile)});
 }
-const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws,oddPools,oddAmbient,rawMerges,rawLocalized},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
+// The engine creates one fixed-book picker per language and recreates all pickers on reload.
+const fileBooks={en:m.mergeQuotes(ids,{states:{idle:['idle']},ambient:['ambient'],greetings:{morning:[{text:'same'},{text:'same'},null,'hello']}},null),ja:m.mergeQuotes(ids,{states:{idle:['休み']},ambient:[],greetings:{morning:[{text:'same'},'おはよう',null]}},null)};
+const filePickers=[];
+for(const seed of [1,42,123456]){
+ const word=mulberry32(seed);let calls=0;
+ /** @type {Record<string, (id: string, allowAmbient: boolean) => unknown>} */ let picks={};
+ const reset=()=>{picks={en:m.createQuotePicker(fileBooks.en,()=>{calls++;return word()/4294967296}),ja:m.createQuotePicker(fileBooks.ja,()=>{calls++;return word()/4294967296})};};
+ reset();const events=[];
+ /** @type {Array<[string,string,boolean]>} */ const steps=[['en','greeting_morning',false],['en','greeting_morning',false],['ja','greeting_morning',false],['en','idle',false],['ja','greeting_morning',false],['en','greeting_morning',false],['en','greeting_morning',true],['ja','greeting_morning',false],['en','greeting_morning',false]];
+ for(const [language,id,reload] of steps){
+  if(reload)reset();const before=calls;const value=picks[language](id,true);events.push({language,id,reload,value:value??null,calls:calls-before});
+ }
+ filePickers.push({seed,events});
+}
+const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws,oddPools,oddAmbient,rawMerges,rawLocalized,fileBooks,filePickers},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quote vectors differ');console.log('quote vectors OK');}else{writeFileSync(dest,output);console.log('wrote quote vectors');}

@@ -30,6 +30,32 @@ fn quote_picker_should_match_node_merges_and_draw_counts() {
             "{row}"
         );
     }
+    for script in data["filePickers"].as_array().unwrap() {
+        let mut rng = Mulberry32::new(u32::try_from(script["seed"].as_u64().unwrap()).unwrap());
+        let mut pickers = std::collections::HashMap::<String, QuotePicker>::new();
+        for event in script["events"].as_array().unwrap() {
+            if event["reload"].as_bool().unwrap() {
+                pickers.clear();
+            }
+            let language = event["language"].as_str().unwrap();
+            let picker = pickers.entry(language.to_owned()).or_default();
+            let before = rng.calls();
+            let actual = picker
+                .pick(
+                    event["id"].as_str().unwrap(),
+                    true,
+                    &data["fileBooks"][language],
+                    &mut rng,
+                )
+                .unwrap();
+            assert_eq!(actual.unwrap_or(Value::Null), event["value"], "{event}");
+            assert_eq!(
+                rng.calls() - before,
+                event["calls"].as_u64().unwrap(),
+                "{event}"
+            );
+        }
+    }
     for (field, id) in [("oddPools", "coding"), ("oddAmbient", "idle")] {
         for script in data[field].as_array().unwrap() {
             let mut rng = Mulberry32::new(u32::try_from(script["seed"].as_u64().unwrap()).unwrap());
