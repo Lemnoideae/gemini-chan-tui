@@ -5,6 +5,7 @@
 
 pub mod clock;
 pub mod engine;
+pub mod l10n;
 pub mod random;
 pub mod snapshot;
 pub mod sources;
