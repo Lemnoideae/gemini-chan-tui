@@ -1,5 +1,9 @@
 //! Korean quote selection around the upstream pet/poke controller.
-use crate::{Rng, l10n::normalize_language};
+use crate::{
+    Rng,
+    l10n::normalize_language,
+    upstream::pet_pokes::{PetPokes, PokeReaction},
+};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -7,6 +11,64 @@ use std::collections::HashMap;
 #[derive(Debug, Default)]
 pub struct PetPokeLocalizer {
     last: HashMap<String, String>,
+}
+
+/// Stateful pet/poke controller coupled to its Korean quote history.
+#[derive(Debug, Default)]
+pub struct LocalizedPetPokes {
+    inner: PetPokes,
+    localizer: PetPokeLocalizer,
+}
+/// Inputs to a localized pet/poke reaction.
+#[derive(Clone, Copy, Debug)]
+pub struct LocalizedPokeContext<'a> {
+    /// Current pose or work phase.
+    pub state: &'a str,
+    /// Current time in milliseconds.
+    pub now: f64,
+    /// Selected language.
+    pub language: &'a str,
+    /// Whether the pet-nuzzle action is available.
+    pub has_pet_nuzzle: bool,
+    /// Korean quote pools.
+    pub ko_quotes: &'a Value,
+}
+impl LocalizedPetPokes {
+    /// Resolve the inner controller's current reaction.
+    pub fn resolve(&mut self, state: &str, now: f64) -> Option<&PokeReaction> {
+        self.inner.resolve(state, now)
+    }
+    /// Reset reaction and tap state, retaining quote history.
+    pub fn reset(&mut self) {
+        self.inner.reset();
+    }
+    /// Complete a matching reaction.
+    pub fn finish(&mut self, token: &str) -> bool {
+        self.inner.finish(token)
+    }
+    /// React using one shared RNG stream, then format localized text.
+    pub fn react(
+        &mut self,
+        context: LocalizedPokeContext<'_>,
+        rng: &mut impl Rng,
+        format: &impl Fn(&str) -> String,
+    ) -> Option<Value> {
+        let result = self.inner.react(
+            context.state,
+            context.now,
+            inner_language(context.language),
+            context.has_pet_nuzzle,
+            rng,
+        );
+        self.localizer.localize(
+            context.language,
+            context.state,
+            result,
+            context.ko_quotes,
+            rng,
+            format,
+        )
+    }
 }
 
 /// Language to pass to the inner controller before localizing its result.
