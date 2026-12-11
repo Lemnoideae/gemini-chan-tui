@@ -1,4 +1,5 @@
 //! Ports of the pinned upstream companion modules.
+pub mod bubbles;
 pub mod date_parse;
 pub mod i18n;
 pub mod idle;
