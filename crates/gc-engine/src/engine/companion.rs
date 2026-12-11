@@ -1,4 +1,4 @@
-//! Provisional immediate-mode companion engine. This is not the full F2 lifecycle.
+//! Provisional immediate and ordinary loop-end engine. This is not the full F2 lifecycle.
 use super::{
     config::{InitialConfig, initial_config},
     fast_scheduler::{FastSchedulerConfig, Work},
@@ -24,9 +24,10 @@ use serde_json::{Value, json};
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
-/// Explicit inputs to the provisional immediate-mode engine.
+/// Explicit inputs to the provisional engine.
 pub struct EngineOptions {
     /// Plugin directory holding the action catalog.
     pub plugin: PathBuf,
@@ -64,10 +65,12 @@ pub struct Tick {
     pub frame_count: usize,
     /// Displayed bubble, when enabled.
     pub bubble: Option<Value>,
-    /// Pending pose (not used by immediate mode).
+    /// Pending pose, if a transition is awaiting a loop boundary.
     pub pending_pose: Option<String>,
+    /// Shared frames for the pending pose.
+    pub pending_frame_paths: Arc<[PathBuf]>,
 }
-/// Immediate-mode lifecycle, incomplete outside ordinary idle and work paths.
+/// Provisional lifecycle, incomplete outside ordinary idle and work paths.
 pub struct Engine<R: Rng> {
     /// Resolved configuration.
     pub config: InitialConfig,
@@ -83,6 +86,12 @@ pub struct Engine<R: Rng> {
     frames: ResolvedFrames,
     index: usize,
     advanced_at: f64,
+    pose_started_at: f64,
+    has_ticked: bool,
+    current_source: &'static str,
+    background_active: bool,
+    pending_pose: Option<String>,
+    pending_frames: Arc<[PathBuf]>,
     quote_book: Value,
     picker: QuotePicker,
     time_quotes: HashMap<String, String>,
@@ -109,14 +118,12 @@ impl<R: Rng> Engine<R> {
         let actions = load_actions(&input.plugin)?;
         let ids: Vec<_> = actions.iter().map(|a| a.id.clone()).collect();
         let config = initial_config(&input.saved, &input.options, &input.environment, &ids);
-        if config.config["transitionMode"] != "immediate"
-            || config.config["autoMode"] != true
+        if config.config["autoMode"] != true
             || config.config["language"] != "ko"
             || config.config["skin"] != "default"
         {
             return Err(
-                "provisional engine supports only immediate auto mode, Korean, and default skin"
-                    .into(),
+                "provisional engine supports only auto mode, Korean, and default skin".into(),
             );
         }
         let ambient: Vec<_> = actions
@@ -147,6 +154,12 @@ impl<R: Rng> Engine<R> {
             frames,
             index: 0,
             advanced_at: input.now,
+            pose_started_at: input.now,
+            has_ticked: false,
+            current_source: "idle",
+            background_active: false,
+            pending_pose: None,
+            pending_frames: Arc::from([]),
             quote_book,
             picker: QuotePicker::default(),
             time_quotes: HashMap::new(),
@@ -242,76 +255,29 @@ impl<R: Rng> Engine<R> {
         background: &mut impl FnMut(&EngineFiles, f64) -> bool,
     ) -> Result<Tick, gc_core::js::TypeError> {
         let observation = self.work.refresh(now, background)?;
-        let hook = observation.hook_work.as_ref().and_then(Value::as_str);
-        let next = if let Some(phase) = hook {
-            self.work
-                .schedule(phase, now, Work::Phase(phase), observation.recovering)
-                .to_owned()
-        } else if let Some(phase) = observation.telemetry_pose {
-            self.work
-                .schedule(
-                    phase,
-                    now,
-                    if phase == "error" {
-                        Work::None
-                    } else {
-                        Work::Phase(phase)
-                    },
-                    false,
-                )
-                .to_owned()
-        } else {
-            let routine = routine::evaluate(self.clock.at(now));
-            let base = self.idle.resolve(
-                IdleContext {
-                    now,
-                    activity_at: self.work.files().last_activity,
-                    ambient_chatter: true,
-                    low_quota: false,
-                    routine: &routine,
-                    quota_tier: "normal",
-                },
-                &mut self.rng,
+        let loop_mode = self.config.config["transitionMode"] == "loop-end";
+        let force_background = observation.background_active && !self.background_active;
+        self.background_active = observation.background_active;
+        let force_cancel = self.current_source == "hook-work"
+            && observation.hook_work.is_none()
+            && super::pure::is_telemetry_cancelling_hook_work(
+                self.work.files().hook.as_ref().unwrap_or(&Value::Null),
+                self.work.files().telemetry.as_ref().unwrap_or(&Value::Null),
             );
-            self.work.schedule(base, now, Work::None, false).to_owned()
-        };
-        let next = if self.actions.iter().any(|a| a.id == next) {
-            next
+        if loop_mode {
+            self.advance_loop(now, &observation, force_background || force_cancel);
         } else {
-            "idle".into()
-        };
-        if next != self.pose {
-            self.pose = next;
-            self.frames = resolve(&self.actions, &self.pose, &self.plugin, &self.cache);
-            self.index = 0;
-            self.advanced_at = now;
-            if self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
-                bubble["id"]
-                    .as_str()
-                    .is_some_and(|id| id != self.pose && id != "sleep-startle")
-            }) {
-                self.event_bubble = None;
-            }
-            let pose = self.pose.clone();
-            self.refresh_bubble(&pose, now, false);
-        } else if self.frames.paths.len() > 1
-            && now - self.advanced_at >= self.frames.frame_ms
-            && self.frames.frame_ms > 0.0
-        {
-            let elapsed = now - self.advanced_at;
-            let steps_float = (elapsed / self.frames.frame_ms).floor().max(1.0);
-            #[expect(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "nonnegative elapsed frame count"
-            )]
-            let steps = steps_float as usize;
-            self.index = self.index.wrapping_add(steps) % self.frames.paths.len();
-            self.advanced_at = if elapsed > 1000.0 {
-                now
+            let (next, source) = self.target(now, &observation, true);
+            let next = if self.actions.iter().any(|action| action.id == next) {
+                next
             } else {
-                self.advanced_at + steps_float * self.frames.frame_ms
+                "idle".into()
             };
+            if next == self.pose {
+                self.advance_cursor(now, self.steps(now), false);
+            } else {
+                self.change_pose(next, source, now);
+            }
         }
         let bubble = self.update_bubbles(now, &observation);
         Ok(Tick {
@@ -323,8 +289,151 @@ impl<R: Rng> Engine<R> {
             frame_index: self.index,
             frame_count: self.frames.paths.len(),
             bubble,
-            pending_pose: None,
+            pending_pose: self.pending_pose.clone(),
+            pending_frame_paths: Arc::clone(&self.pending_frames),
         })
+    }
+    fn target(
+        &mut self,
+        now: f64,
+        observation: &WorkObservation,
+        commit: bool,
+    ) -> (String, &'static str) {
+        let (next, source, recovering) =
+            if let Some(phase) = observation.hook_work.as_ref().and_then(Value::as_str) {
+                (phase.to_owned(), "hook-work", observation.recovering)
+            } else if let Some(phase) = observation.telemetry_pose {
+                (phase.to_owned(), "telemetry", false)
+            } else {
+                let routine = routine::evaluate(self.clock.at(now));
+                let base = self
+                    .idle
+                    .resolve(
+                        IdleContext {
+                            now,
+                            activity_at: self.work.files().last_activity,
+                            ambient_chatter: true,
+                            low_quota: false,
+                            routine: &routine,
+                            quota_tier: "normal",
+                        },
+                        &mut self.rng,
+                    )
+                    .to_owned();
+                (base, "idle", false)
+            };
+        let work = if source == "idle" || (source == "telemetry" && next == "error") {
+            Work::None
+        } else {
+            Work::Phase(&next)
+        };
+        let pose = if commit {
+            self.work.schedule(&next, now, work, recovering)
+        } else {
+            self.work.peek(&next, now, work, recovering)
+        };
+        (pose.to_owned(), source)
+    }
+    fn steps(&self, now: f64) -> usize {
+        let elapsed = now - self.advanced_at;
+        if self.frames.paths.len() <= 1
+            || self.frames.frame_ms <= 0.0
+            || elapsed < self.frames.frame_ms
+        {
+            return 0;
+        }
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "nonnegative elapsed frame count"
+        )]
+        {
+            (elapsed / self.frames.frame_ms).floor().max(1.0) as usize
+        }
+    }
+    fn advance_cursor(&mut self, now: f64, steps: usize, loop_completed: bool) {
+        if steps > 0 && self.frames.paths.len() > 1 {
+            let elapsed = now - self.advanced_at;
+            self.index = self.index.wrapping_add(steps) % self.frames.paths.len();
+            self.advanced_at = if elapsed > 1000.0 {
+                now
+            } else {
+                self.advanced_at
+                    + (elapsed / self.frames.frame_ms).floor().max(1.0) * self.frames.frame_ms
+            };
+        } else if loop_completed && self.frames.paths.len() <= 1 {
+            self.pose_started_at = now;
+        }
+    }
+    fn change_pose(&mut self, next: String, source: &'static str, now: f64) {
+        let previous = self.pose.clone();
+        self.pose = next;
+        self.current_source = source;
+        self.frames = resolve(&self.actions, &self.pose, &self.plugin, &self.cache);
+        self.index = 0;
+        self.advanced_at = now;
+        self.pose_started_at = now;
+        if previous != self.pose
+            && self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
+                bubble["id"]
+                    .as_str()
+                    .is_some_and(|id| id != self.pose && id != "sleep-startle")
+            })
+        {
+            self.event_bubble = None;
+        }
+        let pose = self.pose.clone();
+        self.refresh_bubble(&pose, now, false);
+    }
+    fn advance_loop(&mut self, now: f64, observation: &WorkObservation, force: bool) {
+        let count = self.frames.paths.len();
+        let steps = if self.has_ticked { self.steps(now) } else { 0 };
+        let completed = self.has_ticked
+            && if count > 1 {
+                self.index.saturating_add(steps) >= count
+            } else {
+                count == 0 || now - self.pose_started_at >= self.frames.frame_ms.max(450.0)
+            };
+        if completed && self.current_source == "idle" {
+            let key = self.idle.clip_key(&self.pose);
+            if key.is_some() {
+                self.idle.finish(&self.pose, now, key, &mut self.rng);
+            }
+        }
+        let commit = !self.has_ticked || completed || force;
+        let (target, source) = self.target(now, observation, commit);
+        if !commit && target != self.pose {
+            if self.pending_pose.as_deref() != Some(&target) {
+                self.pending_frames =
+                    Arc::from(resolve(&self.actions, &target, &self.plugin, &self.cache).paths);
+                self.pending_pose = Some(target.clone());
+            }
+        } else {
+            self.pending_pose = None;
+            self.pending_frames = Arc::from([]);
+        }
+        let next = if self.actions.iter().any(|action| action.id == target) {
+            target
+        } else {
+            "idle".into()
+        };
+        if commit && (next != self.pose || source != self.current_source) {
+            // A forced transition finishes an idle clip even if the boundary just did so.
+            if force && self.current_source == "idle" {
+                let key = self.idle.clip_key(&self.pose);
+                if key.is_some() {
+                    self.idle.finish(&self.pose, now, key, &mut self.rng);
+                }
+            }
+            self.change_pose(next, source, now);
+        } else {
+            if !self.has_ticked {
+                self.advanced_at = now;
+                self.pose_started_at = now;
+            }
+            self.advance_cursor(now, steps, completed);
+        }
+        self.has_ticked = true;
     }
     fn update_bubbles(&mut self, now: f64, observation: &WorkObservation) -> Option<Value> {
         let routine = routine::evaluate(self.clock.at(now));

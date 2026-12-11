@@ -13,6 +13,8 @@ use serde_json::Value;
 /// Work signals observed after refreshing runtime files.
 #[derive(Debug, PartialEq)]
 pub struct WorkObservation {
+    /// Whether the background monitor reports active tasks.
+    pub background_active: bool,
     /// Leased hook work, including background and hint arbitration.
     pub hook_work: Option<Value>,
     /// Current telemetry pose, including an error pose.
@@ -105,6 +107,7 @@ impl WorkPipeline {
             None => false,
         };
         Ok(WorkObservation {
+            background_active,
             hook_work: active,
             telemetry_pose: telemetry,
             recovering,
@@ -112,6 +115,26 @@ impl WorkPipeline {
             category,
             quota_refreshes,
         })
+    }
+
+    /// Predict a pose without advancing the scheduler.
+    #[must_use]
+    pub fn peek<'a>(
+        &'a self,
+        next: &'a str,
+        now: f64,
+        work: Work<'a>,
+        recovering: bool,
+    ) -> &'a str {
+        self.scheduler.peek(
+            next,
+            now,
+            ScheduleOptions {
+                work,
+                immediate: false,
+                recovering,
+            },
+        )
     }
 
     /// Advance the scheduler only after the caller has selected this priority branch.

@@ -1,4 +1,4 @@
-//! Immediate-mode production tick projection against committed JS traces.
+//! Production tick projections against committed JS traces.
 #![cfg(feature = "oracle")]
 use gc_engine::{
     clock::LocalClock,
@@ -108,6 +108,38 @@ fn file_paths(root: &Path) -> EngineFilePaths {
         hint: root.join("hint.json"),
     }
 }
+fn setup_loop(
+    name: &str,
+    now: f64,
+    single: bool,
+) -> Result<(PathBuf, EngineFilePaths, Engine<Mulberry32>), Box<dyn std::error::Error>> {
+    let plugin = plugin_path().ok_or("plugin location requires HOME or an override")?;
+    let actions = gc_engine::frames::actions::load_actions(&plugin)?;
+    let root = std::env::temp_dir().join(format!("gc-loop-{name}-{}", std::process::id()));
+    let cache = root.join("cache");
+    make_cache(&cache, &actions)?;
+    if single {
+        std::fs::write(
+            cache.join("idle/.manifest.json"),
+            json!({"version":1,"fps":10,"frames":["0.png"]}).to_string(),
+        )?;
+    }
+    let paths = file_paths(&root);
+    let engine = Engine::new(
+        EngineOptions {
+            plugin,
+            cache,
+            files: paths.clone(),
+            saved: json!({}),
+            options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}),
+            environment: json!({}),
+            now,
+            clock: LocalClock::new(jiff::tz::TimeZone::UTC),
+        },
+        Mulberry32::new(1),
+    )?;
+    Ok((root, paths, engine))
+}
 fn plugin_path() -> Option<PathBuf> {
     std::env::var_os("GEMINI_CHAN_PLUGIN_DIR")
         .filter(|v| !v.is_empty())
@@ -117,102 +149,311 @@ fn plugin_path() -> Option<PathBuf> {
                 .map(|home| PathBuf::from(home).join(".gemini/config/plugins/gemini-chan"))
         })
 }
-#[test]
-fn immediate_transition_runs_through_engine_tick() {
-    let fixture: Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/scenarios/transition-immediate.json"
-    ))
-    .unwrap();
-    let vectors: Value = serde_json::from_str(include_str!("vectors/trace.json")).unwrap();
-    let plugin = plugin_path().expect("plugin location requires HOME or an override");
-    let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap_or_else(|error| {
-        panic!("{error}; set GEMINI_CHAN_PLUGIN_DIR to the plugin 1.2.0 directory")
-    });
-    let mut tested = 0;
-    for trace in vectors["traces"]
-        .as_array()
-        .unwrap()
+fn compare_tick(
+    output: &gc_engine::engine::companion::Tick,
+    cache: &Path,
+    expected: &Value,
+    draws: u64,
+    location: (&str, u64, usize),
+) -> Result<(), std::path::StripPrefixError> {
+    let (scenario, seed, index) = location;
+    let frame = output
+        .frame
+        .as_ref()
+        .map(|p| {
+            p.strip_prefix(cache)
+                .map(|rel| format!("cache/{}", rel.display()))
+        })
+        .transpose()?;
+    let pending: Vec<_> = output
+        .pending_frame_paths
         .iter()
-        .filter(|v| v["scenario"] == "transition-immediate.json")
-    {
-        tested += 1;
-        let seed = trace["seed"].as_u64().unwrap();
-        let root = std::env::temp_dir().join(format!("gc-companion-{}-{seed}", std::process::id()));
-        let cache = root.join("cache");
-        make_cache(&cache, &actions).unwrap();
-        let paths = file_paths(&root);
-        let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), saved: json!({}), options: json!({"transitionMode":fixture["transitionMode"],"language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now: fixture["events"][0]["at"].as_f64().unwrap(), clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
-        let init: Value =
-            serde_json::from_str(trace["ndjson"].as_str().unwrap().lines().next().unwrap())
-                .unwrap();
+        .map(|p| {
+            p.strip_prefix(cache)
+                .map(|rel| format!("cache/{}", rel.display()))
+        })
+        .collect::<Result<_, _>>()?;
+    assert_eq!(
+        Some(output.at),
+        expected["at"].as_f64(),
+        "scenario {scenario} seed {seed} row {index} field at"
+    );
+    for (key, actual) in [
+        ("pendingFramePaths", json!(pending)),
+        ("randomCalls", json!(draws)),
+        ("pose", json!(output.pose)),
+        ("pendingPose", json!(output.pending_pose)),
+        ("bubble", json!(output.bubble)),
+        ("working", json!(output.working)),
+        ("activeWorkCategory", json!(output.active_work_category)),
+        ("frame", json!(frame)),
+        ("frameIndex", json!(output.frame_index)),
+        ("frameCount", json!(output.frame_count)),
+    ] {
         assert_eq!(
-            engine.rng.calls(),
-            init["randomCalls"].as_u64().unwrap(),
-            "scenario transition-immediate.json seed {seed} init field randomCalls"
+            actual, expected[key],
+            "scenario {scenario} seed {seed} row {index} field {key}"
         );
-        let rows: Vec<Value> = trace["ndjson"]
-            .as_str()
-            .unwrap()
-            .lines()
-            .map(|s| serde_json::from_str(s).unwrap())
-            .filter(|v: &Value| v.get("call").is_none())
-            .collect();
-        let mut index = 0;
-        for event in fixture["events"].as_array().unwrap() {
-            let now = event["at"].as_f64().unwrap();
-            match event["type"].as_str().unwrap() {
-                "hook" => put_hook(&root, &paths.hook, event, now).unwrap(),
-                "tick" => {
-                    let before = engine.rng.calls();
-                    let output = engine.tick(now, &mut |_, _| false).unwrap();
-                    let draws = engine.rng.calls() - before;
-                    let frame = output
-                        .frame
-                        .as_ref()
-                        .map(|p| format!("cache/{}", p.strip_prefix(&cache).unwrap().display()));
-                    let expected = &rows[index];
-                    assert_eq!(
-                        output.at,
-                        expected["at"].as_f64().unwrap(),
-                        "scenario transition-immediate.json seed {seed} row {index} field at"
-                    );
-                    for (key, actual) in [
-                        ("randomCalls", json!(draws)),
-                        ("pose", json!(output.pose)),
-                        ("pendingPose", json!(output.pending_pose)),
-                        ("bubble", json!(output.bubble)),
-                        ("working", json!(output.working)),
-                        ("activeWorkCategory", json!(output.active_work_category)),
-                        ("frame", json!(frame)),
-                        ("frameIndex", json!(output.frame_index)),
-                        ("frameCount", json!(output.frame_count)),
-                    ] {
-                        assert_eq!(
-                            actual, expected[key],
-                            "scenario transition-immediate.json seed {seed} row {index} field {key}"
-                        );
-                    }
-                    index += 1;
-                }
-                other => panic!("unexpected event {other}"),
-            }
-        }
-        assert_eq!(index, rows.len());
-        let now = fixture["events"].as_array().unwrap().last().unwrap()["at"]
-            .as_f64()
-            .unwrap()
-            + 100.0;
-        check_fresh_inputs(&mut engine, &paths, now).unwrap();
-        let hook_at = fixture["events"]
+    }
+    Ok(())
+}
+#[test]
+fn transition_traces_run_through_engine_tick() {
+    for (scenario, input) in [
+        (
+            "transition-immediate.json",
+            include_str!("../../../tests/oracle/scenarios/transition-immediate.json"),
+        ),
+        (
+            "transition-loop.json",
+            include_str!("../../../tests/oracle/scenarios/transition-loop.json"),
+        ),
+    ] {
+        let fixture: Value = serde_json::from_str(input).unwrap();
+        let vectors: Value = serde_json::from_str(include_str!("vectors/trace.json")).unwrap();
+        let plugin = plugin_path().expect("plugin location requires HOME or an override");
+        let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap_or_else(|error| {
+            panic!("{error}; set GEMINI_CHAN_PLUGIN_DIR to the plugin 1.2.0 directory")
+        });
+        let mut tested = 0;
+        for trace in vectors["traces"]
             .as_array()
             .unwrap()
             .iter()
-            .find(|event| event["type"] == "hook")
-            .unwrap()["at"]
-            .as_f64()
-            .unwrap();
-        check_expiry(&mut engine, &paths, hook_at).unwrap();
+            .filter(|v| v["scenario"] == scenario)
+        {
+            tested += 1;
+            let seed = trace["seed"].as_u64().unwrap();
+            let root = std::env::temp_dir().join(format!(
+                "gc-companion-{}-{scenario}-{seed}",
+                std::process::id()
+            ));
+            let cache = root.join("cache");
+            make_cache(&cache, &actions).unwrap();
+            let paths = file_paths(&root);
+            let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), saved: json!({}), options: json!({"transitionMode":fixture["transitionMode"],"language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now: fixture["events"][0]["at"].as_f64().unwrap(), clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+            let init: Value =
+                serde_json::from_str(trace["ndjson"].as_str().unwrap().lines().next().unwrap())
+                    .unwrap();
+            assert_eq!(
+                engine.rng.calls(),
+                init["randomCalls"].as_u64().unwrap(),
+                "scenario {scenario} seed {seed} init field randomCalls"
+            );
+            let rows: Vec<Value> = trace["ndjson"]
+                .as_str()
+                .unwrap()
+                .lines()
+                .map(|s| serde_json::from_str(s).unwrap())
+                .filter(|v: &Value| v.get("call").is_none())
+                .collect();
+            let mut index = 0;
+            for event in fixture["events"].as_array().unwrap() {
+                let now = event["at"].as_f64().unwrap();
+                match event["type"].as_str().unwrap() {
+                    "hook" => put_hook(&root, &paths.hook, event, now).unwrap(),
+                    "tick" => {
+                        let before = engine.rng.calls();
+                        let output = engine.tick(now, &mut |_, _| false).unwrap();
+                        let draws = engine.rng.calls() - before;
+                        compare_tick(
+                            &output,
+                            &cache,
+                            &rows[index],
+                            draws,
+                            (scenario, seed, index),
+                        )
+                        .unwrap();
+                        index += 1;
+                    }
+                    other => panic!("unexpected event {other}"),
+                }
+            }
+            assert_eq!(index, rows.len());
+            if scenario == "transition-immediate.json" {
+                let now = fixture["events"].as_array().unwrap().last().unwrap()["at"]
+                    .as_f64()
+                    .unwrap()
+                    + 100.0;
+                check_fresh_inputs(&mut engine, &paths, now).unwrap();
+                let hook_at = fixture["events"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|event| event["type"] == "hook")
+                    .unwrap()["at"]
+                    .as_f64()
+                    .unwrap();
+                check_expiry(&mut engine, &paths, hook_at).unwrap();
+            }
+            std::fs::remove_dir_all(root).unwrap();
+        }
+        assert_eq!(tested, vectors["seeds"].as_array().unwrap().len());
+    }
+}
+
+#[test]
+fn background_start_at_ambient_boundary_matches_js_rng_and_bubble() {
+    // Independent reference: controller-checks/js-force-at-boundary.log, seed 1.
+    let now = 1_780_315_200_000.0;
+    for (offset, draws, bubble) in [
+        (15_900.0, 11, "같이 기다리니까 결과 나올 때 더 떨려 💓"),
+        (
+            16_000.0,
+            12,
+            "로그 올라오는 속도 꽤 빠르지? 지켜보는 중 👀⚡",
+        ),
+    ] {
+        let (root, _, mut engine) = setup_loop(&format!("force-{offset}"), now, false).unwrap();
+        assert_eq!(engine.rng.calls(), 27);
+        let initial = engine.tick(now, &mut |_, _| false).unwrap();
+        assert_eq!(initial.pose, "idle");
+        assert_eq!(engine.rng.calls(), 29);
+        let ambient = engine.tick(now + 11_000.0, &mut |_, _| false).unwrap();
+        assert_eq!(ambient.pose, "noon_wrist_stretch");
+        assert_eq!(engine.rng.calls(), 41);
+        let before = engine.rng.calls();
+        let result = engine.tick(now + offset, &mut |_, _| true).unwrap();
+        assert_eq!(result.pose, "running", "offset {offset}");
+        assert_eq!(result.frame_index, 0, "offset {offset}");
+        assert_eq!(engine.rng.calls() - before, draws, "offset {offset}");
+        assert_eq!(
+            result.bubble.as_ref().and_then(|b| b["text"].as_str()),
+            Some(bubble),
+            "offset {offset}"
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
-    assert_eq!(tested, vectors["seeds"].as_array().unwrap().len());
+}
+#[test]
+fn loop_first_tick_commits_work_after_delayed_start() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("first", now, false).unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),
+        now + 1000.0,
+    )
+    .unwrap();
+    let tick = engine.tick(now + 1000.0, &mut |_, _| false).unwrap();
+    assert_eq!(tick.pose, "coding");
+    assert_eq!(tick.frame_index, 0);
+    assert!(tick.pending_pose.is_none());
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn loop_pending_target_replaced_without_reloading_unchanged_paths() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("pending", now, false).unwrap();
+    engine.tick(now, &mut |_, _| false).unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"first","turnId":"turn"}}),
+        now + 100.0,
+    )
+    .unwrap();
+    let first = engine.tick(now + 100.0, &mut |_, _| false).unwrap();
+    let repeat = engine.tick(now + 200.0, &mut |_, _| false).unwrap();
+    assert_eq!(first.pose, "idle");
+    assert_eq!(first.pending_pose.as_deref(), Some("coding"));
+    assert!(std::sync::Arc::ptr_eq(
+        &first.pending_frame_paths,
+        &repeat.pending_frame_paths
+    ));
+    put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"searching","eventId":"next","turnId":"turn"}}), now + 300.0).unwrap();
+    let replacement = engine.tick(now + 300.0, &mut |_, _| false).unwrap();
+    assert_eq!(replacement.pose, "idle");
+    assert_eq!(replacement.pending_pose.as_deref(), Some("searching"));
+    assert!(
+        replacement
+            .pending_frame_paths
+            .iter()
+            .all(|p| p.parent().is_some_and(|p| p.ends_with("searching")))
+    );
+    assert!(!std::sync::Arc::ptr_eq(
+        &first.pending_frame_paths,
+        &replacement.pending_frame_paths
+    ));
+    let committed = engine.tick(now + 5000.0, &mut |_, _| false).unwrap();
+    assert_eq!(committed.pose, "searching");
+    assert!(committed.pending_pose.is_none());
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn loop_single_frame_waits_minimum_boundary() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("single", now, true).unwrap();
+    assert_eq!(
+        engine
+            .tick(now + 1000.0, &mut |_, _| false)
+            .unwrap()
+            .frame_count,
+        1
+    );
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),
+        now + 1100.0,
+    )
+    .unwrap();
+    let before = engine.tick(now + 1449.0, &mut |_, _| false).unwrap();
+    assert_eq!(before.pose, "idle");
+    assert_eq!(before.pending_pose.as_deref(), Some("coding"));
+    let at = engine.tick(now + 1450.0, &mut |_, _| false).unwrap();
+    assert_eq!(at.pose, "coding");
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn loop_expired_work_waits_for_boundary() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("expiry", now, false).unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),
+        now - 89_900.0,
+    )
+    .unwrap();
+    assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "coding");
+    let expired = engine.tick(now + 100.0, &mut |_, _| false).unwrap();
+    assert!(!expired.working);
+    assert_eq!(expired.pose, "coding");
+    assert!(expired.pending_pose.is_some());
+    let committed = engine.tick(now + 5000.0, &mut |_, _| false).unwrap();
+    assert_ne!(committed.pose, "coding");
+    assert!(committed.pending_pose.is_none());
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn loop_background_start_and_new_idle_telemetry_preempt() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("preempt", now, false).unwrap();
+    engine.tick(now, &mut |_, _| false).unwrap();
+    let background = engine.tick(now + 100.0, &mut |_, _| true).unwrap();
+    assert_eq!(background.pose, "running");
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),
+        now + 200.0,
+    )
+    .unwrap();
+    let pending = engine.tick(now + 200.0, &mut |_, _| false).unwrap();
+    assert_eq!(pending.pose, "running");
+    assert_eq!(pending.pending_pose.as_deref(), Some("coding"));
+    let work = engine.tick(now + 5100.0, &mut |_, _| false).unwrap();
+    assert_eq!(work.pose, "coding");
+    std::fs::write(
+        &paths.telemetry,
+        json!({"updatedAt":now + 5200.0,"agent_state":"idle","conversation_id":"conv"}).to_string(),
+    )
+    .unwrap();
+    let cancelled = engine.tick(now + 5200.0, &mut |_, _| false).unwrap();
+    assert!(!cancelled.working);
+    assert_eq!(cancelled.pose, "idle");
+    assert!(cancelled.pending_pose.is_none());
+    std::fs::remove_dir_all(root).unwrap();
 }
