@@ -343,7 +343,7 @@
     }
   ],
   "conversions": {
-    "0": 946652400000,
+    "0": 946684800000,
     "null": null,
     "garbage": null,
     "2024-01-01T00:00:00Z": 1704067200000,
@@ -496,6 +496,336 @@
         "toString": 0
       },
       "lang": "zh",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "ko",
+      "result": null,
+      "error": true
+    }
+  ],
+  "endToEnd": [
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "en",
+      "result": "Resets in 47d 1h",
+      "error": false
+    },
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "zh",
+      "result": "47 天 1 小时后重置",
+      "error": false
+    },
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "ja",
+      "result": "あと 47日1時間 でリセット",
+      "error": false
+    },
+    {
+      "input": "2024-01-01T00:00:00Z",
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": "2024-1-1",
+      "lang": "en",
+      "result": "Resets in 47d 1h",
+      "error": false
+    },
+    {
+      "input": "2024-1-1",
+      "lang": "zh",
+      "result": "47 天 1 小时后重置",
+      "error": false
+    },
+    {
+      "input": "2024-1-1",
+      "lang": "ja",
+      "result": "あと 47日1時間 でリセット",
+      "error": false
+    },
+    {
+      "input": "2024-1-1",
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": "01/02/2024",
+      "lang": "en",
+      "result": "Resets in 48d 1h",
+      "error": false
+    },
+    {
+      "input": "01/02/2024",
+      "lang": "zh",
+      "result": "48 天 1 小时后重置",
+      "error": false
+    },
+    {
+      "input": "01/02/2024",
+      "lang": "ja",
+      "result": "あと 48日1時間 でリセット",
+      "error": false
+    },
+    {
+      "input": "01/02/2024",
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": "02 Jan 2024 12:00 GMT",
+      "lang": "en",
+      "result": "Resets in 48d 13h",
+      "error": false
+    },
+    {
+      "input": "02 Jan 2024 12:00 GMT",
+      "lang": "zh",
+      "result": "48 天 13 小时后重置",
+      "error": false
+    },
+    {
+      "input": "02 Jan 2024 12:00 GMT",
+      "lang": "ja",
+      "result": "あと 48日13時間 でリセット",
+      "error": false
+    },
+    {
+      "input": "02 Jan 2024 12:00 GMT",
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": "Jan 2 2024 3:04 PM",
+      "lang": "en",
+      "result": "Resets in 48d 16h",
+      "error": false
+    },
+    {
+      "input": "Jan 2 2024 3:04 PM",
+      "lang": "zh",
+      "result": "48 天 16 小时后重置",
+      "error": false
+    },
+    {
+      "input": "Jan 2 2024 3:04 PM",
+      "lang": "ja",
+      "result": "あと 48日16時間 でリセット",
+      "error": false
+    },
+    {
+      "input": "Jan 2 2024 3:04 PM",
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": "garbage",
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "garbage",
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "garbage",
+      "lang": "ja",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "garbage",
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": "0",
+      "lang": "en",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": "0",
+      "lang": "zh",
+      "result": "等待重置",
+      "error": false
+    },
+    {
+      "input": "0",
+      "lang": "ja",
+      "result": "リセット待ち",
+      "error": false
+    },
+    {
+      "input": "0",
+      "lang": "ko",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": null,
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": null,
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": null,
+      "lang": "ja",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": null,
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "en",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "zh",
+      "result": "等待重置",
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "ja",
+      "result": "リセット待ち",
+      "error": false
+    },
+    {
+      "input": 0,
+      "lang": "ko",
+      "result": "Reset due",
+      "error": false
+    },
+    {
+      "input": true,
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": true,
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": true,
+      "lang": "ja",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": true,
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {},
+      "lang": "en",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {},
+      "lang": "zh",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {},
+      "lang": "ja",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": {},
+      "lang": "ko",
+      "result": null,
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01"
+      ],
+      "lang": "en",
+      "result": "Resets in 47d 1h",
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01"
+      ],
+      "lang": "zh",
+      "result": "47 天 1 小时后重置",
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01"
+      ],
+      "lang": "ja",
+      "result": "あと 47日1時間 でリセット",
+      "error": false
+    },
+    {
+      "input": [
+        "2024-01-01"
+      ],
+      "lang": "ko",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "en",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "zh",
+      "result": null,
+      "error": true
+    },
+    {
+      "input": {
+        "toString": 0
+      },
+      "lang": "ja",
       "result": null,
       "error": true
     },

@@ -35,6 +35,21 @@ fn quota_format_should_match_node_rounding_and_countdown_boundaries() {
             assert_eq!(actual.unwrap().as_deref(), row["result"].as_str(), "{row}");
         }
     }
+    for row in data["endToEnd"].as_array().unwrap() {
+        let parser =
+            |s: &str| gc_engine::upstream::date_parse::parse_in_zone(s, &jiff::tz::TimeZone::UTC);
+        let actual = format_countdown_with(
+            &row["input"],
+            1_700_000_000_000.0,
+            row["lang"].as_str().unwrap(),
+            &parser,
+        );
+        if row["error"].as_bool().unwrap() {
+            assert!(actual.is_err(), "{row}");
+        } else {
+            assert_eq!(actual.unwrap().as_deref(), row["result"].as_str(), "{row}");
+        }
+    }
     for row in data["countdowns"].as_array().unwrap() {
         assert_eq!(
             format_countdown_ms(

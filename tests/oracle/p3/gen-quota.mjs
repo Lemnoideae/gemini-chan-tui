@@ -21,5 +21,12 @@ for (const reset_time of dates) for (const remaining_fraction of [0,0.1,0.4,1,-1
  payloads.push({status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets}]}}});
 }
 const parses=payloads.map(payload=>({payload,result:m.parseQuota(payload)}));
-const output=JSON.stringify({rows,fresh,signals,parses,parsedDates},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota.json');
+// Exercise the real Rust parser through parseQuota, rather than the canned date map.
+process.env.TZ='UTC';
+const endToEnd=[];
+for(const reset_time of ['2024-01-01T00:00:00Z','2024-01-01','2024-1-1','01/02/2024','02 Jan 2024 12:00 GMT','Jan 2 2024 3:04 PM','garbage','0',null,0,{},['2024-01-01']]) {
+ const payload={status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets:[{id:'gemini-weekly',remaining_fraction:0.5,reset_time}]}]}}};
+ endToEnd.push({payload,result:m.parseQuota(payload)});
+}
+const output=JSON.stringify({rows,fresh,signals,parses,parsedDates,endToEnd},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quota vectors differ');console.log('quota vectors OK');}else{writeFileSync(dest,output);console.log('wrote quota vectors');}
