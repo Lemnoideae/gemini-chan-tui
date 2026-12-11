@@ -141,6 +141,102 @@ pub fn pick_ambient<'a>(
     }
     pool.last().copied()
 }
+fn same_js_id(a: Option<&serde_json::Value>, b: Option<&serde_json::Value>) -> bool {
+    use serde_json::Value;
+    match (a, b) {
+        (None, None) => true,
+        (Some(Value::Array(_) | Value::Object(_)), Some(other)) => std::ptr::eq(a.unwrap(), other),
+        (Some(Value::Number(a)), Some(Value::Number(b))) => a.as_f64() == b.as_f64(),
+        (Some(a), Some(b)) => a == b,
+        _ => false,
+    }
+}
+
+/// Select an action from plugin JSON, retaining the identity of composite IDs.
+///
+/// `last` is the previous action's original `id` reference, or `None` for JS
+/// `undefined`. The returned reference points into `actions`.
+///
+/// # Errors
+/// Returns an error if an action ID cannot be converted to a JavaScript property key.
+pub fn pick_ambient_actions<'a>(
+    actions: &'a [serde_json::Value],
+    routine: &Routine,
+    near_edge: bool,
+    quota_tier: &str,
+    last: Option<&serde_json::Value>,
+    rng: &mut impl Rng,
+) -> Result<Option<&'a serde_json::Value>, gc_core::js::TypeError> {
+    let available: Vec<_> = actions
+        .iter()
+        .filter(|action| {
+            let id = action.get("id").and_then(serde_json::Value::as_str);
+            (id != Some("edge_peek") || near_edge)
+                && (id != Some("quota_half") || quota_tier == "half")
+                && id != Some("pet_nuzzle")
+        })
+        .collect();
+    let alternatives: Vec<_> = available
+        .iter()
+        .copied()
+        .filter(|action| !same_js_id(action.get("id"), last))
+        .collect();
+    let pool = if alternatives.is_empty() {
+        &available
+    } else {
+        &alternatives
+    };
+    if pool.is_empty() {
+        return Ok(None);
+    }
+    let mut weighted = Vec::with_capacity(pool.len());
+    let mut non_numeric = false;
+    for action in pool {
+        let id = action.get("id");
+        let exact = id.and_then(serde_json::Value::as_str);
+        let special = matches!(exact, Some("edge_peek" | "quota_half"))
+            || (exact == Some("noon_wrist_stretch") && routine.is_noon_window);
+        let amount = if special {
+            weight(exact.unwrap_or_default(), routine)
+        } else if matches!(routine.slot, "morning" | "evening" | "late_night") {
+            let key = id.map_or_else(|| Ok("undefined".to_owned()), gc_core::js::to_string)?;
+            if [
+                "constructor",
+                "__defineGetter__",
+                "__defineSetter__",
+                "hasOwnProperty",
+                "__lookupGetter__",
+                "__lookupSetter__",
+                "isPrototypeOf",
+                "propertyIsEnumerable",
+                "toString",
+                "valueOf",
+                "__proto__",
+                "toLocaleString",
+            ]
+            .contains(&key.as_str())
+            {
+                non_numeric = true;
+            }
+            weight(&key, routine)
+        } else {
+            1.0
+        };
+        weighted.push((*action, amount));
+    }
+    let mut draw = rng.next_f64() * weighted.iter().map(|(_, w)| *w).sum::<f64>();
+    if non_numeric {
+        draw = f64::NAN;
+    }
+    for (action, amount) in &weighted {
+        draw -= amount;
+        if draw < 0.0 {
+            return Ok(Some(action));
+        }
+    }
+    Ok(pool.last().copied())
+}
+
 /// Select a transition clip at a sleep-state edge.
 #[must_use]
 pub fn sleep_edge<'a>(
