@@ -1,4 +1,4 @@
-//! Boundaries for host-dependent input; implementations arrive in WP-E.
+//! Host-dependent input boundaries and their standalone source implementations.
 
 pub mod background;
 pub mod context;
