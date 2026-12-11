@@ -74838,5 +74838,1807 @@
       "input": "9999-11-15T02:30:00",
       "output": 253398249000000
     }
+  ],
+  "boundary": [
+    {
+      "zone": "UTC",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-20T00:30:00",
+      "output": -8639999998200000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-20T01:30:00",
+      "output": -8639999994600000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999969400000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999955000000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999933400000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999915400000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999911800000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999908200000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999883000000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999868600000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999847000000
+    },
+    {
+      "zone": "UTC",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999829000000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999915400000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999919000000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999944200000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999958600000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999980200000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999998200000
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-13T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-13T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-13T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "UTC",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-19T23:30:00",
+      "output": -8639999984038000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-20T00:30:00",
+      "output": -8639999980438000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-20T01:30:00",
+      "output": -8639999976838000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999951638000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999937238000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999915638000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999897638000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999894038000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999890438000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999865238000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999850838000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999829238000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999811238000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999929800000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999933400000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999958600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999973000000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999994600000
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-12T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-13T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-13T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-13T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/New_York",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-20T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-20T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999999872000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999985472000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999963872000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999945872000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999942272000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999938672000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999913472000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999899072000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999877472000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999859472000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999883000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999886600000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999911800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999926200000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999947800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999965800000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-13T00:30:00",
+      "output": 8639999969400000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-13T01:30:00",
+      "output": 8639999973000000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-13T08:30:00",
+      "output": 8639999998200000
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Asia/Seoul",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-20T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-20T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-20T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-20T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999978584000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999960584000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999956984000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999953384000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999928184000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999913784000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999892184000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999874184000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999868600000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999872200000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999897400000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999911800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999933400000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999951400000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-13T00:30:00",
+      "output": 8639999955000000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-13T01:30:00",
+      "output": 8639999958600000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-13T08:30:00",
+      "output": 8639999983800000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-13T12:30:00",
+      "output": 8639999998200000
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Apia",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-19T23:30:00",
+      "output": -8639999984835000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-20T00:30:00",
+      "output": -8639999981235000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-20T01:30:00",
+      "output": -8639999977635000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999952435000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999938035000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999916435000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999898435000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999894835000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999891235000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999866035000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999851635000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999830035000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999812035000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999926200000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999929800000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999955000000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999969400000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999991000000
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-12T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-13T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-13T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-13T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "America/Santiago",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-19T23:30:00",
+      "output": -8639999999980000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-20T00:30:00",
+      "output": -8639999996380000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-20T01:30:00",
+      "output": -8639999992780000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999967580000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999953180000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999931580000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999913580000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999909980000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999906380000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999881180000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999866780000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999845180000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999827180000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999915400000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999919000000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999944200000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999958600000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999980200000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999998200000
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-13T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-13T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-13T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Africa/Casablanca",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-20T00:30:00",
+      "output": -8639999996679000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-20T01:30:00",
+      "output": -8639999993079000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999967879000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999953479000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999931879000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999913879000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999910279000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999906679000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999881479000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999867079000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999845479000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999827479000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999911800000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999915400000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999940600000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999955000000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999976600000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999994600000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-13T00:30:00",
+      "output": 8639999998200000
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-13T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-13T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Europe/Dublin",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-20T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-20T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-20T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999993180000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999971580000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999953580000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999949980000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999946380000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999921180000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999906780000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999885180000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999867180000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999877600000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999881200000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999906400000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999920800000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999942400000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999960400000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-13T00:30:00",
+      "output": 8639999964000000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-13T01:30:00",
+      "output": 8639999967600000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-13T08:30:00",
+      "output": 8639999992800000
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Australia/Lord_Howe",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-20T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-20T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-20T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999999028000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999977428000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999959428000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999955828000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999952228000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999927028000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999912628000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999891028000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999873028000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999869500000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999873100000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999898300000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999912700000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999934300000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999952300000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-13T00:30:00",
+      "output": 8639999955900000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-13T01:30:00",
+      "output": 8639999959500000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-13T08:30:00",
+      "output": 8639999984700000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-13T12:30:00",
+      "output": 8639999999100000
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Pacific/Chatham",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-19T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-19T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-19T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-19T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-19T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-19T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-20T00:30:00",
+      "output": -8639999998200000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-20T01:30:00",
+      "output": -8639999994600000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-20T08:30:00",
+      "output": -8639999969400000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-20T12:30:00",
+      "output": -8639999955000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-20T18:30:00",
+      "output": -8639999933400000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-20T23:30:00",
+      "output": -8639999915400000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-21T00:30:00",
+      "output": -8639999911800000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-21T01:30:00",
+      "output": -8639999908200000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-21T08:30:00",
+      "output": -8639999883000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-21T12:30:00",
+      "output": -8639999868600000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-21T18:30:00",
+      "output": -8639999847000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "-271821-04-21T23:30:00",
+      "output": -8639999829000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-12T00:30:00",
+      "output": 8639999908200000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-12T01:30:00",
+      "output": 8639999911800000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-12T08:30:00",
+      "output": 8639999937000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-12T12:30:00",
+      "output": 8639999951400000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-12T18:30:00",
+      "output": 8639999973000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-12T23:30:00",
+      "output": 8639999991000000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-13T00:30:00",
+      "output": 8639999994600000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-13T01:30:00",
+      "output": 8639999998200000
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-13T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-13T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-13T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-13T23:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-14T00:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-14T01:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-14T08:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-14T12:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-14T18:30:00",
+      "output": null
+    },
+    {
+      "zone": "Antarctica/Troll",
+      "input": "+275760-09-14T23:30:00",
+      "output": null
+    }
   ]
 }

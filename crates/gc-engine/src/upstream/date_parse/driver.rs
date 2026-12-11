@@ -366,7 +366,7 @@ mod tests {
                 "{row}"
             );
         }
-        for kind in ["local", "slash", "fuzz", "history"] {
+        for kind in ["local", "slash", "fuzz", "history", "boundary"] {
             let mut current = String::new();
             let mut zone = jiff::tz::TimeZone::UTC;
             for row in data[kind].as_array().unwrap() {
