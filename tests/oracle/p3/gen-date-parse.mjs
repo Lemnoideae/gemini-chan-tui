@@ -24,5 +24,14 @@ slashStrings.push('1/1/2024 12:00Z+0900','1/1/2024 12:00z-08:00','1/1/2024 12:00
 for(const fraction of ['1','01','001','0001','123456789','000000000000000000123456789','000000000000000000999999999','00000000001','0000000000000000']) for(const hour of ['00','24']) for(const prefix of ['2024-01-01T','2024-01-01 ','1/1/2024 ']) slashStrings.push(`${prefix}${hour}:00:00.${fraction}Z`);
 for(let n=0;n<100;n++){slashStrings.push(String(n),`${n}/1/1`,`1/1/${n}`,`Jan ${n} 2024`);}
 for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']) {process.env.TZ=zone; for(const input of slashStrings){const value=Date.parse(input);slash.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local,slash},null,2)+'\n';
+// Deterministic mixed-token date strings exercise ES5-to-legacy handoff and scanner state.
+const atoms=['0','1','12','31','49','99','2024','0000','000000','275760','123456789012','Jan','January','UT','UTC','GMT','Z','EST','PM','AM','T','xyz','☃','', '(x)', '(nested(y))', ')'];
+const separators=['',' ','/','-',':','.',',','+','  ','\u2028'];
+let seed=0x7134ab29;
+/** @param {number} length */ const choose=length=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%length;};
+const inputs=[];
+for(let i=0;i<1500;i++) { let input=atoms[choose(atoms.length)]; for(let j=0,n=2+choose(4);j<n;j++)input+=separators[choose(separators.length)]+atoms[choose(atoms.length)]; inputs.push(input); }
+const fuzz=[];
+for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']) {process.env.TZ=zone; for(const input of inputs){const value=Date.parse(input);fuzz.push({zone,input,output:Number.isFinite(value)?value:null});}}
+const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local,slash,fuzz},null,2)+'\n';
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('date parse vectors differ');console.log('date parse vectors OK');}else{writeFileSync(dest,output);console.log('wrote date parse vectors');}

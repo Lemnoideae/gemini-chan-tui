@@ -172,10 +172,122 @@ fn scan_iso_time(scan: &mut Scanner, out: &mut Components) -> Result<(), ()> {
     Ok(())
 }
 
+// Continue the ES5 scanner's first unhandled token using V8's legacy rules.
+fn scan_legacy(scan: &mut Scanner, out: &mut Components, first: Token) -> Result<(), ()> {
+    let mut token = first;
+    let mut read_number = !out.day.is_empty();
+    while token != Token::End {
+        match token {
+            Token::Number { value, .. } => {
+                read_number = true;
+                let n = i32::try_from(value).map_err(|_| ())?;
+                if scan.skip(b':') {
+                    if scan.skip(b':') {
+                        if !out.time.is_empty() {
+                            return Err(());
+                        }
+                        out.time.add(n);
+                        out.time.add(0);
+                    } else {
+                        if !out.time.add(n) {
+                            return Err(());
+                        }
+                        scan.skip(b'.');
+                    }
+                } else if scan.skip(b'.') && out.time.expecting(n) {
+                    out.time.add(n);
+                    let Token::Number { value, width } = scan.next() else {
+                        return Err(());
+                    };
+                    let ms = match width.min(9) {
+                        1 => value * 100,
+                        2 => value * 10,
+                        width => value / 10_u32.pow(u32::try_from(width - 3).map_err(|_| ())?),
+                    };
+                    out.time.add_final(i32::try_from(ms).map_err(|_| ())?);
+                } else if out.zone.expecting(n) {
+                    out.zone.minute = Some(value);
+                } else if out.time.expecting(n) {
+                    out.time.add_final(n);
+                    if !matches!(
+                        scan.peek,
+                        Token::End
+                            | Token::Space
+                            | Token::Symbol(0x2b | 0x2d)
+                            | Token::Word {
+                                keyword: Keyword::Zone(0),
+                                width: 1
+                            }
+                    ) {
+                        return Err(());
+                    }
+                } else {
+                    if !out.day.add(n) {
+                        return Err(());
+                    }
+                    scan.skip(b'-');
+                }
+            }
+            Token::Word { keyword, .. } => match keyword {
+                Keyword::Meridiem(value) if !out.time.is_empty() => {
+                    out.time.hour_offset = Some(i32::from(value));
+                }
+                Keyword::Month(month) => {
+                    out.day.named_month = Some(i32::from(month));
+                    scan.skip(b'-');
+                }
+                Keyword::Zone(value) if read_number => out.zone.set(i32::from(value)),
+                _ => {
+                    if read_number || matches!(scan.peek, Token::Number { .. }) {
+                        return Err(());
+                    }
+                }
+            },
+            Token::Symbol(sign @ (0x2b | 0x2d)) if out.zone.is_utc() || !out.time.is_empty() => {
+                out.zone.sign = Some(if sign == 0x2d { -1 } else { 1 });
+                let (n, width) = match scan.peek {
+                    Token::Number { value, width } => {
+                        scan.next();
+                        (value, width)
+                    }
+                    _ => (0, 0),
+                };
+                read_number = true;
+                if scan.peek == Token::Symbol(u16::from(b':')) {
+                    out.zone.hour = Some(n);
+                    out.zone.minute = None;
+                } else if (1..=2).contains(&width) {
+                    out.zone.hour = Some(n);
+                    out.zone.minute = Some(0);
+                } else if (3..=4).contains(&width) {
+                    out.zone.hour = Some(n / 100);
+                    out.zone.minute = Some(n % 100);
+                } else {
+                    return Err(());
+                }
+            }
+            Token::Symbol(0x2b | 0x2d | 0x29) if read_number => return Err(()),
+            Token::Symbol(_) | Token::Space | Token::Unknown => (),
+            Token::End => unreachable!(),
+        }
+        token = scan.next();
+    }
+    Ok(())
+}
+
+fn scan_components(input: &str) -> Result<Components, ()> {
+    let mut scan = Scanner::new(input);
+    let mut out = Components::default();
+    if let Some(first) = scan_es5(&mut scan, &mut out)? {
+        scan_legacy(&mut scan, &mut out, first)?;
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::lexer::Token;
-    use super::{Components, Scanner, scan_es5};
+    use super::{Components, Scanner, scan_components, scan_es5};
     #[test]
     fn completed_explicit_iso_cases_match_node_vectors() {
         let data: serde_json::Value =
@@ -209,6 +321,88 @@ mod tests {
             count += 1;
         }
         assert!(count >= 15);
+    }
+
+    #[test]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "TimeClip integers are exactly representable"
+    )]
+    fn all_existing_node_date_vectors_match_experimental_scanner() {
+        fn parse(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
+            let out = scan_components(input).ok()?;
+            let (year, month, day) = out.day.finish()?;
+            // Even the largest V8 zone offset cannot bring such years into TimeClip.
+            if !(-999_999..=999_999).contains(&year) {
+                return None;
+            }
+            let [hour, minute, second, milli] = out.time.finish()?;
+            let offset = out.zone.finish().ok()?;
+            let ms = if let Some(offset) = offset {
+                let date = super::super::days_from_civil(
+                    i64::from(year),
+                    i64::from(month),
+                    i64::from(day),
+                );
+                let time = i64::from(((hour * 60 + minute) * 60 + second) * 1000 + milli);
+                let ms = date * 86_400_000 + time - i64::from(offset) * 1000;
+                if ms.abs() > 8_640_000_000_000_000 {
+                    return None;
+                }
+                ms as f64
+            } else {
+                let y = if year < 0 {
+                    format!("-{:06}", -year)
+                } else if year > 9999 {
+                    format!("+{year:06}")
+                } else {
+                    format!("{year:04}")
+                };
+                super::super::parse_iso_in_zone(
+                    &format!(
+                        "{y}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}"
+                    ),
+                    zone,
+                )?
+            };
+            Some(ms)
+        }
+        let data: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tests/vectors/date-parse.json")).unwrap();
+        for row in data["rows"].as_array().unwrap() {
+            assert_eq!(
+                parse(row["input"].as_str().unwrap(), &jiff::tz::TimeZone::UTC),
+                row["output"].as_f64(),
+                "{row}"
+            );
+        }
+        for kind in ["local", "slash", "fuzz"] {
+            let mut current = String::new();
+            let mut zone = jiff::tz::TimeZone::UTC;
+            for row in data[kind].as_array().unwrap() {
+                let name = row["zone"].as_str().unwrap();
+                if name != current {
+                    current = name.to_owned();
+                    zone = jiff::tz::TimeZone::get(name).unwrap();
+                }
+                assert_eq!(
+                    parse(row["input"].as_str().unwrap(), &zone),
+                    row["output"].as_f64(),
+                    "{row}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn legacy_composition_handles_named_months_and_offsets() {
+        let out = scan_components("1/1/2024 January").unwrap();
+        assert_eq!(out.day.finish(), Some((2001, 1, 1)));
+        let out = scan_components("1/1/2024 12:00 UT+09:00").unwrap();
+        assert_eq!(out.day.finish(), Some((2024, 1, 1)));
+        assert_eq!(out.time.finish(), Some([12, 0, 0, 0]));
+        assert_eq!(out.zone.finish(), Ok(Some(32_400)));
+        assert!(scan_components("1/1/2024 extra").is_err());
     }
 
     #[test]
