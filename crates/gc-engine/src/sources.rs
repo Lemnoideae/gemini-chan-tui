@@ -3,6 +3,7 @@
 pub mod background;
 pub mod greeting;
 pub mod presence;
+pub mod quota_poller;
 pub mod runtime;
 
 use serde_json::Value;
