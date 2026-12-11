@@ -1,0 +1,232 @@
+{
+  "rows": [
+    {
+      "now": 0,
+      "running": true,
+      "hint": null,
+      "probe": false,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 100,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 100,
+        "tasksDirHint": "/tmp/tasks"
+      },
+      "probe": false,
+      "output": true,
+      "probes": [
+        {
+          "tasksDirHint": "/tmp/tasks",
+          "backgroundStartedAt": 100,
+          "now": 100
+        }
+      ]
+    },
+    {
+      "now": 1000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 100
+      },
+      "probe": true,
+      "output": true,
+      "probes": []
+    },
+    {
+      "now": 2100,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 100
+      },
+      "probe": true,
+      "output": true,
+      "probes": [
+        {
+          "tasksDirHint": null,
+          "backgroundStartedAt": 100,
+          "now": 2100
+        }
+      ]
+    },
+    {
+      "now": 30100,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 100
+      },
+      "probe": false,
+      "output": false,
+      "probes": [
+        {
+          "tasksDirHint": null,
+          "backgroundStartedAt": 100,
+          "now": 30100
+        }
+      ]
+    },
+    {
+      "now": 31000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 100
+      },
+      "probe": true,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 32000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 32000
+      },
+      "probe": true,
+      "output": true,
+      "probes": [
+        {
+          "tasksDirHint": null,
+          "backgroundStartedAt": 32000,
+          "now": 32000
+        }
+      ]
+    },
+    {
+      "now": 32100,
+      "running": true,
+      "hint": {
+        "event": "Stop",
+        "fullyIdle": false,
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 32000
+      },
+      "probe": true,
+      "output": true,
+      "probes": []
+    },
+    {
+      "now": 32200,
+      "running": true,
+      "hint": {
+        "event": "Stop",
+        "fullyIdle": true,
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 32000
+      },
+      "probe": true,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 33000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 32000
+      },
+      "probe": true,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 34000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 34000
+      },
+      "probe": true,
+      "output": true,
+      "probes": [
+        {
+          "tasksDirHint": null,
+          "backgroundStartedAt": 34000,
+          "now": 34000
+        }
+      ]
+    },
+    {
+      "now": 34001,
+      "running": false,
+      "hint": null,
+      "probe": true,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 35000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 35000
+      },
+      "probe": true,
+      "output": true,
+      "probes": [
+        {
+          "tasksDirHint": null,
+          "backgroundStartedAt": 35000,
+          "now": 35000
+        }
+      ]
+    },
+    {
+      "now": 635000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 35000
+      },
+      "probe": true,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 636000,
+      "running": true,
+      "hint": {
+        "event": "SessionStart",
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 636000
+      },
+      "probe": true,
+      "output": false,
+      "probes": []
+    },
+    {
+      "now": 637000,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": true,
+        "backgroundStartedAt": 637000
+      },
+      "probe": true,
+      "output": true,
+      "probes": [
+        {
+          "tasksDirHint": null,
+          "backgroundStartedAt": 637000,
+          "now": 637000
+        }
+      ]
+    },
+    {
+      "now": 637001,
+      "running": true,
+      "hint": {
+        "backgroundTasksActive": false
+      },
+      "probe": true,
+      "output": false,
+      "probes": []
+    }
+  ]
+}
