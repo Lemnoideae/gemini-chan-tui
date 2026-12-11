@@ -10,6 +10,10 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
+    if let Some(rest) = strip_leading_words(input) {
+        // Leading legacy tokens prevent an otherwise ISO-shaped date from defaulting to UTC.
+        return parse_in_zone(&format!("{rest} "), zone);
+    }
     // V8's ES5 scanner consumes the six zero digits before falling back for -000000.
     if let Some(suffix) = input.strip_prefix("-000000")
         && suffix.chars().next().is_none_or(|c| !c.is_ascii_digit())
@@ -85,6 +89,43 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
     }
 }
 
+fn month_name(s: &str) -> Option<usize> {
+    if s.len() < 3 || !s.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return None;
+    }
+    [
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+    ]
+    .iter()
+    .position(|m| s[..3].eq_ignore_ascii_case(m))
+    .map(|i| i + 1)
+}
+
+// Ignore unrecognized leading words, a subset of V8's legacy token rules.
+fn strip_leading_words(input: &str) -> Option<&str> {
+    let mut rest = input;
+    let mut skipped = false;
+    loop {
+        let end = rest
+            .find(|c: char| !c.is_ascii_alphabetic())
+            .unwrap_or(rest.len());
+        if end == 0 || month_name(&rest[..end]).is_some() {
+            break;
+        }
+        let after = &rest[end..];
+        if after.is_empty() || after.starts_with(|c: char| c.is_ascii_digit()) {
+            break;
+        }
+        let trimmed = after.trim_start_matches(|c: char| c.is_ascii_whitespace() || c == ',');
+        if trimmed.len() == after.len() {
+            break;
+        }
+        skipped = true;
+        rest = trimmed;
+    }
+    skipped.then_some(rest)
+}
+
 // Some legacy strings consist of one date component and an optional time zone.
 // Return Err when this is not the single-component form.
 fn parse_single_number(input: &str, zone: &jiff::tz::TimeZone) -> Result<Option<f64>, ()> {
@@ -154,25 +195,31 @@ fn parse_english_month(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
     }
     let first = *fields.get(start)?;
     let second = *fields.get(start + 1)?;
-    let month_number = |s: &str| -> Option<usize> {
-        if s.len() < 3 || !s.bytes().all(|b| b.is_ascii_alphabetic()) {
-            return None;
+    if month_name(first).is_some()
+        && second.contains('-')
+        && second.bytes().all(|b| b.is_ascii_digit() || b == b'-')
+    {
+        let parts = second.split('-').collect::<Vec<_>>();
+        if parts.len() == 3 && parts.iter().all(|s| !s.is_empty()) {
+            return parse_in_zone(
+                &format!(
+                    "{first} {} {} {}",
+                    parts[0],
+                    parts[1],
+                    fields[start + 2..].join(" ")
+                ),
+                zone,
+            );
         }
-        [
-            "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
-        ]
-        .iter()
-        .position(|m| s[..3].eq_ignore_ascii_case(m))
-        .map(|i| i + 1)
-    };
+    }
     let numeric = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let (month, leading) = if let Some(month) = month_number(first) {
+    let (month, leading) = if let Some(month) = month_name(first) {
         (month, None)
     } else {
         if !numeric(first) {
             return None;
         }
-        (month_number(second)?, Some(first))
+        (month_name(second)?, Some(first))
     };
     let mut index = start + if leading.is_some() { 2 } else { 1 };
     let after = fields.get(index).copied().filter(|s| numeric(s));
