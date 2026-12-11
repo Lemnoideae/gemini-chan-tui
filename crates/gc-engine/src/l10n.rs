@@ -2,8 +2,129 @@
 
 use crate::{
     clock::LocalClock,
-    upstream::{date_parse, quota_format},
+    upstream::{date_parse, i18n, quota_format},
 };
+use serde_json::Value;
+use std::sync::OnceLock;
+
+fn catalog() -> &'static Value {
+    static DATA: OnceLock<Value> = OnceLock::new();
+    DATA.get_or_init(|| {
+        serde_json::from_str(include_str!("../tests/vectors/l10n-catalog.json"))
+            .unwrap_or(Value::Null)
+    })
+}
+
+/// Translate local UI text and interpolate its named placeholders.
+///
+/// # Errors
+/// Propagates JavaScript string-conversion errors from interpolation values.
+pub fn t(language: &str, key: &str, values: &Value) -> Result<String, gc_core::js::TypeError> {
+    let language = normalize_language(language);
+    let local = catalog()["tuiKeys"].get(key).is_some()
+        || (language == "ko" && catalog()["koKeys"].get(key).is_some());
+    if !local {
+        return i18n::t(if language == "ko" { "en" } else { language }, key, values);
+    }
+    let Some(template) = catalog()["translations"]
+        .get(key)
+        .and_then(|v| v.get(language))
+        .and_then(Value::as_str)
+    else {
+        return i18n::t(if language == "ko" { "en" } else { language }, key, values);
+    };
+    let mut result = String::new();
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        result.push_str(&rest[..open]);
+        rest = &rest[open..];
+        let len = rest
+            .as_bytes()
+            .iter()
+            .skip(1)
+            .take_while(|b| b.is_ascii_alphanumeric() || **b == b'_')
+            .count();
+        if len > 0 && rest.as_bytes().get(len + 1) == Some(&b'}') {
+            if let Some(value) = values.get(&rest[1..=len]) {
+                result.push_str(&gc_core::js::to_string(value)?);
+            } else {
+                result.push_str(&rest[..len + 2]);
+            }
+            rest = &rest[len + 2..];
+        } else {
+            result.push('{');
+            rest = &rest[1..];
+        }
+    }
+    result.push_str(rest);
+    Ok(result)
+}
+
+/// Return the localized label of an action.
+#[must_use]
+pub fn action_label<'a>(
+    language: &str,
+    id: &str,
+    label: Option<&'a str>,
+    now: f64,
+    clock: &LocalClock,
+) -> &'a str {
+    let lang = normalize_language(language);
+    if lang != "ko" {
+        return i18n::action_label(lang, id, label);
+    }
+    if id == "sleeping" {
+        return if sleep_variant(now, clock) == "doze" {
+            "꾸벅꾸벅"
+        } else {
+            "낮잠 자는 중"
+        };
+    }
+    catalog()["actions"]
+        .get(id)
+        .and_then(Value::as_str)
+        .or(label)
+        .unwrap_or("대기 중")
+}
+
+/// Return a localized quota model name.
+///
+/// # Errors
+/// Propagates interpolation conversion errors.
+pub fn quota_name(language: &str, name: &str) -> Result<String, gc_core::js::TypeError> {
+    let lang = normalize_language(language);
+    if lang == "ko" {
+        return Ok(if name.is_empty() {
+            "기본 모델"
+        } else {
+            name
+        }
+        .to_owned());
+    }
+    i18n::quota_name(lang, name)
+}
+
+/// Return the compact localized label for a canonical quota pool.
+#[must_use]
+pub fn quota_pool_label<'a>(language: &str, id: &'a str) -> &'a str {
+    let lang = normalize_language(language);
+    let Some((model, period)) = id.split_once(':') else {
+        return id;
+    };
+    match (model, period, lang) {
+        ("gemini", "weekly", "ko") => "Gemini·주간",
+        ("gemini", "weekly", "en") => "Gemini·Wk",
+        ("gemini", "weekly", "zh") => "Gemini·周",
+        ("gemini", "weekly", _) => "Gemini·週",
+        ("claude", "weekly", "ko") => "Claude·주간",
+        ("claude", "weekly", "en") => "Claude·Wk",
+        ("claude", "weekly", "zh") => "Claude·周",
+        ("claude", "weekly", _) => "Claude·週",
+        ("gemini", "5h", _) => "Gemini·5h",
+        ("claude", "5h", _) => "Claude·5h",
+        _ => id,
+    }
+}
 
 /// Normalize a locale tag to one of the five supported languages.
 #[must_use]

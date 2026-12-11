@@ -39,6 +39,71 @@ fn localization_helpers_should_match_node_for_language_time_and_countdown() {
         assert_eq!(actual.as_deref(), row["output"].as_str(), "{row}");
     }
 }
+#[test]
+fn localization_catalog_should_match_node_for_translations_and_action_labels() {
+    let data: Value =
+        serde_json::from_str(include_str!("vectors/l10n-catalog-tests.json")).unwrap();
+    for row in data["tests"].as_array().unwrap() {
+        assert_eq!(
+            l10n::t(
+                row["lang"].as_str().unwrap(),
+                row["key"].as_str().unwrap(),
+                &row["values"]
+            )
+            .unwrap(),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
+    let clock = LocalClock::new(jiff::tz::TimeZone::UTC);
+    for row in data["actionTests"].as_array().unwrap() {
+        assert_eq!(
+            l10n::action_label(
+                row["lang"].as_str().unwrap(),
+                row["id"].as_str().unwrap(),
+                Some("fallback"),
+                row["now"].as_f64().unwrap(),
+                &clock
+            ),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
+    for row in data["quotaTests"].as_array().unwrap() {
+        assert_eq!(
+            l10n::quota_name(
+                row["lang"].as_str().unwrap(),
+                row["value"].as_str().unwrap()
+            )
+            .unwrap(),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
+    for row in data["poolTests"].as_array().unwrap() {
+        assert_eq!(
+            l10n::quota_pool_label(
+                row["lang"].as_str().unwrap(),
+                row["value"].as_str().unwrap()
+            ),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
+}
+#[cfg(feature = "oracle")]
+#[test]
+fn localization_catalog_should_match_fresh_node_output_when_oracle_enabled() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert!(
+        std::process::Command::new("node")
+            .arg(root.join("tests/oracle/p3/gen-l10n-catalog.mjs"))
+            .arg("--check")
+            .status()
+            .unwrap()
+            .success()
+    );
+}
 #[cfg(feature = "oracle")]
 #[test]
 fn localization_vectors_should_match_fresh_node_output_when_oracle_enabled() {
