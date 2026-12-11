@@ -7,6 +7,8 @@ use crate::{
 use serde_json::Value;
 use std::sync::OnceLock;
 
+pub mod player_name;
+
 fn catalog() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
     DATA.get_or_init(|| {

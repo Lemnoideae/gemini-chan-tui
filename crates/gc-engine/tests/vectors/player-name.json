@@ -1,0 +1,1165 @@
+{
+  "batchim": [
+    {
+      "name": "",
+      "result": false
+    },
+    {
+      "name": "민수",
+      "result": false
+    },
+    {
+      "name": "철수",
+      "result": false
+    },
+    {
+      "name": "봄",
+      "result": true
+    },
+    {
+      "name": "강",
+      "result": true
+    },
+    {
+      "name": "Kim",
+      "result": true
+    },
+    {
+      "name": "Sam",
+      "result": true
+    },
+    {
+      "name": "lee",
+      "result": false
+    },
+    {
+      "name": "A1",
+      "result": true
+    },
+    {
+      "name": "A2",
+      "result": false
+    },
+    {
+      "name": "7",
+      "result": true
+    },
+    {
+      "name": "東京",
+      "result": false
+    },
+    {
+      "name": "🐈",
+      "result": false
+    }
+  ],
+  "josa": [
+    {
+      "name": "",
+      "spec": "아/야",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "은/는",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "이/가",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "과/와",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "이랑/랑",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "foo/bar/baz",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "invalid",
+      "result": ""
+    },
+    {
+      "name": "",
+      "spec": "/",
+      "result": ""
+    },
+    {
+      "name": "민수",
+      "spec": "아/야",
+      "result": "민수야"
+    },
+    {
+      "name": "민수",
+      "spec": "은/는",
+      "result": "민수는"
+    },
+    {
+      "name": "민수",
+      "spec": "이/가",
+      "result": "민수가"
+    },
+    {
+      "name": "민수",
+      "spec": "과/와",
+      "result": "민수와"
+    },
+    {
+      "name": "민수",
+      "spec": "이랑/랑",
+      "result": "민수랑"
+    },
+    {
+      "name": "민수",
+      "spec": "foo/bar/baz",
+      "result": "민수bar"
+    },
+    {
+      "name": "민수",
+      "spec": "invalid",
+      "result": "민수"
+    },
+    {
+      "name": "민수",
+      "spec": "/",
+      "result": "민수"
+    },
+    {
+      "name": "철수",
+      "spec": "아/야",
+      "result": "철수야"
+    },
+    {
+      "name": "철수",
+      "spec": "은/는",
+      "result": "철수는"
+    },
+    {
+      "name": "철수",
+      "spec": "이/가",
+      "result": "철수가"
+    },
+    {
+      "name": "철수",
+      "spec": "과/와",
+      "result": "철수와"
+    },
+    {
+      "name": "철수",
+      "spec": "이랑/랑",
+      "result": "철수랑"
+    },
+    {
+      "name": "철수",
+      "spec": "foo/bar/baz",
+      "result": "철수bar"
+    },
+    {
+      "name": "철수",
+      "spec": "invalid",
+      "result": "철수"
+    },
+    {
+      "name": "철수",
+      "spec": "/",
+      "result": "철수"
+    },
+    {
+      "name": "봄",
+      "spec": "아/야",
+      "result": "봄아"
+    },
+    {
+      "name": "봄",
+      "spec": "은/는",
+      "result": "봄은"
+    },
+    {
+      "name": "봄",
+      "spec": "이/가",
+      "result": "봄이"
+    },
+    {
+      "name": "봄",
+      "spec": "과/와",
+      "result": "봄과"
+    },
+    {
+      "name": "봄",
+      "spec": "이랑/랑",
+      "result": "봄이랑"
+    },
+    {
+      "name": "봄",
+      "spec": "foo/bar/baz",
+      "result": "봄foo"
+    },
+    {
+      "name": "봄",
+      "spec": "invalid",
+      "result": "봄"
+    },
+    {
+      "name": "봄",
+      "spec": "/",
+      "result": "봄"
+    },
+    {
+      "name": "강",
+      "spec": "아/야",
+      "result": "강아"
+    },
+    {
+      "name": "강",
+      "spec": "은/는",
+      "result": "강은"
+    },
+    {
+      "name": "강",
+      "spec": "이/가",
+      "result": "강이"
+    },
+    {
+      "name": "강",
+      "spec": "과/와",
+      "result": "강과"
+    },
+    {
+      "name": "강",
+      "spec": "이랑/랑",
+      "result": "강이랑"
+    },
+    {
+      "name": "강",
+      "spec": "foo/bar/baz",
+      "result": "강foo"
+    },
+    {
+      "name": "강",
+      "spec": "invalid",
+      "result": "강"
+    },
+    {
+      "name": "강",
+      "spec": "/",
+      "result": "강"
+    },
+    {
+      "name": "Kim",
+      "spec": "아/야",
+      "result": "Kim아"
+    },
+    {
+      "name": "Kim",
+      "spec": "은/는",
+      "result": "Kim은"
+    },
+    {
+      "name": "Kim",
+      "spec": "이/가",
+      "result": "Kim이"
+    },
+    {
+      "name": "Kim",
+      "spec": "과/와",
+      "result": "Kim과"
+    },
+    {
+      "name": "Kim",
+      "spec": "이랑/랑",
+      "result": "Kim이랑"
+    },
+    {
+      "name": "Kim",
+      "spec": "foo/bar/baz",
+      "result": "Kimfoo"
+    },
+    {
+      "name": "Kim",
+      "spec": "invalid",
+      "result": "Kim"
+    },
+    {
+      "name": "Kim",
+      "spec": "/",
+      "result": "Kim"
+    },
+    {
+      "name": "Sam",
+      "spec": "아/야",
+      "result": "Sam아"
+    },
+    {
+      "name": "Sam",
+      "spec": "은/는",
+      "result": "Sam은"
+    },
+    {
+      "name": "Sam",
+      "spec": "이/가",
+      "result": "Sam이"
+    },
+    {
+      "name": "Sam",
+      "spec": "과/와",
+      "result": "Sam과"
+    },
+    {
+      "name": "Sam",
+      "spec": "이랑/랑",
+      "result": "Sam이랑"
+    },
+    {
+      "name": "Sam",
+      "spec": "foo/bar/baz",
+      "result": "Samfoo"
+    },
+    {
+      "name": "Sam",
+      "spec": "invalid",
+      "result": "Sam"
+    },
+    {
+      "name": "Sam",
+      "spec": "/",
+      "result": "Sam"
+    },
+    {
+      "name": "lee",
+      "spec": "아/야",
+      "result": "lee야"
+    },
+    {
+      "name": "lee",
+      "spec": "은/는",
+      "result": "lee는"
+    },
+    {
+      "name": "lee",
+      "spec": "이/가",
+      "result": "lee가"
+    },
+    {
+      "name": "lee",
+      "spec": "과/와",
+      "result": "lee와"
+    },
+    {
+      "name": "lee",
+      "spec": "이랑/랑",
+      "result": "lee랑"
+    },
+    {
+      "name": "lee",
+      "spec": "foo/bar/baz",
+      "result": "leebar"
+    },
+    {
+      "name": "lee",
+      "spec": "invalid",
+      "result": "lee"
+    },
+    {
+      "name": "lee",
+      "spec": "/",
+      "result": "lee"
+    },
+    {
+      "name": "A1",
+      "spec": "아/야",
+      "result": "A1아"
+    },
+    {
+      "name": "A1",
+      "spec": "은/는",
+      "result": "A1은"
+    },
+    {
+      "name": "A1",
+      "spec": "이/가",
+      "result": "A1이"
+    },
+    {
+      "name": "A1",
+      "spec": "과/와",
+      "result": "A1과"
+    },
+    {
+      "name": "A1",
+      "spec": "이랑/랑",
+      "result": "A1이랑"
+    },
+    {
+      "name": "A1",
+      "spec": "foo/bar/baz",
+      "result": "A1foo"
+    },
+    {
+      "name": "A1",
+      "spec": "invalid",
+      "result": "A1"
+    },
+    {
+      "name": "A1",
+      "spec": "/",
+      "result": "A1"
+    },
+    {
+      "name": "A2",
+      "spec": "아/야",
+      "result": "A2야"
+    },
+    {
+      "name": "A2",
+      "spec": "은/는",
+      "result": "A2는"
+    },
+    {
+      "name": "A2",
+      "spec": "이/가",
+      "result": "A2가"
+    },
+    {
+      "name": "A2",
+      "spec": "과/와",
+      "result": "A2와"
+    },
+    {
+      "name": "A2",
+      "spec": "이랑/랑",
+      "result": "A2랑"
+    },
+    {
+      "name": "A2",
+      "spec": "foo/bar/baz",
+      "result": "A2bar"
+    },
+    {
+      "name": "A2",
+      "spec": "invalid",
+      "result": "A2"
+    },
+    {
+      "name": "A2",
+      "spec": "/",
+      "result": "A2"
+    },
+    {
+      "name": "7",
+      "spec": "아/야",
+      "result": "7아"
+    },
+    {
+      "name": "7",
+      "spec": "은/는",
+      "result": "7은"
+    },
+    {
+      "name": "7",
+      "spec": "이/가",
+      "result": "7이"
+    },
+    {
+      "name": "7",
+      "spec": "과/와",
+      "result": "7과"
+    },
+    {
+      "name": "7",
+      "spec": "이랑/랑",
+      "result": "7이랑"
+    },
+    {
+      "name": "7",
+      "spec": "foo/bar/baz",
+      "result": "7foo"
+    },
+    {
+      "name": "7",
+      "spec": "invalid",
+      "result": "7"
+    },
+    {
+      "name": "7",
+      "spec": "/",
+      "result": "7"
+    },
+    {
+      "name": "東京",
+      "spec": "아/야",
+      "result": "東京야"
+    },
+    {
+      "name": "東京",
+      "spec": "은/는",
+      "result": "東京는"
+    },
+    {
+      "name": "東京",
+      "spec": "이/가",
+      "result": "東京가"
+    },
+    {
+      "name": "東京",
+      "spec": "과/와",
+      "result": "東京와"
+    },
+    {
+      "name": "東京",
+      "spec": "이랑/랑",
+      "result": "東京랑"
+    },
+    {
+      "name": "東京",
+      "spec": "foo/bar/baz",
+      "result": "東京bar"
+    },
+    {
+      "name": "東京",
+      "spec": "invalid",
+      "result": "東京"
+    },
+    {
+      "name": "東京",
+      "spec": "/",
+      "result": "東京"
+    },
+    {
+      "name": "🐈",
+      "spec": "아/야",
+      "result": "🐈야"
+    },
+    {
+      "name": "🐈",
+      "spec": "은/는",
+      "result": "🐈는"
+    },
+    {
+      "name": "🐈",
+      "spec": "이/가",
+      "result": "🐈가"
+    },
+    {
+      "name": "🐈",
+      "spec": "과/와",
+      "result": "🐈와"
+    },
+    {
+      "name": "🐈",
+      "spec": "이랑/랑",
+      "result": "🐈랑"
+    },
+    {
+      "name": "🐈",
+      "spec": "foo/bar/baz",
+      "result": "🐈bar"
+    },
+    {
+      "name": "🐈",
+      "spec": "invalid",
+      "result": "🐈"
+    },
+    {
+      "name": "🐈",
+      "spec": "/",
+      "result": "🐈"
+    }
+  ],
+  "dialogue": [
+    {
+      "name": "",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "너, 반가워!"
+    },
+    {
+      "name": "",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "너는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "nobody"
+    },
+    {
+      "name": "",
+      "template": "{?name:yes}",
+      "result": ""
+    },
+    {
+      "name": "",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "",
+      "template": "before {name} after",
+      "result": "before after"
+    },
+    {
+      "name": "",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": ""
+    },
+    {
+      "name": "",
+      "template": "{name:} {name:bad}",
+      "result": "{name:}"
+    },
+    {
+      "name": "",
+      "template": "  {name}   hi  ",
+      "result": "hi"
+    },
+    {
+      "name": "민수",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "민수야, 반가워!"
+    },
+    {
+      "name": "민수",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "민수는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "민수",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 민수"
+    },
+    {
+      "name": "민수",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "민수",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "민수",
+      "template": "before {name} after",
+      "result": "before 민수 after"
+    },
+    {
+      "name": "민수",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "민수랑 민수bar"
+    },
+    {
+      "name": "민수",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 민수"
+    },
+    {
+      "name": "민수",
+      "template": "  {name}   hi  ",
+      "result": "민수 hi"
+    },
+    {
+      "name": "철수",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "철수야, 반가워!"
+    },
+    {
+      "name": "철수",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "철수는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "철수",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 철수"
+    },
+    {
+      "name": "철수",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "철수",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "철수",
+      "template": "before {name} after",
+      "result": "before 철수 after"
+    },
+    {
+      "name": "철수",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "철수랑 철수bar"
+    },
+    {
+      "name": "철수",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 철수"
+    },
+    {
+      "name": "철수",
+      "template": "  {name}   hi  ",
+      "result": "철수 hi"
+    },
+    {
+      "name": "봄",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "봄아, 반가워!"
+    },
+    {
+      "name": "봄",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "봄은 아침 잘 맞이했어?"
+    },
+    {
+      "name": "봄",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 봄"
+    },
+    {
+      "name": "봄",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "봄",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "봄",
+      "template": "before {name} after",
+      "result": "before 봄 after"
+    },
+    {
+      "name": "봄",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "봄이랑 봄foo"
+    },
+    {
+      "name": "봄",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 봄"
+    },
+    {
+      "name": "봄",
+      "template": "  {name}   hi  ",
+      "result": "봄 hi"
+    },
+    {
+      "name": "강",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "강아, 반가워!"
+    },
+    {
+      "name": "강",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "강은 아침 잘 맞이했어?"
+    },
+    {
+      "name": "강",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 강"
+    },
+    {
+      "name": "강",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "강",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "강",
+      "template": "before {name} after",
+      "result": "before 강 after"
+    },
+    {
+      "name": "강",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "강이랑 강foo"
+    },
+    {
+      "name": "강",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 강"
+    },
+    {
+      "name": "강",
+      "template": "  {name}   hi  ",
+      "result": "강 hi"
+    },
+    {
+      "name": "Kim",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "Kim아, 반가워!"
+    },
+    {
+      "name": "Kim",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "Kim은 아침 잘 맞이했어?"
+    },
+    {
+      "name": "Kim",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello Kim"
+    },
+    {
+      "name": "Kim",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "Kim",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "Kim",
+      "template": "before {name} after",
+      "result": "before Kim after"
+    },
+    {
+      "name": "Kim",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "Kim이랑 Kimfoo"
+    },
+    {
+      "name": "Kim",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} Kim"
+    },
+    {
+      "name": "Kim",
+      "template": "  {name}   hi  ",
+      "result": "Kim hi"
+    },
+    {
+      "name": "Sam",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "Sam아, 반가워!"
+    },
+    {
+      "name": "Sam",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "Sam은 아침 잘 맞이했어?"
+    },
+    {
+      "name": "Sam",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello Sam"
+    },
+    {
+      "name": "Sam",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "Sam",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "Sam",
+      "template": "before {name} after",
+      "result": "before Sam after"
+    },
+    {
+      "name": "Sam",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "Sam이랑 Samfoo"
+    },
+    {
+      "name": "Sam",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} Sam"
+    },
+    {
+      "name": "Sam",
+      "template": "  {name}   hi  ",
+      "result": "Sam hi"
+    },
+    {
+      "name": "lee",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "lee야, 반가워!"
+    },
+    {
+      "name": "lee",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "lee는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "lee",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello lee"
+    },
+    {
+      "name": "lee",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "lee",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "lee",
+      "template": "before {name} after",
+      "result": "before lee after"
+    },
+    {
+      "name": "lee",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "lee랑 leebar"
+    },
+    {
+      "name": "lee",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} lee"
+    },
+    {
+      "name": "lee",
+      "template": "  {name}   hi  ",
+      "result": "lee hi"
+    },
+    {
+      "name": "A1",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "A1아, 반가워!"
+    },
+    {
+      "name": "A1",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "A1은 아침 잘 맞이했어?"
+    },
+    {
+      "name": "A1",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello A1"
+    },
+    {
+      "name": "A1",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "A1",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "A1",
+      "template": "before {name} after",
+      "result": "before A1 after"
+    },
+    {
+      "name": "A1",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "A1이랑 A1foo"
+    },
+    {
+      "name": "A1",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} A1"
+    },
+    {
+      "name": "A1",
+      "template": "  {name}   hi  ",
+      "result": "A1 hi"
+    },
+    {
+      "name": "A2",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "A2야, 반가워!"
+    },
+    {
+      "name": "A2",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "A2는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "A2",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello A2"
+    },
+    {
+      "name": "A2",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "A2",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "A2",
+      "template": "before {name} after",
+      "result": "before A2 after"
+    },
+    {
+      "name": "A2",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "A2랑 A2bar"
+    },
+    {
+      "name": "A2",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} A2"
+    },
+    {
+      "name": "A2",
+      "template": "  {name}   hi  ",
+      "result": "A2 hi"
+    },
+    {
+      "name": "7",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "7아, 반가워!"
+    },
+    {
+      "name": "7",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "7은 아침 잘 맞이했어?"
+    },
+    {
+      "name": "7",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 7"
+    },
+    {
+      "name": "7",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "7",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "7",
+      "template": "before {name} after",
+      "result": "before 7 after"
+    },
+    {
+      "name": "7",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "7이랑 7foo"
+    },
+    {
+      "name": "7",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 7"
+    },
+    {
+      "name": "7",
+      "template": "  {name}   hi  ",
+      "result": "7 hi"
+    },
+    {
+      "name": "東京",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "東京야, 반가워!"
+    },
+    {
+      "name": "東京",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "東京는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "東京",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 東京"
+    },
+    {
+      "name": "東京",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "東京",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "東京",
+      "template": "before {name} after",
+      "result": "before 東京 after"
+    },
+    {
+      "name": "東京",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "東京랑 東京bar"
+    },
+    {
+      "name": "東京",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 東京"
+    },
+    {
+      "name": "東京",
+      "template": "  {name}   hi  ",
+      "result": "東京 hi"
+    },
+    {
+      "name": "🐈",
+      "template": "{?name:{name:아/야}, |너, }반가워!",
+      "result": "🐈야, 반가워!"
+    },
+    {
+      "name": "🐈",
+      "template": "{?name:{name:은/는} |너는 }아침 잘 맞이했어?",
+      "result": "🐈는 아침 잘 맞이했어?"
+    },
+    {
+      "name": "🐈",
+      "template": "{?name:hello {?name:{name}|none}|nobody}",
+      "result": "hello 🐈"
+    },
+    {
+      "name": "🐈",
+      "template": "{?name:yes}",
+      "result": "yes"
+    },
+    {
+      "name": "🐈",
+      "template": "{?name:unclosed",
+      "result": "{?name:unclosed"
+    },
+    {
+      "name": "🐈",
+      "template": "before {name} after",
+      "result": "before 🐈 after"
+    },
+    {
+      "name": "🐈",
+      "template": "{name:이랑/랑} {name:foo/bar/baz}",
+      "result": "🐈랑 🐈bar"
+    },
+    {
+      "name": "🐈",
+      "template": "{name:} {name:bad}",
+      "result": "{name:} 🐈"
+    },
+    {
+      "name": "🐈",
+      "template": "  {name}   hi  ",
+      "result": "🐈 hi"
+    }
+  ]
+}
