@@ -10,6 +10,13 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
+    // V8's ES5 scanner consumes the six zero digits before falling back for -000000.
+    if let Some(suffix) = input.strip_prefix("-000000")
+        && suffix.chars().next().is_none_or(|c| !c.is_ascii_digit())
+    {
+        let legacy = suffix.trim_start_matches(['-', '/', '.']);
+        return parse_in_zone(legacy, zone);
+    }
     if let Ok(value) = parse_single_number(input, zone) {
         return value;
     }
