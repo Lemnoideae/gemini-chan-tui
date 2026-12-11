@@ -13,7 +13,7 @@ pub struct InitialConfig {
     /// Whether the JS engine immediately persists this configuration at startup.
     pub persist_initial: bool,
 }
-fn skin(value: Option<&Value>) -> Option<&str> {
+pub(crate) fn skin(value: Option<&Value>) -> Option<&str> {
     let id = value?.as_str()?;
     let bytes = id.as_bytes();
     ((1..=40).contains(&bytes.len())
