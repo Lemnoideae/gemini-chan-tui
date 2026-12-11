@@ -97,6 +97,11 @@ impl QuotaPollState {
     pub const fn dispose(&mut self) {
         self.lifecycle = Lifecycle::Disposed;
     }
+    /// Whether interval polling has started.
+    #[must_use]
+    pub fn is_started(&self) -> bool {
+        self.lifecycle == Lifecycle::Started
+    }
     /// Whether a fetch is still in flight.
     #[must_use]
     pub const fn is_refreshing(&self) -> bool {
