@@ -1,5 +1,7 @@
 //! Host context source helpers.
 pub mod ledger;
+pub mod metadata;
+pub mod model;
 pub mod selection;
 pub mod summary;
 pub mod transcript;

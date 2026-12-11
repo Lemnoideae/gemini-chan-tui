@@ -1,0 +1,344 @@
+{
+  "models": [
+    {
+      "input": "",
+      "output": ""
+    },
+    {
+      "input": " Gemini 3.5 Flash (High) ",
+      "output": "gemini-3.5-flash-high"
+    },
+    {
+      "input": "Claude 4.5 Sonnet",
+      "output": "claude-sonnet-4-5"
+    },
+    {
+      "input": "claude-4.6-opus-thinking",
+      "output": "claude-opus-4-6-thinking"
+    },
+    {
+      "input": "Claude Sonnet 4.5",
+      "output": "claude-sonnet-4-5"
+    },
+    {
+      "input": "gemini-pro-orchestrator",
+      "output": "gemini-pro-orchestrator"
+    },
+    {
+      "input": "GPT-OSS-120B-Medium",
+      "output": "gpt-oss-120b-medium"
+    },
+    {
+      "input": "foo(a(b)",
+      "output": "foo-a(b"
+    },
+    {
+      "input": "foo (A) (B)",
+      "output": "foo-(a)-b"
+    },
+    {
+      "input": "a\t b",
+      "output": "a-b"
+    },
+    {
+      "input": "İ Σ",
+      "output": "i̇-σ"
+    },
+    {
+      "input": "claude-3-5-haiku-more",
+      "output": "claude-3-5-haiku-more"
+    },
+    {
+      "input": "claude-3-sonnetfoo",
+      "output": "claude-sonnet-3foo"
+    }
+  ],
+  "selected": [
+    {
+      "input": "",
+      "output": ""
+    },
+    {
+      "input": "last_selected_agent_model: \"MODEL_PLACEHOLDER_M16\"",
+      "output": "gemini-3.1-pro"
+    },
+    {
+      "input": "last_selected_agent_model: MODEL_PLACEHOLDER_M999",
+      "output": ""
+    },
+    {
+      "input": "last_selected_agent_model: MODEL_GOOGLE_GEMINI_2_5_PRO",
+      "output": "gemini-2.5-pro"
+    },
+    {
+      "input": "last_selected_agent_model: MODEL_GEMINI_2_5_FLASH",
+      "output": "gemini-2.5-flash"
+    },
+    {
+      "input": "last_selected_agent_model: MODEL_OPENAI_GPT_OSS_120B_MEDIUM",
+      "output": "gpt-oss-120b-medium"
+    },
+    {
+      "input": "last_selected_agent_model: MODEL_CLAUDE_4_5_HAIKU",
+      "output": "claude-haiku-4-5"
+    },
+    {
+      "input": "last_selected_agent_model: \"Claude-4.5-Sonnet\"",
+      "output": "claude-sonnet-4-5"
+    },
+    {
+      "input": "last_selected_agent_model: unknown",
+      "output": ""
+    },
+    {
+      "input": "last_selected_agent_model nope\nlast_selected_agent_model: gemini-3-flash",
+      "output": "gemini-3-flash"
+    }
+  ],
+  "ids": [
+    {
+      "id": 246,
+      "output": "gemini-2.5-pro"
+    },
+    {
+      "id": 281,
+      "output": "claude-sonnet-4"
+    },
+    {
+      "id": 282,
+      "output": "claude-sonnet-4"
+    },
+    {
+      "id": 290,
+      "output": "claude-opus-4"
+    },
+    {
+      "id": 291,
+      "output": "claude-opus-4"
+    },
+    {
+      "id": 312,
+      "output": "gemini-2.5-flash"
+    },
+    {
+      "id": 313,
+      "output": "gemini-2.5-flash-thinking"
+    },
+    {
+      "id": 329,
+      "output": "gemini-2.5-flash-thinking"
+    },
+    {
+      "id": 330,
+      "output": "gemini-2.5-flash-lite"
+    },
+    {
+      "id": 333,
+      "output": "claude-sonnet-4-5"
+    },
+    {
+      "id": 334,
+      "output": "claude-sonnet-4-5"
+    },
+    {
+      "id": 340,
+      "output": "claude-haiku-4-5"
+    },
+    {
+      "id": 341,
+      "output": "claude-haiku-4-5"
+    },
+    {
+      "id": 342,
+      "output": "gpt-oss-120b-medium"
+    },
+    {
+      "id": 1016,
+      "output": "gemini-3.1-pro"
+    },
+    {
+      "id": 1018,
+      "output": "gemini-3-flash-preview"
+    },
+    {
+      "id": 1020,
+      "output": "gemini-3.5-flash-medium"
+    },
+    {
+      "id": 1021,
+      "output": "gemini-3.1-flash-image"
+    },
+    {
+      "id": 1026,
+      "output": "claude-opus-4-6"
+    },
+    {
+      "id": 1035,
+      "output": "claude-sonnet-4-6"
+    },
+    {
+      "id": 1036,
+      "output": "gemini-3.1-pro"
+    },
+    {
+      "id": 1037,
+      "output": "gemini-3.1-pro"
+    },
+    {
+      "id": 1047,
+      "output": "gemini-3-flash-preview"
+    },
+    {
+      "id": 1050,
+      "output": "gemini-3.1-flash-lite"
+    },
+    {
+      "id": 1071,
+      "output": "gemini-3.6-flash-high"
+    },
+    {
+      "id": 1072,
+      "output": "gemini-3.6-flash-medium"
+    },
+    {
+      "id": 1073,
+      "output": "gemini-3.6-flash-low"
+    },
+    {
+      "id": 1084,
+      "output": "gemini-3-flash-preview"
+    },
+    {
+      "id": 1132,
+      "output": "gemini-3.5-flash-high"
+    },
+    {
+      "id": 1133,
+      "output": "gemini-3.5-flash-high"
+    },
+    {
+      "id": 1187,
+      "output": "gemini-3.5-flash-extra-low"
+    },
+    {
+      "id": 1196,
+      "output": "gemini-3.6-flash"
+    },
+    {
+      "id": 1266,
+      "output": "gemini-3.6-flash"
+    },
+    {
+      "id": 1298,
+      "output": "gemini-3.7-flash-high"
+    },
+    {
+      "id": 1299,
+      "output": "gemini-3.7-flash-medium"
+    },
+    {
+      "id": 1300,
+      "output": "gemini-3.7-flash-low"
+    },
+    {
+      "id": 1301,
+      "output": "gemini-3.7-flash-tiered"
+    },
+    {
+      "id": 1318,
+      "output": "gemini-3.8-flash-high"
+    },
+    {
+      "id": 1319,
+      "output": "gemini-3.8-flash-medium"
+    },
+    {
+      "id": 1320,
+      "output": "gemini-3.8-flash-low"
+    },
+    {
+      "id": 1322,
+      "output": "gemini-3.8-flash-tiered"
+    },
+    {
+      "id": 1400,
+      "output": "claude-opus-5-5-low"
+    },
+    {
+      "id": 1401,
+      "output": "claude-opus-5-5-medium"
+    },
+    {
+      "id": 1402,
+      "output": "claude-opus-5-5-high"
+    },
+    {
+      "id": 1403,
+      "output": "claude-sonnet-5-5-low"
+    },
+    {
+      "id": 1404,
+      "output": "claude-sonnet-5-5-medium"
+    },
+    {
+      "id": 1405,
+      "output": "claude-sonnet-5-5-high"
+    },
+    {
+      "id": 1417,
+      "output": "gemini-4-argon-high"
+    },
+    {
+      "id": 1418,
+      "output": "gemini-4-argon-medium"
+    },
+    {
+      "id": 1419,
+      "output": "gemini-4-argon-low"
+    },
+    {
+      "id": 1427,
+      "output": "gemini-4-carbon-high"
+    },
+    {
+      "id": 1437,
+      "output": "gemini-4-carbon-medium"
+    },
+    {
+      "id": 1438,
+      "output": "gemini-4-carbon-low"
+    },
+    {
+      "id": 1525,
+      "output": "gemini-4-hydrogen-high"
+    },
+    {
+      "id": 1526,
+      "output": "gemini-4-hydrogen-medium"
+    },
+    {
+      "id": 1527,
+      "output": "gemini-4-hydrogen-low"
+    },
+    {
+      "id": 1528,
+      "output": "gemini-4-hydrogen-xhigh"
+    },
+    {
+      "id": 1537,
+      "output": "gemini-4-neon-high"
+    },
+    {
+      "id": 1667,
+      "output": "gemini-pro-orchestrator"
+    },
+    {
+      "id": 1669,
+      "output": "gemini-flash-worker-agy"
+    },
+    {
+      "id": 1681,
+      "output": "gemini-pro-orchestrator-argon"
+    }
+  ]
+}
