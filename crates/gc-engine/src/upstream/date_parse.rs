@@ -81,7 +81,8 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         format!("+{year:06}")
     };
     let (time, offset) = slash_time(suffix)?;
-    let timestamp = format!("{year}-{month:02}-{day:02}T{time}");
+    // The space marks a legacy date-time, whose 24:00 fraction rule differs from ISO.
+    let timestamp = format!("{year}-{month:02}-{day:02} {time}");
     match offset {
         LegacyOffset::Local => parse_iso_in_zone(&timestamp, zone),
         LegacyOffset::Fixed(offset) => {
@@ -576,6 +577,22 @@ pub fn parse_iso_offset(input: &str) -> Option<f64> {
     (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
 }
 
+// Mirrors Node v26.10.0 V8's significant-digit and token-width behavior.
+fn read_milliseconds(fraction: &[u8]) -> Option<(i64, bool)> {
+    let nonzero = fraction.iter().position(|b| *b != b'0');
+    let significant = nonzero.map_or(&fraction[fraction.len()..], |i| &fraction[i..]);
+    let token = &significant[..significant.len().min(9)];
+    let value = if token.is_empty() { 0 } else { digits(token)? };
+    let width = fraction.len().min(9);
+    let ms = match width {
+        1 => value * 100,
+        2 => value * 10,
+        3..=9 => value / 10_i64.pow(u32::try_from(width - 3).ok()?),
+        _ => return None,
+    };
+    Some((ms, nonzero.is_some()))
+}
+
 fn iso_millis(input: &str) -> Option<i64> {
     let b = input.as_bytes();
     let (year, mut pos) = if matches!(b.first(), Some(b'+' | b'-')) {
@@ -609,6 +626,7 @@ fn iso_millis(input: &str) -> Option<i64> {
         if !matches!(b.get(pos), Some(b'T' | b't' | b' ')) {
             return None;
         }
+        let strict_iso = b[pos] != b' ';
         pos += 1;
         let hour = digits(b.get(pos..pos + 2)?)?;
         pos += 2;
@@ -620,6 +638,7 @@ fn iso_millis(input: &str) -> Option<i64> {
         pos += 2;
         let mut second = 0;
         let mut milli = 0;
+        let mut fraction_nonzero = false;
         if b.get(pos) == Some(&b':') {
             pos += 1;
             second = digits(b.get(pos..pos + 2)?)?;
@@ -633,17 +652,14 @@ fn iso_millis(input: &str) -> Option<i64> {
                 if pos == start {
                     return None;
                 }
-                let end = (start + 3).min(pos);
-                milli = digits(&b[start..end])?;
-                for _ in end - start..3 {
-                    milli *= 10;
-                }
+                (milli, fraction_nonzero) = read_milliseconds(&b[start..pos])?;
             }
         }
         if hour > 24
             || minute > 59
             || second > 59
-            || (hour == 24 && (minute != 0 || second != 0 || milli != 0))
+            || (hour == 24
+                && (minute != 0 || second != 0 || milli != 0 || (strict_iso && fraction_nonzero)))
         {
             return None;
         }

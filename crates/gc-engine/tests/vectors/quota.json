@@ -11051,6 +11051,96 @@
                   {
                     "id": "gemini-weekly",
                     "remaining_fraction": 0.5,
+                    "reset_time": "2024-01-01T00:00:00.000000000123456789Z"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": "2024-01-01T00:00:00.123Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.5,
+                    "reset_time": "2024-01-01T24:00:00.0000001Z"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": null
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.5,
+                    "reset_time": "1/1/2024 24:00:00.0000001Z"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": "2024-01-02T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.5,
                     "reset_time": "garbage"
                   }
                 ]
