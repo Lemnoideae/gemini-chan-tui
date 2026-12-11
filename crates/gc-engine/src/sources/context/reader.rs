@@ -1,10 +1,11 @@
 //! Pull-based host context reader; database access is an injected boundary.
 use super::{
     counts::{CustomizationCounts, customization_counts},
-    files::{read_selected_model, read_transcripts},
+    files::read_selected_model,
     model::choose_model,
     selection::ContextTarget,
     summary::{SummaryOptions, summarize},
+    transcript::{merge_steps, parse_steps},
 };
 use crate::sources::runtime::ConversationSelection;
 use serde_json::Value;
@@ -116,6 +117,11 @@ struct CountEntry {
     at: f64,
     counts: CustomizationCounts,
 }
+struct StepEntry {
+    path: PathBuf,
+    fingerprint: Fingerprint,
+    steps: Vec<Value>,
+}
 struct ModelEntry {
     target: ContextTarget,
     fps: [Option<Fingerprint>; 3],
@@ -134,6 +140,7 @@ pub struct ContextReader<D> {
     summaries: VecDeque<SummaryEntry>,
     counts: VecDeque<CountEntry>,
     models: VecDeque<ModelEntry>,
+    steps: VecDeque<StepEntry>,
 }
 impl<D: DatabaseReader> ContextReader<D> {
     /// Construct a reader with host home, poll interval and injected database backend.
@@ -147,6 +154,7 @@ impl<D: DatabaseReader> ContextReader<D> {
             summaries: VecDeque::new(),
             counts: VecDeque::new(),
             models: VecDeque::new(),
+            steps: VecDeque::new(),
         }
     }
     fn counts(&mut self, app: &Path, now: f64) -> CustomizationCounts {
@@ -224,6 +232,34 @@ impl<D: DatabaseReader> ContextReader<D> {
         }
         (database, selected)
     }
+    fn read_steps(
+        &mut self,
+        path: Option<&Path>,
+        fingerprint: Option<&Fingerprint>,
+    ) -> io::Result<Vec<Value>> {
+        let (Some(path), Some(fingerprint)) = (path, fingerprint) else {
+            return Ok(Vec::new());
+        };
+        if let Some(entry) = self
+            .steps
+            .iter()
+            .find(|entry| entry.path == path && &entry.fingerprint == fingerprint)
+        {
+            return Ok(entry.steps.clone());
+        }
+        let bytes = std::fs::read(path)?;
+        let steps = parse_steps(&String::from_utf8_lossy(&bytes));
+        self.steps.retain(|entry| entry.path != path);
+        self.steps.push_back(StepEntry {
+            path: path.to_path_buf(),
+            fingerprint: fingerprint.clone(),
+            steps: steps.clone(),
+        });
+        if self.steps.len() > 12 {
+            self.steps.pop_front();
+        }
+        Ok(steps)
+    }
     fn remember_last(
         &mut self,
         target: &ContextTarget,
@@ -291,18 +327,19 @@ impl<D: DatabaseReader> ContextReader<D> {
             self.remember_last(target, activity, now, &value);
             return value;
         }
-        let Ok(transcript) = read_transcripts(target) else {
+        let transcript = self.read_steps(paths[0].as_deref(), key.fps[0].as_ref())
+            .and_then(|full| self.read_steps(paths[1].as_deref(), key.fps[1].as_ref()).map(|compact| {
+                let older = matches!((&infos[0], &infos[1]), (Some((_, full)), Some((_, compact))) if compact < full);
+                merge_steps(&full, &compact, older)
+            }));
+        let Ok(transcript) = transcript else {
             return self
                 .summaries
                 .iter()
                 .find(|entry| entry.target == *target)
                 .map_or_else(|| empty_unknown(target), |entry| entry.value.clone());
         };
-        let model = choose_model(
-            db.model.as_deref().unwrap_or(""),
-            &selected,
-            &transcript.steps,
-        );
+        let model = choose_model(db.model.as_deref().unwrap_or(""), &selected, &transcript);
         let id = match &target.conversation {
             ConversationSelection::Id(id) => Some(id.as_str()),
             _ => None,
@@ -321,7 +358,7 @@ impl<D: DatabaseReader> ContextReader<D> {
             skills_count: counts.skills_count as u64,
             mcp_count: counts.mcp_count as u64,
         };
-        let value = summarize(&transcript.steps, &options);
+        let value = summarize(&transcript, &options);
         self.summaries.retain(|entry| entry.target != *target);
         self.summaries.push_back(SummaryEntry {
             target: target.clone(),

@@ -15,4 +15,8 @@ const target=engine.select('conv',appData,'a');
 /** @param {string} activity */
 function read(activity){const value=engine.read(target,activity);delete value.etag;return value;}
 const rows=[read('a')];put(changed,1700000100);now=500;rows.push(read('a'));now=600;rows.push(read('b'));now=700;rows.push(read('b'));
+// Preserve the transcript fingerprint while invalidating the model fingerprint.
+put(changed.replace('hello world','{:::}::::::'),1700000100);
+writeFileSync(state,'last_selected_agent_model: MODEL_PLACEHOLDER_M16\n\n');utimesSync(state,1700000200,1700000200);
+now=800;rows.push(read('c'));
 process.stdout.write(JSON.stringify(rows));
