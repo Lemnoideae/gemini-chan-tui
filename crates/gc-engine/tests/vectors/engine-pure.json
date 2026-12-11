@@ -2168,5 +2168,97 @@
       },
       "result": false
     }
+  ],
+  "durations": [
+    {
+      "value": null,
+      "result": 6200
+    },
+    {
+      "value": -10,
+      "result": 6200
+    },
+    {
+      "value": 0,
+      "result": 6200
+    },
+    {
+      "value": 0.5,
+      "result": 0.5
+    },
+    {
+      "value": 6200,
+      "result": 6200
+    },
+    {
+      "value": 12345,
+      "result": 12345
+    },
+    {
+      "value": "20",
+      "result": 6200
+    },
+    {
+      "value": false,
+      "result": 6200
+    },
+    {
+      "value": {},
+      "result": 6200
+    }
+  ],
+  "expired": [
+    {
+      "bubble": null,
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {},
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": null
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": "10"
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 0
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 99
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 100
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 101
+      },
+      "now": 100,
+      "result": false
+    }
   ]
 }

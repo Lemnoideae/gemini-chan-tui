@@ -1,6 +1,24 @@
 //! Independent pure helpers from `state.mjs`.
 use serde_json::{Value, json};
 
+/// Resolve a positive finite bubble duration, defaulting to 6,200 ms.
+#[must_use]
+pub fn bubble_duration(value: Option<&Value>) -> f64 {
+    value
+        .and_then(Value::as_f64)
+        .filter(|duration| duration.is_finite() && *duration > 0.0)
+        .unwrap_or(6_200.0)
+}
+
+/// A missing bubble or a non-finite expiration is expired; the boundary is inclusive.
+#[must_use]
+pub fn bubble_expired(bubble: Option<&Value>, now: f64) -> bool {
+    bubble
+        .and_then(|value| value.get("expiresAt"))
+        .and_then(Value::as_f64)
+        .is_none_or(|expires| !expires.is_finite() || expires <= now)
+}
+
 /// Filter ambient actions that are not work-group actions.
 #[must_use]
 pub fn filter_idle_ambient_actions(actions: &[Value]) -> Vec<Value> {
