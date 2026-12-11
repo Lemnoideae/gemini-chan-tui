@@ -56,6 +56,18 @@ fn scheduler_should_match_node_phases_leases_and_sequences() {
             );
         }
     }
+    for row in data["rawTiming"].as_array().unwrap() {
+        let result = match row["kind"].as_str().unwrap() {
+            "lease" => leased_work(&row["hook"], 180_000.0).map(|v| v.unwrap_or(Value::Null)),
+            "recovery" => is_work_recovering(&row["hook"], 180_000.0).map(Value::Bool),
+            other => panic!("unexpected timing vector: {other}"),
+        };
+        if row["error"].as_bool().unwrap() {
+            assert!(result.is_err(), "{row}");
+        } else {
+            assert_eq!(result.unwrap(), row["value"], "{row}");
+        }
+    }
     for script in data["scripts"].as_array().unwrap() {
         let mut scheduler = PoseScheduler::default();
         for row in script.as_array().unwrap() {

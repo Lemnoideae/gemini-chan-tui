@@ -1818,6 +1818,2251 @@
       "error": true
     }
   ],
+  "rawTiming": [
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": null
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": null
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": false
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": false
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": true
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": true
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 0
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 0
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 70000
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 70000
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": 180001
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": 180001
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": "179999"
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": "179999"
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": "not-a-number"
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": "not-a-number"
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": []
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": []
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": [
+          179999
+        ]
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": [
+          179999
+        ]
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": {}
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": {}
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Stop",
+        "updatedAt": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "event": "Other",
+        "updatedAt": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "lease",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": null,
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": null,
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": null,
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": null,
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": false,
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": false,
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": false,
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": false,
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": 0,
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": 0,
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": 0,
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": 0,
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "",
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "",
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "",
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "",
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": [],
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": [],
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": [],
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": [],
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": {},
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": {},
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": {},
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": {},
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "turn",
+        "event": null,
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "turn",
+        "event": "Stop",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "turn",
+        "event": [
+          "Stop"
+        ],
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "turnId": "turn",
+        "event": "Other",
+        "updatedAt": 179999
+      },
+      "kind": "lease",
+      "value": "coding",
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": null,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": false,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": true,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 0,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 70000,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 179999,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": true,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": 180001,
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "179999",
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": "not-a-number",
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [],
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": [
+          179999
+        ],
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {},
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": false,
+      "error": false
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": null
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": false
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": true
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": 0
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": 70000
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": 179999
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": 180001
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": "179999"
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": "not-a-number"
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": []
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": [
+          179999
+        ]
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": {}
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "recoveryUntil": {
+          "valueOf": 1,
+          "toString": 2
+        },
+        "errorUntil": {
+          "valueOf": 1,
+          "toString": 2
+        }
+      },
+      "kind": "recovery",
+      "value": null,
+      "error": true
+    }
+  ],
   "scripts": [
     [
       {

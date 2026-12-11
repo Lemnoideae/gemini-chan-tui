@@ -25,6 +25,21 @@ for(const state of [null,false,0,1,'coding','wrench','running','sweat','construc
  try {rawStates.push({hook,phase:m.hookWorkPhase(hook),leased:m.leasedWork(hook,180000),error:false});}
  catch {rawStates.push({hook,phase:null,leased:null,error:true});}
 }
+// Runtime hook timestamp fields are untrusted JSON; exercise numeric coercion and short-circuiting.
+const rawTiming=[];
+/** @type {unknown[]} */ const timeValues=[null,false,true,0,70000,179999,180001,'179999','not-a-number',[],[179999],{}, {valueOf:1,toString:2}];
+for(const updatedAt of timeValues)for(const event of ['Stop','Other']){
+ const hook={state:'coding',event,updatedAt};
+ try{rawTiming.push({hook,kind:'lease',value:m.leasedWork(hook,180000),error:false});}catch{rawTiming.push({hook,kind:'lease',value:null,error:true});}
+}
+for(const turnId of [null,false,0,'',[],{},'turn'])for(const event of [null,'Stop',['Stop'],'Other']){
+ const hook={state:'coding',turnId,event,updatedAt:179999};
+ rawTiming.push({hook,kind:'lease',value:m.leasedWork(hook,180000),error:false});
+}
+for(const recoveryUntil of timeValues)for(const errorUntil of timeValues){
+ const hook={recoveryUntil,errorUntil};
+ try{rawTiming.push({hook,kind:'recovery',value:m.isWorkRecovering(hook,180000),error:false});}catch{rawTiming.push({hook,kind:'recovery',value:null,error:true});}
+}
 const scripts=[];
 for(const events of [
   [['coding',0],['coding',4999],['coding',5000],['reading',5500],['reading',7800],['idle',8000],['idle',10199],['idle',10200]],
@@ -34,5 +49,5 @@ for(const events of [
  const schedule=m.createPoseScheduler();
  scripts.push(events.map(([next,now])=>({next,now,result:schedule(next,now)})));
 }
-const dest=join(root,'crates/gc-engine/tests/vectors/scheduler.json');const output=JSON.stringify({phases,hooks,coercions,rawStates,scripts},null,2)+'\n';
+const dest=join(root,'crates/gc-engine/tests/vectors/scheduler.json');const output=JSON.stringify({phases,hooks,coercions,rawStates,rawTiming,scripts},null,2)+'\n';
 if(process.argv.includes('--check')) {if(readFileSync(dest,'utf8')!==output)throw new Error('scheduler vectors differ');console.log('scheduler vectors OK');}else {writeFileSync(dest,output);console.log('wrote scheduler vectors');}
