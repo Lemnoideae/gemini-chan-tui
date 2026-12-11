@@ -28,5 +28,13 @@ for(const reset_time of ['2024-01-01T00:00:00Z','2024-01-01','2024-1-1','01/02/2
  const payload={status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets:[{id:'gemini-weekly',remaining_fraction:0.5,reset_time}]}]}}};
  endToEnd.push({payload,result:m.parseQuota(payload)});
 }
-const output=JSON.stringify({rows,fresh,signals,parses,parsedDates,endToEnd},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota.json');
+const zoned=[];
+for(const zone of ['UTC','America/New_York','Asia/Seoul','Europe/Berlin']) {
+ process.env.TZ=zone;
+ for(const reset_time of ['2024-01-01','2024-01-01T00:00:00','2024-03-10T02:30:00','2024-11-03T01:30:00','01/02/2024 03:04:05']) {
+  const payload={status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets:[{id:'gemini-weekly',remaining_fraction:0.5,reset_time}]}]}}};
+  zoned.push({zone,payload,result:m.parseQuota(payload)});
+ }
+}
+const output=JSON.stringify({rows,fresh,signals,parses,parsedDates,endToEnd,zoned},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quota vectors differ');console.log('quota vectors OK');}else{writeFileSync(dest,output);console.log('wrote quota vectors');}

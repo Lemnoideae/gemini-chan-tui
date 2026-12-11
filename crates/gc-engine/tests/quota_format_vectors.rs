@@ -1,6 +1,7 @@
 //! Node vectors for quota formatting.
 use gc_engine::upstream::quota_format::{
-    format_countdown_ms, format_countdown_with, format_percent, format_percent_value,
+    format_countdown_in_zone, format_countdown_ms, format_countdown_with, format_percent,
+    format_percent_value,
 };
 use serde_json::Value;
 #[test]
@@ -36,13 +37,11 @@ fn quota_format_should_match_node_rounding_and_countdown_boundaries() {
         }
     }
     for row in data["endToEnd"].as_array().unwrap() {
-        let parser =
-            |s: &str| gc_engine::upstream::date_parse::parse_in_zone(s, &jiff::tz::TimeZone::UTC);
-        let actual = format_countdown_with(
+        let actual = format_countdown_in_zone(
             &row["input"],
             1_700_000_000_000.0,
             row["lang"].as_str().unwrap(),
-            &parser,
+            &jiff::tz::TimeZone::UTC,
         );
         if row["error"].as_bool().unwrap() {
             assert!(actual.is_err(), "{row}");

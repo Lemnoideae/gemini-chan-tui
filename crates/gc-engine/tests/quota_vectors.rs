@@ -1,6 +1,7 @@
 //! Node-generated quota function vectors.
 use gc_engine::upstream::quota::{
-    bound_quota_tier, fresh_quota, is_quota_selection, parse_quota_with, quota_pool, quota_signals,
+    bound_quota_tier, fresh_quota, is_quota_selection, parse_quota_in_zone, parse_quota_with,
+    quota_pool, quota_signals,
 };
 use serde_json::Value;
 #[test]
@@ -45,10 +46,16 @@ fn quota_functions_should_match_node_pool_tiers_and_freshness() {
         );
     }
     for row in data["endToEnd"].as_array().unwrap() {
-        let parser =
-            |s: &str| gc_engine::upstream::date_parse::parse_in_zone(s, &jiff::tz::TimeZone::UTC);
         assert_eq!(
-            parse_quota_with(&row["payload"], &parser).unwrap(),
+            parse_quota_in_zone(&row["payload"], &jiff::tz::TimeZone::UTC).unwrap(),
+            row["result"],
+            "{row}"
+        );
+    }
+    for row in data["zoned"].as_array().unwrap() {
+        let zone = jiff::tz::TimeZone::get(row["zone"].as_str().unwrap()).unwrap();
+        assert_eq!(
+            parse_quota_in_zone(&row["payload"], &zone).unwrap(),
             row["result"],
             "{row}"
         );

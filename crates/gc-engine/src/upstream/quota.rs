@@ -50,10 +50,24 @@ pub const ENTRIES: [QuotaEntry; 4] = [
         period: "5h limit",
     },
 ];
+/// Parse provider quota buckets using the current, incomplete JS date-string adapter.
+///
+/// The caller supplies the local time zone so date-times without an offset match the
+/// corresponding JS environment. Unsupported `Date.parse` forms can still differ.
+///
+/// # Errors
+/// Returns an invalid time error if a parsed timestamp is outside `TimeClip`.
+pub fn parse_quota_in_zone(
+    payload: &Value,
+    zone: &jiff::tz::TimeZone,
+) -> Result<Value, crate::clock::InvalidTimeValue> {
+    parse_quota_with(payload, &|s| super::date_parse::parse_in_zone(s, zone))
+}
+
 /// Parse provider quota buckets, using an injected JavaScript-compatible date parser.
 ///
-/// The parser returns `None` for `Date.parse`'s `NaN`. This seam is provisional until
-/// the JavaScript date-string parser is implemented.
+/// The parser returns `None` for `Date.parse`'s `NaN`. This seam remains available
+/// for tests and for a future complete JavaScript date-string parser.
 ///
 /// # Errors
 /// Propagates an invalid time error if the parser returns a non-TimeClip timestamp.
