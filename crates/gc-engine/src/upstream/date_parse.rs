@@ -3,6 +3,8 @@
 #[cfg(test)]
 mod composer;
 #[cfg(test)]
+mod driver;
+#[cfg(test)]
 mod lexer;
 
 /// Parse supported JavaScript date strings in a supplied local time zone.

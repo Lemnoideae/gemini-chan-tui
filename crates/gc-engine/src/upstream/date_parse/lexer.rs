@@ -5,7 +5,7 @@
 //! is not yet connected to the production date parser.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Keyword {
+pub(super) enum Keyword {
     Month(u8),
     Zone(i8),
     Meridiem(u8),
@@ -14,7 +14,7 @@ enum Keyword {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Token {
+pub(super) enum Token {
     Number { value: u32, width: usize },
     Word { keyword: Keyword, width: usize },
     Symbol(u16),
@@ -67,12 +67,12 @@ fn whitespace(c: u16) -> bool {
     matches!(c, 0x09..=0x0d | 0x20 | 0xa0 | 0x1680 | 0x2000..=0x200a | 0x2028 | 0x2029 | 0x202f | 0x205f | 0x3000 | 0xfeff)
 }
 
-struct Lexer {
+pub(super) struct Lexer {
     chars: Vec<u16>,
     pos: usize,
 }
 impl Lexer {
-    fn new(input: &str) -> Self {
+    pub(super) fn new(input: &str) -> Self {
         Self {
             chars: input.encode_utf16().collect(),
             pos: 0,
@@ -81,7 +81,7 @@ impl Lexer {
     fn current(&self) -> u16 {
         self.chars.get(self.pos).copied().unwrap_or(0)
     }
-    fn next(&mut self) -> Token {
+    pub(super) fn next(&mut self) -> Token {
         let c = self.current();
         if c == 0 {
             return Token::End;
