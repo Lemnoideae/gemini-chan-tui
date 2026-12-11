@@ -10,14 +10,17 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
-    if !input.contains('/') {
+    if !input.starts_with(|c: char| c.is_ascii_digit()) {
         return parse_english_month(input, zone);
     }
     let boundary = input
-        .find(|c: char| !c.is_ascii_digit() && c != '/')
+        .find(|c: char| !c.is_ascii_digit() && !matches!(c, '/' | '-' | '.'))
         .unwrap_or(input.len());
     let (date, suffix) = input.split_at(boundary);
-    let fields = date.split('/').collect::<Vec<_>>();
+    let fields = date.split(['/', '-', '.']).collect::<Vec<_>>();
+    if fields.len() == 1 {
+        return parse_english_month(input, zone);
+    }
     if !(2..=3).contains(&fields.len()) {
         return None;
     }
@@ -235,9 +238,13 @@ fn legacy_offset(name: &str) -> Option<LegacyOffset> {
                 if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
                     return None;
                 }
-                Some(s.bytes().fold(0_i64, |n, b| {
-                    (n * 10 + i64::from(b - b'0')).min(999_999_999)
-                }))
+                let significant = s.trim_start_matches('0');
+                Some(
+                    significant
+                        .bytes()
+                        .take(9)
+                        .fold(0_i64, |n, b| n * 10 + i64::from(b - b'0')),
+                )
             };
             let hours = token(hours)?;
             let minutes = token(minutes)?;
@@ -256,7 +263,9 @@ fn legacy_offset(name: &str) -> Option<LegacyOffset> {
                 (n / 100, n % 100)
             }
         };
-        // V8's legacy tokenizer caps numeric tokens and its offset computation wraps i32.
+        // Node v26.10.0's V8 dateparser.h reads the first nine significant digits;
+        // dateparser.cc computes offset seconds as u32 and rejects values beyond Smi max.
+        // Source: https://github.com/nodejs/node/tree/v26.10.0/deps/v8/src/date
         let total = i32::try_from(hours)
             .ok()?
             .wrapping_mul(3600)
