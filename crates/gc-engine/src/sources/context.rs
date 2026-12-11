@@ -6,6 +6,7 @@ pub mod metadata;
 pub mod model;
 pub mod reader;
 pub mod selection;
+pub mod source;
 pub mod summary;
 pub mod transcript;
 use serde_json::{Value, json};
