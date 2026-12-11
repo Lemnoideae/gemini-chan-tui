@@ -104,6 +104,95 @@ fn conversations_should_evict_least_recently_used_after_sixteen() {
     assert_eq!(cache.get("0").0.ready_at, 0.0);
     assert_eq!(cache.get("1").0.ready_at, f64::NEG_INFINITY);
 }
+#[derive(Default)]
+struct HalfRng {
+    calls: u64,
+}
+impl Rng for HalfRng {
+    fn next_f64(&mut self) -> f64 {
+        self.calls += 1;
+        0.5
+    }
+}
+#[test]
+fn conversations_should_match_node_lru_and_shared_greetings() {
+    let data: Value = serde_json::from_str(include_str!("vectors/conversations.json")).unwrap();
+    let mut cache = ConversationBubbles::default();
+    let mut rng = HalfRng::default();
+    for row in data["rows"].as_array().unwrap() {
+        let now = row["now"].as_f64().unwrap();
+        let (item, greeting) = cache.get(row["id"].as_str().unwrap());
+        let was_new = !item.ready_at.is_finite();
+        if was_new {
+            item.ready_at = now;
+        }
+        let scene = if row["scene"] == "morning" {
+            "morning"
+        } else {
+            "late_night"
+        };
+        let routine = Routine {
+            slot: "morning",
+            is_noon_window: false,
+            local_date_key: String::new(),
+            festival: None,
+            greeting_scene: Some(scene),
+            greeting_date_key: row["date"].as_str().map(str::to_owned),
+        };
+        let g = GreetingContext {
+            routine: Some(&routine),
+            state: "idle",
+            idle_eligible: true,
+            auto_mode: true,
+            busy_or_recovering: false,
+        };
+        let c = BubbleContext {
+            greeting: g,
+            event_id: None,
+            turn_id: None,
+            events: &[],
+            quota_alert: None,
+            quota_low: None,
+            quota_label: None,
+            quota_tier: None,
+            has_quota_half: false,
+            activity_at: Some(0.0),
+        };
+        let o = BubbleOptions {
+            now,
+            quiet: true,
+            enabled: true,
+            ready: true,
+        };
+        let mut claims = Vec::new();
+        let mut claim = |date: &str, scene: &str| {
+            claims.push(json!({"date":date,"scene":scene}));
+            true
+        };
+        let output = item
+            .events
+            .resolve(c, o, &mut rng, greeting, &mut claim)
+            .unwrap_or(Value::Null);
+        assert_eq!(output, row["output"], "{row}");
+        assert_eq!(was_new, row["wasNew"].as_bool().unwrap(), "{row}");
+        assert_eq!(item.ready_at, row["readyAt"].as_f64().unwrap(), "{row}");
+        assert_eq!(rng.calls, row["calls"].as_u64().unwrap(), "{row}");
+        assert_eq!(Value::Array(claims), row["claims"], "{row}");
+    }
+}
+#[cfg(feature = "oracle")]
+#[test]
+fn conversation_vectors_should_match_fresh_node_output() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert!(
+        std::process::Command::new("node")
+            .arg(root.join("tests/oracle/p3/gen-conversations.mjs"))
+            .arg("--check")
+            .status()
+            .unwrap()
+            .success()
+    );
+}
 #[cfg(feature = "oracle")]
 #[test]
 fn bubble_vectors_should_match_fresh_node_output() {
