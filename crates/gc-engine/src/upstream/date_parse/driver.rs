@@ -284,10 +284,42 @@ fn scan_components(input: &str) -> Result<Components, ()> {
     Ok(out)
 }
 
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "TimeClip integers are exactly representable"
+)]
+pub(super) fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
+    let out = scan_components(input).ok()?;
+    let (year, month, day) = out.day.finish()?;
+    // Even the largest V8 zone offset cannot bring such years into TimeClip.
+    if !(-999_999..=999_999).contains(&year) {
+        return None;
+    }
+    let [hour, minute, second, milli] = out.time.finish()?;
+    if let Some(offset) = out.zone.finish().ok()? {
+        let date = super::days_from_civil(i64::from(year), i64::from(month), i64::from(day));
+        let time = i64::from(((hour * 60 + minute) * 60 + second) * 1000 + milli);
+        let ms = date * 86_400_000 + time - i64::from(offset) * 1000;
+        (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
+    } else {
+        let y = if year < 0 {
+            format!("-{:06}", -year)
+        } else if year > 9999 {
+            format!("+{year:06}")
+        } else {
+            format!("{year:04}")
+        };
+        super::parse_iso_in_zone(
+            &format!("{y}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}"),
+            zone,
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::lexer::Token;
-    use super::{Components, Scanner, scan_components, scan_es5};
+    use super::{Components, Scanner, parse_in_zone, scan_components, scan_es5};
     #[test]
     fn completed_explicit_iso_cases_match_node_vectors() {
         let data: serde_json::Value =
@@ -324,59 +356,17 @@ mod tests {
     }
 
     #[test]
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "TimeClip integers are exactly representable"
-    )]
     fn all_existing_node_date_vectors_match_experimental_scanner() {
-        fn parse(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
-            let out = scan_components(input).ok()?;
-            let (year, month, day) = out.day.finish()?;
-            // Even the largest V8 zone offset cannot bring such years into TimeClip.
-            if !(-999_999..=999_999).contains(&year) {
-                return None;
-            }
-            let [hour, minute, second, milli] = out.time.finish()?;
-            let offset = out.zone.finish().ok()?;
-            let ms = if let Some(offset) = offset {
-                let date = super::super::days_from_civil(
-                    i64::from(year),
-                    i64::from(month),
-                    i64::from(day),
-                );
-                let time = i64::from(((hour * 60 + minute) * 60 + second) * 1000 + milli);
-                let ms = date * 86_400_000 + time - i64::from(offset) * 1000;
-                if ms.abs() > 8_640_000_000_000_000 {
-                    return None;
-                }
-                ms as f64
-            } else {
-                let y = if year < 0 {
-                    format!("-{:06}", -year)
-                } else if year > 9999 {
-                    format!("+{year:06}")
-                } else {
-                    format!("{year:04}")
-                };
-                super::super::parse_iso_in_zone(
-                    &format!(
-                        "{y}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}"
-                    ),
-                    zone,
-                )?
-            };
-            Some(ms)
-        }
         let data: serde_json::Value =
             serde_json::from_str(include_str!("../../../tests/vectors/date-parse.json")).unwrap();
         for row in data["rows"].as_array().unwrap() {
             assert_eq!(
-                parse(row["input"].as_str().unwrap(), &jiff::tz::TimeZone::UTC),
+                parse_in_zone(row["input"].as_str().unwrap(), &jiff::tz::TimeZone::UTC),
                 row["output"].as_f64(),
                 "{row}"
             );
         }
-        for kind in ["local", "slash", "fuzz"] {
+        for kind in ["local", "slash", "fuzz", "history"] {
             let mut current = String::new();
             let mut zone = jiff::tz::TimeZone::UTC;
             for row in data[kind].as_array().unwrap() {
@@ -386,7 +376,7 @@ mod tests {
                     zone = jiff::tz::TimeZone::get(name).unwrap();
                 }
                 assert_eq!(
-                    parse(row["input"].as_str().unwrap(), &zone),
+                    parse_in_zone(row["input"].as_str().unwrap(), &zone),
                     row["output"].as_f64(),
                     "{row}"
                 );

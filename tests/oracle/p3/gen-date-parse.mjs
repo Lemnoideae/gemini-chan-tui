@@ -31,7 +31,10 @@ let seed=0x7134ab29;
 /** @param {number} length */ const choose=length=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%length;};
 const inputs=[];
 for(let i=0;i<1500;i++) { let input=atoms[choose(atoms.length)]; for(let j=0,n=2+choose(4);j<n;j++)input+=separators[choose(separators.length)]+atoms[choose(atoms.length)]; inputs.push(input); }
+inputs.push('1/1/2024 January','January\u2028x 1 2024','UTC\u2028x 1 2024','1/1/2024\0ignored','\u00a0Jan 1 2024\u00a0','\ufeff2024-01-01\ufeff','Jan\u2029garbage 1 2024');
 const fuzz=[];
 for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']) {process.env.TZ=zone; for(const input of inputs){const value=Date.parse(input);fuzz.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local,slash,fuzz},null,2)+'\n';
+const history=[];
+for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia','America/Santiago','Africa/Casablanca','Europe/Dublin','Australia/Lord_Howe','Pacific/Chatham','Antarctica/Troll']) { process.env.TZ=zone; for(const year of ['0001','1600','1800','1850','1900','1918','1940','1970','2037','2038','2050','2100','2300','9999']) for(const month of ['01','03','07','11']) {const input=`${year}-${month}-15T02:30:00`;const value=Date.parse(input);history.push({zone,input,output:Number.isFinite(value)?value:null});}}
+const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local,slash,fuzz,history},null,2)+'\n';
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('date parse vectors differ');console.log('date parse vectors OK');}else{writeFileSync(dest,output);console.log('wrote date parse vectors');}
