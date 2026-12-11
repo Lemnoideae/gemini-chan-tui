@@ -92,11 +92,13 @@ fn node_held_lock_should_block_rust_claim_until_release() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("greeting.json");
     let marker = dir.join("ready");
+    let release = dir.join("release");
     let mut node = std::process::Command::new("node")
         .arg(root.join("tests/oracle/p3/gen-greeting.mjs"))
         .arg("--hold")
         .arg(&path)
         .arg(&marker)
+        .arg(&release)
         .spawn()
         .unwrap();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
@@ -104,8 +106,10 @@ fn node_held_lock_should_block_rust_claim_until_release() {
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     assert!(marker.exists());
-    assert!(!claim_greeting(&path, "desktop", "2026-01-01", "morning"));
+    let blocked = !claim_greeting(&path, "desktop", "2026-01-01", "morning");
+    std::fs::write(&release, "release").unwrap();
     assert!(node.wait().unwrap().success());
+    assert!(blocked);
     assert!(claim_greeting(&path, "desktop", "2026-01-01", "morning"));
     std::fs::remove_dir_all(dir).unwrap();
 }

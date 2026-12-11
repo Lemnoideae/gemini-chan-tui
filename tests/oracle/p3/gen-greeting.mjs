@@ -2,12 +2,12 @@
 import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
 const {claimRoutineGreeting,withFileLock}=await import(pathToFileURL(join(plugin,'scripts/runtime-paths.mjs')).href);
 if(process.argv[2]==='--hold') {
- withFileLock(process.argv[3],()=>{writeFileSync(process.argv[4],'ready');Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,500);});
+ withFileLock(process.argv[3],()=>{writeFileSync(process.argv[4],'ready');const deadline=Date.now()+10_000;const wait=new Int32Array(new SharedArrayBuffer(4));while(!existsSync(process.argv[5]) && Date.now()<deadline)Atomics.wait(wait,0,0,10);});
 } else if(process.argv[2]==='--claim') {
  console.log(claimRoutineGreeting(process.argv[4],process.argv[5],process.argv[6],process.argv[3])?'true':'false');
 } else {
