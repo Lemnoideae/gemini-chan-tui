@@ -1,4 +1,6 @@
-//! Engine-side state and pure helpers, ported from the local companion implementation.
+//! Engine-side configuration, source arbitration, parsers and standalone scheduling helpers.
+//!
+//! These pieces do not yet implement the companion engine's tick, controls or lifecycle.
 pub mod config;
 pub mod context;
 pub mod controls;
