@@ -30,10 +30,10 @@ pub fn format_percent(fraction: f64) -> String {
         gc_core::js::number_to_string(gc_core::js::math_round((fraction + f64::EPSILON) * 100.0))
     )
 }
-/// Format a countdown using the current, incomplete JS date-string adapter.
+/// Format a countdown using the Node-compatible date-string adapter.
 ///
 /// The caller supplies the local time zone used for date-times without an offset.
-/// Unsupported `Date.parse` forms can still differ from JavaScript.
+/// Unusual time-zone histories or environments may still differ from Node.
 ///
 /// # Errors
 /// Propagates coercion errors and unsupported language errors.

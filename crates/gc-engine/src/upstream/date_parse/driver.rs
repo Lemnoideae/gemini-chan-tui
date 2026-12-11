@@ -1,6 +1,6 @@
-//! Experimental ES5 date scanner and legacy-parser handoff.
+//! ES5 date scanner and legacy-parser handoff.
 //! Derived from V8 `dateparser-inl.h`; V8 authors, Copyright 2011 and 2014.
-//! See `LICENSE.v8`. Not connected to production parsing.
+//! See `LICENSE.v8`.
 use super::composer::{Day, Time, Zone};
 use super::lexer::{Keyword, Lexer, Token};
 
@@ -356,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn all_existing_node_date_vectors_match_experimental_scanner() {
+    fn all_existing_node_date_vectors_match_scanner() {
         let data: serde_json::Value =
             serde_json::from_str(include_str!("../../../tests/vectors/date-parse.json")).unwrap();
         for row in data["rows"].as_array().unwrap() {

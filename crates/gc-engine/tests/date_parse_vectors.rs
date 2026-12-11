@@ -11,13 +11,22 @@ fn date_parser_should_match_node_for_explicit_offset_subset() {
             "{row}"
         );
     }
-    for row in data["slash"].as_array().unwrap() {
-        let zone = jiff::tz::TimeZone::get(row["zone"].as_str().unwrap()).unwrap();
+    for row in data["rows"].as_array().unwrap() {
         assert_eq!(
-            parse_in_zone(row["input"].as_str().unwrap(), &zone),
+            parse_in_zone(row["input"].as_str().unwrap(), &jiff::tz::TimeZone::UTC),
             row["output"].as_f64(),
             "{row}"
         );
+    }
+    for section in ["slash", "local", "fuzz", "history", "boundary"] {
+        for row in data[section].as_array().unwrap() {
+            let zone = jiff::tz::TimeZone::get(row["zone"].as_str().unwrap()).unwrap();
+            assert_eq!(
+                parse_in_zone(row["input"].as_str().unwrap(), &zone),
+                row["output"].as_f64(),
+                "{row}"
+            );
+        }
     }
     for row in data["local"].as_array().unwrap() {
         let zone = jiff::tz::TimeZone::get(row["zone"].as_str().unwrap()).unwrap();

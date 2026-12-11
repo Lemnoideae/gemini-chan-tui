@@ -1,6 +1,5 @@
-//! Experimental date components, derived from V8 dateparser.{h,cc}.
+//! Date components derived from V8 dateparser.{h,cc}.
 //! Copyright 2011 and 2014 the V8 project authors; see `LICENSE.v8`.
-//! Not yet connected to the production parser.
 
 #[derive(Default)]
 pub(super) struct Day {

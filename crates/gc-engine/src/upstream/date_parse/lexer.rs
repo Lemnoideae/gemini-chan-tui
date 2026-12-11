@@ -1,8 +1,7 @@
-//! Experimental tokenizer for the Node v26.10.0 V8 date parser.
+//! Tokenizer for the Node v26.10.0 V8 date parser.
 //!
 //! Derived from V8 `src/date/dateparser{.h,-inl.h,.cc}`. V8 project authors,
-//! Copyright 2011 and 2014; see `LICENSE.v8` alongside this file. This tokenizer
-//! is not yet connected to the production date parser.
+//! Copyright 2011 and 2014; see `LICENSE.v8` alongside this file.
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Keyword {
@@ -44,7 +43,7 @@ fn keyword(word: &[u16]) -> Keyword {
         b"dec",
     ];
     if let Some(i) = months.iter().position(|month| *month == ascii) {
-        return Keyword::Month(u8::try_from(i + 1).expect("month index fits"));
+        return u8::try_from(i + 1).map_or(Keyword::Invalid, Keyword::Month);
     }
     if word.len() > 3 {
         return Keyword::Invalid;

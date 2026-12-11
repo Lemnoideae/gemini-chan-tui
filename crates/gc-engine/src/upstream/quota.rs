@@ -50,10 +50,10 @@ pub const ENTRIES: [QuotaEntry; 4] = [
         period: "5h limit",
     },
 ];
-/// Parse provider quota buckets using the current, incomplete JS date-string adapter.
+/// Parse provider quota buckets using the Node-compatible date-string adapter.
 ///
-/// The caller supplies the local time zone so date-times without an offset match the
-/// corresponding JS environment. Unsupported `Date.parse` forms can still differ.
+/// The caller supplies the local time zone for date-times without an offset.
+/// Unusual time-zone histories or environments may still differ from Node.
 ///
 /// # Errors
 /// Returns an invalid time error if a parsed timestamp is outside `TimeClip`.
@@ -67,7 +67,7 @@ pub fn parse_quota_in_zone(
 /// Parse provider quota buckets, using an injected JavaScript-compatible date parser.
 ///
 /// The parser returns `None` for `Date.parse`'s `NaN`. This seam remains available
-/// for tests and for a future complete JavaScript date-string parser.
+/// for tests and alternative date-string parsers.
 ///
 /// # Errors
 /// Propagates an invalid time error if the parser returns a non-TimeClip timestamp.
