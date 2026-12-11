@@ -1,0 +1,1520 @@
+[
+  {
+    "kind": "context",
+    "ctx": null,
+    "selection": null,
+    "result": null
+  },
+  {
+    "kind": "context",
+    "ctx": null,
+    "selection": "selected",
+    "result": null
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": false
+    },
+    "selection": null,
+    "result": null
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": false
+    },
+    "selection": "selected",
+    "result": null
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "conversationId": null,
+      "used": 0,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "modelName": null
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true
+    },
+    "selection": "selected",
+    "result": {
+      "available": true,
+      "conversationId": "selected",
+      "used": 0,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "modelName": null
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true,
+      "conversationId": "conv",
+      "usedTokens": 1100,
+      "limit": 200000,
+      "percent": 32.7,
+      "usedLabel": "1.1k",
+      "limitLabel": "200k",
+      "cacheHitPercent": 12.5,
+      "modelLabel": "Gemini"
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "conversationId": "conv",
+      "used": 1100,
+      "limit": 200000,
+      "percent": 33,
+      "usedText": "1.1k",
+      "limitText": "200k",
+      "cacheHitPct": 13,
+      "modelName": "Gemini"
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true,
+      "conversationId": "conv",
+      "usedTokens": 1100,
+      "limit": 200000,
+      "percent": 32.7,
+      "usedLabel": "1.1k",
+      "limitLabel": "200k",
+      "cacheHitPercent": 12.5,
+      "modelLabel": "Gemini"
+    },
+    "selection": "selected",
+    "result": {
+      "available": true,
+      "conversationId": "conv",
+      "used": 1100,
+      "limit": 200000,
+      "percent": 33,
+      "usedText": "1.1k",
+      "limitText": "200k",
+      "cacheHitPct": 13,
+      "modelName": "Gemini"
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true,
+      "usedTokens": 510,
+      "limitTokens": 512000,
+      "percent": 0,
+      "modelLabel": "Default"
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "conversationId": null,
+      "used": 510,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "510",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "modelName": "Default"
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true,
+      "usedTokens": 510,
+      "limitTokens": 512000,
+      "percent": 0,
+      "modelLabel": "Default"
+    },
+    "selection": "selected",
+    "result": {
+      "available": true,
+      "conversationId": "selected",
+      "used": 510,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "510",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "modelName": "Default"
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true,
+      "usedTokens": 0,
+      "limit": 0,
+      "cacheHitPercent": 0
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "conversationId": null,
+      "used": 0,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": 0,
+      "modelName": null
+    }
+  },
+  {
+    "kind": "context",
+    "ctx": {
+      "available": true,
+      "usedTokens": 0,
+      "limit": 0,
+      "cacheHitPercent": 0
+    },
+    "selection": "selected",
+    "result": {
+      "available": true,
+      "conversationId": "selected",
+      "used": 0,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": 0,
+      "modelName": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": null,
+      "updatedAt": null
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": null,
+      "updatedAt": 85000
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": null,
+      "updatedAt": 85001
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": null,
+      "updatedAt": 100100
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "working",
+      "updatedAt": null
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "working",
+      "updatedAt": 85000
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "working",
+      "updatedAt": 85001
+    },
+    "now": 100000,
+    "result": "thinking"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "working",
+      "updatedAt": 100100
+    },
+    "now": 100000,
+    "result": "thinking"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "tool_use",
+      "updatedAt": null
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "tool_use",
+      "updatedAt": 85000
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "tool_use",
+      "updatedAt": 85001
+    },
+    "now": 100000,
+    "result": "thinking"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "tool_use",
+      "updatedAt": 100100
+    },
+    "now": 100000,
+    "result": "thinking"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "reviewing",
+      "updatedAt": null
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "reviewing",
+      "updatedAt": 85000
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "reviewing",
+      "updatedAt": 85001
+    },
+    "now": 100000,
+    "result": "reading"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "reviewing",
+      "updatedAt": 100100
+    },
+    "now": 100000,
+    "result": "reading"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "error",
+      "updatedAt": null
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "error",
+      "updatedAt": 85000
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "error",
+      "updatedAt": 85001
+    },
+    "now": 100000,
+    "result": "error"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "error",
+      "updatedAt": 100100
+    },
+    "now": 100000,
+    "result": "error"
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "idle",
+      "updatedAt": null
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "idle",
+      "updatedAt": 85000
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "idle",
+      "updatedAt": 85001
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "telemetry",
+    "telemetry": {
+      "agent_state": "idle",
+      "updatedAt": 100100
+    },
+    "now": 100000,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": null,
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": null,
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": null,
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": false,
+    "work": null,
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": null,
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": null,
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": null,
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": true,
+    "work": null,
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": null,
+    "background": false,
+    "work": "coding",
+    "result": "coding"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": null,
+    "background": false,
+    "work": "coding",
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": null,
+    "background": false,
+    "work": "coding",
+    "result": "coding"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": false,
+    "work": "coding",
+    "result": "coding"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": false,
+    "work": "coding",
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": false,
+    "work": "coding",
+    "result": "coding"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": false,
+    "work": "coding",
+    "result": "notes"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": false,
+    "work": "coding",
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": false,
+    "work": "coding",
+    "result": "notes"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": false,
+    "work": "coding",
+    "result": "coding"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": false,
+    "work": "coding",
+    "result": null
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": false,
+    "work": "coding",
+    "result": "coding"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": null,
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": null,
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": null,
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1001,
+      "phase": "reading"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": -1000,
+      "phase": "notes"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": null,
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "c"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "hook",
+    "hook": {
+      "updatedAt": 1000,
+      "conversationId": "c"
+    },
+    "telemetry": {
+      "updatedAt": 1100,
+      "agent_state": "idle",
+      "conversation_id": "other"
+    },
+    "hint": {
+      "updatedAt": 1000,
+      "phase": "invalid"
+    },
+    "background": true,
+    "work": "coding",
+    "result": "running"
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": null,
+    "work": null,
+    "state": null,
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": null,
+    "work": null,
+    "state": "error",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": null,
+    "work": null,
+    "state": "reading",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": null,
+    "work": "coding",
+    "state": null,
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": null,
+    "work": "coding",
+    "state": "error",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": null,
+    "work": "coding",
+    "state": "reading",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "sleeping",
+    "work": null,
+    "state": null,
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "sleeping",
+    "work": null,
+    "state": "error",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "sleeping",
+    "work": null,
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "sleeping",
+    "work": "coding",
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "sleeping",
+    "work": "coding",
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "sleeping",
+    "work": "coding",
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "coding",
+    "work": null,
+    "state": null,
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "coding",
+    "work": null,
+    "state": "error",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "coding",
+    "work": null,
+    "state": "reading",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "coding",
+    "work": "coding",
+    "state": null,
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "coding",
+    "work": "coding",
+    "state": "error",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": false,
+    "pinned": "coding",
+    "work": "coding",
+    "state": "reading",
+    "result": false
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": null,
+    "work": null,
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": null,
+    "work": null,
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": null,
+    "work": null,
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": null,
+    "work": "coding",
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": null,
+    "work": "coding",
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": null,
+    "work": "coding",
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "sleeping",
+    "work": null,
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "sleeping",
+    "work": null,
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "sleeping",
+    "work": null,
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "sleeping",
+    "work": "coding",
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "sleeping",
+    "work": "coding",
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "sleeping",
+    "work": "coding",
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "coding",
+    "work": null,
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "coding",
+    "work": null,
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "coding",
+    "work": null,
+    "state": "reading",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "coding",
+    "work": "coding",
+    "state": null,
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "coding",
+    "work": "coding",
+    "state": "error",
+    "result": true
+  },
+  {
+    "kind": "follow",
+    "auto": true,
+    "pinned": "coding",
+    "work": "coding",
+    "state": "reading",
+    "result": true
+  }
+]

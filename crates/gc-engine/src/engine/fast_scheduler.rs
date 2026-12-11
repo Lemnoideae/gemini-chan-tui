@@ -1,6 +1,6 @@
 //! Low-latency companion pose scheduling.
 // These are the local tool-classifier pools, which differ from the upstream plugin pools.
-fn pool(id: &str) -> Option<&'static [&'static str]> {
+pub(crate) fn pool(id: &str) -> Option<&'static [&'static str]> {
     match id {
         "thinking" => Some(&["thinking", "brainstorm", "notes", "holo_panels"]),
         "coding" => Some(&["coding", "holo_desk", "holo_panels", "thinking"]),

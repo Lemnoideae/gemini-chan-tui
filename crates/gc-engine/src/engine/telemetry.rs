@@ -8,7 +8,7 @@ fn finite(value: Option<&Value>) -> Option<f64> {
 fn token(value: Option<&Value>) -> f64 {
     finite(value).unwrap_or(0.0)
 }
-fn compact_tokens(n: f64) -> String {
+pub(crate) fn compact_tokens(n: f64) -> String {
     if !n.is_finite() || n < 0.0 {
         return "0".into();
     }
