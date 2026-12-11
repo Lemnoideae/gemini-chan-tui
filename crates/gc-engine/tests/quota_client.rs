@@ -36,7 +36,7 @@ fn quota_client_should_match_node_with_real_child_processes() {
     // The dedicated sleeping child retains the short deadline and explicit assertion.
     let cases = [
         (success, 2_000, available.clone()),
-        (fallback, 2_000, available),
+        (fallback, 2_000, available.clone()),
         (
             "printf '%s' 'unknown command other' >&2; exit 2".into(),
             2_000,
@@ -44,11 +44,11 @@ fn quota_client_should_match_node_with_real_child_processes() {
         ),
         ("printf not-json".into(), 2_000, unavailable.clone()),
         ("yes x | head -c 270000".into(), 2_000, unavailable.clone()),
-        ("sleep 1".into(), 200, unavailable.clone()),
+        ("sleep 1".into(), 200, unavailable),
         (
-            "[ -z \"$PRIVATE_TOKEN\" ] || exit 8; printf '{}'".into(),
+            format!("[ -z \"$PRIVATE_TOKEN\" ] || exit 8; printf '%s' '{payload}'"),
             2_000,
-            unavailable,
+            available,
         ),
     ];
     for (script, timeout_ms, expected) in cases {
