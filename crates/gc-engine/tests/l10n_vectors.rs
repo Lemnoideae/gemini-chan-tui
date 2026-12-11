@@ -91,6 +91,32 @@ fn localization_catalog_should_match_node_for_translations_and_action_labels() {
         );
     }
 }
+#[test]
+fn korean_quote_merges_should_match_node_with_custom_books() {
+    let data: Value = serde_json::from_str(include_str!("vectors/l10n-quotes.json")).unwrap();
+    assert_eq!(l10n::korean_quotes(), &data["ko"]);
+    for row in data["rows"].as_array().unwrap() {
+        let ids: Vec<String> = serde_json::from_value(row["ids"].clone()).unwrap();
+        assert_eq!(
+            l10n::merge_quotes_with_ko(&ids, &row["builtin"], &row["localized"], &row["custom"]),
+            row["result"],
+            "{row}"
+        );
+    }
+}
+#[cfg(feature = "oracle")]
+#[test]
+fn korean_quote_vectors_should_match_fresh_node_output_when_oracle_enabled() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    assert!(
+        std::process::Command::new("node")
+            .arg(root.join("tests/oracle/p3/gen-l10n-quotes.mjs"))
+            .arg("--check")
+            .status()
+            .unwrap()
+            .success()
+    );
+}
 #[cfg(feature = "oracle")]
 #[test]
 fn localization_catalog_should_match_fresh_node_output_when_oracle_enabled() {

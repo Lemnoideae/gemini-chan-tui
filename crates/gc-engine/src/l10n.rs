@@ -2,7 +2,7 @@
 
 use crate::{
     clock::LocalClock,
-    upstream::{date_parse, i18n, quota_format},
+    upstream::{date_parse, i18n, quota_format, quotes},
 };
 use serde_json::Value;
 use std::sync::OnceLock;
@@ -13,6 +13,40 @@ fn catalog() -> &'static Value {
         serde_json::from_str(include_str!("../tests/vectors/l10n-catalog.json"))
             .unwrap_or(Value::Null)
     })
+}
+
+/// The built-in Korean quote book bundled with the application.
+#[must_use]
+pub fn korean_quotes() -> &'static Value {
+    static DATA: OnceLock<Value> = OnceLock::new();
+    DATA.get_or_init(|| {
+        serde_json::from_str(include_str!("../../../src/quotes-ko.json")).unwrap_or(Value::Null)
+    })
+}
+
+/// Merge English and localized books, including Korean custom quotes.
+#[must_use]
+pub fn merge_quotes_with_ko(
+    ids: &[String],
+    builtin: &Value,
+    localized: &Value,
+    custom: &Value,
+) -> Value {
+    let localized_others = serde_json::json!({
+        "zh": localized.get("zh").unwrap_or(&Value::Null),
+        "ja": localized.get("ja").unwrap_or(&Value::Null),
+        "zh-TW": localized.get("zh-TW").unwrap_or(&Value::Null),
+    });
+    let mut result = quotes::merge_localized_quotes(ids, builtin, &localized_others, custom);
+    if let Some(out) = result.as_object_mut() {
+        let ko = localized.get("ko").unwrap_or(&Value::Null);
+        let ko_custom = custom
+            .get("languages")
+            .and_then(|v| v.get("ko"))
+            .unwrap_or(&Value::Null);
+        out.insert("ko".into(), quotes::merge_quotes(ids, ko, ko_custom));
+    }
+    result
 }
 
 /// Translate local UI text and interpolate its named placeholders.
