@@ -80,6 +80,13 @@ fn localization_catalog_should_match_node_for_translations_and_action_labels() {
             "{row}"
         );
     }
+    for row in data["skinTests"].as_array().unwrap() {
+        assert_eq!(
+            l10n::skin_label(row["lang"].as_str().unwrap(), &row["skin"]).unwrap(),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
     for row in data["poolTests"].as_array().unwrap() {
         assert_eq!(
             l10n::quota_pool_label(

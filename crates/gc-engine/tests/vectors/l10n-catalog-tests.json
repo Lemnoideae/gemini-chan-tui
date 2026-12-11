@@ -16071,5 +16071,207 @@
       "value": "other",
       "result": "other"
     }
+  ],
+  "skinTests": [
+    {
+      "lang": "ko",
+      "skin": {
+        "id": "auto",
+        "name": "auto"
+      },
+      "result": "자동"
+    },
+    {
+      "lang": "ko",
+      "skin": {
+        "id": "default",
+        "name": "default"
+      },
+      "result": "기본"
+    },
+    {
+      "lang": "ko",
+      "skin": {
+        "id": "pajamas",
+        "name": "Pajamas",
+        "names": {
+          "ja": "パジャマ"
+        }
+      },
+      "result": "별빛 파자마"
+    },
+    {
+      "lang": "ko",
+      "skin": {
+        "id": "other",
+        "name": "Basic",
+        "names": {
+          "ko": "기본",
+          "en": "",
+          "ja": "標準"
+        }
+      },
+      "result": "기본"
+    },
+    {
+      "lang": "en",
+      "skin": {
+        "id": "auto",
+        "name": "auto"
+      },
+      "result": "Auto"
+    },
+    {
+      "lang": "en",
+      "skin": {
+        "id": "default",
+        "name": "default"
+      },
+      "result": "Default"
+    },
+    {
+      "lang": "en",
+      "skin": {
+        "id": "pajamas",
+        "name": "Pajamas",
+        "names": {
+          "ja": "パジャマ"
+        }
+      },
+      "result": "Pajamas"
+    },
+    {
+      "lang": "en",
+      "skin": {
+        "id": "other",
+        "name": "Basic",
+        "names": {
+          "ko": "기본",
+          "en": "",
+          "ja": "標準"
+        }
+      },
+      "result": "Basic"
+    },
+    {
+      "lang": "ja",
+      "skin": {
+        "id": "auto",
+        "name": "auto"
+      },
+      "result": "自動"
+    },
+    {
+      "lang": "ja",
+      "skin": {
+        "id": "default",
+        "name": "default"
+      },
+      "result": "標準"
+    },
+    {
+      "lang": "ja",
+      "skin": {
+        "id": "pajamas",
+        "name": "Pajamas",
+        "names": {
+          "ja": "パジャマ"
+        }
+      },
+      "result": "パジャマ"
+    },
+    {
+      "lang": "ja",
+      "skin": {
+        "id": "other",
+        "name": "Basic",
+        "names": {
+          "ko": "기본",
+          "en": "",
+          "ja": "標準"
+        }
+      },
+      "result": "標準"
+    },
+    {
+      "lang": "zh",
+      "skin": {
+        "id": "auto",
+        "name": "auto"
+      },
+      "result": "自动"
+    },
+    {
+      "lang": "zh",
+      "skin": {
+        "id": "default",
+        "name": "default"
+      },
+      "result": "默认"
+    },
+    {
+      "lang": "zh",
+      "skin": {
+        "id": "pajamas",
+        "name": "Pajamas",
+        "names": {
+          "ja": "パジャマ"
+        }
+      },
+      "result": "Pajamas"
+    },
+    {
+      "lang": "zh",
+      "skin": {
+        "id": "other",
+        "name": "Basic",
+        "names": {
+          "ko": "기본",
+          "en": "",
+          "ja": "標準"
+        }
+      },
+      "result": "Basic"
+    },
+    {
+      "lang": "zh-TW",
+      "skin": {
+        "id": "auto",
+        "name": "auto"
+      },
+      "result": "自動"
+    },
+    {
+      "lang": "zh-TW",
+      "skin": {
+        "id": "default",
+        "name": "default"
+      },
+      "result": "默認"
+    },
+    {
+      "lang": "zh-TW",
+      "skin": {
+        "id": "pajamas",
+        "name": "Pajamas",
+        "names": {
+          "ja": "パジャマ"
+        }
+      },
+      "result": "Pajamas"
+    },
+    {
+      "lang": "zh-TW",
+      "skin": {
+        "id": "other",
+        "name": "Basic",
+        "names": {
+          "ko": "기본",
+          "en": "",
+          "ja": "標準"
+        }
+      },
+      "result": "Basic"
+    }
   ]
 }

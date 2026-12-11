@@ -20,8 +20,10 @@ const quotaTests=[];
 for(const lang of langs)for(const value of ['','Other','Claude & GPT · Weekly','Gemini · 5h'])quotaTests.push({lang,value,result:m.quotaName(lang,value)});
 const poolTests=[];
 for(const lang of langs)for(const value of ['gemini:weekly','gemini:5h','claude:weekly','claude:5h','other'])poolTests.push({lang,value,result:m.quotaPoolLabel(lang,value)});
+const skinTests=[];
+for(const lang of langs)for(const skin of [{id:'auto',name:'auto'},{id:'default',name:'default'},{id:'pajamas',name:'Pajamas',names:{ja:'パジャマ'}},{id:'other',name:'Basic',names:{ko:'기본',en:'',ja:'標準'}}])skinTests.push({lang,skin,result:m.skinLabel(lang,skin)});
 const vectors=join(root,'crates/gc-engine/tests/vectors');
-for(const [name,data] of [['l10n-catalog.json',{translations,actions,tuiKeys:Object.fromEntries(m.testTuiKeys.map(/** @param {string} key */ key=>[key,true])),koKeys:Object.fromEntries(m.testKoKeys.map(/** @param {string} key */ key=>[key,true]))}],['l10n-catalog-tests.json',{tests,actionTests,quotaTests,poolTests}]]) {
+for(const [name,data] of [['l10n-catalog.json',{translations,actions,tuiKeys:Object.fromEntries(m.testTuiKeys.map(/** @param {string} key */ key=>[key,true])),koKeys:Object.fromEntries(m.testKoKeys.map(/** @param {string} key */ key=>[key,true]))}],['l10n-catalog-tests.json',{tests,actionTests,quotaTests,poolTests,skinTests}]]) {
  const output=JSON.stringify(data,null,2)+'\n',dest=join(vectors,/** @type {string} */ (name));
  if(process.argv.includes('--check')) {if(readFileSync(dest,'utf8')!==output)throw new Error(`${name} differs`);} else writeFileSync(dest,output);
 }

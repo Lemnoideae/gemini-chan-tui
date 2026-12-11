@@ -98,6 +98,28 @@ pub fn t(language: &str, key: &str, values: &Value) -> Result<String, gc_core::j
     Ok(result)
 }
 
+/// Return the localized label of a skin.
+///
+/// # Errors
+/// Propagates translation interpolation errors.
+pub fn skin_label(language: &str, skin: &Value) -> Result<String, gc_core::js::TypeError> {
+    let id = skin.get("id").and_then(Value::as_str).unwrap_or_default();
+    match id {
+        "auto" => return t(language, "overlay.skinAuto", &Value::Null),
+        "default" => return t(language, "overlay.skinDefault", &Value::Null),
+        "pajamas" if language == "ko" => return Ok("별빛 파자마".to_owned()),
+        _ => {}
+    }
+    let label = skin
+        .get("names")
+        .and_then(|v| v.get(language))
+        .filter(|v| gc_core::js::truthy(v))
+        .or_else(|| skin.get("name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    Ok(label.to_owned())
+}
+
 /// Return the localized label of an action.
 #[must_use]
 pub fn action_label<'a>(
