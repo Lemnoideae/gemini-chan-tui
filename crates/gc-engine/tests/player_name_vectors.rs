@@ -1,10 +1,22 @@
 //! Node vectors for Korean particles and sanitized-name dialogue.
-use gc_engine::l10n::player_name::{format_sanitized_dialogue, has_batchim, resolve_korean_josa};
+use gc_engine::l10n::player_name::{
+    format_sanitized_dialogue, has_batchim, normalize_name_input, resolve_korean_josa,
+};
 use serde_json::Value;
 
 #[test]
 fn sanitized_dialogue_should_match_node_for_nested_templates_and_josa() {
     let data: Value = serde_json::from_str(include_str!("vectors/player-name.json")).unwrap();
+    for row in data["normalized"].as_array().unwrap() {
+        assert_eq!(
+            normalize_name_input(
+                row["input"].as_str().unwrap(),
+                row["trim"].as_bool().unwrap()
+            ),
+            row["result"].as_str().unwrap(),
+            "{row}"
+        );
+    }
     for row in data["batchim"].as_array().unwrap() {
         assert_eq!(
             has_batchim(row["name"].as_str().unwrap()),

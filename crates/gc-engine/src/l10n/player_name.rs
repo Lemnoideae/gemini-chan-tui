@@ -1,5 +1,80 @@
 //! Korean player-name particles and dialogue templates.
 
+fn ansi_sequence_len(bytes: &[u8]) -> Option<usize> {
+    if bytes.first() != Some(&0x1b) {
+        return None;
+    }
+    match bytes.get(1)? {
+        b'[' => {
+            let mut i = 2;
+            while bytes
+                .get(i)
+                .is_some_and(|b| b.is_ascii_digit() || matches!(b, b';' | b'?'))
+            {
+                i += 1;
+            }
+            while bytes.get(i).is_some_and(|b| (0x20..=0x2f).contains(b)) {
+                i += 1;
+            }
+            bytes
+                .get(i)
+                .filter(|b| (0x40..=0x7e).contains(*b))
+                .map(|_| i + 1)
+        }
+        kind @ (b']' | b'_') => {
+            let mut i = 2;
+            while i < bytes.len() {
+                if *kind == b']' && bytes[i] == 0x07 {
+                    return Some(i + 1);
+                }
+                if bytes[i] == 0x1b && bytes.get(i + 1) == Some(&b'\\') {
+                    return Some(i + 2);
+                }
+                i += 1;
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+/// Strip terminal escapes and controls, then normalize JavaScript whitespace.
+///
+/// This is the first stage of name sanitation; it does **not** limit the display width.
+#[must_use]
+pub fn normalize_name_input(raw: &str, trim_end: bool) -> String {
+    let mut plain = String::with_capacity(raw.len());
+    let mut rest = raw;
+    let mut previous_space = false;
+    while !rest.is_empty() {
+        if let Some(len) = ansi_sequence_len(rest.as_bytes()) {
+            rest = &rest[len..];
+            continue;
+        }
+        let Some(ch) = rest.chars().next() else {
+            break;
+        };
+        rest = &rest[ch.len_utf8()..];
+        if matches!(ch, '\u{0}'..='\u{1f}' | '\u{7f}'..='\u{9f}') {
+            continue;
+        }
+        if gc_core::js::is_whitespace(ch) {
+            if !previous_space {
+                plain.push(' ');
+            }
+            previous_space = true;
+        } else {
+            plain.push(ch);
+            previous_space = false;
+        }
+    }
+    if trim_end {
+        plain.trim_matches(' ').to_owned()
+    } else {
+        plain.trim_start_matches(' ').to_owned()
+    }
+}
+
 /// Whether the last Korean, ASCII letter or digit has a final consonant sound.
 #[must_use]
 pub fn has_batchim(word: &str) -> bool {

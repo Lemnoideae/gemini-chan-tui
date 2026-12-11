@@ -1161,5 +1161,107 @@
       "template": "  {name}   hi  ",
       "result": "🐈 hi"
     }
+  ],
+  "normalized": [
+    {
+      "input": "  A  B  ",
+      "trim": true,
+      "result": "A B"
+    },
+    {
+      "input": "  A  B  ",
+      "trim": false,
+      "result": "A B "
+    },
+    {
+      "input": "\tA\nB C",
+      "trim": true,
+      "result": "AB C"
+    },
+    {
+      "input": "\tA\nB C",
+      "trim": false,
+      "result": "AB C"
+    },
+    {
+      "input": "﻿A B　",
+      "trim": true,
+      "result": "A B"
+    },
+    {
+      "input": "﻿A B　",
+      "trim": false,
+      "result": "A B "
+    },
+    {
+      "input": "A\u001b[31mred\u001b[0m B",
+      "trim": true,
+      "result": "Ared B"
+    },
+    {
+      "input": "A\u001b[31mred\u001b[0m B",
+      "trim": false,
+      "result": "Ared B"
+    },
+    {
+      "input": "A\u001b]0;caption\u0007B",
+      "trim": true,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b]0;caption\u0007B",
+      "trim": false,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b]8;;https://x\u001b\\link\u001b]8;;\u001b\\B",
+      "trim": true,
+      "result": "AlinkB"
+    },
+    {
+      "input": "A\u001b]8;;https://x\u001b\\link\u001b]8;;\u001b\\B",
+      "trim": false,
+      "result": "AlinkB"
+    },
+    {
+      "input": "A\u001b_hidden 猫\u001b\\B",
+      "trim": true,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b_hidden 猫\u001b\\B",
+      "trim": false,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b]unterminated",
+      "trim": true,
+      "result": "A]unterminated"
+    },
+    {
+      "input": "A\u001b]unterminated",
+      "trim": false,
+      "result": "A]unterminated"
+    },
+    {
+      "input": "A\u001b[?25lB",
+      "trim": true,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b[?25lB",
+      "trim": false,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b[?broken😀",
+      "trim": true,
+      "result": "Aroken😀"
+    },
+    {
+      "input": "A\u001b[?broken😀",
+      "trim": false,
+      "result": "Aroken😀"
+    }
   ]
 }
