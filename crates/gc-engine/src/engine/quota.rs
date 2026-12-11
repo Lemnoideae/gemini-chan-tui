@@ -2,10 +2,12 @@
 use crate::{
     clock::{InvalidTimeValue, LocalClock, to_iso_string},
     l10n,
-    upstream::quota::{ENTRIES, quota_pool},
+    sources::quota_poller::CurrentQuota,
+    upstream::quota::{ENTRIES, QUOTA_REFRESH_INTERVAL_MS, fresh_quota, quota_pool},
 };
 use serde_json::{Value, json};
 /// Inputs shared by plugin and telemetry quota parsers.
+#[derive(Clone, Copy)]
 pub struct QuotaOptions<'a> {
     /// Current epoch time in milliseconds.
     pub now: f64,
@@ -153,4 +155,51 @@ pub fn parse_plugin(
         return Ok(None);
     }
     Ok(Some(result(pools, source, options, stale)))
+}
+/// Choose fresh polled quota, then fresh snapshot quota, then telemetry.
+///
+/// `current` is already freshness-filtered by the quota poller. Snapshot timestamps
+/// missing or non-numeric are null; JavaScript numeric subtraction treats null as zero.
+///
+/// # Errors
+/// Propagates parsing, `TimeClip`, and countdown localization errors.
+pub fn resolve_quota(
+    current: &CurrentQuota,
+    snapshot: Option<&Value>,
+    telemetry: Option<&Value>,
+    options: &QuotaOptions<'_>,
+) -> Result<Value, QuotaError> {
+    let agy_options = QuotaOptions {
+        updated_at: current.quota_updated_at,
+        ..*options
+    };
+    if let Some(quota) = &current.quota
+        && let Some(result) = parse_plugin(quota, "agy", current.stale, &agy_options)?
+    {
+        return Ok(result);
+    }
+    if let Some(quota) = snapshot
+        .and_then(|s| s.get("quota"))
+        .filter(|q| gc_core::js::truthy(q))
+    {
+        let updated = snapshot
+            .and_then(|s| s.get("quotaUpdatedAt"))
+            .and_then(Value::as_f64);
+        let fresh = fresh_quota(quota, updated.unwrap_or(0.0), options.now);
+        let stale = updated.is_some_and(|at| options.now - at >= QUOTA_REFRESH_INTERVAL_MS);
+        let snapshot_options = QuotaOptions {
+            updated_at: updated,
+            ..*options
+        };
+        if let Some(result) = parse_plugin(&fresh, "snapshot", stale, &snapshot_options)? {
+            return Ok(result);
+        }
+    }
+    let telemetry_options = QuotaOptions {
+        updated_at: telemetry
+            .and_then(|t| t.get("updatedAt"))
+            .and_then(Value::as_f64),
+        ..*options
+    };
+    parse_telemetry(telemetry.and_then(|t| t.get("quota")), &telemetry_options)
 }
