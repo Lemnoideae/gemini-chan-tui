@@ -11021,6 +11021,96 @@
                   {
                     "id": "gemini-weekly",
                     "remaining_fraction": 0.5,
+                    "reset_time": "1/1/2024 UT+08:00"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": "2023-12-31T16:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.5,
+                    "reset_time": "1/1/2024 EST+0900"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": null
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.5,
+                    "reset_time": "1/1/2024 12:00Z+0900"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "result": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": "2024-01-01T03:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "payload": {
+        "status": "SUCCESS",
+        "command": {
+          "name": "usage",
+          "data": {
+            "groups": [
+              {
+                "buckets": [
+                  {
+                    "id": "gemini-weekly",
+                    "remaining_fraction": 0.5,
                     "reset_time": "Jan 2 2024 3:04 PM"
                   }
                 ]

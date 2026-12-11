@@ -321,16 +321,28 @@ fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
         (time, gc_core::js::trim(name))
     } else if suffix.ends_with(['Z', 'z']) {
         (&suffix[..suffix.len() - 1], "Z")
+    } else if let Some(index) = suffix.find(['Z', 'z'])
+        && suffix[index + 1..].starts_with(['+', '-'])
+    {
+        suffix.split_at(index)
     } else if let Some(index) = suffix.find(['+', '-'])
         && (index == 0 || suffix.as_bytes()[0].is_ascii_digit())
     {
         suffix.split_at(index)
+    } else if suffix.starts_with(|c: char| c.is_ascii_alphabetic()) {
+        ("", suffix)
     } else if suffix.contains(':') {
         (suffix, "")
     } else {
         ("", suffix)
     };
-    if time.is_empty() && name.starts_with(['+', '-']) {
+    if time.is_empty()
+        && let Some(index) = name.find(['+', '-'])
+        && !matches!(
+            name[..index].to_ascii_uppercase().as_str(),
+            "UT" | "UTC" | "GMT" | "Z"
+        )
+    {
         return None;
     }
     let (marker, rest) = name.split_once(char::is_whitespace).unwrap_or((name, ""));
@@ -432,7 +444,18 @@ fn legacy_offset(name: &str) -> Option<LegacyOffset> {
         let prefix = &upper[..index];
         if !matches!(
             prefix,
-            "" | "GMT" | "UTC" | "EST" | "EDT" | "CST" | "CDT" | "MST" | "MDT" | "PST" | "PDT"
+            "" | "Z"
+                | "GMT"
+                | "UT"
+                | "UTC"
+                | "EST"
+                | "EDT"
+                | "CST"
+                | "CDT"
+                | "MST"
+                | "MDT"
+                | "PST"
+                | "PDT"
         ) {
             return None;
         }
@@ -487,7 +510,7 @@ fn legacy_offset(name: &str) -> Option<LegacyOffset> {
     } else {
         match upper.as_str() {
             "" => None,
-            "Z" | "UTC" | "GMT" => Some(0),
+            "Z" | "UT" | "UTC" | "GMT" => Some(0),
             "EST" | "CDT" => Some(-18_000),
             "EDT" => Some(-14_400),
             "CST" | "MDT" => Some(-21_600),
