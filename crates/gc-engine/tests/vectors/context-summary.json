@@ -1,0 +1,3087 @@
+[
+  {
+    "steps": [],
+    "options": {
+      "id": null,
+      "known": false,
+      "updatedAt": 12345,
+      "model": "",
+      "limit": 100000,
+      "skills": 0,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": null,
+      "available": false,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 0,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 0,
+      "usedPct": 0,
+      "tone": "cool",
+      "text": "—",
+      "details": [],
+      "tooltip": "Context: unavailable",
+      "model": "",
+      "modelLabel": "Default model",
+      "freeTokens": 100000,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 0,
+          "pct": 0
+        }
+      },
+      "topTools": [],
+      "skillsCount": 0,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "Hello there!"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-3.5-flash",
+      "limit": 0,
+      "skills": 1,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10010,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 3.91015625,
+      "usedPct": 3.91015625,
+      "tone": "cool",
+      "text": "10k",
+      "details": [
+        "10k / 256k (3.9%)",
+        "gemini-3.5-flash"
+      ],
+      "tooltip": "Context: 10k / 256k (3.9%)",
+      "model": "gemini-3.5-flash",
+      "modelLabel": "Gemini 3.5 Flash",
+      "freeTokens": 245990,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 10,
+          "pct": 0.0999000999000999
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 10000,
+          "pct": 99.9000999000999
+        }
+      },
+      "topTools": [],
+      "skillsCount": 1,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "claude-sonnet-4-5",
+      "limit": 0,
+      "skills": 2,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 26000,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 10.15625,
+      "usedPct": 10.15625,
+      "tone": "cool",
+      "text": "26k",
+      "details": [
+        "26k / 256k (10.2%)",
+        "claude-sonnet-4-5",
+        "Input 25k · 20% cached"
+      ],
+      "tooltip": "Context: 26k / 256k (10.2%)",
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Claude Sonnet 4.5",
+      "freeTokens": 230000,
+      "cacheHitRate": 20,
+      "cacheReadTokens": 5000,
+      "sessionCacheRate": 20,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 0.8307692307692307
+        },
+        "tools": {
+          "tokens": 784,
+          "pct": 3.0153846153846153
+        },
+        "system": {
+          "tokens": 25000,
+          "pct": 96.15384615384616
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 392
+        },
+        {
+          "name": "write",
+          "tokens": 392
+        }
+      ],
+      "skillsCount": 2,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "Hello there!"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{\"result\":1}"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{\"result\":1}"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": false,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator",
+      "limit": 0,
+      "skills": 3,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 26020,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 5.08203125,
+      "usedPct": 5.08203125,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "gemini-pro-orchestrator",
+        "Input 25k · 20% cached"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "gemini-pro-orchestrator",
+      "modelLabel": "Orchestrator (Carbon)",
+      "freeTokens": 485980,
+      "cacheHitRate": 20,
+      "cacheReadTokens": 5000,
+      "sessionCacheRate": 20,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 10,
+          "pct": 0.03843197540353574
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 0.830130668716372
+        },
+        "tools": {
+          "tokens": 804,
+          "pct": 3.0899308224442734
+        },
+        "system": {
+          "tokens": 24990,
+          "pct": 96.04150653343582
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 402
+        },
+        {
+          "name": "write",
+          "tokens": 402
+        }
+      ],
+      "skillsCount": 3,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "Hello there!"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 26000,
+        "output_tokens": 1200
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator-argon",
+      "limit": 100000,
+      "skills": 4,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 26190,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 26.19,
+      "usedPct": 26.19,
+      "tone": "cool",
+      "text": "26.2k",
+      "details": [
+        "26.2k / 100k (26.2%)",
+        "gemini-pro-orchestrator-argon"
+      ],
+      "tooltip": "Context: 26.2k / 100k (26.2%)",
+      "model": "gemini-pro-orchestrator-argon",
+      "modelLabel": "Orchestrator (Argon)",
+      "freeTokens": 73810,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 20,
+      "compactionCount": 1,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 26190,
+          "pct": 100
+        }
+      },
+      "topTools": [],
+      "skillsCount": 4,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "Hello there!"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 26000,
+        "output_tokens": 1200
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 8000,
+        "cache_read_tokens": 1000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gpt-oss-120b-medium",
+      "limit": 0,
+      "skills": 0,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10000,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 3.90625,
+      "usedPct": 3.90625,
+      "tone": "cool",
+      "text": "10k",
+      "details": [
+        "10k / 256k (3.9%)",
+        "gpt-oss-120b-medium",
+        "Input 9k · 11% cached"
+      ],
+      "tooltip": "Context: 10k / 256k (3.9%)",
+      "model": "gpt-oss-120b-medium",
+      "modelLabel": "Gpt Oss 120b Medium",
+      "freeTokens": 246000,
+      "cacheHitRate": 11.11111111111111,
+      "cacheReadTokens": 1000,
+      "sessionCacheRate": 17.647058823529413,
+      "compactionCount": 1,
+      "compactionSavedTokens": 17000,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 2.16
+        },
+        "tools": {
+          "tokens": 784,
+          "pct": 7.84
+        },
+        "system": {
+          "tokens": 9000,
+          "pct": 90
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 392
+        },
+        {
+          "name": "write",
+          "tokens": 392
+        }
+      ],
+      "skillsCount": 0,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "Hello there!"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 1000,
+        "cache_read_tokens": 500,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": false,
+      "updatedAt": 12345,
+      "model": "",
+      "limit": 0,
+      "skills": 1,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 2500,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 0.48828125,
+      "usedPct": 0.48828125,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "Input 1.5k · 33% cached"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "",
+      "modelLabel": "Default model",
+      "freeTokens": 509500,
+      "cacheHitRate": 33.33333333333333,
+      "cacheReadTokens": 500,
+      "sessionCacheRate": 20.754716981132077,
+      "compactionCount": 1,
+      "compactionSavedTokens": 23500,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 8.64
+        },
+        "tools": {
+          "tokens": 784,
+          "pct": 31.36
+        },
+        "system": {
+          "tokens": 1500,
+          "pct": 60
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 392
+        },
+        {
+          "name": "write",
+          "tokens": 392
+        }
+      ],
+      "skillsCount": 1,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "CHECKPOINT",
+        "content": "short"
+      },
+      {
+        "type": "CHECKPOINT",
+        "content": "short2"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-3.5-flash",
+      "limit": 0,
+      "skills": 2,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10008,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 3.909375,
+      "usedPct": 3.909375,
+      "tone": "cool",
+      "text": "10k",
+      "details": [
+        "10k / 256k (3.9%)",
+        "gemini-3.5-flash"
+      ],
+      "tooltip": "Context: 10k / 256k (3.9%)",
+      "model": "gemini-3.5-flash",
+      "modelLabel": "Gemini 3.5 Flash",
+      "freeTokens": 245992,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 2,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 10008,
+          "pct": 100
+        }
+      },
+      "topTools": [],
+      "skillsCount": 2,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "Hello there!"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 100,
+        "cache_read_tokens": 0,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "claude-sonnet-4-5",
+      "limit": 100000,
+      "skills": 3,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 1100,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 1.0999999999999999,
+      "usedPct": 1.0999999999999999,
+      "tone": "cool",
+      "text": "1.1k",
+      "details": [
+        "1.1k / 100k (1.1%)",
+        "claude-sonnet-4-5",
+        "Input 100 · 0% cached"
+      ],
+      "tooltip": "Context: 1.1k / 100k (1.1%)",
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Claude Sonnet 4.5",
+      "freeTokens": 98900,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 1,
+          "pct": 0.09090909090909091
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 19.636363636363637
+        },
+        "tools": {
+          "tokens": 784,
+          "pct": 71.27272727272728
+        },
+        "system": {
+          "tokens": 99,
+          "pct": 9
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 392
+        },
+        {
+          "name": "write",
+          "tokens": 392
+        }
+      ],
+      "skillsCount": 3,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{\"result\":1}",
+        "tool_name": "search"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{\"result\":1}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "abc",
+        "tool_name": "search"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": false,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator",
+      "limit": 0,
+      "skills": 4,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 26027,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 5.0833984375000005,
+      "usedPct": 5.0833984375000005,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "gemini-pro-orchestrator",
+        "Input 25k · 20% cached"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "gemini-pro-orchestrator",
+      "modelLabel": "Orchestrator (Carbon)",
+      "freeTokens": 485973,
+      "cacheHitRate": 20,
+      "cacheReadTokens": 5000,
+      "sessionCacheRate": 20,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 0.8299074038498482
+        },
+        "tools": {
+          "tokens": 811,
+          "pct": 3.115994928343643
+        },
+        "system": {
+          "tokens": 25000,
+          "pct": 96.0540976678065
+        }
+      },
+      "topTools": [
+        {
+          "name": "write",
+          "tokens": 402
+        },
+        {
+          "name": "read",
+          "tokens": 392
+        },
+        {
+          "name": "search",
+          "tokens": 17
+        }
+      ],
+      "skillsCount": 4,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20000,
+        "cache_read_tokens": 5000,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      },
+      {
+        "type": "CHECKPOINT"
+      },
+      {
+        "type": "CHECKPOINT"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 3000,
+        "cache_read_tokens": 0,
+        "output_tokens": 1000,
+        "content": "response",
+        "thinking": "thinking",
+        "tool_calls": [
+          {
+            "name": "read",
+            "args": {
+              "path": "a"
+            }
+          },
+          {
+            "name": "write",
+            "args": {
+              "path": "b"
+            }
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator-argon",
+      "limit": 0,
+      "skills": 0,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 4000,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 0.78125,
+      "usedPct": 0.78125,
+      "tone": "cool",
+      "text": "4k",
+      "details": [
+        "4k / 512k (0.8%)",
+        "gemini-pro-orchestrator-argon",
+        "Input 3k · 0% cached"
+      ],
+      "tooltip": "Context: 4k / 512k (0.8%)",
+      "model": "gemini-pro-orchestrator-argon",
+      "modelLabel": "Orchestrator (Argon)",
+      "freeTokens": 508000,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 17.857142857142858,
+      "compactionCount": 2,
+      "compactionSavedTokens": 23000,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 216,
+          "pct": 5.4
+        },
+        "tools": {
+          "tokens": 784,
+          "pct": 19.6
+        },
+        "system": {
+          "tokens": 3000,
+          "pct": 75
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 392
+        },
+        {
+          "name": "write",
+          "tokens": 392
+        }
+      ],
+      "skillsCount": 0,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 21438,
+        "output_tokens": 741
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 17780,
+        "output_tokens": 163
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {}
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 29098,
+        "output_tokens": 857
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gpt-oss-120b-medium",
+      "limit": 0,
+      "skills": 1,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10886,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 4.25234375,
+      "usedPct": 4.25234375,
+      "tone": "cool",
+      "text": "10.9k",
+      "details": [
+        "10.9k / 256k (4.3%)",
+        "gpt-oss-120b-medium"
+      ],
+      "tooltip": "Context: 10.9k / 256k (4.3%)",
+      "model": "gpt-oss-120b-medium",
+      "modelLabel": "Gpt Oss 120b Medium",
+      "freeTokens": 245114,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 3,
+      "compactionSavedTokens": 35684,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 29,
+          "pct": 0.2663972074223774
+        },
+        "system": {
+          "tokens": 10857,
+          "pct": 99.73360279257763
+        }
+      },
+      "topTools": [],
+      "skillsCount": 1,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 14468,
+        "output_tokens": 635
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": false,
+      "updatedAt": 12345,
+      "model": "",
+      "limit": 100000,
+      "skills": 2,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10747,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 10.747,
+      "usedPct": 10.747,
+      "tone": "cool",
+      "text": "—",
+      "details": [],
+      "tooltip": "Context: unavailable",
+      "model": "",
+      "modelLabel": "Default model",
+      "freeTokens": 89253,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 1,
+      "compactionSavedTokens": 3721,
+      "buckets": {
+        "messages": {
+          "tokens": 24,
+          "pct": 0.2233181352935703
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 88,
+          "pct": 0.8188331627430911
+        },
+        "system": {
+          "tokens": 10635,
+          "pct": 98.95784870196334
+        }
+      },
+      "topTools": [
+        {
+          "name": "write",
+          "tokens": 88
+        }
+      ],
+      "skillsCount": 2,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 4585,
+        "cache_read_tokens": 7412,
+        "output_tokens": 883,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 24455,
+        "cache_read_tokens": 6682,
+        "output_tokens": 1993,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 12738,
+        "output_tokens": 129
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "search"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 14412,
+        "output_tokens": 827
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {}
+        ]
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "search"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 21376,
+        "output_tokens": 7
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 17065,
+        "cache_read_tokens": 7460,
+        "output_tokens": 2651,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-3.5-flash",
+      "limit": 0,
+      "skills": 3,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 27744,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 10.8375,
+      "usedPct": 10.8375,
+      "tone": "cool",
+      "text": "27.7k",
+      "details": [
+        "27.7k / 256k (10.8%)",
+        "gemini-3.5-flash",
+        "Input 24.5k · 30% cached"
+      ],
+      "tooltip": "Context: 27.7k / 256k (10.8%)",
+      "model": "gemini-3.5-flash",
+      "modelLabel": "Gemini 3.5 Flash",
+      "freeTokens": 228256,
+      "cacheHitRate": 30.417940876656473,
+      "cacheReadTokens": 7460,
+      "sessionCacheRate": 31.856811362863773,
+      "compactionCount": 3,
+      "compactionSavedTokens": 1256,
+      "buckets": {
+        "messages": {
+          "tokens": 568,
+          "pct": 2.047289504036909
+        },
+        "replies": {
+          "tokens": 2484,
+          "pct": 8.953287197231834
+        },
+        "tools": {
+          "tokens": 167,
+          "pct": 0.6019319492502884
+        },
+        "system": {
+          "tokens": 24525,
+          "pct": 88.39749134948097
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 167
+        }
+      ],
+      "skillsCount": 3,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxx",
+        "media": [
+          {}
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "claude-sonnet-4-5",
+      "limit": 0,
+      "skills": 4,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10268,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 4.010937500000001,
+      "usedPct": 4.010937500000001,
+      "tone": "cool",
+      "text": "10.3k",
+      "details": [
+        "10.3k / 256k (4.0%)",
+        "claude-sonnet-4-5"
+      ],
+      "tooltip": "Context: 10.3k / 256k (4.0%)",
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Claude Sonnet 4.5",
+      "freeTokens": 245732,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 268,
+          "pct": 2.6100506427736656
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 10000,
+          "pct": 97.38994935722633
+        }
+      },
+      "topTools": [],
+      "skillsCount": 4,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 17167,
+        "cache_read_tokens": 6002,
+        "output_tokens": 2369,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 18397,
+        "cache_read_tokens": 3304,
+        "output_tokens": 1351,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 11796,
+        "output_tokens": 235
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": false,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator",
+      "limit": 0,
+      "skills": 0,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 23404,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 4.57109375,
+      "usedPct": 4.57109375,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "gemini-pro-orchestrator"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "gemini-pro-orchestrator",
+      "modelLabel": "Orchestrator (Carbon)",
+      "freeTokens": 488596,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 20.739915310898148,
+      "compactionCount": 1,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 23404,
+          "pct": 100
+        }
+      },
+      "topTools": [],
+      "skillsCount": 0,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 20184,
+        "output_tokens": 511
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 16913,
+        "cache_read_tokens": 492,
+        "output_tokens": 1835,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 19119,
+        "cache_read_tokens": 4690,
+        "output_tokens": 2769,
+        "content": "yyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 4010,
+        "output_tokens": 121
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {}
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator-argon",
+      "limit": 100000,
+      "skills": 1,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 7315,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 7.315,
+      "usedPct": 7.315,
+      "tone": "cool",
+      "text": "7.3k",
+      "details": [
+        "7.3k / 100k (7.3%)",
+        "gemini-pro-orchestrator-argon"
+      ],
+      "tooltip": "Context: 7.3k / 100k (7.3%)",
+      "model": "gemini-pro-orchestrator-argon",
+      "modelLabel": "Orchestrator (Argon)",
+      "freeTokens": 92685,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 12.573397389236668,
+      "compactionCount": 2,
+      "compactionSavedTokens": 2779,
+      "buckets": {
+        "messages": {
+          "tokens": 300,
+          "pct": 4.101161995898838
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 7015,
+          "pct": 95.89883800410117
+        }
+      },
+      "topTools": [],
+      "skillsCount": 1,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 10282,
+        "output_tokens": 809
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 21611,
+        "cache_read_tokens": 3998,
+        "output_tokens": 493,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gpt-oss-120b-medium",
+      "limit": 0,
+      "skills": 2,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 26102,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 10.19609375,
+      "usedPct": 10.19609375,
+      "tone": "cool",
+      "text": "26.1k",
+      "details": [
+        "26.1k / 256k (10.2%)",
+        "gpt-oss-120b-medium",
+        "Input 25.6k · 16% cached"
+      ],
+      "tooltip": "Context: 26.1k / 256k (10.2%)",
+      "model": "gpt-oss-120b-medium",
+      "modelLabel": "Gpt Oss 120b Medium",
+      "freeTokens": 229898,
+      "cacheHitRate": 15.611699012066072,
+      "cacheReadTokens": 3998,
+      "sessionCacheRate": 15.611699012066072,
+      "compactionCount": 1,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 458,
+          "pct": 1.7546548157229331
+        },
+        "tools": {
+          "tokens": 35,
+          "pct": 0.1340893418128879
+        },
+        "system": {
+          "tokens": 25609,
+          "pct": 98.11125584246419
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 35
+        }
+      ],
+      "skillsCount": 2,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "search"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": false,
+      "updatedAt": 12345,
+      "model": "",
+      "limit": 0,
+      "skills": 3,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10093,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 1.9712890625,
+      "usedPct": 1.9712890625,
+      "tone": "cool",
+      "text": "—",
+      "details": [],
+      "tooltip": "Context: unavailable",
+      "model": "",
+      "modelLabel": "Default model",
+      "freeTokens": 501907,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 93,
+          "pct": 0.9214306945407709
+        },
+        "system": {
+          "tokens": 10000,
+          "pct": 99.07856930545923
+        }
+      },
+      "topTools": [
+        {
+          "name": "search",
+          "tokens": 62
+        }
+      ],
+      "skillsCount": 3,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {}
+        ]
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 4657,
+        "cache_read_tokens": 2348,
+        "output_tokens": 1779,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 11183,
+        "cache_read_tokens": 6034,
+        "output_tokens": 305,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-3.5-flash",
+      "limit": 0,
+      "skills": 4,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 17625,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 6.884765625,
+      "usedPct": 6.884765625,
+      "tone": "cool",
+      "text": "17.6k",
+      "details": [
+        "17.6k / 256k (6.9%)",
+        "gemini-3.5-flash",
+        "Input 17.2k · 35% cached"
+      ],
+      "tooltip": "Context: 17.6k / 256k (6.9%)",
+      "model": "gemini-3.5-flash",
+      "modelLabel": "Gemini 3.5 Flash",
+      "freeTokens": 238375,
+      "cacheHitRate": 35.046756113143985,
+      "cacheReadTokens": 6034,
+      "sessionCacheRate": 34.60490463215259,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 358,
+          "pct": 2.031205673758865
+        },
+        "replies": {
+          "tokens": 1799,
+          "pct": 10.207092198581561
+        },
+        "tools": {
+          "tokens": 430,
+          "pct": 2.4397163120567376
+        },
+        "system": {
+          "tokens": 15038,
+          "pct": 85.32198581560284
+        }
+      },
+      "topTools": [
+        {
+          "name": "search",
+          "tokens": 307
+        }
+      ],
+      "skillsCount": 4,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 26431,
+        "cache_read_tokens": 4962,
+        "output_tokens": 241,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 17917,
+        "cache_read_tokens": 4568,
+        "output_tokens": 887,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 22176,
+        "output_tokens": 383
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "claude-sonnet-4-5",
+      "limit": 100000,
+      "skills": 0,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 31844,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 31.844,
+      "usedPct": 31.844,
+      "tone": "cool",
+      "text": "31.8k",
+      "details": [
+        "31.8k / 100k (31.8%)",
+        "claude-sonnet-4-5"
+      ],
+      "tooltip": "Context: 31.8k / 100k (31.8%)",
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Claude Sonnet 4.5",
+      "freeTokens": 68156,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 17.68811017483945,
+      "compactionCount": 2,
+      "compactionSavedTokens": 8908,
+      "buckets": {
+        "messages": {
+          "tokens": 68,
+          "pct": 0.21354101243562365
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 31776,
+          "pct": 99.78645898756437
+        }
+      },
+      "topTools": [],
+      "skillsCount": 0,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 1131,
+        "cache_read_tokens": 6254,
+        "output_tokens": 301,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "write"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": false,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator",
+      "limit": 0,
+      "skills": 1,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 7686,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 1.501171875,
+      "usedPct": 1.501171875,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "gemini-pro-orchestrator",
+        "Input 7.4k · 85% cached"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "gemini-pro-orchestrator",
+      "modelLabel": "Orchestrator (Carbon)",
+      "freeTokens": 504314,
+      "cacheHitRate": 84.68517264725796,
+      "cacheReadTokens": 6254,
+      "sessionCacheRate": 84.68517264725796,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 43,
+          "pct": 0.5594587561800677
+        },
+        "replies": {
+          "tokens": 277,
+          "pct": 3.603955243299506
+        },
+        "tools": {
+          "tokens": 87,
+          "pct": 1.1319281811085091
+        },
+        "system": {
+          "tokens": 7279,
+          "pct": 94.70465781941192
+        }
+      },
+      "topTools": [
+        {
+          "name": "write",
+          "tokens": 24
+        }
+      ],
+      "skillsCount": 1,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator-argon",
+      "limit": 0,
+      "skills": 2,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10088,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 1.9703125,
+      "usedPct": 1.9703125,
+      "tone": "cool",
+      "text": "10.1k",
+      "details": [
+        "10.1k / 512k (2.0%)",
+        "gemini-pro-orchestrator-argon"
+      ],
+      "tooltip": "Context: 10.1k / 512k (2.0%)",
+      "model": "gemini-pro-orchestrator-argon",
+      "modelLabel": "Orchestrator (Argon)",
+      "freeTokens": 501912,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 10088,
+          "pct": 100
+        }
+      },
+      "topTools": [],
+      "skillsCount": 2,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 6357,
+        "cache_read_tokens": 5792,
+        "output_tokens": 919,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "write"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 15475,
+        "cache_read_tokens": 5798,
+        "output_tokens": 525,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 4575,
+        "cache_read_tokens": 1826,
+        "output_tokens": 2249,
+        "content": "yyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 27149,
+        "cache_read_tokens": 3608,
+        "output_tokens": 2951,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "search"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gpt-oss-120b-medium",
+      "limit": 0,
+      "skills": 3,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 33804,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 13.2046875,
+      "usedPct": 13.2046875,
+      "tone": "cool",
+      "text": "33.8k",
+      "details": [
+        "33.8k / 256k (13.2%)",
+        "gpt-oss-120b-medium",
+        "Input 30.8k · 12% cached"
+      ],
+      "tooltip": "Context: 33.8k / 256k (13.2%)",
+      "model": "gpt-oss-120b-medium",
+      "modelLabel": "Gpt Oss 120b Medium",
+      "freeTokens": 222196,
+      "cacheHitRate": 11.73066293851806,
+      "cacheReadTokens": 3608,
+      "sessionCacheRate": 24.120147350524228,
+      "compactionCount": 1,
+      "compactionSavedTokens": 14872,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 3798,
+          "pct": 11.235356762513312
+        },
+        "tools": {
+          "tokens": 1474,
+          "pct": 4.360430718258194
+        },
+        "system": {
+          "tokens": 28532,
+          "pct": 84.4042125192285
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 1124
+        },
+        {
+          "name": "search",
+          "tokens": 335
+        },
+        {
+          "name": "write",
+          "tokens": 15
+        }
+      ],
+      "skillsCount": 3,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 23431,
+        "cache_read_tokens": 1370,
+        "output_tokens": 2857,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 17090,
+        "output_tokens": 297
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "write"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 3068,
+        "output_tokens": 419
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 533,
+        "cache_read_tokens": 7712,
+        "output_tokens": 1911,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "write"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 18723,
+        "cache_read_tokens": 6374,
+        "output_tokens": 501,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "write"
+          }
+        ]
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 11006,
+        "output_tokens": 725
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 17119,
+        "cache_read_tokens": 2018,
+        "output_tokens": 1177,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 27645,
+        "cache_read_tokens": 6808,
+        "output_tokens": 1967,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": false,
+      "updatedAt": 12345,
+      "model": "",
+      "limit": 100000,
+      "skills": 4,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 36463,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 36.463,
+      "usedPct": 36.463,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "Input 34.5k · 20% cached"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "",
+      "modelLabel": "Default model",
+      "freeTokens": 63537,
+      "cacheHitRate": 19.76025309842394,
+      "cacheReadTokens": 6808,
+      "sessionCacheRate": 21.732165072091504,
+      "compactionCount": 3,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 43,
+          "pct": 0.11792776238927132
+        },
+        "replies": {
+          "tokens": 2708,
+          "pct": 7.426706524422016
+        },
+        "tools": {
+          "tokens": 436,
+          "pct": 1.1957326605051697
+        },
+        "system": {
+          "tokens": 33276,
+          "pct": 91.25963305268354
+        }
+      },
+      "topTools": [
+        {
+          "name": "search",
+          "tokens": 436
+        }
+      ],
+      "skillsCount": 4,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 17620,
+        "output_tokens": 267
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 733,
+        "cache_read_tokens": 2856,
+        "output_tokens": 1959,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 11680,
+        "output_tokens": 543
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-3.5-flash",
+      "limit": 0,
+      "skills": 0,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 1082,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 0.42265625,
+      "usedPct": 0.42265625,
+      "tone": "cool",
+      "text": "1.1k",
+      "details": [
+        "1.1k / 256k (0.4%)",
+        "gemini-3.5-flash"
+      ],
+      "tooltip": "Context: 1.1k / 256k (0.4%)",
+      "model": "gemini-3.5-flash",
+      "modelLabel": "Gemini 3.5 Flash",
+      "freeTokens": 254918,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 79.57648370019504,
+      "compactionCount": 2,
+      "compactionSavedTokens": 24629,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 1082,
+          "pct": 100
+        }
+      },
+      "topTools": [],
+      "skillsCount": 0,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 14173,
+        "cache_read_tokens": 6328,
+        "output_tokens": 1335,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "claude-sonnet-4-5",
+      "limit": 0,
+      "skills": 1,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 21836,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 8.5296875,
+      "usedPct": 8.5296875,
+      "tone": "cool",
+      "text": "21.8k",
+      "details": [
+        "21.8k / 256k (8.5%)",
+        "claude-sonnet-4-5",
+        "Input 20.5k · 31% cached"
+      ],
+      "tooltip": "Context: 21.8k / 256k (8.5%)",
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Claude Sonnet 4.5",
+      "freeTokens": 234164,
+      "cacheHitRate": 30.866786986000683,
+      "cacheReadTokens": 6328,
+      "sessionCacheRate": 30.866786986000683,
+      "compactionCount": 0,
+      "compactionSavedTokens": 0,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 1057,
+          "pct": 4.840630152042499
+        },
+        "tools": {
+          "tokens": 312,
+          "pct": 1.4288331196189779
+        },
+        "system": {
+          "tokens": 20467,
+          "pct": 93.73053672833852
+        }
+      },
+      "topTools": [
+        {
+          "name": "read",
+          "tokens": 278
+        }
+      ],
+      "skillsCount": 1,
+      "mcpCount": 2
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 10271,
+        "cache_read_tokens": 6098,
+        "output_tokens": 321,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 11997,
+        "cache_read_tokens": 2888,
+        "output_tokens": 1543,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 22128,
+        "output_tokens": 927
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "read"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "read"
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}",
+        "tool_name": "search"
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 20840,
+        "output_tokens": 335
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": false,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator",
+      "limit": 0,
+      "skills": 2,
+      "mcp": 0
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 16653,
+      "contextLimit": 512000,
+      "limitTokens": 512000,
+      "percent": 3.2525390625,
+      "usedPct": 3.2525390625,
+      "tone": "cool",
+      "text": "—",
+      "details": [
+        "gemini-pro-orchestrator"
+      ],
+      "tooltip": "Context: unavailable",
+      "model": "gemini-pro-orchestrator",
+      "modelLabel": "Orchestrator (Carbon)",
+      "freeTokens": 495347,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 28.7515198054649,
+      "compactionCount": 2,
+      "compactionSavedTokens": 8788,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "system": {
+          "tokens": 16653,
+          "pct": 100
+        }
+      },
+      "topTools": [],
+      "skillsCount": 2,
+      "mcpCount": 0
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": []
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "CHECKPOINT",
+        "input_tokens": 13598,
+        "output_tokens": 61
+      },
+      {
+        "type": "USER_INPUT",
+        "content": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "media": [
+          {},
+          {}
+        ]
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "GENERIC",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      }
+    ],
+    "options": {
+      "id": null,
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gemini-pro-orchestrator-argon",
+      "limit": 100000,
+      "skills": 3,
+      "mcp": 1
+    },
+    "result": {
+      "conversationId": null,
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 10656,
+      "contextLimit": 100000,
+      "limitTokens": 100000,
+      "percent": 10.656,
+      "usedPct": 10.656,
+      "tone": "cool",
+      "text": "10.7k",
+      "details": [
+        "10.7k / 100k (10.7%)",
+        "gemini-pro-orchestrator-argon"
+      ],
+      "tooltip": "Context: 10.7k / 100k (10.7%)",
+      "model": "gemini-pro-orchestrator-argon",
+      "modelLabel": "Orchestrator (Argon)",
+      "freeTokens": 89344,
+      "cacheHitRate": 0,
+      "cacheReadTokens": 0,
+      "sessionCacheRate": 0,
+      "compactionCount": 1,
+      "compactionSavedTokens": 2942,
+      "buckets": {
+        "messages": {
+          "tokens": 532,
+          "pct": 4.9924924924924925
+        },
+        "replies": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "tools": {
+          "tokens": 63,
+          "pct": 0.5912162162162162
+        },
+        "system": {
+          "tokens": 10061,
+          "pct": 94.41629129129129
+        }
+      },
+      "topTools": [],
+      "skillsCount": 3,
+      "mcpCount": 1
+    }
+  },
+  {
+    "steps": [
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 15425,
+        "cache_read_tokens": 6716,
+        "output_tokens": 2979,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 20799,
+        "cache_read_tokens": 482,
+        "output_tokens": 2585,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "read"
+          }
+        ]
+      },
+      {
+        "type": "TOOL_RESULT",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "SYSTEM_MESSAGE",
+        "content": "{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}{}"
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 3563,
+        "cache_read_tokens": 6238,
+        "output_tokens": 1029,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 6425,
+        "cache_read_tokens": 6836,
+        "output_tokens": 27,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "search"
+          }
+        ]
+      },
+      {
+        "type": "PLANNER_RESPONSE",
+        "input_tokens": 5431,
+        "cache_read_tokens": 7066,
+        "output_tokens": 1457,
+        "content": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+        "tool_calls": [
+          {
+            "name": "write"
+          }
+        ]
+      }
+    ],
+    "options": {
+      "id": "conversation",
+      "known": true,
+      "updatedAt": 12345,
+      "model": "gpt-oss-120b-medium",
+      "limit": 0,
+      "skills": 4,
+      "mcp": 2
+    },
+    "result": {
+      "conversationId": "conversation",
+      "available": true,
+      "isEmpty": false,
+      "updatedAt": 12345,
+      "usedTokens": 13954,
+      "contextLimit": 256000,
+      "limitTokens": 256000,
+      "percent": 5.45078125,
+      "usedPct": 5.45078125,
+      "tone": "cool",
+      "text": "14k",
+      "details": [
+        "14k / 256k (5.5%)",
+        "gpt-oss-120b-medium",
+        "Input 12.5k · 57% cached"
+      ],
+      "tooltip": "Context: 14k / 256k (5.5%)",
+      "model": "gpt-oss-120b-medium",
+      "modelLabel": "Gpt Oss 120b Medium",
+      "freeTokens": 242046,
+      "cacheHitRate": 56.54156997679443,
+      "cacheReadTokens": 7066,
+      "sessionCacheRate": 34.61338803003254,
+      "compactionCount": 1,
+      "compactionSavedTokens": 11480,
+      "buckets": {
+        "messages": {
+          "tokens": 0,
+          "pct": 0
+        },
+        "replies": {
+          "tokens": 1249,
+          "pct": 8.950838469256126
+        },
+        "tools": {
+          "tokens": 472,
+          "pct": 3.382542640103196
+        },
+        "system": {
+          "tokens": 12233,
+          "pct": 87.66661889064068
+        }
+      },
+      "topTools": [
+        {
+          "name": "write",
+          "tokens": 404
+        },
+        {
+          "name": "search",
+          "tokens": 68
+        }
+      ],
+      "skillsCount": 4,
+      "mcpCount": 2
+    }
+  }
+]
