@@ -75,6 +75,35 @@ pub fn normalize_name_input(raw: &str, trim_end: bool) -> String {
     }
 }
 
+/// Sanitize a player name and limit its display width to 16 columns.
+///
+/// When `trim_end` is false trailing spaces are retained for interactive editing.
+#[must_use]
+pub fn sanitize_player_name(raw: &str, trim_end: bool) -> String {
+    let normalized = normalize_name_input(raw, trim_end);
+    let mut out = String::new();
+    let mut width = 0_usize;
+    for cluster in super::name_width::graphemes(&normalized) {
+        let cluster_width = super::name_width::grapheme_width(cluster);
+        if width + cluster_width > 16 {
+            break;
+        }
+        width += cluster_width;
+        out.push_str(cluster);
+    }
+    if trim_end {
+        out.trim_end_matches(' ').to_owned()
+    } else {
+        out
+    }
+}
+
+/// Format dialogue after sanitizing the player name.
+#[must_use]
+pub fn format_player_dialogue(template: &str, raw_name: &str) -> String {
+    format_sanitized_dialogue(template, &sanitize_player_name(raw_name, true))
+}
+
 /// Whether the last Korean, ASCII letter or digit has a final consonant sound.
 #[must_use]
 pub fn has_batchim(word: &str) -> bool {

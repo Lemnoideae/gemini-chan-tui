@@ -1,6 +1,20 @@
 //! Terminal widths for already segmented graphemes, matching the JS text helpers.
 use serde_json::Value;
 use std::sync::OnceLock;
+use unicode_segmentation::UnicodeSegmentation;
+
+/// Iterate over extended grapheme clusters for use by name and terminal rendering.
+///
+/// Segmentation uses Unicode UAX #29; ICU version-specific differences may occur.
+pub fn graphemes(text: &str) -> impl Iterator<Item = &str> {
+    UnicodeSegmentation::graphemes(text, true)
+}
+
+/// Measure a string's display width using grapheme segmentation.
+#[must_use]
+pub fn display_width(text: &str) -> usize {
+    graphemes(text).map(grapheme_width).sum()
+}
 
 fn properties() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();

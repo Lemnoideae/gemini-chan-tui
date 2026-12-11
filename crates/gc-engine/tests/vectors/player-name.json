@@ -1263,5 +1263,627 @@
       "trim": false,
       "result": "Aroken😀"
     }
+  ],
+  "segmentation": [
+    {
+      "input": "",
+      "clusters": [],
+      "width": 0
+    },
+    {
+      "input": "hello",
+      "clusters": [
+        "h",
+        "e",
+        "l",
+        "l",
+        "o"
+      ],
+      "width": 5
+    },
+    {
+      "input": "éé",
+      "clusters": [
+        "é",
+        "é"
+      ],
+      "width": 2
+    },
+    {
+      "input": "한글",
+      "clusters": [
+        "한",
+        "글"
+      ],
+      "width": 8
+    },
+    {
+      "input": "🇰🇷🇺🇸🇯🇵",
+      "clusters": [
+        "🇰🇷",
+        "🇺🇸",
+        "🇯🇵"
+      ],
+      "width": 6
+    },
+    {
+      "input": "👩🏽‍💻👨‍👩‍👧‍👦",
+      "clusters": [
+        "👩🏽‍💻",
+        "👨‍👩‍👧‍👦"
+      ],
+      "width": 4
+    },
+    {
+      "input": "猫東京",
+      "clusters": [
+        "猫",
+        "東",
+        "京"
+      ],
+      "width": 6
+    },
+    {
+      "input": "1234567890123456x",
+      "clusters": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "x"
+      ],
+      "width": 17
+    },
+    {
+      "input": "123456789012345猫",
+      "clusters": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "猫"
+      ],
+      "width": 17
+    },
+    {
+      "input": "12345678901234👩🏽‍💻x",
+      "clusters": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "👩🏽‍💻",
+        "x"
+      ],
+      "width": 17
+    },
+    {
+      "input": "123456789012345éz",
+      "clusters": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "é",
+        "z"
+      ],
+      "width": 17
+    },
+    {
+      "input": "  \u001b[31m철수\u001b[0m  ",
+      "clusters": [
+        " ",
+        " ",
+        "\u001b",
+        "[",
+        "3",
+        "1",
+        "m",
+        "철",
+        "수",
+        "\u001b",
+        "[",
+        "0",
+        "m",
+        " ",
+        " "
+      ],
+      "width": 15
+    },
+    {
+      "input": "\u0000A\u0007B﻿ C ",
+      "clusters": [
+        "\u0000",
+        "A",
+        "\u0007",
+        "B",
+        "﻿",
+        " ",
+        "C",
+        " "
+      ],
+      "width": 6
+    },
+    {
+      "input": "#️⃣ 1️⃣",
+      "clusters": [
+        "#️⃣",
+        " ",
+        "1️⃣"
+      ],
+      "width": 5
+    },
+    {
+      "input": "🏳️‍🌈🌈",
+      "clusters": [
+        "🏳️‍🌈",
+        "🌈"
+      ],
+      "width": 4
+    },
+    {
+      "input": "क्षि",
+      "clusters": [
+        "क्षि"
+      ],
+      "width": 4
+    },
+    {
+      "input": "क्‍ष",
+      "clusters": [
+        "क्‍ष"
+      ],
+      "width": 3
+    },
+    {
+      "input": "각ᆨ",
+      "clusters": [
+        "각ᆨ"
+      ],
+      "width": 3
+    },
+    {
+      "input": "á̧",
+      "clusters": [
+        "á̧"
+      ],
+      "width": 1
+    },
+    {
+      "input": "👍🏽👩🏻‍🚀",
+      "clusters": [
+        "👍🏽",
+        "👩🏻‍🚀"
+      ],
+      "width": 4
+    }
+  ],
+  "sanitization": [
+    {
+      "input": "",
+      "trim": true,
+      "result": ""
+    },
+    {
+      "input": "",
+      "trim": false,
+      "result": ""
+    },
+    {
+      "input": "hello",
+      "trim": true,
+      "result": "hello"
+    },
+    {
+      "input": "hello",
+      "trim": false,
+      "result": "hello"
+    },
+    {
+      "input": "éé",
+      "trim": true,
+      "result": "éé"
+    },
+    {
+      "input": "éé",
+      "trim": false,
+      "result": "éé"
+    },
+    {
+      "input": "한글",
+      "trim": true,
+      "result": "한글"
+    },
+    {
+      "input": "한글",
+      "trim": false,
+      "result": "한글"
+    },
+    {
+      "input": "🇰🇷🇺🇸🇯🇵",
+      "trim": true,
+      "result": "🇰🇷🇺🇸🇯🇵"
+    },
+    {
+      "input": "🇰🇷🇺🇸🇯🇵",
+      "trim": false,
+      "result": "🇰🇷🇺🇸🇯🇵"
+    },
+    {
+      "input": "👩🏽‍💻👨‍👩‍👧‍👦",
+      "trim": true,
+      "result": "👩🏽‍💻👨‍👩‍👧‍👦"
+    },
+    {
+      "input": "👩🏽‍💻👨‍👩‍👧‍👦",
+      "trim": false,
+      "result": "👩🏽‍💻👨‍👩‍👧‍👦"
+    },
+    {
+      "input": "猫東京",
+      "trim": true,
+      "result": "猫東京"
+    },
+    {
+      "input": "猫東京",
+      "trim": false,
+      "result": "猫東京"
+    },
+    {
+      "input": "1234567890123456x",
+      "trim": true,
+      "result": "1234567890123456"
+    },
+    {
+      "input": "1234567890123456x",
+      "trim": false,
+      "result": "1234567890123456"
+    },
+    {
+      "input": "123456789012345猫",
+      "trim": true,
+      "result": "123456789012345"
+    },
+    {
+      "input": "123456789012345猫",
+      "trim": false,
+      "result": "123456789012345"
+    },
+    {
+      "input": "12345678901234👩🏽‍💻x",
+      "trim": true,
+      "result": "12345678901234👩🏽‍💻"
+    },
+    {
+      "input": "12345678901234👩🏽‍💻x",
+      "trim": false,
+      "result": "12345678901234👩🏽‍💻"
+    },
+    {
+      "input": "123456789012345éz",
+      "trim": true,
+      "result": "123456789012345é"
+    },
+    {
+      "input": "123456789012345éz",
+      "trim": false,
+      "result": "123456789012345é"
+    },
+    {
+      "input": "  \u001b[31m철수\u001b[0m  ",
+      "trim": true,
+      "result": "철수"
+    },
+    {
+      "input": "  \u001b[31m철수\u001b[0m  ",
+      "trim": false,
+      "result": "철수 "
+    },
+    {
+      "input": "\u0000A\u0007B﻿ C ",
+      "trim": true,
+      "result": "AB C"
+    },
+    {
+      "input": "\u0000A\u0007B﻿ C ",
+      "trim": false,
+      "result": "AB C "
+    },
+    {
+      "input": "#️⃣ 1️⃣",
+      "trim": true,
+      "result": "#️⃣ 1️⃣"
+    },
+    {
+      "input": "#️⃣ 1️⃣",
+      "trim": false,
+      "result": "#️⃣ 1️⃣"
+    },
+    {
+      "input": "🏳️‍🌈🌈",
+      "trim": true,
+      "result": "🏳️‍🌈🌈"
+    },
+    {
+      "input": "🏳️‍🌈🌈",
+      "trim": false,
+      "result": "🏳️‍🌈🌈"
+    },
+    {
+      "input": "क्षि",
+      "trim": true,
+      "result": "क्षि"
+    },
+    {
+      "input": "क्षि",
+      "trim": false,
+      "result": "क्षि"
+    },
+    {
+      "input": "क्‍ष",
+      "trim": true,
+      "result": "क्‍ष"
+    },
+    {
+      "input": "क्‍ष",
+      "trim": false,
+      "result": "क्‍ष"
+    },
+    {
+      "input": "각ᆨ",
+      "trim": true,
+      "result": "각ᆨ"
+    },
+    {
+      "input": "각ᆨ",
+      "trim": false,
+      "result": "각ᆨ"
+    },
+    {
+      "input": "á̧",
+      "trim": true,
+      "result": "á̧"
+    },
+    {
+      "input": "á̧",
+      "trim": false,
+      "result": "á̧"
+    },
+    {
+      "input": "👍🏽👩🏻‍🚀",
+      "trim": true,
+      "result": "👍🏽👩🏻‍🚀"
+    },
+    {
+      "input": "👍🏽👩🏻‍🚀",
+      "trim": false,
+      "result": "👍🏽👩🏻‍🚀"
+    },
+    {
+      "input": "  A  B  ",
+      "trim": true,
+      "result": "A B"
+    },
+    {
+      "input": "  A  B  ",
+      "trim": false,
+      "result": "A B "
+    },
+    {
+      "input": "\tA\nB C",
+      "trim": true,
+      "result": "AB C"
+    },
+    {
+      "input": "\tA\nB C",
+      "trim": false,
+      "result": "AB C"
+    },
+    {
+      "input": "﻿A B　",
+      "trim": true,
+      "result": "A B"
+    },
+    {
+      "input": "﻿A B　",
+      "trim": false,
+      "result": "A B "
+    },
+    {
+      "input": "A\u001b[31mred\u001b[0m B",
+      "trim": true,
+      "result": "Ared B"
+    },
+    {
+      "input": "A\u001b[31mred\u001b[0m B",
+      "trim": false,
+      "result": "Ared B"
+    },
+    {
+      "input": "A\u001b]0;caption\u0007B",
+      "trim": true,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b]0;caption\u0007B",
+      "trim": false,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b]8;;https://x\u001b\\link\u001b]8;;\u001b\\B",
+      "trim": true,
+      "result": "AlinkB"
+    },
+    {
+      "input": "A\u001b]8;;https://x\u001b\\link\u001b]8;;\u001b\\B",
+      "trim": false,
+      "result": "AlinkB"
+    },
+    {
+      "input": "A\u001b_hidden 猫\u001b\\B",
+      "trim": true,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b_hidden 猫\u001b\\B",
+      "trim": false,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b]unterminated",
+      "trim": true,
+      "result": "A]unterminated"
+    },
+    {
+      "input": "A\u001b]unterminated",
+      "trim": false,
+      "result": "A]unterminated"
+    },
+    {
+      "input": "A\u001b[?25lB",
+      "trim": true,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b[?25lB",
+      "trim": false,
+      "result": "AB"
+    },
+    {
+      "input": "A\u001b[?broken😀",
+      "trim": true,
+      "result": "Aroken😀"
+    },
+    {
+      "input": "A\u001b[?broken😀",
+      "trim": false,
+      "result": "Aroken😀"
+    }
+  ],
+  "formatted": [
+    {
+      "input": "",
+      "result": "너는 반가워"
+    },
+    {
+      "input": "hello",
+      "result": "hello는 반가워"
+    },
+    {
+      "input": "éé",
+      "result": "éé는 반가워"
+    },
+    {
+      "input": "한글",
+      "result": "한글는 반가워"
+    },
+    {
+      "input": "🇰🇷🇺🇸🇯🇵",
+      "result": "🇰🇷🇺🇸🇯🇵는 반가워"
+    },
+    {
+      "input": "👩🏽‍💻👨‍👩‍👧‍👦",
+      "result": "👩🏽‍💻👨‍👩‍👧‍👦는 반가워"
+    },
+    {
+      "input": "猫東京",
+      "result": "猫東京는 반가워"
+    },
+    {
+      "input": "1234567890123456x",
+      "result": "1234567890123456은 반가워"
+    },
+    {
+      "input": "123456789012345猫",
+      "result": "123456789012345는 반가워"
+    },
+    {
+      "input": "12345678901234👩🏽‍💻x",
+      "result": "12345678901234👩🏽‍💻는 반가워"
+    },
+    {
+      "input": "123456789012345éz",
+      "result": "123456789012345é는 반가워"
+    },
+    {
+      "input": "  \u001b[31m철수\u001b[0m  ",
+      "result": "철수는 반가워"
+    },
+    {
+      "input": "\u0000A\u0007B﻿ C ",
+      "result": "AB C는 반가워"
+    },
+    {
+      "input": "#️⃣ 1️⃣",
+      "result": "#️⃣ 1️⃣은 반가워"
+    },
+    {
+      "input": "🏳️‍🌈🌈",
+      "result": "🏳️‍🌈🌈는 반가워"
+    },
+    {
+      "input": "क्षि",
+      "result": "क्षि는 반가워"
+    },
+    {
+      "input": "क्‍ष",
+      "result": "क्‍ष는 반가워"
+    },
+    {
+      "input": "각ᆨ",
+      "result": "각ᆨ은 반가워"
+    },
+    {
+      "input": "á̧",
+      "result": "á̧는 반가워"
+    },
+    {
+      "input": "👍🏽👩🏻‍🚀",
+      "result": "👍🏽👩🏻‍🚀는 반가워"
+    }
   ]
 }

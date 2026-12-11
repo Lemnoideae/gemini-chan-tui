@@ -15,5 +15,9 @@ const normalized=[];for(const input of rawNames)for(const trim of [true,false]) 
  const plain=text.stripAnsi(input).replace(/[\x00-\x1f\x7f-\x9f]/g,'').replace(/\s+/g,' ');
  normalized.push({input,trim,result:trim?plain.trim():plain.replace(/^\s+/,'')});
 }
-const output=JSON.stringify({batchim,josa,dialogue,normalized},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/player-name.json');
+const samples=['','hello','e\u0301e\u0301','한글','🇰🇷🇺🇸🇯🇵','👩🏽‍💻👨‍👩‍👧‍👦','猫東京','1234567890123456x','123456789012345猫','12345678901234👩🏽‍💻x','123456789012345e\u0301z','  \x1b[31m철수\x1b[0m  ','\u0000A\u0007B\ufeff C ','#️⃣ 1️⃣','🏳️‍🌈🌈','क्षि','क्‍ष','각ᆨ','a\u0301\u0327','👍🏽👩🏻‍🚀'];
+const segmentation=samples.map(input=>({input,clusters:text.splitGraphemes(input),width:text.splitGraphemes(input).reduce(/** @param {number} sum @param {string} cluster */ (sum,cluster)=>sum+text.graphemeWidth(cluster),0)}));
+const sanitization=[];for(const input of [...samples,...rawNames])for(const trim of [true,false])sanitization.push({input,trim,result:m.sanitizePlayerName(input,{trim})});
+const formatted=samples.map(input=>({input,result:m.formatPlayerDialogue('{?name:{name:은/는} |너는 }반가워',input)}));
+const output=JSON.stringify({batchim,josa,dialogue,normalized,segmentation,sanitization,formatted},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/player-name.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('player name vectors differ');console.log('player name vectors OK');}else{writeFileSync(dest,output);console.log('wrote player name vectors');}
