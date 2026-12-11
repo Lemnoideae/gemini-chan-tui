@@ -10,6 +10,21 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
+    if input.contains('(') {
+        let mut depth = 0_usize;
+        let mut uncommented = String::new();
+        for c in input.chars() {
+            if c == '(' {
+                depth = depth.saturating_add(1);
+            } else if c == ')' && depth > 0 {
+                depth -= 1;
+            } else if depth == 0 {
+                uncommented.push(c);
+            }
+        }
+        // A comment enters V8's legacy parser even if the remaining text looks ISO-like.
+        return parse_in_zone(&format!("{uncommented} "), zone);
+    }
     if let Some(rest) = strip_leading_words(input) {
         // Leading legacy tokens prevent an otherwise ISO-shaped date from defaulting to UTC.
         return parse_in_zone(&format!("{rest} "), zone);
@@ -169,18 +184,7 @@ fn parse_single_number(input: &str, zone: &jiff::tz::TimeZone) -> Result<Option<
 
 /// Parse common English month-name date forms into the numeric legacy parser.
 fn parse_english_month(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
-    let mut depth = 0_usize;
-    let mut uncommented = String::new();
-    for c in input.chars() {
-        if c == '(' {
-            depth = depth.saturating_add(1);
-        } else if c == ')' && depth > 0 {
-            depth -= 1;
-        } else if depth == 0 {
-            uncommented.push(c);
-        }
-    }
-    let fields = uncommented
+    let fields = input
         .split(|c: char| c.is_ascii_whitespace() || c == ',')
         .filter(|s| !s.is_empty())
         .collect::<Vec<_>>();
