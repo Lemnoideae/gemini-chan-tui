@@ -2,6 +2,7 @@
 pub mod config;
 pub mod docked_idle;
 pub mod fast_scheduler;
+pub mod files;
 pub mod pure;
 pub mod quota;
 pub mod selection;

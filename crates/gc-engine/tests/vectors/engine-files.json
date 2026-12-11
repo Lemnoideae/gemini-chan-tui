@@ -1,0 +1,553 @@
+[
+  {
+    "op": "refresh",
+    "now": 100000,
+    "result": {
+      "hook": null,
+      "telemetry": null,
+      "snapshot": null,
+      "hint": null,
+      "activity": 500,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "active",
+    "data": {
+      "conversationId": "a",
+      "activatedAt": 100000,
+      "updatedAt": 100000
+    }
+  },
+  {
+    "op": "write",
+    "file": "hook",
+    "data": {
+      "latestConversationId": "a",
+      "sessions": {
+        "a": {
+          "conversationId": "a",
+          "updatedAt": 100000,
+          "event": "PreToolUse",
+          "eventId": "a1"
+        },
+        "b": {
+          "conversationId": "b",
+          "updatedAt": 100001,
+          "event": "PreToolUse",
+          "eventId": "b1"
+        }
+      }
+    }
+  },
+  {
+    "op": "refresh",
+    "now": 100000,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100000,
+        "event": "PreToolUse",
+        "eventId": "a1"
+      },
+      "telemetry": null,
+      "snapshot": null,
+      "hint": null,
+      "activity": 100000,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "telemetry",
+    "data": {
+      "conversation_id": "b",
+      "agent_state": "idle",
+      "updatedAt": 100002
+    }
+  },
+  {
+    "op": "refresh",
+    "now": 100002,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100000,
+        "event": "PreToolUse",
+        "eventId": "a1"
+      },
+      "telemetry": {
+        "conversation_id": "b",
+        "agent_state": "idle",
+        "updatedAt": 100002
+      },
+      "snapshot": null,
+      "hint": null,
+      "activity": 100002,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "telemetry",
+    "data": {
+      "conversation_id": "b",
+      "agent_state": "working",
+      "updatedAt": 100003
+    }
+  },
+  {
+    "op": "refresh",
+    "now": 100003,
+    "result": {
+      "hook": {
+        "conversationId": "b",
+        "updatedAt": 100001,
+        "event": "PreToolUse",
+        "eventId": "b1"
+      },
+      "telemetry": {
+        "conversation_id": "b",
+        "agent_state": "working",
+        "updatedAt": 100003
+      },
+      "snapshot": null,
+      "hint": null,
+      "activity": 100003,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "hook",
+    "data": {
+      "latestConversationId": "a",
+      "sessions": {
+        "a": {
+          "conversationId": "a",
+          "updatedAt": 100000,
+          "event": "PreToolUse",
+          "eventId": "a1"
+        },
+        "b": {
+          "conversationId": "b",
+          "updatedAt": 100004,
+          "event": "Stop",
+          "eventId": "stop-b"
+        }
+      }
+    }
+  },
+  {
+    "op": "write",
+    "file": "snapshot",
+    "data": {
+      "quota": {
+        "available": true
+      },
+      "quotaUpdatedAt": 100004
+    }
+  },
+  {
+    "op": "write",
+    "file": "hint",
+    "data": {
+      "activeConversationId": "a",
+      "conversations": {
+        "a": {
+          "phase": "reading",
+          "updatedAt": 100004
+        },
+        "b": {
+          "phase": "coding",
+          "updatedAt": 100004
+        }
+      }
+    }
+  },
+  {
+    "op": "tick",
+    "now": 100004,
+    "result": {
+      "hook": {
+        "conversationId": "b",
+        "updatedAt": 100004,
+        "event": "Stop",
+        "eventId": "stop-b"
+      },
+      "telemetry": {
+        "conversation_id": "b",
+        "agent_state": "working",
+        "updatedAt": 100003
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "coding",
+        "updatedAt": 100004
+      },
+      "activity": 100004,
+      "refresh": 1
+    }
+  },
+  {
+    "op": "tick",
+    "now": 100005,
+    "result": {
+      "hook": {
+        "conversationId": "b",
+        "updatedAt": 100004,
+        "event": "Stop",
+        "eventId": "stop-b"
+      },
+      "telemetry": {
+        "conversation_id": "b",
+        "agent_state": "working",
+        "updatedAt": 100003
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "coding",
+        "updatedAt": 100004
+      },
+      "activity": 100004,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "telemetry",
+    "data": {
+      "conversation_id": "a",
+      "agent_state": "working",
+      "updatedAt": 100006
+    }
+  },
+  {
+    "op": "refresh",
+    "now": 100006,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100000,
+        "event": "PreToolUse",
+        "eventId": "a1"
+      },
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100006
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "coding",
+        "updatedAt": 100004
+      },
+      "activity": 100006,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "tick",
+    "now": 100006,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100000,
+        "event": "PreToolUse",
+        "eventId": "a1"
+      },
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100006
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "reading",
+        "updatedAt": 100004
+      },
+      "activity": 100006,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "hint",
+    "data": {
+      "activeConversationId": "b",
+      "conversations": {
+        "a": {
+          "phase": "reading",
+          "updatedAt": 102007
+        },
+        "b": {
+          "phase": "coding",
+          "updatedAt": 100006
+        }
+      }
+    }
+  },
+  {
+    "op": "tick",
+    "now": 100006,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100000,
+        "event": "PreToolUse",
+        "eventId": "a1"
+      },
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100006
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": null,
+      "activity": 100006,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "tick",
+    "now": 100007,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100000,
+        "event": "PreToolUse",
+        "eventId": "a1"
+      },
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100006
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "reading",
+        "updatedAt": 102007
+      },
+      "activity": 100006,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "remove",
+    "file": "hook"
+  },
+  {
+    "op": "refresh",
+    "now": 100008,
+    "result": {
+      "hook": null,
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100006
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "reading",
+        "updatedAt": 102007
+      },
+      "activity": 100006,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "tick",
+    "now": 100008,
+    "result": {
+      "hook": null,
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100006
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "coding",
+        "updatedAt": 100006
+      },
+      "activity": 100006,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "telemetry",
+    "data": {
+      "conversation_id": "b",
+      "agent_state": "idle",
+      "updatedAt": 100009
+    }
+  },
+  {
+    "op": "refresh",
+    "now": 100009,
+    "result": {
+      "hook": null,
+      "telemetry": {
+        "conversation_id": "b",
+        "agent_state": "idle",
+        "updatedAt": 100009
+      },
+      "snapshot": {
+        "quota": {
+          "available": true
+        },
+        "quotaUpdatedAt": 100004
+      },
+      "hint": {
+        "phase": "coding",
+        "updatedAt": 100006
+      },
+      "activity": 100009,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "remove",
+    "file": "snapshot"
+  },
+  {
+    "op": "remove",
+    "file": "hint"
+  },
+  {
+    "op": "tick",
+    "now": 100010,
+    "result": {
+      "hook": null,
+      "telemetry": {
+        "conversation_id": "b",
+        "agent_state": "idle",
+        "updatedAt": 100009
+      },
+      "snapshot": null,
+      "hint": null,
+      "activity": 100009,
+      "refresh": 0
+    }
+  },
+  {
+    "op": "write",
+    "file": "hook",
+    "data": {
+      "latestConversationId": "a",
+      "sessions": {
+        "a": {
+          "conversationId": "a",
+          "updatedAt": 100011,
+          "event": "Stop",
+          "eventId": "stop-a-2"
+        },
+        "b": {
+          "conversationId": "b",
+          "updatedAt": 100011,
+          "event": "Stop",
+          "eventId": "stop-b-2"
+        }
+      }
+    }
+  },
+  {
+    "op": "write",
+    "file": "telemetry",
+    "data": {
+      "conversation_id": "a",
+      "agent_state": "working",
+      "updatedAt": 100011
+    }
+  },
+  {
+    "op": "refresh",
+    "now": 100011,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100011,
+        "event": "Stop",
+        "eventId": "stop-a-2"
+      },
+      "telemetry": {
+        "conversation_id": "a",
+        "agent_state": "working",
+        "updatedAt": 100011
+      },
+      "snapshot": null,
+      "hint": null,
+      "activity": 100011,
+      "refresh": 2
+    }
+  },
+  {
+    "op": "write",
+    "file": "telemetry",
+    "data": null
+  },
+  {
+    "op": "write",
+    "file": "snapshot",
+    "data": null
+  },
+  {
+    "op": "tick",
+    "now": 100012,
+    "result": {
+      "hook": {
+        "conversationId": "a",
+        "updatedAt": 100011,
+        "event": "Stop",
+        "eventId": "stop-a-2"
+      },
+      "telemetry": null,
+      "snapshot": null,
+      "hint": null,
+      "activity": 100011,
+      "refresh": 0
+    }
+  }
+]
