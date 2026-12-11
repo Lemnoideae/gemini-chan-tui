@@ -351,7 +351,8 @@ fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
     if time.is_empty() {
         return Some(("00:00:00".into(), offset));
     }
-    let fields = time.split(':').collect::<Vec<_>>();
+    let normalized = normalize_legacy_time(time)?;
+    let fields = normalized.split(':').collect::<Vec<_>>();
     if !(2..=3).contains(&fields.len()) {
         return None;
     }
@@ -389,6 +390,33 @@ fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
         format!("{hour:02}:{minute:02}:{seconds:02}{fraction}"),
         offset,
     ))
+}
+
+fn normalize_legacy_time(time: &str) -> Option<String> {
+    let (hour, rest) = time.split_once(':')?;
+    if rest.starts_with(':') {
+        let seconds = rest.trim_start_matches([':', '.']);
+        if seconds.contains(':') {
+            return None;
+        }
+        return Some(format!(
+            "{hour}:0:{}",
+            if seconds.is_empty() { "0" } else { seconds }
+        ));
+    }
+    let rest = rest.trim_start_matches('.');
+    if rest.contains("::") {
+        return None;
+    }
+    if rest.is_empty() {
+        return Some(format!("{hour}:0:0"));
+    }
+    // A dot immediately after a colon is ignored in the legacy time scanner.
+    let rest = rest.replace(":.", ":");
+    if rest.ends_with(':') {
+        return Some(format!("{hour}:{rest}0"));
+    }
+    Some(format!("{hour}:{rest}"))
 }
 
 enum LegacyOffset {
