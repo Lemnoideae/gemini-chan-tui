@@ -1,4 +1,5 @@
 //! Engine-side state and pure helpers, ported from the local companion implementation.
+pub mod config;
 pub mod docked_idle;
 pub mod fast_scheduler;
 pub mod pure;

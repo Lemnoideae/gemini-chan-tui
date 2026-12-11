@@ -1,0 +1,457 @@
+{
+  "actionIds": [
+    "idle",
+    "thinking",
+    "coding",
+    "reading",
+    "running",
+    "done",
+    "error",
+    "low_quota",
+    "petting",
+    "reset_hype",
+    "searching",
+    "sweat",
+    "sleeping",
+    "coffee",
+    "proud",
+    "music",
+    "waiting",
+    "magic",
+    "spin",
+    "wave",
+    "wrench",
+    "notes",
+    "brainstorm",
+    "dangling",
+    "eat_tokens",
+    "edge_peek",
+    "holo_desk",
+    "holo_panels",
+    "pout_turn",
+    "morning_stretch",
+    "noon_wrist_stretch",
+    "evening_lamp",
+    "bedtime_blanket",
+    "planet_flick",
+    "pet_nuzzle",
+    "head_tilt_wait",
+    "quota_half"
+  ],
+  "rows": [
+    {
+      "saved": {},
+      "opts": {},
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "ko",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {}
+    },
+    {
+      "saved": {
+        "language": "en",
+        "extra": "preserve"
+      },
+      "opts": {},
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "ko",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "language": "ko",
+        "extra": "preserve",
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "scale": "auto",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      }
+    },
+    {
+      "saved": {
+        "language": "en",
+        "configVersion": 2,
+        "petCount": 9,
+        "showBubble": false,
+        "quietBubbles": false,
+        "autoMode": false
+      },
+      "opts": {},
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "en",
+        "playerName": "",
+        "petCount": 9,
+        "showBubble": false,
+        "quietBubbles": false,
+        "autoMode": false,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "language": "en",
+        "configVersion": 2,
+        "petCount": 9,
+        "showBubble": false,
+        "quietBubbles": false,
+        "autoMode": false
+      }
+    },
+    {
+      "saved": {
+        "language": "en"
+      },
+      "opts": {
+        "language": "ja"
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "ja",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "language": "en"
+      }
+    },
+    {
+      "saved": {
+        "language": "zh-hant-HK",
+        "playerName": "  user  ",
+        "scale": " 3 ",
+        "skin": "space_test",
+        "renderer": "kitty",
+        "quotaSelection": "gemini:5h",
+        "pinned": "thinking"
+      },
+      "opts": {},
+      "config": {
+        "configVersion": 2,
+        "skin": "space_test",
+        "renderer": "kitty",
+        "transitionMode": "loop-end",
+        "scale": "3x",
+        "language": "zh-TW",
+        "playerName": "user",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": "thinking",
+        "quotaSelection": "gemini:5h"
+      },
+      "disk": {
+        "language": "zh-hant-HK",
+        "playerName": "  user  ",
+        "scale": " 3 ",
+        "skin": "space_test",
+        "renderer": "kitty",
+        "quotaSelection": "gemini:5h",
+        "pinned": "thinking"
+      }
+    },
+    {
+      "saved": {
+        "configVersion": 2,
+        "language": "ko",
+        "playerName": " 영희 ",
+        "scale": "4x",
+        "skin": "saved-skin",
+        "renderer": "kitty",
+        "petCount": 20,
+        "transitionMode": "legacy",
+        "unknown": {
+          "value": 5
+        }
+      },
+      "opts": {
+        "playerName": "철수",
+        "language": "zh-HK",
+        "scale": "2",
+        "skin": "other_skin",
+        "renderer": "halfblock",
+        "transitionMode": "immediate"
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "other_skin",
+        "renderer": "halfblock",
+        "transitionMode": "immediate",
+        "scale": "2x",
+        "language": "zh-TW",
+        "playerName": "철수",
+        "petCount": 20,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "configVersion": 2,
+        "language": "zh-TW",
+        "playerName": "철수",
+        "scale": "4x",
+        "skin": "saved-skin",
+        "renderer": "halfblock",
+        "petCount": 20,
+        "transitionMode": "legacy",
+        "unknown": {
+          "value": 5
+        },
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      }
+    },
+    {
+      "saved": {
+        "language": "en",
+        "playerName": " x ",
+        "skin": "Bad ID",
+        "scale": "7x",
+        "renderer": "bad",
+        "pinned": "nonexistent",
+        "quotaSelection": "bad",
+        "petCount": -1,
+        "showBubble": "no"
+      },
+      "opts": {
+        "playerName": null,
+        "skin": "-bad",
+        "scale": "6X",
+        "renderer": "other",
+        "transitionMode": "loop-end"
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "6x",
+        "language": "ko",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "language": "ko",
+        "playerName": "",
+        "skin": "auto",
+        "scale": "auto",
+        "renderer": "halfblock",
+        "pinned": null,
+        "quotaSelection": null,
+        "petCount": 0,
+        "showBubble": true,
+        "configVersion": 2,
+        "quietBubbles": true,
+        "autoMode": true
+      }
+    },
+    {
+      "saved": {
+        "configVersion": 0,
+        "language": "en",
+        "scale": 2,
+        "skin": "default",
+        "petCount": 9007199254740991
+      },
+      "opts": {
+        "language": "en",
+        "scale": null
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "default",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "en",
+        "playerName": "",
+        "petCount": 9007199254740991,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "configVersion": 0,
+        "language": "en",
+        "scale": 2,
+        "skin": "default",
+        "petCount": 9007199254740991
+      }
+    },
+    {
+      "saved": {
+        "configVersion": 1,
+        "language": "fr",
+        "playerName": "",
+        "petCount": 1.5
+      },
+      "opts": {
+        "language": "",
+        "playerName": "   "
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "ko",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "configVersion": 1,
+        "language": "fr",
+        "playerName": "",
+        "petCount": 1.5
+      }
+    },
+    {
+      "saved": {
+        "configVersion": 2,
+        "language": "ja",
+        "playerName": "😀"
+      },
+      "opts": {
+        "playerName": "😀",
+        "scale": "  AUTO  "
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "auto",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "ja",
+        "playerName": "😀",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": null
+      },
+      "disk": {
+        "configVersion": 2,
+        "language": "ja",
+        "playerName": "😀"
+      }
+    },
+    {
+      "saved": {
+        "skin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quotaSelection": "claude:weekly"
+      },
+      "opts": {
+        "skin": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "transitionMode": "immediate"
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "renderer": "halfblock",
+        "transitionMode": "immediate",
+        "scale": "auto",
+        "language": "ko",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": "claude:weekly"
+      },
+      "disk": {
+        "skin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quotaSelection": "claude:weekly"
+      }
+    },
+    {
+      "saved": {
+        "skin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quotaSelection": "claude:5h"
+      },
+      "opts": {
+        "skin": "a_b-9"
+      },
+      "config": {
+        "configVersion": 2,
+        "skin": "a_b-9",
+        "renderer": "halfblock",
+        "transitionMode": "loop-end",
+        "scale": "auto",
+        "language": "ko",
+        "playerName": "",
+        "petCount": 0,
+        "showBubble": true,
+        "quietBubbles": true,
+        "autoMode": true,
+        "pinned": null,
+        "quotaSelection": "claude:5h"
+      },
+      "disk": {
+        "skin": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quotaSelection": "claude:5h"
+      }
+    }
+  ]
+}
