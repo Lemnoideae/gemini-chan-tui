@@ -13,7 +13,6 @@ use std::{
     collections::VecDeque,
     io,
     path::{Path, PathBuf},
-    time::UNIX_EPOCH,
 };
 
 /// Model and context-window metadata read from a host conversation database.
@@ -48,11 +47,9 @@ struct Fingerprint {
     size: u64,
 }
 fn modified(metadata: &std::fs::Metadata) -> Option<f64> {
-    let time = metadata.modified().ok()?;
-    Some(match time.duration_since(UNIX_EPOCH) {
-        Ok(d) => d.as_secs_f64() * 1000.0,
-        Err(e) => -e.duration().as_secs_f64() * 1000.0,
-    })
+    Some(crate::sources::file_time::node_mtime_ms(
+        metadata.modified().ok()?,
+    ))
 }
 fn file_info(path: &Path, require_file: bool) -> Option<(Fingerprint, f64)> {
     let meta = std::fs::metadata(path).ok()?;

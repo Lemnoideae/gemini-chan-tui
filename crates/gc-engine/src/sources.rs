@@ -3,6 +3,7 @@
 pub mod background;
 pub mod context;
 pub mod context_dirs;
+pub(crate) mod file_time;
 pub mod greeting;
 pub mod presence;
 #[cfg(unix)]

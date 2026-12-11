@@ -1,10 +1,7 @@
 //! Fingerprint-driven companion runtime file refresh.
 use crate::sources::runtime::{ConversationSelection, read_active_conversation, read_hook_state};
 use serde_json::Value;
-use std::{
-    path::{Path, PathBuf},
-    time::UNIX_EPOCH,
-};
+use std::path::{Path, PathBuf};
 /// File paths read by the companion engine.
 #[derive(Debug, Clone)]
 pub struct EngineFilePaths {
@@ -36,11 +33,7 @@ fn inode(_metadata: &std::fs::Metadata) -> u64 {
 }
 fn fingerprint(path: &Path) -> Option<Fingerprint> {
     let meta = std::fs::metadata(path).ok()?;
-    let mtime = meta.modified().ok()?;
-    let millis = match mtime.duration_since(UNIX_EPOCH) {
-        Ok(d) => d.as_secs_f64() * 1000.0,
-        Err(e) => -e.duration().as_secs_f64() * 1000.0,
-    };
+    let millis = crate::sources::file_time::node_mtime_ms(meta.modified().ok()?);
     Some(Fingerprint {
         inode: inode(&meta),
         mtime: millis.to_bits(),

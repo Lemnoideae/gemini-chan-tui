@@ -8,7 +8,6 @@ use serde_json::Value;
 use std::{
     io,
     path::{Path, PathBuf},
-    time::{SystemTime, UNIX_EPOCH},
 };
 
 /// Transcript rows and source file modification time.
@@ -23,12 +22,6 @@ struct File {
     path: PathBuf,
     mtime: f64,
 }
-fn millis(time: SystemTime) -> f64 {
-    match time.duration_since(UNIX_EPOCH) {
-        Ok(duration) => duration.as_secs_f64() * 1000.0,
-        Err(error) => -error.duration().as_secs_f64() * 1000.0,
-    }
-}
 fn transcript(path: PathBuf) -> Option<File> {
     let metadata = std::fs::metadata(&path).ok()?;
     if !metadata.is_file() {
@@ -36,7 +29,7 @@ fn transcript(path: PathBuf) -> Option<File> {
     }
     Some(File {
         path,
-        mtime: millis(metadata.modified().ok()?),
+        mtime: crate::sources::file_time::node_mtime_ms(metadata.modified().ok()?),
     })
 }
 fn steps(file: Option<&File>) -> io::Result<Vec<Value>> {
