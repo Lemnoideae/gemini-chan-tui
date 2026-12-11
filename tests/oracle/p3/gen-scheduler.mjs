@@ -18,6 +18,13 @@ const coercions = [null, 0, true, ['write_file'], ['shell', 3], {}, {toString: 1
  const hook={state:'sweat',tool,errorTool:'read_file'};
  try {return {hook,phase:m.hookWorkPhase(hook),error:false};} catch {return {hook,phase:null,error:true};}
 });
+// state/resumeState come from the hook state JSON and may be arbitrary JSON values.
+const rawStates=[];
+for(const state of [null,false,0,1,'coding','wrench','running','sweat','constructor',['coding'],['wrench'],[],[null],['coding','x'],{}, {toString:1}, {toString:1,valueOf:2}]) for(const field of ['state','resumeState']) {
+ const hook={[field]:state,state:field==='state'?state:'idle',updatedAt:70000,tool:'shell'};
+ try {rawStates.push({hook,phase:m.hookWorkPhase(hook),leased:m.leasedWork(hook,180000),error:false});}
+ catch {rawStates.push({hook,phase:null,leased:null,error:true});}
+}
 const scripts=[];
 for(const events of [
   [['coding',0],['coding',4999],['coding',5000],['reading',5500],['reading',7800],['idle',8000],['idle',10199],['idle',10200]],
@@ -27,5 +34,5 @@ for(const events of [
  const schedule=m.createPoseScheduler();
  scripts.push(events.map(([next,now])=>({next,now,result:schedule(next,now)})));
 }
-const dest=join(root,'crates/gc-engine/tests/vectors/scheduler.json');const output=JSON.stringify({phases,hooks,coercions,scripts},null,2)+'\n';
+const dest=join(root,'crates/gc-engine/tests/vectors/scheduler.json');const output=JSON.stringify({phases,hooks,coercions,rawStates,scripts},null,2)+'\n';
 if(process.argv.includes('--check')) {if(readFileSync(dest,'utf8')!==output)throw new Error('scheduler vectors differ');console.log('scheduler vectors OK');}else {writeFileSync(dest,output);console.log('wrote scheduler vectors');}

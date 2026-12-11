@@ -1423,6 +1423,401 @@
       "error": true
     }
   ],
+  "rawStates": [
+    {
+      "hook": {
+        "state": null,
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": null,
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": false,
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": false,
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": 0,
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": 0,
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": 1,
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": 1,
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "coding",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": "coding",
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "coding",
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "wrench",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": "wrench",
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "running",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": "running",
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "sweat",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": "sweat",
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": "wrench",
+      "leased": "wrench",
+      "error": false
+    },
+    {
+      "hook": {
+        "state": "constructor",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": "constructor",
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": [
+          "coding"
+        ],
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": [
+        "coding"
+      ],
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": [
+          "coding"
+        ],
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": [
+        "coding"
+      ],
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": [
+          "wrench"
+        ],
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": [
+        "wrench"
+      ],
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": [
+          "wrench"
+        ],
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": [
+        "wrench"
+      ],
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": [],
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": [],
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": [
+          null
+        ],
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": [
+          null
+        ],
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": [
+          "coding",
+          "x"
+        ],
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": [
+          "coding",
+          "x"
+        ],
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": {},
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "resumeState": {},
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": false
+    },
+    {
+      "hook": {
+        "state": {
+          "toString": 1
+        },
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "resumeState": {
+          "toString": 1
+        },
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "state": {
+          "toString": 1,
+          "valueOf": 2
+        },
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": true
+    },
+    {
+      "hook": {
+        "resumeState": {
+          "toString": 1,
+          "valueOf": 2
+        },
+        "state": "idle",
+        "updatedAt": 70000,
+        "tool": "shell"
+      },
+      "phase": null,
+      "leased": null,
+      "error": true
+    }
+  ],
   "scripts": [
     [
       {

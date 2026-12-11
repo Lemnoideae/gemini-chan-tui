@@ -15,13 +15,13 @@ fn scheduler_should_match_node_phases_leases_and_sequences() {
     for row in data["hooks"].as_array().unwrap() {
         let hook = &row["hook"];
         assert_eq!(
-            hook_work_phase(hook).unwrap(),
-            row["phase"].as_str(),
+            hook_work_phase(hook).unwrap().unwrap_or(Value::Null),
+            row["phase"],
             "{row}"
         );
         assert_eq!(
-            leased_work(hook, 180_000.0).unwrap(),
-            row["leased"].as_str(),
+            leased_work(hook, 180_000.0).unwrap().unwrap_or(Value::Null),
+            row["leased"],
             "{row}"
         );
         assert_eq!(
@@ -35,7 +35,25 @@ fn scheduler_should_match_node_phases_leases_and_sequences() {
         if row["error"].as_bool().unwrap() {
             assert!(result.is_err(), "{row}");
         } else {
-            assert_eq!(result.unwrap(), row["phase"].as_str(), "{row}");
+            assert_eq!(
+                result.unwrap().unwrap_or(Value::Null),
+                row["phase"],
+                "{row}"
+            );
+        }
+    }
+    for row in data["rawStates"].as_array().unwrap() {
+        let phase = hook_work_phase(&row["hook"]);
+        let lease = leased_work(&row["hook"], 180_000.0);
+        if row["error"].as_bool().unwrap() {
+            assert!(phase.is_err() && lease.is_err(), "{row}");
+        } else {
+            assert_eq!(phase.unwrap().unwrap_or(Value::Null), row["phase"], "{row}");
+            assert_eq!(
+                lease.unwrap().unwrap_or(Value::Null),
+                row["leased"],
+                "{row}"
+            );
         }
     }
     for script in data["scripts"].as_array().unwrap() {

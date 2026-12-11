@@ -70,18 +70,17 @@ pub fn tool_work_phase(tool: &str) -> &'static str {
 ///
 /// # Errors
 /// Propagates JavaScript string conversion errors for malformed tool values.
-pub fn hook_work_phase(hook: &Value) -> Result<Option<&str>, gc_core::js::TypeError> {
+pub fn hook_work_phase(hook: &Value) -> Result<Option<Value>, gc_core::js::TypeError> {
     let Some(phase) = hook
         .get("resumeState")
         .filter(|v| !v.is_null())
         .or_else(|| hook.get("state"))
-        .and_then(Value::as_str)
     else {
         return Ok(None);
     };
-    if phase == "running" {
-        Ok(Some("wrench"))
-    } else if phase == "sweat" {
+    if phase.as_str() == Some("running") {
+        Ok(Some(Value::String("wrench".into())))
+    } else if phase.as_str() == Some("sweat") {
         let tool = match hook
             .get("tool")
             .filter(|v| !v.is_null())
@@ -90,9 +89,9 @@ pub fn hook_work_phase(hook: &Value) -> Result<Option<&str>, gc_core::js::TypeEr
             Some(value) => gc_core::js::to_string(value)?,
             None => String::new(),
         };
-        Ok(Some(tool_work_phase(&tool)))
-    } else if is_work_phase(phase) {
-        Ok(Some(phase))
+        Ok(Some(Value::String(tool_work_phase(&tool).into())))
+    } else if is_work_phase(&gc_core::js::to_string(phase)?) {
+        Ok(Some(phase.clone()))
     } else {
         Ok(None)
     }
@@ -101,7 +100,7 @@ pub fn hook_work_phase(hook: &Value) -> Result<Option<&str>, gc_core::js::TypeEr
 ///
 /// # Errors
 /// Propagates JavaScript numeric conversion errors.
-pub fn leased_work(hook: &Value, now: f64) -> Result<Option<&str>, gc_core::js::TypeError> {
+pub fn leased_work(hook: &Value, now: f64) -> Result<Option<Value>, gc_core::js::TypeError> {
     let Some(phase) = hook_work_phase(hook)? else {
         return Ok(None);
     };
@@ -115,7 +114,7 @@ pub fn leased_work(hook: &Value, now: f64) -> Result<Option<&str>, gc_core::js::
         None => f64::NAN,
     };
     Ok((now - updated
-        < if phase == "wrench" {
+        < if phase.as_str() == Some("wrench") {
             180_000.0
         } else {
             WORK_LEASE_MS
