@@ -3,7 +3,11 @@
 pub mod background;
 pub mod greeting;
 pub mod presence;
+#[cfg(unix)]
+pub mod quota_client;
 pub mod quota_command;
+#[cfg(unix)]
+pub mod quota_exec;
 pub mod quota_poller;
 pub mod quota_worker;
 pub mod runtime;
