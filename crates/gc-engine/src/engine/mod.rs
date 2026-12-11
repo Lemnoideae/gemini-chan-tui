@@ -1,6 +1,7 @@
 //! Engine-side configuration, source arbitration, parsers and standalone scheduling helpers.
 //!
-//! These pieces do not yet implement the companion engine's tick, controls or lifecycle.
+//! The provisional companion module covers only part of the lifecycle.
+pub mod companion;
 pub mod config;
 pub mod context;
 pub mod controls;
@@ -12,3 +13,4 @@ pub mod pure;
 pub mod quota;
 pub mod selection;
 pub mod telemetry;
+pub mod work_pipeline;
