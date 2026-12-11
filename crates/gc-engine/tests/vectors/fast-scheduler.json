@@ -1,0 +1,656 @@
+[
+  {
+    "config": {},
+    "calls": [
+      {
+        "next": "thinking",
+        "now": 0,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 4949,
+        "peek": true,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 4950,
+        "peek": true,
+        "result": "brainstorm",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 4950,
+        "result": "brainstorm",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 9950,
+        "result": "notes",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 9951,
+        "result": "idle",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 10000,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "error",
+        "now": 10001,
+        "result": "error",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 10002,
+        "opts": {
+          "recovering": true
+        },
+        "result": "sweat",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 10003,
+        "result": "coding",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "minPoseDwellMs": 2800,
+      "workToIdleHoldMs": 2200,
+      "workPoseMs": 5000
+    },
+    "calls": [
+      {
+        "next": "coding",
+        "now": 100,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 200,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 200,
+        "peek": true,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 2900,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 3000,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 5199,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 5200,
+        "result": "idle",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 6000,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "done",
+        "now": 6001,
+        "result": "done",
+        "rngCalls": 0
+      },
+      {
+        "next": "reading",
+        "now": 6002,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "error",
+        "now": 6003,
+        "opts": {
+          "work": "coding"
+        },
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 6004,
+        "opts": {
+          "immediate": true
+        },
+        "result": "idle",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "coding",
+        "now": 0,
+        "opts": {
+          "work": null
+        },
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 1,
+        "opts": {
+          "work": "custom"
+        },
+        "result": "custom",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 51,
+        "opts": {
+          "work": "custom"
+        },
+        "peek": true,
+        "result": "custom",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 51,
+        "opts": {
+          "work": "custom"
+        },
+        "result": "custom",
+        "rngCalls": 0
+      },
+      {
+        "next": "idle",
+        "now": 52,
+        "opts": {
+          "work": "custom",
+          "recovering": true
+        },
+        "result": "sweat",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 53,
+        "opts": {
+          "work": ""
+        },
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 54,
+        "result": "searching",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 104,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 154,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 204,
+        "result": "searching",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 254,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 304,
+        "result": "holo_panels",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "thinking",
+        "now": 0,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 50,
+        "result": "brainstorm",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 100,
+        "result": "notes",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 150,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 200,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "thinking",
+        "now": 250,
+        "result": "brainstorm",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "coding",
+        "now": 0,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 50,
+        "result": "holo_desk",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 100,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 150,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 200,
+        "result": "coding",
+        "rngCalls": 0
+      },
+      {
+        "next": "coding",
+        "now": 250,
+        "result": "holo_desk",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "notes",
+        "now": 0,
+        "result": "notes",
+        "rngCalls": 0
+      },
+      {
+        "next": "notes",
+        "now": 50,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "notes",
+        "now": 100,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "notes",
+        "now": 150,
+        "result": "notes",
+        "rngCalls": 0
+      },
+      {
+        "next": "notes",
+        "now": 200,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "notes",
+        "now": 250,
+        "result": "holo_panels",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "running",
+        "now": 0,
+        "result": "running",
+        "rngCalls": 0
+      },
+      {
+        "next": "running",
+        "now": 50,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "running",
+        "now": 100,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "running",
+        "now": 150,
+        "result": "running",
+        "rngCalls": 0
+      },
+      {
+        "next": "running",
+        "now": 200,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "running",
+        "now": 250,
+        "result": "thinking",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "wrench",
+        "now": 0,
+        "result": "wrench",
+        "rngCalls": 0
+      },
+      {
+        "next": "wrench",
+        "now": 50,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "wrench",
+        "now": 100,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "wrench",
+        "now": 150,
+        "result": "wrench",
+        "rngCalls": 0
+      },
+      {
+        "next": "wrench",
+        "now": 200,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "wrench",
+        "now": 250,
+        "result": "thinking",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "reading",
+        "now": 0,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "reading",
+        "now": 50,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "reading",
+        "now": 100,
+        "result": "thinking",
+        "rngCalls": 0
+      },
+      {
+        "next": "reading",
+        "now": 150,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "reading",
+        "now": 200,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "reading",
+        "now": 250,
+        "result": "thinking",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "searching",
+        "now": 0,
+        "result": "searching",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 50,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 100,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 150,
+        "result": "searching",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 200,
+        "result": "reading",
+        "rngCalls": 0
+      },
+      {
+        "next": "searching",
+        "now": 250,
+        "result": "holo_panels",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "holo_desk",
+        "now": 0,
+        "result": "holo_desk",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_desk",
+        "now": 50,
+        "result": "holo_desk",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_desk",
+        "now": 100,
+        "result": "holo_desk",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_desk",
+        "now": 150,
+        "result": "holo_desk",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_desk",
+        "now": 200,
+        "result": "holo_desk",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_desk",
+        "now": 250,
+        "result": "holo_desk",
+        "rngCalls": 0
+      }
+    ]
+  },
+  {
+    "config": {
+      "workPoseMs": 100,
+      "minPoseDwellMs": 0
+    },
+    "calls": [
+      {
+        "next": "holo_panels",
+        "now": 0,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_panels",
+        "now": 50,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_panels",
+        "now": 100,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_panels",
+        "now": 150,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_panels",
+        "now": 200,
+        "result": "holo_panels",
+        "rngCalls": 0
+      },
+      {
+        "next": "holo_panels",
+        "now": 250,
+        "result": "holo_panels",
+        "rngCalls": 0
+      }
+    ]
+  }
+]
