@@ -1,6 +1,7 @@
 //! Boundaries for host-dependent input; implementations arrive in WP-E.
 
 pub mod background;
+pub mod presence;
 pub mod runtime;
 
 use serde_json::Value;
