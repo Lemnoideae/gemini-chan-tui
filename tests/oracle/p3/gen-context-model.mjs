@@ -1,10 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Pinned upstream model normalization and enumeration vectors.
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const dir=mkdtempSync(join(tmpdir(),'gc-model-oracle-'));let modelSlug,selectedModel,modelIds;
 try{const file=join(dir,'context.mjs');writeFileSync(file,readFileSync(join(plugin,'scripts/context-engine.mjs'),'utf8')+'\nexport { modelSlug, selectedModel, modelIds };\n');({modelSlug,selectedModel,modelIds}=await import(pathToFileURL(file).href));}finally{rmSync(dir,{recursive:true,force:true});}
 const models=['',' Gemini 3.5 Flash (High) ','Claude 4.5 Sonnet','claude-4.6-opus-thinking','Claude Sonnet 4.5','gemini-pro-orchestrator','GPT-OSS-120B-Medium','foo(a(b)','foo (A) (B)','a\t\u00a0b','İ Σ','claude-3-5-haiku-more','claude-3-sonnetfoo'];

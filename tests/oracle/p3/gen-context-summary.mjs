@@ -1,10 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Differential summary formatting with an injected normalized model and host limit.
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const dir=mkdtempSync(join(tmpdir(),'gc-summary-oracle-'));let summarize;
 try{const file=join(dir,'context.mjs');writeFileSync(file,readFileSync(join(plugin,'scripts/context-engine.mjs'),'utf8')+'\nexport { summarize };\n');({summarize}=await import(pathToFileURL(file).href));}finally{rmSync(dir,{recursive:true,force:true});}
 /** @type {Array<{steps: unknown[]}>} */

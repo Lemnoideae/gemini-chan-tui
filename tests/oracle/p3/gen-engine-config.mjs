@@ -1,10 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Actual startup config and persistence against isolated local companion engines.
-import {homedir,tmpdir} from 'node:os';
+import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {mkdtempSync,mkdirSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR||join(homedir(),'.gemini','config','plugins','gemini-chan');
+const plugin=pluginPath();
 if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
 const temp=mkdtempSync(join(tmpdir(),'gc-engine-config-'));process.env.GEMINI_CHAN_PLUGIN_DIR=plugin;process.env.GEMINI_CHAN_DATA_DIR=join(temp,'data');process.env.GEMINI_CHAN_CACHE_DIR=join(temp,'cache');delete process.env.HERDR_ENV;delete process.env.KITTY_WINDOW_ID;delete process.env.TERM_PROGRAM;
 try {

@@ -1,11 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Differential vectors for the pinned routine implementation.
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { mulberry32 } from '../prng.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
-const plugin = process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(), '.gemini', 'config', 'plugins', 'gemini-chan');
+const plugin = pluginPath();
 if (JSON.parse(readFileSync(join(plugin, 'package.json'),'utf8')).version !== '1.2.0') throw new Error('expected plugin 1.2.0');
 const { evaluateRoutine, pickRoutineAmbient, resolveSleepEdgeClip } = await import(pathToFileURL(join(plugin,'scripts/routine.mjs')).href);
 process.env.TZ = 'UTC';

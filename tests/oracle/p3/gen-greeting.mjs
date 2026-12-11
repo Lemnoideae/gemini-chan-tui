@@ -1,10 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Node filesystem vectors and a subprocess mode for mixed-process claim tests.
 import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const {claimRoutineGreeting,withFileLock}=await import(pathToFileURL(join(plugin,'scripts/runtime-paths.mjs')).href);
 if(process.argv[2]==='--hold') {
  withFileLock(process.argv[3],()=>{writeFileSync(process.argv[4],'ready');const deadline=Date.now()+10_000;const wait=new Int32Array(new SharedArrayBuffer(4));while(!existsSync(process.argv[5]) && Date.now()<deadline)Atomics.wait(wait,0,0,10);});

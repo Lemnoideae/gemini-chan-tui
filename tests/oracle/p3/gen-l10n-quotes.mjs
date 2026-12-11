@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Node vectors for the Korean quote book and multilingual merge.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;
-if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR must point to the pinned plugin');
+const plugin=pluginPath();
 const local=await import(pathToFileURL(join(root,'src/i18n-ko.mjs')).href);
 const upstream=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quotes.mjs')).href);
 const ko=JSON.parse(readFileSync(join(root,'src/quotes-ko.json'),'utf8'));

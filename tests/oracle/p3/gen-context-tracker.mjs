@@ -1,9 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Oracle for the upstream compaction tracker using producer-shaped summaries.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const {createCompactionTracker}=await import(pathToFileURL(join(plugin,'scripts/context-engine.mjs')).href);
 const scripts=[
  [null,{conversationId:'a',available:true,compactionCount:0,compactionSavedTokens:0},

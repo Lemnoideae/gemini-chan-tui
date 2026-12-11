@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Stateful idle-cycle vectors, including shared random draw counts.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;
-if(!plugin) throw new Error('GEMINI_CHAN_PLUGIN_DIR must point to the pinned plugin');
+const plugin=pluginPath();
 const {createIdleCycle}=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/idle.mjs')).href);
 const actions=[{id:'coffee',idleAmbient:true},{id:'wave',idleAmbient:true,video:'wave.mp4'},{id:'spin',idleAmbient:true,oneShot:true},{id:'edge_peek',idleAmbient:true},{id:'quota_half',idleAmbient:true,oneShot:true},{id:'ignored'}];
 const steps=[

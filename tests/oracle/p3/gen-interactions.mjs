@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Scripted sleep-tap and toy-play vectors from the pinned plugin.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;
-if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR must point to the pinned plugin');
+const plugin=pluginPath();
 const {createSleepTaps,createToyPlay}=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/interactions.mjs')).href);
 const sleepSteps=[{now:0},{now:400},{now:800},{now:1201},{now:1100},{now:1200},{now:1500},{reset:true},{now:1501}];
 const sleep=createSleepTaps();const taps=sleepSteps.map(step=>({ ...step,output:step.reset?(sleep.reset(),null):sleep.tap(step.now)}));

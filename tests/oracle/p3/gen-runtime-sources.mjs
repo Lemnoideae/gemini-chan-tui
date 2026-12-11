@@ -1,10 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Filesystem-backed vectors for upstream foreground and hook selection.
 import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const m=await import(pathToFileURL(join(plugin,'scripts/runtime-paths.mjs')).href);
 const fixtures=[
  {active:{conversationId:'b',activatedAt:1,updatedAt:10000,appDataDir:'/tmp/host'},hook:{conversationId:'fallback'},now:12000},

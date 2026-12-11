@@ -1,8 +1,9 @@
+import {pluginPath} from './plugin-path.mjs';
 // Exercise cached implicit selection and explicit-ID bypass with a deterministic clock.
 import {mkdirSync,rmSync,utimesSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const {createContextEngine}=await import(pathToFileURL(join(plugin,'scripts/context-engine.mjs')).href);
 const {appData,home}=JSON.parse(process.argv[2]);delete process.env.ANTIGRAVITY_EXECUTABLE_DATA_DIR;
 const brain=join(appData,'brain');

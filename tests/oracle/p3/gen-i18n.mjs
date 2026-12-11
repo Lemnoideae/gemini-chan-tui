@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Enumerate the upstream catalog through its public functions to form test vectors.
-import {homedir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(),'.gemini','config','plugins','gemini-chan');
+const plugin=pluginPath();
 if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
 // Enumerate private keys locally; store only public function results, not source text.
 const source=readFileSync(join(plugin,'sidecars/gemini_chan/i18n.mjs'),'utf8');

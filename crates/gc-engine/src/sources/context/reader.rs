@@ -10,9 +10,11 @@ use super::{
 use crate::sources::runtime::ConversationSelection;
 use serde_json::Value;
 use std::{
+    borrow::Cow,
     collections::VecDeque,
     io,
     path::{Path, PathBuf},
+    sync::Arc,
 };
 
 /// Model and context-window metadata read from a host conversation database.
@@ -114,10 +116,44 @@ struct CountEntry {
     at: f64,
     counts: CustomizationCounts,
 }
+// Account decoded JSON allocations conservatively; oversized transcripts are still
+// fully processed but never retained in the cache.
+const STEP_CACHE_BUDGET: usize = 1024 * 1024;
 struct StepEntry {
     path: PathBuf,
     fingerprint: Fingerprint,
-    steps: Vec<Value>,
+    steps: Arc<Vec<Value>>,
+    bytes: usize,
+}
+fn value_heap_bytes(value: &Value) -> usize {
+    match value {
+        Value::String(text) => text.capacity().saturating_add(32),
+        Value::Array(values) => values.iter().fold(
+            values
+                .capacity()
+                .saturating_mul(std::mem::size_of::<Value>())
+                .saturating_add(32),
+            |sum, item| sum.saturating_add(value_heap_bytes(item)),
+        ),
+        // serde_json uses an insertion-ordered map here. Count generously for
+        // spare buckets, entry storage and allocation overhead as well as keys.
+        Value::Object(map) => map.iter().fold(512usize, |sum, (key, value)| {
+            sum.saturating_add(256)
+                .saturating_add(key.capacity().saturating_add(32))
+                .saturating_add(value_heap_bytes(value))
+        }),
+        _ => 0,
+    }
+}
+fn step_entry_bytes(path: &Path, steps: &[Value], capacity: usize) -> usize {
+    let base = std::mem::size_of::<StepEntry>()
+        .saturating_add(path.as_os_str().len().saturating_add(32))
+        .saturating_add(std::mem::size_of::<Vec<Value>>())
+        .saturating_add(2 * std::mem::size_of::<usize>() + 64)
+        .saturating_add(capacity.saturating_mul(std::mem::size_of::<Value>()));
+    steps.iter().fold(base, |sum, value| {
+        sum.saturating_add(value_heap_bytes(value))
+    })
 }
 struct ModelEntry {
     target: ContextTarget,
@@ -233,27 +269,36 @@ impl<D: DatabaseReader> ContextReader<D> {
         &mut self,
         path: Option<&Path>,
         fingerprint: Option<&Fingerprint>,
-    ) -> io::Result<Vec<Value>> {
+    ) -> io::Result<Arc<Vec<Value>>> {
         let (Some(path), Some(fingerprint)) = (path, fingerprint) else {
-            return Ok(Vec::new());
+            return Ok(Arc::new(Vec::new()));
         };
         if let Some(entry) = self
             .steps
             .iter()
             .find(|entry| entry.path == path && &entry.fingerprint == fingerprint)
         {
-            return Ok(entry.steps.clone());
+            return Ok(Arc::clone(&entry.steps));
         }
         let bytes = std::fs::read(path)?;
-        let steps = parse_steps(&String::from_utf8_lossy(&bytes));
+        let steps = Arc::new(parse_steps(&String::from_utf8_lossy(&bytes)));
+        let cost = step_entry_bytes(path, &steps, steps.capacity());
         self.steps.retain(|entry| entry.path != path);
-        self.steps.push_back(StepEntry {
-            path: path.to_path_buf(),
-            fingerprint: fingerprint.clone(),
-            steps: steps.clone(),
-        });
-        if self.steps.len() > 12 {
-            self.steps.pop_front();
+        if cost <= STEP_CACHE_BUDGET {
+            let mut retained: usize = self.steps.iter().map(|entry| entry.bytes).sum();
+            while retained > STEP_CACHE_BUDGET - cost || self.steps.len() >= 12 {
+                if let Some(entry) = self.steps.pop_front() {
+                    retained -= entry.bytes;
+                } else {
+                    break;
+                }
+            }
+            self.steps.push_back(StepEntry {
+                path: path.to_path_buf(),
+                fingerprint: fingerprint.clone(),
+                steps: Arc::clone(&steps),
+                bytes: cost,
+            });
         }
         Ok(steps)
     }
@@ -324,17 +369,26 @@ impl<D: DatabaseReader> ContextReader<D> {
             self.remember_last(target, activity, now, &value);
             return value;
         }
-        let transcript = self.read_steps(paths[0].as_deref(), key.fps[0].as_ref())
-            .and_then(|full| self.read_steps(paths[1].as_deref(), key.fps[1].as_ref()).map(|compact| {
-                let older = matches!((&infos[0], &infos[1]), (Some((_, full)), Some((_, compact))) if compact < full);
-                merge_steps(&full, &compact, older)
-            }));
-        let Ok(transcript) = transcript else {
+        let transcript = self
+            .read_steps(paths[0].as_deref(), key.fps[0].as_ref())
+            .and_then(|full| {
+                self.read_steps(paths[1].as_deref(), key.fps[1].as_ref())
+                    .map(|compact| (full, compact))
+            });
+        let Ok((full, compact)) = transcript else {
             return self
                 .summaries
                 .iter()
                 .find(|entry| entry.target == *target)
                 .map_or_else(|| empty_unknown(target), |entry| entry.value.clone());
+        };
+        let older = matches!((&infos[0], &infos[1]), (Some((_, full)), Some((_, compact))) if compact < full);
+        let transcript = if full.is_empty() {
+            Cow::Borrowed(compact.as_slice())
+        } else if compact.is_empty() {
+            Cow::Borrowed(full.as_slice())
+        } else {
+            Cow::Owned(merge_steps(&full, &compact, older))
         };
         let model = choose_model(db.model.as_deref().unwrap_or(""), &selected, &transcript);
         let id = match &target.conversation {
@@ -386,4 +440,64 @@ fn empty_unknown(target: &ContextTarget) -> Value {
             mcp_count: 0,
         },
     )
+}
+#[cfg(test)]
+mod tests {
+    use super::{ContextReader, Fingerprint, NoDatabase, STEP_CACHE_BUDGET};
+    use std::sync::Arc;
+
+    #[test]
+    fn transcript_cache_should_bound_retention_without_truncating_oversized_input() {
+        let dir = std::env::temp_dir().join(format!("gc-context-budget-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut reader = ContextReader::new(dir.clone(), 0.0, NoDatabase);
+        let fp = Fingerprint { mtime: 1, size: 1 };
+        for index in 0..20 {
+            let path = dir.join(format!("{index}.jsonl"));
+            let text = format!(
+                "{{\"type\":\"USER_INPUT\",\"content\":\"{}\"}}\n",
+                "x".repeat(100_000)
+            );
+            std::fs::write(&path, text).unwrap();
+            let parsed = reader.read_steps(Some(&path), Some(&fp)).unwrap();
+            assert_eq!(parsed[0]["content"].as_str().unwrap().len(), 100_000);
+            let hit = reader.read_steps(Some(&path), Some(&fp)).unwrap();
+            assert!(Arc::ptr_eq(&parsed, &hit), "cache hit must not deep-copy");
+            assert!(
+                reader.steps.iter().map(|entry| entry.bytes).sum::<usize>() <= STEP_CACHE_BUDGET
+            );
+        }
+        assert!(!reader.steps.is_empty());
+        assert!(
+            reader
+                .steps
+                .iter()
+                .all(|entry| entry.path != dir.join("0.jsonl"))
+        );
+        let cached = dir.join("19.jsonl");
+        std::fs::write(&cached, "{\"type\":\"USER_INPUT\",\"content\":\"new\"}\n").unwrap();
+        let updated = Fingerprint { mtime: 2, size: 1 };
+        assert_eq!(
+            reader.read_steps(Some(&cached), Some(&updated)).unwrap()[0]["content"],
+            "new"
+        );
+        let path = dir.join("oversized.jsonl");
+        let text = format!(
+            "{{\"type\":\"USER_INPUT\",\"content\":\"{}\"}}\n",
+            "x".repeat(STEP_CACHE_BUDGET * 2)
+        );
+        std::fs::write(&path, text).unwrap();
+        let parsed = reader.read_steps(Some(&path), Some(&fp)).unwrap();
+        assert_eq!(
+            parsed[0]["content"].as_str().unwrap().len(),
+            STEP_CACHE_BUDGET * 2
+        );
+        assert!(reader.steps.iter().all(|entry| entry.path != path));
+        let changed = Fingerprint { mtime: 2, size: 1 };
+        std::fs::write(&path, "{\"type\":\"USER_INPUT\",\"content\":\"changed\"}\n").unwrap();
+        let parsed = reader.read_steps(Some(&path), Some(&changed)).unwrap();
+        assert_eq!(parsed[0]["content"], "changed");
+        assert!(reader.steps.iter().map(|entry| entry.bytes).sum::<usize>() <= STEP_CACHE_BUDGET);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

@@ -1,10 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Probe the real upstream wrapper, not just its engine helpers.
 // No database-backed cases: decision-3 approves the intended difference recorded in
 // .agent-workflow/261210-2108-p3-engine/261211-1351-go-2e-progress.md.
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const {createContextSource}=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/context.mjs')).href);
 const {active,home,app,other}=JSON.parse(process.argv[2]);let now=0;
 const source=createContextSource({activeConversationFile:active,home,clock:()=>now,pollMs:1200});

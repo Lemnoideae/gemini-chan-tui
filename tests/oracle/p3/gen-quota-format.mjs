@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Node vectors for quota percentage and already-parsed countdown boundaries.
-import {homedir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(),'.gemini','config','plugins','gemini-chan');
+const plugin=pluginPath();
 if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
 const m=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quota-format.mjs')).href);
 process.env.TZ='UTC';

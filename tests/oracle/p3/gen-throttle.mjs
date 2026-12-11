@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Deterministic quote throttle timer script.
-import {homedir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(),'.gemini','config','plugins','gemini-chan');
+const plugin=pluginPath();
 if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
 const {createQuoteThrottle,bubbleRemaining}=await import(pathToFileURL(join(plugin,'desktop/quote-throttle.mjs')).href);
 const actions=[{op:'offer',at:0,id:'a'},{op:'offer',at:100,id:'b'},{op:'offer',at:200,id:'c'},{op:'advance',at:4999},{op:'advance',at:5000},{op:'offer',at:5100,id:'d'},{op:'offer',at:5200,id:'e',interactive:true},{op:'offer',at:5300,id:'f',reject:true},{op:'advance',at:10200},{op:'reset',at:10300},{op:'offer',at:10300,id:'g',reject:true},{op:'offer',at:10301,id:'h'},{op:'offer',at:10302,id:'i'},{op:'discard',at:10400},{op:'advance',at:16000}];

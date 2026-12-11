@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Pinned scheduler differential vectors.
-import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR || join(homedir(),'.gemini','config','plugins','gemini-chan');
+const plugin=pluginPath();
 if (JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version !== '1.2.0') throw new Error('expected plugin 1.2.0');
 const m=await import(pathToFileURL(join(plugin,'scripts/pose-scheduler.mjs')).href);
 const tools=['write_file','replace_file_content','delete_file','search','grep_code','view_file','read_x','list_a','open_url_a','browse','webfetch','run_x','exec','terminal','shell','send_command_input','call_mcp_tool','unknown','EDIT'];

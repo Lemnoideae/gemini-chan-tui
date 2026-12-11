@@ -1,9 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Deterministic deferred-promise vectors for quota poller lifecycle.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR required');
+const plugin=pluginPath();
 const {createQuotaPoller}=await import(pathToFileURL(join(root,'src/quota-poller.mjs')).href);
 const {freshQuota}=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quota.mjs')).href);
 const cases=[

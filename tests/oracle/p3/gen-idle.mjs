@@ -1,10 +1,10 @@
+import {pluginPath} from './plugin-path.mjs';
 // Scripted vectors for upstream idle controllers.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;
-if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR must point to the pinned plugin');
+const plugin=pluginPath();
 const idle=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/idle.mjs')).href);
 const routine=await import(pathToFileURL(join(plugin,'scripts/routine.mjs')).href);
 process.env.TZ='UTC';

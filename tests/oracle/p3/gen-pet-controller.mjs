@@ -1,11 +1,11 @@
+import {pluginPath} from './plugin-path.mjs';
 // Differential script for the actual pet controller wrapped in Korean localization.
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {mulberry32} from '../prng.mjs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const plugin=process.env.GEMINI_CHAN_PLUGIN_DIR;
-if(!plugin)throw new Error('GEMINI_CHAN_PLUGIN_DIR must point to the pinned plugin');
+const plugin=pluginPath();
 const {createPetPokes}=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/interactions.mjs')).href);
 const {wrapPetPokes}=await import(pathToFileURL(join(root,'src/i18n-ko.mjs')).href);
 const quotes={pout:{work:['work one','work two'],idle:['idle one','idle two']},workPoke:{coding:['code one','code two'],default:['busy one','busy two']}};
