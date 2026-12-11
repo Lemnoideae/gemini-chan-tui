@@ -1,0 +1,114 @@
+{
+  "rows": [
+    {
+      "state": "idle",
+      "eligible": true,
+      "work": false,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": null
+    },
+    {
+      "state": "sleeping",
+      "eligible": true,
+      "work": false,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": "bedtime_blanket"
+    },
+    {
+      "state": "sleeping",
+      "eligible": true,
+      "work": false,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": null
+    },
+    {
+      "state": "idle",
+      "eligible": true,
+      "work": false,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": "morning_stretch"
+    },
+    {
+      "state": "sleeping",
+      "eligible": true,
+      "work": true,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": null
+    },
+    {
+      "state": "idle",
+      "eligible": false,
+      "work": false,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": null
+    },
+    {
+      "state": "sleeping",
+      "eligible": true,
+      "work": false,
+      "now": 1704096000000,
+      "available": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "output": null
+    },
+    {
+      "state": "idle",
+      "eligible": true,
+      "work": false,
+      "now": 1704142800000,
+      "available": [
+        "wake_peek"
+      ],
+      "output": "wake_peek"
+    },
+    {
+      "state": "sleeping",
+      "eligible": true,
+      "work": false,
+      "now": 1704142800000,
+      "available": [],
+      "output": null
+    },
+    {
+      "state": "idle",
+      "eligible": true,
+      "work": false,
+      "now": 1704142800000,
+      "available": [],
+      "output": null
+    }
+  ]
+}

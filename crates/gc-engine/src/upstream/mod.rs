@@ -1,6 +1,7 @@
 //! Ports of the pinned upstream companion modules.
 pub mod date_parse;
 pub mod i18n;
+pub mod idle;
 pub mod pose_scheduler;
 pub mod quota;
 pub mod quota_format;
