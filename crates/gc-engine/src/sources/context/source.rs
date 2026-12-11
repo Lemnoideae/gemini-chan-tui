@@ -1,6 +1,6 @@
 //! Compose active-conversation selection with the cached host context reader.
 use super::{
-    reader::{ContextReader, DatabaseReader},
+    reader::{ContextReader, DatabaseReader, NoDatabase},
     selection::{ContextSelector, ContextTarget},
 };
 use crate::sources::{
@@ -100,6 +100,19 @@ impl<D: DatabaseReader> HostContextSource<D> {
     #[must_use]
     pub fn active_path(&self) -> &Path {
         &self.active_path
+    }
+}
+impl HostContextSource<NoDatabase> {
+    /// Create the production source. SQLite metadata is intentionally unavailable in P3.
+    #[must_use]
+    pub fn production(
+        active_path: PathBuf,
+        directory: Option<PathBuf>,
+        data_dir: Option<PathBuf>,
+        home: PathBuf,
+        poll_ms: f64,
+    ) -> Self {
+        Self::new(active_path, directory, data_dir, home, poll_ms, NoDatabase)
     }
 }
 impl<D: DatabaseReader> ContextSource for HostContextSource<D> {

@@ -1,4 +1,6 @@
 // Probe the real upstream wrapper, not just its engine helpers.
+// No database-backed cases: decision-3 approves the intended difference recorded in
+// .agent-workflow/261210-2108-p3-engine/261211-1351-go-2e-progress.md.
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
