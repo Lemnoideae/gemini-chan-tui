@@ -1,5 +1,8 @@
 //! JavaScript date-string parser, currently a subset of ISO syntax.
 
+#[cfg(test)]
+mod lexer;
+
 /// Parse supported JavaScript date strings in a supplied local time zone.
 ///
 /// This is incomplete: besides ISO-like inputs it accepts a subset of numeric slash
