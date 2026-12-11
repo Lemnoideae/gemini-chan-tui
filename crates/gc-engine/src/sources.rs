@@ -1,6 +1,8 @@
 //! Boundaries for host-dependent input; implementations arrive in WP-E.
 
 pub mod background;
+pub mod context;
+pub mod context_dirs;
 pub mod greeting;
 pub mod presence;
 #[cfg(unix)]

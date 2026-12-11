@@ -1,0 +1,165 @@
+[
+  [
+    {
+      "input": null,
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 0,
+        "compactionSavedTokens": 0
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 1,
+        "compactionSavedTokens": 1200
+      },
+      "output": {
+        "id": "a",
+        "count": 1,
+        "savedTokens": 1200
+      }
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 1,
+        "compactionSavedTokens": 1300
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 3,
+        "compactionSavedTokens": 800
+      },
+      "output": {
+        "id": "a",
+        "count": 3,
+        "savedTokens": 0
+      }
+    },
+    {
+      "input": {
+        "conversationId": "b",
+        "available": true,
+        "compactionCount": 5,
+        "compactionSavedTokens": 2000
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 4,
+        "compactionSavedTokens": 2500
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": false,
+        "isEmpty": false,
+        "compactionCount": 5,
+        "compactionSavedTokens": 2600
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": false,
+        "isEmpty": true,
+        "compactionCount": 5,
+        "compactionSavedTokens": 2600
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": false,
+        "isEmpty": true,
+        "compactionCount": 6,
+        "compactionSavedTokens": 2700
+      },
+      "output": {
+        "id": "a",
+        "count": 6,
+        "savedTokens": 100
+      }
+    }
+  ],
+  [
+    {
+      "input": {
+        "conversationId": "",
+        "available": true,
+        "compactionCount": 0
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 1.5
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 9007199254740992
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": -1,
+        "compactionSavedTokens": -1
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 0,
+        "compactionSavedTokens": "120"
+      },
+      "output": {
+        "id": "a",
+        "count": 0,
+        "savedTokens": 0
+      }
+    },
+    {
+      "input": {
+        "conversationId": "a",
+        "available": true,
+        "compactionCount": 1,
+        "compactionSavedTokens": 90
+      },
+      "output": {
+        "id": "a",
+        "count": 1,
+        "savedTokens": 90
+      }
+    }
+  ]
+]
