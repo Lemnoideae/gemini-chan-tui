@@ -54,11 +54,23 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         format!("+{year:06}")
     };
     let (time, offset) = slash_time(suffix)?;
-    parse_iso_in_zone(&format!("{year}-{month:02}-{day:02}T{time}{offset}"), zone)
+    let timestamp = format!("{year}-{month:02}-{day:02}T{time}");
+    match offset {
+        LegacyOffset::Local => parse_iso_in_zone(&timestamp, zone),
+        LegacyOffset::Fixed(offset) => {
+            let ms =
+                iso_millis(&format!("{timestamp}Z"))?.checked_sub(offset.checked_mul(1_000)?)?;
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "TimeClip integers are exactly representable"
+            )]
+            (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
+        }
+    }
 }
 
 /// Normalize the supported legacy time suffixes to an ISO time and offset.
-fn slash_time(suffix: &str) -> Option<(String, &'static str)> {
+fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
     let suffix = gc_core::js::trim(suffix);
     let (time, name) = if suffix.is_empty() {
         ("", "")
@@ -66,21 +78,16 @@ fn slash_time(suffix: &str) -> Option<(String, &'static str)> {
         (time, gc_core::js::trim(name))
     } else if suffix.ends_with(['Z', 'z']) {
         (&suffix[..suffix.len() - 1], "Z")
+    } else if let Some(index) = suffix.find(['+', '-'])
+        && (index == 0 || suffix.as_bytes()[0].is_ascii_digit())
+    {
+        suffix.split_at(index)
     } else if suffix.contains(':') {
         (suffix, "")
     } else {
         ("", suffix)
     };
-    let offset = match name.to_ascii_uppercase().as_str() {
-        "" => "",
-        "Z" | "UTC" | "GMT" => "Z",
-        "EST" | "CDT" => "-05:00",
-        "EDT" => "-04:00",
-        "CST" | "MDT" => "-06:00",
-        "MST" | "PDT" => "-07:00",
-        "PST" => "-08:00",
-        _ => return None,
-    };
+    let offset = legacy_offset(name)?;
     if time.is_empty() {
         return Some(("00:00:00".into(), offset));
     }
@@ -116,13 +123,86 @@ fn slash_time(suffix: &str) -> Option<(String, &'static str)> {
     ))
 }
 
+enum LegacyOffset {
+    Local,
+    Fixed(i64),
+}
+
+fn legacy_offset(name: &str) -> Option<LegacyOffset> {
+    let upper = name.to_ascii_uppercase();
+    let sign_position = upper.find(['+', '-']);
+    let offset = if let Some(index) = sign_position {
+        let prefix = &upper[..index];
+        if !matches!(
+            prefix,
+            "" | "GMT" | "UTC" | "EST" | "EDT" | "CST" | "CDT" | "MST" | "MDT" | "PST" | "PDT"
+        ) {
+            return None;
+        }
+        let numeric = &upper[index + 1..];
+        let (hours, minutes) = if let Some((hours, minutes)) = numeric.split_once(':') {
+            let token = |s: &str| -> Option<i64> {
+                if s.is_empty() || !s.bytes().all(|b| b.is_ascii_digit()) {
+                    return None;
+                }
+                Some(s.bytes().fold(0_i64, |n, b| {
+                    (n * 10 + i64::from(b - b'0')).min(999_999_999)
+                }))
+            };
+            let hours = token(hours)?;
+            let minutes = token(minutes)?;
+            if minutes > 59 {
+                return None;
+            }
+            (hours, minutes)
+        } else {
+            if numeric.len() > 4 {
+                return None;
+            }
+            let n = digits(numeric.as_bytes())?;
+            if numeric.len() <= 2 {
+                (n, 0)
+            } else {
+                (n / 100, n % 100)
+            }
+        };
+        // V8's legacy tokenizer caps numeric tokens and its offset computation wraps i32.
+        let total = i32::try_from(hours)
+            .ok()?
+            .wrapping_mul(3600)
+            .wrapping_add(i32::try_from(minutes).ok()?.wrapping_mul(60));
+        if total < 0 {
+            return None;
+        }
+        Some(
+            (if upper.as_bytes()[index] == b'-' {
+                -1
+            } else {
+                1
+            }) * i64::from(total),
+        )
+    } else {
+        match upper.as_str() {
+            "" => None,
+            "Z" | "UTC" | "GMT" => Some(0),
+            "EST" | "CDT" => Some(-18_000),
+            "EDT" => Some(-14_400),
+            "CST" | "MDT" => Some(-21_600),
+            "MST" | "PDT" => Some(-25_200),
+            "PST" => Some(-28_800),
+            _ => return None,
+        }
+    };
+    Some(offset.map_or(LegacyOffset::Local, LegacyOffset::Fixed))
+}
+
 fn digits(bytes: &[u8]) -> Option<i64> {
     if bytes.is_empty() {
         return None;
     }
     bytes.iter().try_fold(0_i64, |n, b| {
         if b.is_ascii_digit() {
-            Some(n * 10 + i64::from(*b - b'0'))
+            n.checked_mul(10)?.checked_add(i64::from(*b - b'0'))
         } else {
             None
         }
