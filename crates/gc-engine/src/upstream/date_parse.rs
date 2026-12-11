@@ -11,19 +11,8 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
     }
     let input = gc_core::js::trim(input);
     if input.contains('(') {
-        let mut depth = 0_usize;
-        let mut uncommented = String::new();
-        for c in input.chars() {
-            if c == '(' {
-                depth = depth.saturating_add(1);
-            } else if c == ')' && depth > 0 {
-                depth -= 1;
-            } else if depth == 0 {
-                uncommented.push(c);
-            }
-        }
         // A comment enters V8's legacy parser even if the remaining text looks ISO-like.
-        return parse_in_zone(&format!("{uncommented} "), zone);
+        return parse_in_zone(&format!("{} ", strip_comments(input)), zone);
     }
     if let Some(rest) = strip_leading_words(input) {
         // Leading legacy tokens prevent an otherwise ISO-shaped date from defaulting to UTC.
@@ -35,6 +24,9 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
     {
         let legacy = suffix.trim_start_matches(['-', '/', '.']);
         return parse_in_zone(legacy, zone);
+    }
+    if let Some(normalized) = normalize_spaced_numbers(input) {
+        return parse_in_zone(&normalized, zone);
     }
     if let Ok(value) = parse_single_number(input, zone) {
         return value;
@@ -102,6 +94,61 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
             (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
         }
     }
+}
+
+fn strip_comments(input: &str) -> String {
+    let mut depth = 0_usize;
+    let mut uncommented = String::new();
+    let mut between_tokens = false;
+    for c in input.chars() {
+        if c == '(' {
+            depth = depth.saturating_add(1);
+        } else if c == ')' && depth > 0 {
+            depth -= 1;
+            between_tokens = depth == 0;
+        } else if depth == 0 {
+            if between_tokens
+                && c.is_ascii_digit()
+                && uncommented.ends_with(|x: char| x.is_ascii_digit())
+            {
+                uncommented.push(' ');
+            }
+            uncommented.push(c);
+            between_tokens = false;
+        }
+    }
+    uncommented
+}
+
+// Normalize legacy date components separated by whitespace, leaving time tokens intact.
+fn normalize_spaced_numbers(input: &str) -> Option<String> {
+    let tokens = input.split_whitespace().collect::<Vec<_>>();
+    if tokens.len() < 2 || !tokens[0].starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    let mut components = Vec::new();
+    let mut count = 0;
+    for token in &tokens {
+        if !token
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'/' | b'-' | b'.'))
+            || token.starts_with('-')
+            || token.contains("--")
+        {
+            break;
+        }
+        components.extend(token.split(['/', '-', '.']).filter(|s| !s.is_empty()));
+        count += 1;
+    }
+    if count < 2 || !(2..=3).contains(&components.len()) {
+        return None;
+    }
+    let mut normalized = components.join("/");
+    for token in &tokens[count..] {
+        normalized.push(' ');
+        normalized.push_str(token);
+    }
+    Some(normalized)
 }
 
 fn month_name(s: &str) -> Option<usize> {
@@ -282,6 +329,9 @@ fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
     } else {
         ("", suffix)
     };
+    if time.is_empty() && name.starts_with(['+', '-']) {
+        return None;
+    }
     let (marker, rest) = name.split_once(char::is_whitespace).unwrap_or((name, ""));
     let meridiem = if marker.eq_ignore_ascii_case("am") {
         Some(0)
