@@ -43,8 +43,10 @@ pub fn format_countdown_in_zone(
     language: &str,
     zone: &jiff::tz::TimeZone,
 ) -> Result<Option<String>, gc_core::js::TypeError> {
+    let clock = crate::clock::LocalClock::new(zone.clone());
     format_countdown_with(reset_time, now, language, &|s| {
-        super::date_parse::parse_in_zone(s, zone)
+        let value = super::date_parse::parse_iso_date_with_clock(s, &clock);
+        value.is_finite().then_some(value)
     })
 }
 

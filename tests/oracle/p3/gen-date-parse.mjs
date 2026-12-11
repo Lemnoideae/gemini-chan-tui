@@ -1,42 +1,31 @@
-// Explicit-offset ISO date parser vectors; legacy formats are intentionally not yet covered.
+// Node vectors for the supported ECMAScript Date Time String Format.
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
-const strings=['0000','1970','2024','2024-02','+010000','-000001','+010000-02','2024-02T00:00Z','2024-01-01t12:00z','2024-01-01 12:00:00Z','2024-01-01T12:00+0900','2024-01-01T00:00-0500','2024-01-01T00:00+09','1970-01-01','1970-01-01T00:00Z','1970-01-01T00:00:00Z','1970-01-01T00:00:00.000Z','2024-02-29T12:34:56.123456+09:00','2024-02-31T24:00:00.000Z','2024-01-01T00:00:00-05:00','2024-01-01T00:00:00.1Z','2024-01-01T00:00:00.01Z','2024-01-01T00:00:00.001Z','+010000-01-01T00:00:00.000Z','-000001-01-01T00:00:00.000Z','+275760-09-13T00:00:00.000Z','-271821-04-20T00:00:00.000Z','-000000-01-01T00:00:00Z','2024-13-01','2024-00-01','2024-01-32','2024-01-01T24:00:01Z','2024-01-01T12:60Z','2024-01-01T00:00:00+24:00','invalid'];
-const rows=strings.map(input=>{const value=Date.parse(input);return {input,output:Number.isFinite(value)?value:null};});
-const localStrings=['2024-03-10T01:59:59','2024-03-10T02:30:00','2024-03-10T03:00:00','2024-11-03T01:30:00','2024-11-03T02:00:00','2024-02-31T24:00','2024-07-01T12:00:00','2024-07-01t12:00:00','2024-07-01 12:00:00','+010000-01-01T12:00:00','+100000-06-01T12:00:00','-010000-01-01T12:00:00','+275760-09-13T00:00:00','+275760-09-13T04:00:00','-271821-04-20T00:00:00','2024-07-01','2024-07-01T12:00:00Z'];
-for(const year of [-200000,-10000,-9999,9999,10000,12345,100000,200000,275000]) for(const month of ['01','03','07','11']) for(const day of ['01','15']) {
- const prefix=(year<0?'-':'+')+String(Math.abs(year)).padStart(6,'0');
- localStrings.push(`${prefix}-${month}-${day}T02:30:00`);
+const inputs=[
+ '0000','1970','2024','2024-02','2024-02-29','2024-02-31',
+ '+010000','-000001','+010000-02','+275760-09-13','-271821-04-20',
+ '2024T12:34','2024-02T12:34','2024-02-29T12:34',
+ '2024-02-29T12:34:56','2024-02-29T12:34:56.123',
+ '2024-02-29T12:34Z','2024-02-29T12:34:56Z','2024-02-29T12:34:56.123Z',
+ '2026-12-15T11:43:07Z','2024-01-01T00:00+09:00','2024-01-01T00:00-05:30',
+ '2024-02-29T24:00','2024-02-29T24:00:00.000Z','2024-02-29T24:00:00.001Z',
+ '+275760-09-13T00:00:00.000Z','+275760-09-13T00:00:00.001Z',
+ '-271821-04-20T00:00:00.000Z','-271821-04-19T23:59:59.999Z',
+ '2024-00','2024-13','2024-01-00','2024-01-32','2024-01-01T25:00',
+ '2024-01-01T12:60','2024-01-01T12:00:60','2024-01-01T12:00+24:00',
+ '2024-01-01T12:00+01:60','2024-03-10T01:59:59','2024-03-10T02:30:00',
+ '2024-03-10T03:00:00','2024-11-03T01:30:00','2024-11-03T02:00:00',
+];
+const rows=[];
+for(const zone of ['UTC','America/New_York']) {
+ process.env.TZ=zone;
+ for(const input of inputs) {const value=Date.parse(input);rows.push({zone,input,output:Number.isFinite(value)?value:null});}
 }
-// Include every possible first/second Sunday for northern and southern DST boundaries.
-for(const year of [-10000,10000,12345,100000]) for(const month of ['03','04','10','11']) for(let day=1;day<=14;day++) for(const hour of ['01','02']) {
- const prefix=(year<0?'-':'+')+String(Math.abs(year)).padStart(6,'0');
- localStrings.push(`${prefix}-${month}-${String(day).padStart(2,'0')}T${hour}:30:00`);
-}
-const local=[];
-for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia','America/Santiago','Africa/Casablanca','Europe/Dublin','Australia/Lord_Howe','Pacific/Chatham','Antarctica/Troll']){process.env.TZ=zone;for(const input of localStrings){const value=Date.parse(input);local.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const slash=[];
-const slashStrings=[...['0','1','12','13','31','32','49','50','99','100','999','0001','012','00000','20241','123456789999999','-1','+1','1 ',' 0','0000','9999','10000','1Z','2024Z','13Z','1 GMT','--1','+-1','0012Z',' 2024 ','10 pm','1/2024'],'1/2/2024','2024/1/2','-000000','-000000-01','-000000-01-01','-000000-12-25','-000000-99-01','-000000T12:00:00Z','-000000-01-01T00:00:00Z','-000000/1/1','-000000-1-1','-000000-01 UTC','2024-1-2','1-2-2024','2024.1.2','1.2.2024','2024-1/2','1-2-03','2024-1-2 12:00','1-2-2024T12:00Z','12.31.2024','2024-01-02 ','2024-1-2Z','01/02/03','50/01/01','0000/01/01','1/1/0001','2024/02/31','2024/13/01','1/2','31/1/1','32/1/1','49/1/1','13/1/1','1/2/999','1/2/10000','123/1/1','1/2/0','1/2/49','0/1','2024/1','1/1/1234567','1/2/3/4','1/0/1','  12/31/2024  ','1/2/2024 1:2','1/2/2024 1:02',...['12::30','12::','12:','12:30:','12:.30','12:30.5','12:30:45.9','12:30:00.','12:30:60','12:.30:45','12:.30.4','12:.','12::.','12:::30','12:30:.45','12:30:.','12::::30','12:30::45','12:..30','12::45.6','12:::45.6','12:30::','12::30::'].map(t=>'1/2/2024 '+t),'1/2/2024 3:04 PM','1/2/2024 3:04PM','1/2/2024 12:00 AM','1/2/2024 12:00 PM','1/2/2024 00:00 AM','1/2/2024 13:00 PM','1/2/2024 3:04 PM GMT','Jan 2 2024 3:04pm PST','1/2/2024 3:04 am +0900','1/2/2024 24:00','1/2/2024 12:00Z','1/2/2024 12:00 UTC','1/2/2024 12:00 EST','1/2/2024 12:00:00.123456','1/2/2024Z','1/2/2024T12:00:00Z','1/2/2024 12:3:4Z','1/2/2024 GMT','1/2/2024 PDT','1/2/2024 12:00:00.0000','1/2/2024 23:60','1/2/2024 25:00',...['+0','+9','+24','+99','+090','+2400','+2360','+9:00','+09:0','+09:00','+00000','GMT+9','UTC+0900','EST+0900','+1:99','+9999','-0530'].map(z=>'1/2/2024 12:00 '+z),'1/2/2024 12:00+09:00','1/2/2024 GMT+0900','Fri, 21 Nov 1997 09:55:06 -0600','Thu, 21 Nov 1997 09:55:06 GMT','21 Nov 1997 09:55:06 GMT','Nov 21 1997 09:55:06 GMT','November 21, 1997','21 November 97','January 1, 0001','01 Jan 0000 GMT','Wed Jan 01 2025 09:33:00 GMT+0900 (Korean Standard Time)','Jan 2024','Nov 21 1997 (garbage) bad','Nov 21 1997 (garbage','Nov,,,,21,,,,1997','21 Nov 1997','21 novermber 1997','21 xyz 1997','2024 Jan 2','2 Jan','Jan 2','2024 Jan','Friday Jan 2 2024 3:00 GMT+0900','garbage Jan 1 2024','Monday Jan 1 2024','Monday 2024-01-01','garbage 2024','garbage 2024-01-01','garbage 2024-01-01T12:00:00Z','garbage2024','(x)2024-01-01','2024-01-01 (comment)','2024-01-01(foo)','1/(foo)2/2024','1(foo)2 2024','1(foo)2/2024','1 2 2024','2024 1 2','1/ 2/2024','2024/1 2','1 2','1 2 3 4','1 2 /','1 2 .','1 2 -','1 -- 2','1 2 +','1 2 / /','1 2 / / 3','1 2/ 3','1 2 -3','1 - 2','1/2/2024 12 30','1 2 2024 12:00','2024/ 1 / 2','1/2/2024 (nested (text)) 12:00','2024-01-01(foo)T12:00:00Z','1/2/2024 (unclosed','1/2/2024 (foo) extra','(x)2024-01-01T00:00Z','2024(foo)','foo UTC 1/2/2024','junk 2024-01-01','Fri Jan 2 2024 3:00 GMT+0900','1/2/2024 12:00 +999999999999999999999999:00','1/2/2024 12:00 +9999999999999999:00','1/2/2024 12:00 +1234567899999:00','1/2/2024 12:00 +0000123456789999:00',...[5,6,7,8,9,10].map(n=>'1/2/2024 12:00 +'+'9'.repeat(n)+':00')];
-for(const zoneName of ['UT','UTC','GMT','Z','EST','PST','EDT','ut','z']) for(const clock of ['', ' 12:00']) for(const offset of ['', '+0900', '-8', '+08:00']) slashStrings.push(`1/1/2024${clock} ${zoneName}${offset}`);
-slashStrings.push('1/1/2024 12:00Z+0900','1/1/2024 12:00z-08:00','1/1/2024 12:00UT+0900');
-for(const fraction of ['1','01','001','0001','123456789','000000000000000000123456789','000000000000000000999999999','00000000001','0000000000000000']) for(const hour of ['00','24']) for(const prefix of ['2024-01-01T','2024-01-01 ','1/1/2024 ']) slashStrings.push(`${prefix}${hour}:00:00.${fraction}Z`);
-for(let n=0;n<100;n++){slashStrings.push(String(n),`${n}/1/1`,`1/1/${n}`,`Jan ${n} 2024`);}
-for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']) {process.env.TZ=zone; for(const input of slashStrings){const value=Date.parse(input);slash.push({zone,input,output:Number.isFinite(value)?value:null});}}
-// Deterministic mixed-token date strings exercise ES5-to-legacy handoff and scanner state.
-const atoms=['0','1','12','31','49','99','2024','0000','000000','275760','123456789012','Jan','January','UT','UTC','GMT','Z','EST','PM','AM','T','xyz','☃','', '(x)', '(nested(y))', ')'];
-const separators=['',' ','/','-',':','.',',','+','  ','\u2028'];
-let seed=0x7134ab29;
-/** @param {number} length */ const choose=length=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%length;};
-const inputs=[];
-for(let i=0;i<1500;i++) { let input=atoms[choose(atoms.length)]; for(let j=0,n=2+choose(4);j<n;j++)input+=separators[choose(separators.length)]+atoms[choose(atoms.length)]; inputs.push(input); }
-inputs.push('1/1/2024 January','January\u2028x 1 2024','UTC\u2028x 1 2024','1/1/2024\0ignored','\u00a0Jan 1 2024\u00a0','\ufeff2024-01-01\ufeff','Jan\u2029garbage 1 2024');
-const fuzz=[];
-for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia']) {process.env.TZ=zone; for(const input of inputs){const value=Date.parse(input);fuzz.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const history=[];
-for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia','America/Santiago','Africa/Casablanca','Europe/Dublin','Australia/Lord_Howe','Pacific/Chatham','Antarctica/Troll']) { process.env.TZ=zone; for(const year of ['0001','1600','1800','1850','1900','1918','1940','1970','2037','2038','2050','2100','2300','9999']) for(const month of ['01','03','07','11']) {const input=`${year}-${month}-15T02:30:00`;const value=Date.parse(input);history.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const boundary=[];
-for(const zone of ['UTC','America/New_York','Asia/Seoul','Pacific/Apia','America/Santiago','Africa/Casablanca','Europe/Dublin','Australia/Lord_Howe','Pacific/Chatham','Antarctica/Troll']) {process.env.TZ=zone;for(const date of ['-271821-04-19','-271821-04-20','-271821-04-21','+275760-09-12','+275760-09-13','+275760-09-14'])for(const hour of ['00','01','08','12','18','23']){const input=`${date}T${hour}:30:00`;const value=Date.parse(input);boundary.push({zone,input,output:Number.isFinite(value)?value:null});}}
-const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json'),output=JSON.stringify({rows,local,slash,fuzz,history,boundary},null,2)+'\n';
-if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('date parse vectors differ');console.log('date parse vectors OK');}else{writeFileSync(dest,output);console.log('wrote date parse vectors');}
+// Intentional non-spec differences: Node may parse these, but Rust returns NaN.
+const unsupported=['-000000','2024-1-1','Dec 15 2026','2026-12-15 11:43:07Z','2024-01-01t12:00z','2024-01-01T12:00+0900','2024-01-01T00:00:00.1Z','2024-01-01T00:00:00.1234Z','2024-01-01T00:00:00.Z','2024-01-01Z',' 2024-01-01 ',''];
+const output=JSON.stringify({rows,unsupported},null,2)+'\n';
+const dest=join(root,'crates/gc-engine/tests/vectors/date-parse.json');
+if(process.argv.includes('--check')) {if(readFileSync(dest,'utf8')!==output)throw new Error('date parse vectors differ');console.log('date parse vectors OK');}
+else {writeFileSync(dest,output);console.log('wrote date parse vectors');}

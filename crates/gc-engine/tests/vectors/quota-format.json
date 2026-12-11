@@ -534,97 +534,25 @@
       "error": true
     },
     {
-      "input": "2024-1-1",
+      "input": "2026-12-15T11:43:07Z",
       "lang": "en",
-      "result": "Resets in 47d 1h",
+      "result": "Resets in 1126d 13h",
       "error": false
     },
     {
-      "input": "2024-1-1",
+      "input": "2026-12-15T11:43:07Z",
       "lang": "zh",
-      "result": "47 天 1 小时后重置",
+      "result": "1126 天 13 小时后重置",
       "error": false
     },
     {
-      "input": "2024-1-1",
+      "input": "2026-12-15T11:43:07Z",
       "lang": "ja",
-      "result": "あと 47日1時間 でリセット",
+      "result": "あと 1126日13時間 でリセット",
       "error": false
     },
     {
-      "input": "2024-1-1",
-      "lang": "ko",
-      "result": null,
-      "error": true
-    },
-    {
-      "input": "01/02/2024",
-      "lang": "en",
-      "result": "Resets in 48d 1h",
-      "error": false
-    },
-    {
-      "input": "01/02/2024",
-      "lang": "zh",
-      "result": "48 天 1 小时后重置",
-      "error": false
-    },
-    {
-      "input": "01/02/2024",
-      "lang": "ja",
-      "result": "あと 48日1時間 でリセット",
-      "error": false
-    },
-    {
-      "input": "01/02/2024",
-      "lang": "ko",
-      "result": null,
-      "error": true
-    },
-    {
-      "input": "02 Jan 2024 12:00 GMT",
-      "lang": "en",
-      "result": "Resets in 48d 13h",
-      "error": false
-    },
-    {
-      "input": "02 Jan 2024 12:00 GMT",
-      "lang": "zh",
-      "result": "48 天 13 小时后重置",
-      "error": false
-    },
-    {
-      "input": "02 Jan 2024 12:00 GMT",
-      "lang": "ja",
-      "result": "あと 48日13時間 でリセット",
-      "error": false
-    },
-    {
-      "input": "02 Jan 2024 12:00 GMT",
-      "lang": "ko",
-      "result": null,
-      "error": true
-    },
-    {
-      "input": "Jan 2 2024 3:04 PM",
-      "lang": "en",
-      "result": "Resets in 48d 16h",
-      "error": false
-    },
-    {
-      "input": "Jan 2 2024 3:04 PM",
-      "lang": "zh",
-      "result": "48 天 16 小时后重置",
-      "error": false
-    },
-    {
-      "input": "Jan 2 2024 3:04 PM",
-      "lang": "ja",
-      "result": "あと 48日16時間 でリセット",
-      "error": false
-    },
-    {
-      "input": "Jan 2 2024 3:04 PM",
+      "input": "2026-12-15T11:43:07Z",
       "lang": "ko",
       "result": null,
       "error": true
@@ -654,30 +582,6 @@
       "error": false
     },
     {
-      "input": "0",
-      "lang": "en",
-      "result": "Reset due",
-      "error": false
-    },
-    {
-      "input": "0",
-      "lang": "zh",
-      "result": "等待重置",
-      "error": false
-    },
-    {
-      "input": "0",
-      "lang": "ja",
-      "result": "リセット待ち",
-      "error": false
-    },
-    {
-      "input": "0",
-      "lang": "ko",
-      "result": "Reset due",
-      "error": false
-    },
-    {
       "input": null,
       "lang": "en",
       "result": null,
@@ -699,30 +603,6 @@
       "input": null,
       "lang": "ko",
       "result": null,
-      "error": false
-    },
-    {
-      "input": 0,
-      "lang": "en",
-      "result": "Reset due",
-      "error": false
-    },
-    {
-      "input": 0,
-      "lang": "zh",
-      "result": "等待重置",
-      "error": false
-    },
-    {
-      "input": 0,
-      "lang": "ja",
-      "result": "リセット待ち",
-      "error": false
-    },
-    {
-      "input": 0,
-      "lang": "ko",
-      "result": "Reset due",
       "error": false
     },
     {

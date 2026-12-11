@@ -24,14 +24,14 @@ const parses=payloads.map(payload=>({payload,result:m.parseQuota(payload)}));
 // Exercise the real Rust parser through parseQuota, rather than the canned date map.
 process.env.TZ='UTC';
 const endToEnd=[];
-for(const reset_time of ['2024-01-01T00:00:00Z','2024-01-01','2024-1-1','01/02/2024','02 Jan 2024 12:00 GMT','1/1/2024 UT+08:00','1/1/2024 EST+0900','1/1/2024 12:00Z+0900','Jan 2 2024 3:04 PM','2024-01-01T00:00:00.000000000123456789Z','2024-01-01T24:00:00.0000001Z','1/1/2024 24:00:00.0000001Z','garbage','0',null,0,{},['2024-01-01']]) {
+for(const reset_time of ['2024-01-01T00:00:00Z','2024-01-01','2026-12-15T11:43:07Z','2024-01-01T24:00:00.000Z','garbage',null,0,{},['2024-01-01']]) {
  const payload={status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets:[{id:'gemini-weekly',remaining_fraction:0.5,reset_time}]}]}}};
  endToEnd.push({payload,result:m.parseQuota(payload)});
 }
 const zoned=[];
 for(const zone of ['UTC','America/New_York','Asia/Seoul','Europe/Berlin']) {
  process.env.TZ=zone;
- for(const reset_time of ['2024-01-01','2024-01-01T00:00:00','2024-03-10T02:30:00','2024-11-03T01:30:00','01/02/2024 03:04:05']) {
+ for(const reset_time of ['2024-01-01','2024-01-01T00:00:00','2024-03-10T02:30:00','2024-11-03T01:30:00','2024-01-02T03:04:05']) {
   const payload={status:'SUCCESS',command:{name:'usage',data:{groups:[{buckets:[{id:'gemini-weekly',remaining_fraction:0.5,reset_time}]}]}}};
   zoned.push({zone,payload,result:m.parseQuota(payload)});
  }

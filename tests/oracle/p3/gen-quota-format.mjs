@@ -19,7 +19,7 @@ for(const input of inputs) for(const lang of ['en','zh','ko']) {
  try {const text=String(input),value=Date.parse(text);conversions[text]=Number.isFinite(value)?value:null;parsed.push({input,lang,result:m.formatCountdown(input,now,lang),error:false});}
  catch {parsed.push({input,lang,result:null,error:true});}
 }
-/** @type {unknown[]} */ const endInputs=['2024-01-01T00:00:00Z','2024-1-1','01/02/2024','02 Jan 2024 12:00 GMT','Jan 2 2024 3:04 PM','garbage','0',null,0,true,{},['2024-01-01'],{toString:0}];
+/** @type {unknown[]} */ const endInputs=['2024-01-01T00:00:00Z','2026-12-15T11:43:07Z','garbage',null,true,{},['2024-01-01'],{toString:0}];
 const endToEnd=[];for(const input of endInputs)for(const lang of ['en','zh','ja','ko']){try{endToEnd.push({input,lang,result:m.formatCountdown(input,now,lang),error:false});}catch{endToEnd.push({input,lang,result:null,error:true});}}
 const output=JSON.stringify({percentages,percentValues,countdowns,conversions,parsed,endToEnd},null,2)+'\n',dest=join(root,'crates/gc-engine/tests/vectors/quota-format.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quota format vectors differ');console.log('quota format vectors OK');}else{writeFileSync(dest,output);console.log('wrote quota format vectors');}

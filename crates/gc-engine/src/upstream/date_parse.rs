@@ -1,73 +1,35 @@
-//! JavaScript-compatible date-string parsing in an explicit local time zone.
+//! ECMAScript Date Time String Format parsing.
+//!
+//! Non-ISO strings and V8 extensions such as space separators, lowercase `t`
+//! and `z`, and fractions with other than three digits return `NaN`.
 
-mod composer;
-mod driver;
-mod lexer;
+use crate::clock::LocalClock;
 
-/// Parse a JavaScript date string using the supplied local time zone.
+/// Parse an ECMAScript date-time string in the system local time zone.
 ///
-/// Node-compatible parsing is sampled by differential tests; unusual timezone
-/// databases and out-of-range local timezone histories may still differ.
+/// Returns `NaN` for unsupported formats or values outside JavaScript `TimeClip`.
 #[must_use]
-pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
-    driver::parse_in_zone(input, zone)
+pub fn parse_iso_date(input: &str) -> f64 {
+    parse_iso_date_with_clock(input, &LocalClock::system())
 }
 
-fn digits(bytes: &[u8]) -> Option<i64> {
+/// Parse an ECMAScript date-time string using an explicit local clock.
+///
+/// Date-only forms are UTC; date-times without an offset use the clock's zone.
+/// For local years outside Jiff's range, a 400-year equivalent is used for the
+/// zone offset. Arbitrary timezone histories outside that range can differ.
+#[must_use]
+pub fn parse_iso_date_with_clock(input: &str, clock: &LocalClock) -> f64 {
+    parse(input, clock).unwrap_or(f64::NAN)
+}
+
+fn number(bytes: &[u8]) -> Option<i64> {
     if bytes.is_empty() {
         return None;
     }
     bytes.iter().try_fold(0_i64, |n, b| {
-        if b.is_ascii_digit() {
-            n.checked_mul(10)?.checked_add(i64::from(*b - b'0'))
-        } else {
-            None
-        }
+        b.is_ascii_digit().then(|| n * 10 + i64::from(*b - b'0'))
     })
-}
-/// Parse an ISO date/time without an offset using the supplied local time zone.
-///
-/// This partial adapter uses UTC for date-only strings and local time for date-times.
-/// Out-of-range local years are mapped into equivalent 400-year Gregorian cycles;
-/// legacy formats and arbitrary time-zone histories have not yet been verified.
-#[must_use]
-#[expect(
-    clippy::cast_precision_loss,
-    reason = "ISO parser returns integral TimeClip-bounded milliseconds"
-)]
-pub fn parse_iso_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
-    if !input.contains(['T', 't', ' ']) {
-        return parse_iso_offset(input);
-    }
-    if let Some(value) = parse_iso_offset(input) {
-        return Some(value);
-    }
-    let civil_ms = iso_millis(&format!("{input}Z"))?;
-    let (mapped_ms, shift_ms) = if jiff::Timestamp::from_millisecond(civil_ms).is_ok() {
-        (civil_ms, 0)
-    } else {
-        let bytes = input.as_bytes();
-        let year = if matches!(bytes.first(), Some(b'+' | b'-')) {
-            let magnitude = digits(bytes.get(1..7)?)?;
-            if bytes[0] == b'-' {
-                -magnitude
-            } else {
-                magnitude
-            }
-        } else {
-            digits(bytes.get(..4)?)?
-        };
-        let base = if year < 0 { 100 } else { 9000 };
-        let equivalent = base + (year - base).rem_euclid(400);
-        let shift = (days_from_civil(year, 1, 1) - days_from_civil(equivalent, 1, 1)) * 86_400_000;
-        (civil_ms - shift, shift)
-    };
-    let utc = jiff::Timestamp::from_millisecond(mapped_ms)
-        .ok()?
-        .to_zoned_datetime(jiff::tz::TimeZone::UTC);
-    let local = utc.datetime().to_zoned_datetime(zone.clone()).ok()?;
-    let result = local.timestamp().as_millisecond().checked_add(shift_ms)?;
-    (result.abs() <= 8_640_000_000_000_000).then_some(result as f64)
 }
 
 fn days_from_civil(mut year: i64, month: i64, day: i64) -> i64 {
@@ -78,130 +40,115 @@ fn days_from_civil(mut year: i64, month: i64, day: i64) -> i64 {
     let doy = (153 * mp + 2) / 5 + day - 1;
     era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
 }
-/// Parse the explicit-offset subset of JavaScript ISO date strings.
-///
-/// This does not yet implement legacy date forms or local-time date-times.
-#[must_use]
+
 #[expect(
     clippy::cast_precision_loss,
-    reason = "TimeClip milliseconds fit exactly into IEEE-754 integers"
+    reason = "TimeClip integers are exactly representable"
 )]
-pub fn parse_iso_offset(input: &str) -> Option<f64> {
-    let ms = iso_millis(input)?;
-    (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
-}
-
-// Mirrors Node v26.10.0 V8's significant-digit and token-width behavior.
-fn read_milliseconds(fraction: &[u8]) -> Option<(i64, bool)> {
-    let nonzero = fraction.iter().position(|b| *b != b'0');
-    let significant = nonzero.map_or(&fraction[fraction.len()..], |i| &fraction[i..]);
-    let token = &significant[..significant.len().min(9)];
-    let value = if token.is_empty() { 0 } else { digits(token)? };
-    let width = fraction.len().min(9);
-    let ms = match width {
-        1 => value * 100,
-        2 => value * 10,
-        3..=9 => value / 10_i64.pow(u32::try_from(width - 3).ok()?),
-        _ => return None,
-    };
-    Some((ms, nonzero.is_some()))
-}
-
-fn iso_millis(input: &str) -> Option<i64> {
+fn parse(input: &str, clock: &LocalClock) -> Option<f64> {
     let b = input.as_bytes();
     let (year, mut pos) = if matches!(b.first(), Some(b'+' | b'-')) {
-        let negative = b[0] == b'-';
-        let value = digits(b.get(1..7)?)?;
-        if negative && value == 0 {
+        let magnitude = number(b.get(1..7)?)?;
+        if b[0] == b'-' && magnitude == 0 {
             return None;
         }
-        (if negative { -value } else { value }, 7)
+        (if b[0] == b'-' { -magnitude } else { magnitude }, 7)
     } else {
-        (digits(b.get(..4)?)?, 4)
+        (number(b.get(..4)?)?, 4)
     };
     let mut month = 1;
     let mut day = 1;
     if b.get(pos) == Some(&b'-') {
-        pos += 1;
-        month = digits(b.get(pos..pos + 2)?)?;
-        pos += 2;
+        month = number(b.get(pos + 1..pos + 3)?)?;
+        pos += 3;
         if b.get(pos) == Some(&b'-') {
-            pos += 1;
-            day = digits(b.get(pos..pos + 2)?)?;
-            pos += 2;
+            day = number(b.get(pos + 1..pos + 3)?)?;
+            pos += 3;
         }
     }
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
-    let mut time = 0_i64;
-    let mut offset = 0_i64;
+    let mut time = 0;
+    let mut offset = Some(0_i64);
     if pos < b.len() {
-        if !matches!(b.get(pos), Some(b'T' | b't' | b' ')) {
-            return None;
-        }
-        let strict_iso = b[pos] != b' ';
-        pos += 1;
-        let hour = digits(b.get(pos..pos + 2)?)?;
-        pos += 2;
-        if b.get(pos) != Some(&b':') {
+        if b[pos] != b'T' {
             return None;
         }
         pos += 1;
-        let minute = digits(b.get(pos..pos + 2)?)?;
-        pos += 2;
+        let hour = number(b.get(pos..pos + 2)?)?;
+        if b.get(pos + 2) != Some(&b':') {
+            return None;
+        }
+        let minute = number(b.get(pos + 3..pos + 5)?)?;
+        pos += 5;
         let mut second = 0;
         let mut milli = 0;
-        let mut fraction_nonzero = false;
         if b.get(pos) == Some(&b':') {
-            pos += 1;
-            second = digits(b.get(pos..pos + 2)?)?;
-            pos += 2;
+            second = number(b.get(pos + 1..pos + 3)?)?;
+            pos += 3;
             if b.get(pos) == Some(&b'.') {
-                pos += 1;
-                let start = pos;
-                while b.get(pos).is_some_and(u8::is_ascii_digit) {
-                    pos += 1;
-                }
-                if pos == start {
-                    return None;
-                }
-                (milli, fraction_nonzero) = read_milliseconds(&b[start..pos])?;
+                milli = number(b.get(pos + 1..pos + 4)?)?;
+                pos += 4;
             }
         }
         if hour > 24
             || minute > 59
             || second > 59
-            || (hour == 24
-                && (minute != 0 || second != 0 || milli != 0 || (strict_iso && fraction_nonzero)))
+            || (hour == 24 && (minute != 0 || second != 0 || milli != 0))
         {
             return None;
         }
         time = ((hour * 60 + minute) * 60 + second) * 1000 + milli;
-        match b.get(pos)? {
-            b'Z' | b'z' => {
+        offset = match b.get(pos) {
+            Some(b'Z') => {
                 pos += 1;
+                Some(0)
             }
-            sign @ (b'+' | b'-') => {
-                let sign = if *sign == b'+' { 1 } else { -1 };
-                pos += 1;
-                let h = digits(b.get(pos..pos + 2)?)?;
-                pos += 2;
-                if b.get(pos) == Some(&b':') {
-                    pos += 1;
-                }
-                let m = digits(b.get(pos..pos + 2)?)?;
-                pos += 2;
-                if h > 23 || m > 59 {
+            Some(sign @ (b'+' | b'-')) => {
+                let hour = number(b.get(pos + 1..pos + 3)?)?;
+                if b.get(pos + 3) != Some(&b':') {
                     return None;
                 }
-                offset = sign * (h * 60 + m) * 60_000;
+                let minute = number(b.get(pos + 4..pos + 6)?)?;
+                if hour > 23 || minute > 59 {
+                    return None;
+                }
+                pos += 6;
+                Some((if *sign == b'+' { 1 } else { -1 }) * (hour * 60 + minute) * 60_000)
             }
+            None => None,
             _ => return None,
-        }
+        };
     }
     if pos != b.len() {
         return None;
     }
-    Some(days_from_civil(year, month, day) * 86_400_000 + time - offset)
+    let civil_ms = days_from_civil(year, month, day) * 86_400_000 + time;
+    let result = if let Some(offset) = offset {
+        civil_ms - offset
+    } else {
+        local_millis(civil_ms, year, clock)?
+    };
+    (result.abs() <= 8_640_000_000_000_000).then_some(result as f64)
+}
+
+fn local_millis(civil_ms: i64, year: i64, clock: &LocalClock) -> Option<i64> {
+    let (mapped, shift) = if jiff::Timestamp::from_millisecond(civil_ms).is_ok() {
+        (civil_ms, 0)
+    } else {
+        let base = if year < 0 { 100 } else { 9000 };
+        let equivalent = base + (year - base).rem_euclid(400);
+        let shift = (days_from_civil(year, 1, 1) - days_from_civil(equivalent, 1, 1)) * 86_400_000;
+        (civil_ms - shift, shift)
+    };
+    let utc = jiff::Timestamp::from_millisecond(mapped)
+        .ok()?
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC);
+    utc.datetime()
+        .to_zoned_datetime(clock.zone().clone())
+        .ok()?
+        .timestamp()
+        .as_millisecond()
+        .checked_add(shift)
 }

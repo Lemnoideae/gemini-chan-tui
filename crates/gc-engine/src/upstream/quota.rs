@@ -61,7 +61,11 @@ pub fn parse_quota_in_zone(
     payload: &Value,
     zone: &jiff::tz::TimeZone,
 ) -> Result<Value, crate::clock::InvalidTimeValue> {
-    parse_quota_with(payload, &|s| super::date_parse::parse_in_zone(s, zone))
+    let clock = crate::clock::LocalClock::new(zone.clone());
+    parse_quota_with(payload, &|s| {
+        let value = super::date_parse::parse_iso_date_with_clock(s, &clock);
+        value.is_finite().then_some(value)
+    })
 }
 
 /// Parse provider quota buckets, using an injected JavaScript-compatible date parser.
