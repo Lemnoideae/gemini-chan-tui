@@ -10,6 +10,9 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
         return Some(value);
     }
     let input = gc_core::js::trim(input);
+    if let Ok(value) = parse_single_number(input, zone) {
+        return value;
+    }
     if !input.starts_with(|c: char| c.is_ascii_digit()) {
         return parse_english_month(input, zone);
     }
@@ -73,6 +76,47 @@ pub fn parse_in_zone(input: &str, zone: &jiff::tz::TimeZone) -> Option<f64> {
             (ms.abs() <= 8_640_000_000_000_000).then_some(ms as f64)
         }
     }
+}
+
+// Some legacy strings consist of one date component and an optional time zone.
+// Return Err when this is not the single-component form.
+fn parse_single_number(input: &str, zone: &jiff::tz::TimeZone) -> Result<Option<f64>, ()> {
+    let input = input.trim_start_matches(['+', '-']);
+    let end = input
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(input.len());
+    let number = &input[..end];
+    if number.is_empty() {
+        return Err(());
+    }
+    let suffix = &input[end..];
+    if suffix.starts_with(['/', '-', '.']) {
+        return Err(());
+    }
+    let word = suffix.split_whitespace().next().unwrap_or("");
+    if word.len() >= 3
+        && word.is_ascii()
+        && [
+            "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+        ]
+        .iter()
+        .any(|month| word[..3].eq_ignore_ascii_case(month))
+    {
+        return Err(());
+    }
+    let significant = number.trim_start_matches('0');
+    let significant = significant.get(..significant.len().min(9)).ok_or(())?;
+    let value = if significant.is_empty() {
+        0
+    } else {
+        digits(significant.as_bytes()).ok_or(())?
+    };
+    let normalized = if value == 0 || value >= 32 {
+        format!("{value}/1/1{suffix}")
+    } else {
+        format!("{value}/1/2001{suffix}")
+    };
+    Ok(parse_in_zone(&normalized, zone))
 }
 
 /// Parse common English month-name date forms into the numeric legacy parser.
@@ -180,7 +224,22 @@ fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
     } else {
         ("", suffix)
     };
-    let offset = legacy_offset(name)?;
+    let (marker, rest) = name.split_once(char::is_whitespace).unwrap_or((name, ""));
+    let meridiem = if marker.eq_ignore_ascii_case("am") {
+        Some(0)
+    } else if marker.eq_ignore_ascii_case("pm") {
+        Some(12)
+    } else {
+        None
+    };
+    let offset = legacy_offset(if meridiem.is_some() {
+        gc_core::js::trim(rest)
+    } else {
+        name
+    })?;
+    if time.is_empty() && meridiem.is_some() {
+        return None;
+    }
     if time.is_empty() {
         return Some(("00:00:00".into(), offset));
     }
@@ -195,6 +254,14 @@ fn slash_time(suffix: &str) -> Option<(String, LegacyOffset)> {
         s.parse().ok()
     };
     let hour = number(fields[0])?;
+    let hour = if let Some(offset) = meridiem {
+        if hour > 12 {
+            return None;
+        }
+        hour % 12 + offset
+    } else {
+        hour
+    };
     let minute = number(fields[1])?;
     let (seconds, fraction) = match fields.get(2) {
         Some(field) => field
