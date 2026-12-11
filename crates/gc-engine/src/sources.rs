@@ -1,5 +1,7 @@
 //! Boundaries for host-dependent input; implementations arrive in WP-E.
 
+pub mod runtime;
+
 use serde_json::Value;
 
 /// Detects whether the Antigravity process is running at the given epoch millisecond.
