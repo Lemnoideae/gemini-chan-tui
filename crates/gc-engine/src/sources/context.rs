@@ -4,6 +4,7 @@ pub mod files;
 pub mod ledger;
 pub mod metadata;
 pub mod model;
+pub mod reader;
 pub mod selection;
 pub mod summary;
 pub mod transcript;
