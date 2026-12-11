@@ -16,6 +16,20 @@ fn quote_picker_should_match_node_merges_and_draw_counts() {
         merge_localized_quotes(&ids, &data["builtin"], &data["localized"], &data["custom"]),
         data["mergedLocalized"]
     );
+    for row in data["rawMerges"].as_array().unwrap() {
+        assert_eq!(
+            merge_quotes(&ids, &row["builtin"], &row["custom"]),
+            row["result"],
+            "{row}"
+        );
+    }
+    for row in data["rawLocalized"].as_array().unwrap() {
+        assert_eq!(
+            merge_localized_quotes(&ids, &row["builtin"], &row["localized"], &row["custom"]),
+            row["result"],
+            "{row}"
+        );
+    }
     for (field, id) in [("oddPools", "coding"), ("oddAmbient", "idle")] {
         for script in data[field].as_array().unwrap() {
             let mut rng = Mulberry32::new(u32::try_from(script["seed"].as_u64().unwrap()).unwrap());

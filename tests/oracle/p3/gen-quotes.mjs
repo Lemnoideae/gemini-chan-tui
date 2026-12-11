@@ -42,5 +42,14 @@ for (const ambient of [null,'xy',false,0,{}, {length:2}, {length:0}, {length:{to
  for(let i=0;i<4;i++){const before=calls;try{events.push({value:pick('idle')??null,error:false,calls:calls-before});}catch{events.push({value:null,error:true,calls:calls-before});}}
  oddAmbient.push({book,seed,events});
 }
-const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws,oddPools,oddAmbient},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
+// Engine reads raw plugin/custom JSON; falsy built-in books are replaced before merging.
+const rawFiles=[null,false,0,'',true,1,'text',[],{}, {states:{idle:[null,' a ','a','\ufeff',3,{},'😸']},ambient:[' a ',false],greetings:[],pout:{}},{states:{idle:null},upcomingActions:{idle:['fallback']},ambient:{length:1}}, {states:['first','second'],ambient:['x']},{languages:{ja:{states:{idle:[' custom ','文']},ambient:['custom']}}}];
+const rawMerges=[],rawLocalized=[];
+for(const rawBuiltin of rawFiles)for(const customFile of rawFiles){
+ const effective=rawBuiltin || {states:{},ambient:[]};
+ rawMerges.push({builtin:effective,custom:customFile,result:m.mergeQuotes(ids,effective,customFile)});
+ const localizedBooks={ja:effective,zh:{states:{idle:['文']}},'zh-TW':{states:{},ambient:[]}};
+ rawLocalized.push({builtin:effective,localized:localizedBooks,custom:customFile,result:m.mergeLocalizedQuotes(ids,effective,localizedBooks,customFile)});
+}
+const output=JSON.stringify({ids,builtin,custom,localized,merged,mergedLocalized,draws,rawBook,rawDraws,oddPools,oddAmbient,rawMerges,rawLocalized},null,2)+'\n';const dest=join(root,'crates/gc-engine/tests/vectors/quotes.json');
 if(process.argv.includes('--check')){if(readFileSync(dest,'utf8')!==output)throw new Error('quote vectors differ');console.log('quote vectors OK');}else{writeFileSync(dest,output);console.log('wrote quote vectors');}
