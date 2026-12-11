@@ -15,8 +15,7 @@ pub fn probe_background_tasks(hint: Option<&str>, now: f64) -> bool {
             if !is_task_log(Path::new(name.as_ref())) {
                 continue;
             }
-            let age = entry
-                .metadata()
+            let age = fs::metadata(entry.path())
                 .and_then(|m| m.modified())
                 .ok()
                 .and_then(|time| time.duration_since(UNIX_EPOCH).ok())

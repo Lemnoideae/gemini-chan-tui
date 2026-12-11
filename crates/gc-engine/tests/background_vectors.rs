@@ -51,6 +51,17 @@ fn host_probe_should_check_task_log_mtime_window() {
     let hint = dir.to_str().unwrap();
     assert!(probe_background_tasks(Some(hint), now + 1000.0));
     assert!(!probe_background_tasks(Some(hint), now + 61_000.0));
+    std::fs::remove_file(dir.join("task-test.log")).unwrap();
+    let target = std::fs::File::create(dir.join("target")).unwrap();
+    target
+        .set_times(
+            std::fs::FileTimes::new()
+                .set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(120)),
+        )
+        .unwrap();
+    drop(target);
+    std::os::unix::fs::symlink(dir.join("target"), dir.join("task-link.log")).unwrap();
+    assert!(!probe_background_tasks(Some(hint), now + 1000.0));
     std::fs::remove_dir_all(dir).unwrap();
 }
 #[cfg(feature = "oracle")]
