@@ -11,6 +11,8 @@ use gc_engine::{
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
+#[path = "support/completion_quote_cases.rs"]
+mod completion_quote_cases;
 #[path = "support/loop_hook_cases.rs"]
 mod loop_hook_cases;
 
@@ -141,6 +143,7 @@ fn setup_mode(
             plugin,
             cache,
             files: paths.clone(),
+            custom_quotes: None,
             saved: json!({}),
             options: json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
             environment: json!({}),
@@ -246,7 +249,7 @@ fn transition_traces_run_through_engine_tick() {
             let cache = root.join("cache");
             make_cache(&cache, &actions).unwrap();
             let paths = file_paths(&root);
-            let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), saved: json!({}), options: json!({"transitionMode":fixture["transitionMode"],"language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now: fixture["events"][0]["at"].as_f64().unwrap(), clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+            let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None, saved: json!({}), options: json!({"transitionMode":fixture["transitionMode"],"language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now: fixture["events"][0]["at"].as_f64().unwrap(), clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
             let init: Value =
                 serde_json::from_str(trace["ndjson"].as_str().unwrap().lines().next().unwrap())
                     .unwrap();
@@ -324,7 +327,7 @@ fn loop_hook_traces_match_pinned_js() {
         let paths = file_paths(&root);
         let events = case["events"].as_array().unwrap();
         let now = events[0]["at"].as_f64().unwrap();
-        let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), saved: json!({}), options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+        let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None, saved: json!({}), options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
         assert_eq!(
             engine.rng.calls(),
             case["init"].as_u64().unwrap(),
@@ -363,6 +366,185 @@ fn loop_hook_traces_match_pinned_js() {
         assert_eq!(row, case["rows"].as_array().unwrap().len());
         std::fs::remove_dir_all(root).unwrap();
     }
+}
+
+fn write_custom_quotes(root: &Path, pose: &str, replacement: bool) -> std::io::Result<()> {
+    let lines = if replacement {
+        ["REPLACED A", "REPLACED B"]
+    } else {
+        ["CUSTOM A", "CUSTOM B"]
+    };
+    let path = root.join("custom-quotes.json");
+    let tmp = root.join("quotes.new");
+    std::fs::write(
+        &tmp,
+        json!({"languages":{"ko":{"states":{pose:lines}}}}).to_string(),
+    )?;
+    std::fs::rename(tmp, path)
+}
+#[test]
+fn completion_quote_traces_match_pinned_js() {
+    let cases: Value = serde_json::from_str(completion_quote_cases::CASES).unwrap();
+    let plugin = plugin_path().unwrap();
+    let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap();
+    for case in cases.as_array().unwrap() {
+        let mode = case["mode"].as_str().unwrap();
+        let pose = case["pose"].as_str().unwrap();
+        let kind = case["kind"].as_str().unwrap();
+        let seed = case["seed"].as_u64().unwrap();
+        let name = format!("{mode}-{pose}-{kind}");
+        let root = std::env::temp_dir().join(format!(
+            "gc-completion-{}-{name}-{seed}",
+            std::process::id()
+        ));
+        let cache = root.join("cache");
+        make_cache(&cache, &actions).unwrap();
+        let paths = file_paths(&root);
+        if kind.starts_with("custom") {
+            write_custom_quotes(&root, pose, false).unwrap();
+        }
+        let now = 1_780_315_200_000.0;
+        let mut engine = Engine::new(EngineOptions {
+            plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(),
+            custom_quotes: kind.starts_with("custom").then(|| root.join("custom-quotes.json")),
+            saved: if kind == "hidden" { json!({"showBubble":false}) } else { json!({}) },
+            options: json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
+            environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC),
+        }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+        assert_eq!(
+            engine.rng.calls(),
+            case["init"].as_u64().unwrap(),
+            "{name} seed {seed} init"
+        );
+        for (row, offset) in [
+            0, 100, 4900, 5000, 5100, 10000, 10100, 14900, 15000, 15100, 20000, 20100, 25000,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if offset == 10100 && kind.starts_with("custom") {
+                write_custom_quotes(&root, pose, kind == "custom").unwrap();
+            }
+            if offset == 20100 && kind.starts_with("custom") {
+                std::fs::remove_file(root.join("custom-quotes.json")).unwrap();
+            }
+            if let Some(seq) = [(0, 0), (5100, 1), (15100, 2)]
+                .iter()
+                .find_map(|(time, seq)| (*time == offset).then_some(seq))
+            {
+                put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"coding","eventId":format!("work{seq}"),"turnId":format!("turn{seq}")}}), now+f64::from(offset)).unwrap();
+            }
+            if let Some(seq) = [(100, 1), (10100, 2), (20100, 3)]
+                .iter()
+                .find_map(|(time, seq)| (*time == offset).then_some(seq))
+            {
+                put_hook(&root, &paths.hook, &json!({"value":{"event":"Stop","state":pose,"eventId":format!("stop{seq}"),"until":now+f64::from(offset)+30_000.0}}), now+f64::from(offset)).unwrap();
+            }
+            let before = engine.rng.calls();
+            let tick = engine
+                .tick(now + f64::from(offset), &mut |_, _| false)
+                .unwrap();
+            let mut expected = case["rows"][row].clone();
+            let pending = expected["pendingPose"]
+                .as_str()
+                .map_or_else(Vec::new, |id| {
+                    (0..50)
+                        .map(|i| format!("cache/{id}/{i}.png"))
+                        .collect::<Vec<_>>()
+                });
+            expected["pendingFramePaths"] = json!(pending);
+            compare_tick(
+                &tick,
+                &cache,
+                &expected,
+                engine.rng.calls() - before,
+                (&name, seed, row),
+            )
+            .unwrap();
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
+fn hidden_long_completion_does_not_refresh_pose_bubble() {
+    // Pinned JS controller probe: 300 frames at 10 fps, Stop lease 6 seconds.
+    let plugin = plugin_path().unwrap();
+    let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap();
+    let root = std::env::temp_dir().join(format!("gc-hidden-completion-{}", std::process::id()));
+    let cache = root.join("cache");
+    for action in &actions {
+        let dir = cache.join(&action.id);
+        std::fs::create_dir_all(&dir).unwrap();
+        let frames: Vec<_> = (0..300).map(|i| format!("{i}.png")).collect();
+        std::fs::write(
+            dir.join(".manifest.json"),
+            json!({"version":1,"fps":10,"frames":frames}).to_string(),
+        )
+        .unwrap();
+        for frame in frames {
+            std::fs::write(dir.join(frame), []).unwrap();
+        }
+    }
+    let paths = file_paths(&root);
+    let now = 1_780_315_200_000.0;
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"proud","eventId":"stop","until":now+6000.0}}),
+        now,
+    )
+    .unwrap();
+    let mut engine = Engine::new(
+        EngineOptions {
+            plugin,
+            cache,
+            files: paths,
+            custom_quotes: None,
+            saved: json!({"showBubble":false}),
+            options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}),
+            environment: json!({}),
+            now,
+            clock: LocalClock::new(jiff::tz::TimeZone::UTC),
+        },
+        Mulberry32::new(1),
+    )
+    .unwrap();
+    for (offset, frame, draws) in [(0, 0, 10), (100, 1, 0), (18_001, 180, 0)] {
+        let before = engine.rng.calls();
+        let tick = engine
+            .tick(now + f64::from(offset), &mut |_, _| false)
+            .unwrap();
+        assert_eq!(tick.pose, "proud", "offset {offset}");
+        assert_eq!(tick.frame_index, frame, "offset {offset}");
+        assert_eq!(tick.bubble, None, "offset {offset}");
+        assert_eq!(engine.rng.calls() - before, draws, "offset {offset}");
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn immediate_proud_completion_uses_work_done_quote() {
+    // Pinned JS reference: immediate-proud-1-builtin.ndjson in this step's artifacts.
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_mode("proud-red", now, false, "immediate").unwrap();
+    put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work0","turnId":"turn0"}}), now).unwrap();
+    engine.tick(now, &mut |_, _| false).unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"proud","eventId":"stop1","until":now+30_100.0}}),
+        now + 100.0,
+    )
+    .unwrap();
+    let before = engine.rng.calls();
+    let tick = engine.tick(now + 100.0, &mut |_, _| false).unwrap();
+    assert_eq!(
+        tick.bubble,
+        Some(json!({"id":"proud","text":"꼼꼼하게 끝낸 작업이라 더 뿌듯해 ✨","style":"burst"}))
+    );
+    assert_eq!(engine.rng.calls() - before, 13);
+    std::fs::remove_dir_all(root).unwrap();
 }
 
 #[test]

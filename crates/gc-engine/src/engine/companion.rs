@@ -2,7 +2,7 @@
 use super::{
     config::{InitialConfig, initial_config},
     fast_scheduler::{FastSchedulerConfig, Work},
-    files::{EngineFilePaths, EngineFiles},
+    files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
     work_pipeline::{WorkObservation, WorkPipeline},
 };
 use crate::{
@@ -36,6 +36,8 @@ pub struct EngineOptions {
     pub cache: PathBuf,
     /// Runtime files; supply synthetic paths in deterministic tests.
     pub files: EngineFilePaths,
+    /// Optional injected custom-quote file; no home-directory discovery is performed.
+    pub custom_quotes: Option<PathBuf>,
     /// Persisted configuration.
     pub saved: Value,
     /// Temporary configuration overrides.
@@ -109,14 +111,22 @@ pub struct Engine<R: Rng> {
     pending_pose: Option<String>,
     pending_frames: Arc<[PathBuf]>,
     quote_book: Value,
+    custom_quotes_path: Option<PathBuf>,
+    custom_quotes_fp: FingerprintCache,
+    custom_quotes: Value,
     picker: QuotePicker,
     time_quotes: HashMap<String, String>,
     pose_bubble: Option<Value>,
+    pose_bubble_work_done: bool,
     pose_refresh_at: f64,
     event_bubble: Option<(Value, f64)>,
     bubbles: EventBubbles,
     greeting: DailyGreeting,
 }
+fn is_stop_completion_pose(pose: &str, source: &str) -> bool {
+    source == "hook-oneshot" && matches!(pose, "proud" | "spin")
+}
+
 fn resolve(actions: &[ActionDef], pose: &str, plugin: &Path, cache: &Path) -> ResolvedFrames {
     resolve_action_frames(
         actions.iter().find(|a| a.id == pose),
@@ -184,18 +194,99 @@ impl<R: Rng> Engine<R> {
             pending_pose: None,
             pending_frames: Arc::from([]),
             quote_book,
+            custom_quotes_path: input.custom_quotes,
+            custom_quotes_fp: FingerprintCache::default(),
+            custom_quotes: Value::Null,
             picker: QuotePicker::default(),
             time_quotes: HashMap::new(),
             pose_bubble: None,
+            pose_bubble_work_done: false,
             pose_refresh_at: 0.0,
             event_bubble: None,
             bubbles: EventBubbles::default(),
             greeting: DailyGreeting::default(),
         };
-        engine.refresh_bubble("idle", input.now, false);
+        engine.refresh_bubble("idle", input.now, false, false);
         Ok(engine)
     }
-    fn quote(&mut self, id: &str, ambient: bool, now: f64) -> String {
+    fn reload_quotes(&mut self) {
+        if files::differs(
+            &mut self.custom_quotes_fp,
+            self.custom_quotes_path.as_deref(),
+        ) {
+            self.custom_quotes =
+                files::read(self.custom_quotes_path.as_deref()).unwrap_or(Value::Null);
+            let ids: Vec<_> = self.actions.iter().map(|a| a.id.clone()).collect();
+            let custom = self
+                .custom_quotes
+                .get("languages")
+                .and_then(|v| v.get("ko"))
+                .unwrap_or(&Value::Null);
+            self.quote_book = quotes::merge_quotes(&ids, l10n::korean_quotes(), custom);
+            self.picker = QuotePicker::default();
+        }
+    }
+    fn time_quote(&mut self, key: &str, pool: &[Value]) -> Option<String> {
+        let all: Vec<_> = pool.iter().filter_map(Value::as_str).collect();
+        if all.is_empty() {
+            return None;
+        }
+        let available: Vec<_> = all
+            .iter()
+            .copied()
+            .filter(|s| {
+                self.time_quotes
+                    .get(key)
+                    .is_none_or(|previous| previous != s)
+            })
+            .collect();
+        let choices = if available.is_empty() {
+            &all
+        } else {
+            &available
+        };
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            clippy::cast_precision_loss,
+            reason = "random index follows JS"
+        )]
+        let index = (self.rng.next_f64() * choices.len() as f64).floor() as usize;
+        let text = choices[index].to_owned();
+        self.time_quotes.insert(key.to_owned(), text.clone());
+        Some(format_player_dialogue(
+            &text,
+            self.config.config["playerName"].as_str().unwrap_or(""),
+        ))
+    }
+    fn quote(&mut self, id: &str, ambient: bool, now: f64, work_done: bool) -> String {
+        self.reload_quotes();
+        let custom = self
+            .custom_quotes
+            .get("languages")
+            .and_then(|v| v.get("ko"))
+            .and_then(|v| v.get("states"))
+            .and_then(|v| v.get(id))
+            .and_then(Value::as_array)
+            .filter(|pool| !pool.is_empty())
+            .cloned();
+        if let Some(pool) = custom
+            && let Some(text) = self.time_quote(&format!("custom:{id}"), &pool)
+        {
+            return text;
+        }
+        if work_done {
+            let pool = l10n::korean_quotes()
+                .get("workDone")
+                .and_then(|v| v.get(id))
+                .and_then(Value::as_array);
+            if let Some(pool) = pool
+                && let Some(text) = self.time_quote(&format!("workDone:{id}"), pool)
+                && !text.is_empty()
+            {
+                return text;
+            }
+        }
         if id == "idle" && self.rng.next_f64() < 0.4 {
             let slot = l10n::idle_time_slot(now, &self.clock);
             let key = format!("idle:{slot}");
@@ -251,8 +342,8 @@ impl<R: Rng> Engine<R> {
             self.config.config["playerName"].as_str().unwrap_or(""),
         )
     }
-    fn bubble(&mut self, id: &str, ambient: bool, now: f64) -> Value {
-        let text = self.quote(id, ambient, now);
+    fn bubble(&mut self, id: &str, ambient: bool, now: f64, work_done: bool) -> Value {
+        let text = self.quote(id, ambient, now, work_done);
         let style = self
             .actions
             .iter()
@@ -262,8 +353,9 @@ impl<R: Rng> Engine<R> {
             .unwrap_or("speech");
         json!({"id":id,"text":text,"style":style})
     }
-    fn refresh_bubble(&mut self, pose: &str, now: f64, ambient: bool) {
-        self.pose_bubble = Some(self.bubble(pose, ambient, now));
+    fn refresh_bubble(&mut self, pose: &str, now: f64, ambient: bool, work_done: bool) {
+        self.pose_bubble = Some(self.bubble(pose, ambient, now, work_done));
+        self.pose_bubble_work_done = work_done;
         self.pose_refresh_at = now + 12_000.0 + (self.rng.next_f64() * 6001.0).floor();
     }
     /// Refresh files, evaluate background on fresh data, schedule and advance frames.
@@ -475,7 +567,7 @@ impl<R: Rng> Engine<R> {
             self.event_bubble = None;
         }
         let pose = self.pose.clone();
-        self.refresh_bubble(&pose, now, false);
+        self.refresh_bubble(&pose, now, false, false);
     }
     fn observe_loop_hooks(&mut self, now: f64, observation: &WorkObservation) {
         self.consumed_errors.retain(|_, expiry| *expiry > now);
@@ -691,6 +783,15 @@ impl<R: Rng> Engine<R> {
         self.has_ticked = true;
     }
     fn update_bubbles(&mut self, now: f64, observation: &WorkObservation) -> Option<Value> {
+        let work_done = is_stop_completion_pose(&self.pose, self.current_source);
+        if work_done
+            && self
+                .pose_bubble
+                .as_ref()
+                .is_some_and(|bubble| bubble["id"] != self.pose || !self.pose_bubble_work_done)
+        {
+            self.event_bubble = None;
+        }
         let routine = routine::evaluate(self.clock.at(now));
         let hook = self.work.files().hook.as_ref();
         let event = self.bubbles.resolve(
@@ -725,7 +826,12 @@ impl<R: Rng> Engine<R> {
         if let Some(event) = event
             && let Some(id) = event.get("id").and_then(Value::as_str)
         {
-            let bubble = self.bubble(id, event.get("ambient") == Some(&Value::Bool(true)), now);
+            let bubble = self.bubble(
+                id,
+                event.get("ambient") == Some(&Value::Bool(true)),
+                now,
+                is_stop_completion_pose(id, self.current_source),
+            );
             self.event_bubble = Some((bubble, now + 6200.0));
         }
         if self
@@ -735,9 +841,14 @@ impl<R: Rng> Engine<R> {
         {
             self.event_bubble = None;
         }
-        if self.event_bubble.is_none() && now >= self.pose_refresh_at {
-            let pose = self.pose.clone();
-            self.refresh_bubble(&pose, now, pose == "idle");
+        if self.config.config["showBubble"] == true {
+            if self.pose_bubble_work_done != work_done {
+                let pose = self.pose.clone();
+                self.refresh_bubble(&pose, now, false, work_done);
+            } else if self.event_bubble.is_none() && now >= self.pose_refresh_at {
+                let pose = self.pose.clone();
+                self.refresh_bubble(&pose, now, pose == "idle", work_done);
+            }
         }
         if self.config.config["showBubble"] == true {
             self.event_bubble
@@ -746,6 +857,24 @@ impl<R: Rng> Engine<R> {
                 .or_else(|| self.pose_bubble.clone())
         } else {
             None
+        }
+    }
+}
+
+#[cfg(test)]
+mod completion_tests {
+    use super::is_stop_completion_pose;
+
+    #[test]
+    fn work_done_requires_both_completion_pose_and_hook_source() {
+        for pose in ["proud", "spin"] {
+            assert!(is_stop_completion_pose(pose, "hook-oneshot"));
+            for source in ["idle", "hook-work", "telemetry", "manual-oneshot"] {
+                assert!(!is_stop_completion_pose(pose, source));
+            }
+        }
+        for pose in ["done", "wave", "idle"] {
+            assert!(!is_stop_completion_pose(pose, "hook-oneshot"));
         }
     }
 }

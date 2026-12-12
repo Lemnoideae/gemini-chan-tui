@@ -17,7 +17,7 @@ pub struct EngineFilePaths {
     pub hint: PathBuf,
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct Fingerprint {
+pub(super) struct Fingerprint {
     inode: u64,
     mtime: u64,
     size: u64,
@@ -41,18 +41,18 @@ fn fingerprint(path: &Path) -> Option<Fingerprint> {
     })
 }
 #[derive(Debug, Default)]
-enum FingerprintCache {
+pub(super) enum FingerprintCache {
     #[default]
     Unread,
     Read(Option<Fingerprint>),
 }
-fn differs(stored: &mut FingerprintCache, path: Option<&Path>) -> bool {
+pub(super) fn differs(stored: &mut FingerprintCache, path: Option<&Path>) -> bool {
     let current = path.and_then(fingerprint);
     let changed = !matches!(stored, FingerprintCache::Read(previous) if *previous == current);
     *stored = FingerprintCache::Read(current);
     changed
 }
-fn read(path: Option<&Path>) -> Option<Value> {
+pub(super) fn read(path: Option<&Path>) -> Option<Value> {
     path.and_then(gc_core::json::read_json)
         .filter(|value| !value.is_null())
 }
