@@ -9,8 +9,13 @@ use gc_engine::{
     random::Mulberry32,
 };
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::{
+    os::unix::fs::MetadataExt,
+    path::{Path, PathBuf},
+};
 
+#[path = "support/awake_interaction_cases.rs"]
+mod awake_interaction_cases;
 #[path = "support/completion_quote_cases.rs"]
 mod completion_quote_cases;
 #[path = "support/loop_hook_cases.rs"]
@@ -280,6 +285,93 @@ fn compare_manual_tick(
 }
 
 #[test]
+fn awake_interactions_match_pinned_js() {
+    let cases: Value = serde_json::from_str(awake_interaction_cases::CASES).unwrap();
+    let plugin = plugin_path().expect("set GEMINI_CHAN_PLUGIN_DIR to the plugin 1.2.0 directory");
+    let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap_or_else(|e| {
+        panic!("{e}; set GEMINI_CHAN_PLUGIN_DIR to the plugin 1.2.0 directory")
+    });
+    let base = 1_780_315_200_000.0;
+    for case in cases.as_array().unwrap() {
+        let mode = case["mode"].as_str().unwrap();
+        let scenario = case["scenario"].as_str().unwrap();
+        let seed = case["seed"].as_u64().unwrap();
+        let label = format!("{mode}-{scenario}-{seed}");
+        let root = std::env::temp_dir().join(format!("gc-awake-{label}-{}", std::process::id()));
+        let cache = root.join("cache");
+        make_cache(&cache, &actions).unwrap();
+        if scenario == "long" {
+            for id in ["petting", "pet_nuzzle"] {
+                let dir = cache.join(id);
+                let frames: Vec<_> = (0..100).map(|i| format!("{i}.png")).collect();
+                for f in &frames {
+                    std::fs::write(dir.join(f), []).unwrap();
+                }
+                std::fs::write(
+                    dir.join(".manifest.json"),
+                    json!({"version":1,"fps":10,"frames":frames}).to_string(),
+                )
+                .unwrap();
+            }
+        }
+        let paths = file_paths(&root);
+        let config_path = root.join("tui-config.json");
+        let saved = if matches!(scenario, "hidden" | "visible") {
+            json!({"showBubble":scenario == "visible","quietBubbles":false,"playerName":"나리"})
+        } else {
+            json!({"playerName":"나리"})
+        };
+        std::fs::write(&config_path, saved.to_string()).unwrap();
+        let mut engine = Engine::new(EngineOptions {
+            plugin:plugin.clone(), cache:cache.clone(), files:paths.clone(), custom_quotes:None,
+            config_output:Some(config_path.clone()), saved,
+            options:json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
+            environment:json!({}), now:base, clock:LocalClock::new(jiff::tz::TimeZone::UTC),
+        }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+        if scenario == "busy" {
+            put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),base).unwrap();
+        }
+        for (index, row) in case["rows"].as_array().unwrap().iter().enumerate() {
+            match row["type"].as_str().unwrap() {
+                "init" => assert_eq!(engine.rng.calls(),row["draws"].as_u64().unwrap(),"{label} init"),
+                "cmd" => {
+                    let before=engine.rng.calls();
+                    let prev=std::fs::read(&config_path).ok();
+                    let inode=std::fs::metadata(&config_path).unwrap().ino();
+                    let now=base+row["offset"].as_f64().unwrap();
+                    let id=row["id"].as_str();
+                    let result=if row["method"]=="select" {engine.select_pose(id,row["option"]["mode"]=="once",now)} else {engine.handle_action(id.unwrap(),now)};
+                    assert_eq!(result,row["result"],"{label} row {index} return");
+                    assert_eq!(engine.rng.calls()-before,row["draws"].as_u64().unwrap(),"{label} row {index} draws");
+                    assert_eq!(engine.config.config["petCount"].as_f64(),row["petCount"].as_f64(),"{label} row {index} pet count");
+                    let after=std::fs::read(&config_path).ok();
+                    assert_eq!(prev!=after,row["changed"].as_bool().unwrap(),"{label} row {index} content change");
+                    assert_eq!(inode!=std::fs::metadata(&config_path).unwrap().ino(),row["wrote"].as_bool().unwrap(),"{label} row {index} write");
+                    let persisted:Value=serde_json::from_slice(after.as_ref().unwrap()).unwrap();
+                    for key in ["autoMode","pinned"] {assert_eq!(persisted[key],row["persisted"][key],"{label} row {index} persisted {key}");}
+                    assert_eq!(persisted["petCount"].as_f64(),row["persisted"]["petCount"].as_f64(),"{label} row {index} persisted count");
+                }
+                "hook" => put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),base+row["offset"].as_f64().unwrap()).unwrap(),
+                "tick" => {
+                    let before=engine.rng.calls();
+                    let tick=engine.tick(row["at"].as_f64().unwrap(), &mut |_,_|false).unwrap();
+                    let expires=tick.bubble.as_ref().and_then(|v|v.get("expiresAt")).and_then(Value::as_f64);
+                    if row["manualBubble"] == true { assert_eq!(expires,row["bubbleExpiresAt"].as_f64(),"{label} row {index} manual expiry"); }
+                    let mut bubble=tick.bubble.clone();
+                    if let Some(obj)=bubble.as_mut().and_then(Value::as_object_mut) {obj.remove("expiresAt");}
+                    let frame=tick.frame.as_ref().map(|p|format!("cache/{}",p.strip_prefix(&cache).unwrap().display()));
+                    let pending:Vec<_>=tick.pending_frame_paths.iter().map(|p|format!("cache/{}",p.strip_prefix(&cache).unwrap().display())).collect();
+                    assert_eq!(json!(pending),row["pendingFramePaths"],"{label} row {index} pending paths");
+                    for (key,actual) in [("pose",json!(tick.pose)),("pendingPose",json!(tick.pending_pose)),("frame",json!(frame)),("frameIndex",json!(tick.frame_index)),("frameCount",json!(tick.frame_count)),("working",json!(tick.working)),("activeWorkCategory",json!(tick.active_work_category)),("bubble",json!(bubble)),("randomCalls",json!(engine.rng.calls()-before))] {assert_eq!(actual,row[key],"{label} row {index} {key}");}
+                }
+                other=>panic!("unexpected row {other}"),
+            }
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
 fn manual_pose_commands_and_ticks_match_pinned_js() {
     let cases: Value = serde_json::from_str(manual_pose_cases::CASES).unwrap();
     let plugin = plugin_path().unwrap();
@@ -349,7 +441,6 @@ fn manual_pose_commands_and_ticks_match_pinned_js() {
                         "{label} row {index} persisted"
                     );
                     if row["result"].get("oneShot").is_some() || row["result"] == json!({}) {
-                        use std::os::unix::fs::MetadataExt;
                         assert_eq!(
                             existing.as_ref().map(|m| (
                                 m.ino(),

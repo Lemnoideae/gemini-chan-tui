@@ -38,6 +38,10 @@ impl LocalizedPetPokes {
     pub fn resolve(&mut self, state: &str, now: f64) -> Option<&PokeReaction> {
         self.inner.resolve(state, now)
     }
+    /// Extend the current reaction deadline for a captured loop-end clip.
+    pub fn extend_until(&mut self, until: f64) {
+        self.inner.extend_until(until);
+    }
     /// Reset reaction and tap state, retaining quote history.
     pub fn reset(&mut self) {
         self.inner.reset();

@@ -34,6 +34,12 @@ impl PetPokes {
         }
         self.reaction.as_ref()
     }
+    /// Extend the current reaction deadline for a captured loop-end clip.
+    pub fn extend_until(&mut self, until: f64) {
+        if let Some(reaction) = self.reaction.as_mut() {
+            reaction.until = reaction.until.max(until);
+        }
+    }
     /// Clear tap history and the current reaction, retaining work mode.
     pub fn reset(&mut self) {
         self.taps.clear();

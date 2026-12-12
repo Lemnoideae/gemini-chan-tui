@@ -10,11 +10,16 @@ use super::{
 use crate::{
     Rng,
     clock::LocalClock,
-    l10n::{self, player_name::format_player_dialogue},
+    l10n::{
+        self,
+        pet_pokes::{LocalizedPetPokes, LocalizedPokeContext},
+        player_name::format_player_dialogue,
+    },
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
         idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots},
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
+        pet_pokes::{PokeReaction, is_petting, is_working},
         quotes::{self, QuotePicker},
         routine,
     },
@@ -90,6 +95,7 @@ struct ManualOneShot {
     id: String,
     token: String,
     until: f64,
+    once_clip: bool,
 }
 
 #[derive(Debug, Default)]
@@ -127,6 +133,8 @@ pub struct Engine<R: Rng> {
     consumed_hooks: HashMap<String, f64>,
     background_active: bool,
     manual: ManualControl,
+    pet_pokes: LocalizedPetPokes,
+    manual_poke: Option<PokeReaction>,
     persistence: Option<ConfigPersistence>,
     pending_pose: Option<String>,
     pending_frames: Arc<[PathBuf]>,
@@ -208,6 +216,8 @@ impl<R: Rng> Engine<R> {
             consumed_hooks: HashMap::new(),
             background_active: false,
             manual: ManualControl::default(),
+            pet_pokes: LocalizedPetPokes::default(),
+            manual_poke: None,
             persistence: input
                 .config_output
                 .map(|path| ConfigPersistence::new(path, input.saved)),
@@ -244,7 +254,14 @@ impl<R: Rng> Engine<R> {
             return;
         }
         let mut bubble = if let Some(text) = text.filter(|text| !text.is_empty()) {
-            json!({"id":id,"text":format_player_dialogue(&text, self.config.config["playerName"].as_str().unwrap_or("")),"style":"speech"})
+            let style = self
+                .actions
+                .iter()
+                .find(|a| a.id == id)
+                .and_then(|a| a.extra.get("bubbleStyle"))
+                .and_then(Value::as_str)
+                .unwrap_or("speech");
+            json!({"id":id,"text":format_player_dialogue(&text, self.config.config["playerName"].as_str().unwrap_or("")),"style":style})
         } else {
             self.bubble(id, false, now, false)
         };
@@ -254,6 +271,7 @@ impl<R: Rng> Engine<R> {
 
     fn pin(&mut self, id: &str, now: f64) {
         self.manual.shot = None;
+        self.manual_poke = None;
         self.config.config["autoMode"] = json!(false);
         self.config.config["pinned"] = json!(id);
         self.persist_config();
@@ -280,11 +298,13 @@ impl<R: Rng> Engine<R> {
             reason = "frame duration follows JS number arithmetic"
         )]
         let clip_ms = frames.paths.len() as f64 * frames.frame_ms;
+        self.manual_poke = None;
         self.manual.sequence += 1;
         self.manual.shot = Some(ManualOneShot {
             id: id.to_owned(),
             token: self.manual.sequence.to_string(),
             until: now + 5500.0_f64.max(clip_ms + 500.0),
+            once_clip: true,
         });
         self.show_manual_bubble(id, None, now, 3800.0_f64.max(clip_ms));
         json!({"oneShot":id,"mode":"once"})
@@ -317,6 +337,7 @@ impl<R: Rng> Engine<R> {
             }
             "auto" => {
                 self.manual.shot = None;
+                self.manual_poke = None;
                 self.manual.force_transition = true;
                 self.config.config["autoMode"] = json!(true);
                 self.config.config["pinned"] = Value::Null;
@@ -332,8 +353,94 @@ impl<R: Rng> Engine<R> {
                 self.show_manual_bubble("idle", Some(text), now, 3500.0);
                 json!({"auto":true})
             }
+            "pet" | "poke" => self.handle_poke(name, now),
+            "feed" => self.handle_feed(now),
             _ => json!({}),
         }
+    }
+
+    fn handle_poke(&mut self, name: &str, now: f64) -> Value {
+        let state = if name == "poke" && !is_working(&self.pose) {
+            "coding"
+        } else {
+            &self.pose
+        }
+        .to_owned();
+        let player = self.config.config["playerName"]
+            .as_str()
+            .unwrap_or("")
+            .to_owned();
+        let result = self.pet_pokes.react(
+            LocalizedPokeContext {
+                state: &state,
+                now,
+                language: "ko",
+                has_pet_nuzzle: name == "pet"
+                    && self.actions.iter().any(|action| action.id == "pet_nuzzle"),
+                ko_quotes: l10n::korean_quotes(),
+            },
+            &mut self.rng,
+            &|text| format_player_dialogue(text, &player),
+        );
+        if let Some(result) = result {
+            let id = result["id"].as_str().unwrap_or("");
+            if name == "pet" && is_petting(id) {
+                let count = self.config.config["petCount"].as_f64().unwrap_or(0.0);
+                self.config.config["petCount"] = json!(count + 1.0);
+                self.persist_config();
+            }
+            if self.config.config["transitionMode"] == "loop-end" {
+                let reaction = self.pet_pokes.resolve(&state, now).cloned();
+                if let Some(reaction) = reaction
+                    .as_ref()
+                    .filter(|r| Some(&r.token) != self.current_token.as_ref())
+                {
+                    let frames = resolve(&self.actions, reaction.id, &self.plugin, &self.cache);
+                    #[expect(
+                        clippy::cast_precision_loss,
+                        reason = "frame duration follows JS number arithmetic"
+                    )]
+                    let until = now + frames.paths.len() as f64 * frames.frame_ms + 500.0;
+                    self.pet_pokes.extend_until(until);
+                }
+                self.manual_poke = self.pet_pokes.resolve(&state, now).cloned();
+                self.manual.shot = None;
+            }
+            self.show_manual_bubble(id, result["text"].as_str().map(str::to_owned), now, 6200.0);
+        }
+        if name == "pet" {
+            json!({"petted":true})
+        } else {
+            json!({"poked":true})
+        }
+    }
+
+    fn handle_feed(&mut self, now: f64) -> Value {
+        self.manual_poke = None;
+        let frames = resolve(&self.actions, "eat_tokens", &self.plugin, &self.cache);
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "frame duration follows JS number arithmetic"
+        )]
+        let clip_ms = frames.paths.len() as f64 * frames.frame_ms;
+        let loop_mode = self.config.config["transitionMode"] == "loop-end";
+        self.manual.sequence += 1;
+        self.manual.shot = Some(ManualOneShot {
+            id: "eat_tokens".into(),
+            token: self.manual.sequence.to_string(),
+            until: now
+                + if loop_mode {
+                    5500.0_f64.max(clip_ms + 500.0)
+                } else {
+                    5500.0
+                },
+            once_clip: loop_mode,
+        });
+        self.show_manual_bubble("eat_tokens", None, now, 6200.0);
+        if let Some((bubble, _)) = self.manual_bubble.as_mut() {
+            bubble["style"] = json!("love");
+        }
+        json!({"fed":true})
     }
 
     fn manual_target(
@@ -342,6 +449,11 @@ impl<R: Rng> Engine<R> {
     ) -> Option<(String, &'static str, Option<String>)> {
         if let Some(shot) = self.manual.shot.as_ref() {
             return Some((shot.id.clone(), "manual-oneshot", Some(shot.token.clone())));
+        }
+        if self.config.config["transitionMode"] == "loop-end"
+            && let Some(poke) = self.manual_poke.as_ref()
+        {
+            return Some((poke.id.into(), "poke", Some(poke.token.clone())));
         }
         let pinned = self.config.config["pinned"].as_str();
         if !should_follow_task(
@@ -548,6 +660,7 @@ impl<R: Rng> Engine<R> {
             self.clips.expire(now, &mut |_, _| {});
             let (mut next, mut source, mut token) = self.immediate_target(now, &observation);
             if source == "manual-oneshot"
+                && self.manual.shot.as_ref().is_some_and(|shot| shot.once_clip)
                 && next == self.pose
                 && token == self.current_token
                 && self.frames.paths.len() > 1
@@ -612,6 +725,14 @@ impl<R: Rng> Engine<R> {
         }
         if let Some(manual) = self.manual_target(observation) {
             return manual;
+        }
+        let reaction_state = observation
+            .hook_work
+            .as_ref()
+            .and_then(Value::as_str)
+            .unwrap_or(&self.pose);
+        if let Some(reaction) = self.pet_pokes.resolve(reaction_state, now) {
+            return (reaction.id.into(), "poke", None);
         }
         let hook = self.work.files().hook.as_ref();
         if hook
@@ -831,6 +952,18 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn finish_loop_source(&mut self, now: f64) {
+        if self.current_source == "poke"
+            && let Some(token) = self.current_token.as_deref()
+        {
+            self.pet_pokes.finish(token);
+            if self
+                .manual_poke
+                .as_ref()
+                .is_some_and(|poke| poke.token == token)
+            {
+                self.manual_poke = None;
+            }
+        }
         if self.current_source == "hook-oneshot"
             && let Some(token) = self.current_token.as_ref()
         {
@@ -855,6 +988,11 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn preempt_loop_source(&mut self, now: f64) {
+        if self.current_source == "poke"
+            && let Some(token) = self.current_token.as_deref()
+        {
+            self.pet_pokes.finish(token);
+        }
         if self.current_source == "hook-error"
             && self.latched_error.as_ref().is_some_and(|l| l.started)
             && let Some(latch) = self.latched_error.take()
@@ -892,6 +1030,14 @@ impl<R: Rng> Engine<R> {
             }
             self.finish_loop_source(now);
         }
+        if self.current_source != "poke"
+            && self
+                .manual_poke
+                .as_ref()
+                .is_some_and(|poke| poke.until <= now)
+        {
+            self.manual_poke = None;
+        }
         if self.current_source != "manual-oneshot"
             && self
                 .manual
@@ -918,7 +1064,7 @@ impl<R: Rng> Engine<R> {
         let playing_special = !completed
             && matches!(
                 self.current_source,
-                "manual-oneshot" | "hook-error" | "hook-oneshot"
+                "manual-oneshot" | "poke" | "hook-error" | "hook-oneshot"
             );
         let manual = self.manual_target(observation);
         let (target, source, token) = if let Some(manual) = manual.as_ref() {
@@ -1015,6 +1161,7 @@ impl<R: Rng> Engine<R> {
                     state: &self.pose,
                     idle_eligible: self.config.config["autoMode"] == true
                         && self.manual.shot.is_none()
+                        && self.manual_poke.is_none()
                         && matches!(self.pose.as_str(), "idle" | "low_quota"),
                     auto_mode: self.config.config["autoMode"] == true,
                     busy_or_recovering: observation.working || observation.recovering,
