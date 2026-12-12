@@ -18,7 +18,7 @@ use crate::{
     },
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
-        idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots},
+        idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
         pet_pokes::{PokeReaction, is_petting, is_working},
         quotes::{self, QuotePicker},
@@ -106,6 +106,13 @@ struct LatchedHook {
 }
 
 #[derive(Debug)]
+struct SleepEdgeLatch {
+    pose: String,
+    token: String,
+    started: bool,
+}
+
+#[derive(Debug)]
 struct ManualOneShot {
     id: String,
     token: String,
@@ -133,6 +140,7 @@ pub struct Engine<R: Rng> {
     /// Resolved configuration.
     pub config: InitialConfig,
     actions: Vec<ActionDef>,
+    action_ids: Vec<String>,
     plugin: PathBuf,
     cache: PathBuf,
     skin_packs: Vec<SkinPack>,
@@ -140,6 +148,9 @@ pub struct Engine<R: Rng> {
     work: WorkPipeline,
     idle: IdleCycle,
     hook_one_shots: HookOneShots,
+    sleep_edges: SleepEdges,
+    pending_sleep_edge: Option<SleepEdgeLatch>,
+    sleep_edge_sequence: u64,
     clips: ClipPlayback<String>,
     clock: LocalClock,
     /// Shared engine random source.
@@ -174,6 +185,7 @@ pub struct Engine<R: Rng> {
     time_quotes: HashMap<String, String>,
     pose_bubble: Option<Value>,
     pose_bubble_work_done: bool,
+    pose_bubble_sleep_variant: Option<&'static str>,
     pose_refresh_at: f64,
     popped_pose: Option<(String, f64)>,
     grab_kind: &'static str,
@@ -182,6 +194,21 @@ pub struct Engine<R: Rng> {
     manual_bubble: Option<(Value, f64)>,
     bubbles: EventBubbles,
     greeting: DailyGreeting,
+}
+fn ambient_actions(actions: &[ActionDef]) -> Vec<IdleAction> {
+    actions
+        .iter()
+        .filter(|a| {
+            a.extra.get("idleAmbient") == Some(&Value::Bool(true))
+                && a.extra.get("group").and_then(Value::as_str) != Some("work")
+        })
+        .map(|a| IdleAction {
+            id: a.id.clone(),
+            idle_ambient: true,
+            video: a.extra.get("video").is_some_and(gc_core::js::truthy),
+            one_shot: a.extra.get("oneShot") == Some(&Value::Bool(true)),
+        })
+        .collect()
 }
 fn snapshot_builtin_quotes(plugin: &Path) -> [Option<Box<[u8]>>; 4] {
     [
@@ -293,19 +320,7 @@ impl<R: Rng> Engine<R> {
         let actions = load_actions(&input.plugin)?;
         let ids: Vec<_> = actions.iter().map(|a| a.id.clone()).collect();
         let config = initial_config(&input.saved, &input.options, &input.environment, &ids);
-        let ambient: Vec<_> = actions
-            .iter()
-            .filter(|a| {
-                a.extra.get("idleAmbient") == Some(&Value::Bool(true))
-                    && a.extra.get("group").and_then(Value::as_str) != Some("work")
-            })
-            .map(|a| IdleAction {
-                id: a.id.clone(),
-                idle_ambient: true,
-                video: a.extra.get("video").is_some_and(gc_core::js::truthy),
-                one_shot: a.extra.get("oneShot") == Some(&Value::Bool(true)),
-            })
-            .collect();
+        let ambient = ambient_actions(&actions);
         let frames = resolve(&actions, "idle", &input.plugin, &input.cache);
         let bundled = input.plugin.join("assets/skins");
         let skin_packs = if let Some(user) = user_dir {
@@ -317,6 +332,7 @@ impl<R: Rng> Engine<R> {
         let mut engine = Self {
             config,
             actions,
+            action_ids: ids,
             plugin: input.plugin,
             cache: input.cache,
             skin_packs,
@@ -324,6 +340,9 @@ impl<R: Rng> Engine<R> {
             work: WorkPipeline::new(input.files, input.now, FastSchedulerConfig::default()),
             idle: IdleCycle::new(&ambient),
             hook_one_shots: HookOneShots::default(),
+            sleep_edges: SleepEdges::default(),
+            pending_sleep_edge: None,
+            sleep_edge_sequence: 0,
             clips: ClipPlayback::default(),
             clock: input.clock,
             rng,
@@ -373,6 +392,7 @@ impl<R: Rng> Engine<R> {
             grab_kind: "grabbedIdle",
             grab_last_bubble_at: 0.0,
             pose_bubble_work_done: false,
+            pose_bubble_sleep_variant: None,
             pose_refresh_at: 0.0,
             event_bubble: None,
             manual_bubble: None,
@@ -1197,6 +1217,17 @@ impl<R: Rng> Engine<R> {
                 return text;
             }
         }
+        if id == "sleeping"
+            && l10n::sleep_variant(now, &self.clock) == "doze"
+            && let Some(pool) = l10n::korean_quotes()
+                .get("sleep")
+                .and_then(|v| v.get("doze"))
+                .and_then(Value::as_array)
+            && let Some(text) = self.time_quote("doze", pool)
+            && !text.is_empty()
+        {
+            return text;
+        }
         if id == "idle" && self.rng.next_f64() < 0.4 {
             let slot = l10n::idle_time_slot(now, &self.clock);
             if let Some(pool) = l10n::korean_quotes()
@@ -1242,6 +1273,8 @@ impl<R: Rng> Engine<R> {
     }
     fn refresh_bubble(&mut self, pose: &str, now: f64, ambient: bool, work_done: bool) {
         self.pose_bubble = Some(self.bubble(pose, ambient, now, work_done));
+        self.pose_bubble_sleep_variant =
+            (pose == "sleeping").then(|| l10n::sleep_variant(now, &self.clock));
         self.pose_bubble_work_done = work_done;
         self.pose_refresh_at = now + 12_000.0 + (self.rng.next_f64() * 6001.0).floor();
     }
@@ -1309,7 +1342,7 @@ impl<R: Rng> Engine<R> {
             self.manual.force_transition = false;
         } else {
             self.clips.expire(now, &mut |_, _| {});
-            let (mut next, mut source, mut token) = self.immediate_target(now, &observation);
+            let (mut next, mut source, mut token) = self.immediate_sleep_target(now, &observation);
             if source == "manual-oneshot"
                 && self.manual.shot.as_ref().is_some_and(|shot| shot.once_clip)
                 && next == self.pose
@@ -1362,6 +1395,66 @@ impl<R: Rng> Engine<R> {
             pending_pose: self.pending_pose.clone(),
             pending_frame_paths: Arc::clone(&self.pending_frames),
         })
+    }
+    fn immediate_sleep_target(
+        &mut self,
+        now: f64,
+        observation: &WorkObservation,
+    ) -> (String, &'static str, Option<String>) {
+        let target = self.immediate_target(now, observation);
+        let interrupt =
+            target.1 != "idle" || self.config.config["autoMode"] != true || observation.recovering;
+        if interrupt {
+            self.pending_sleep_edge = None;
+        }
+        if self
+            .pending_sleep_edge
+            .as_ref()
+            .is_some_and(|edge| self.current_source == "sleep-edge" && edge.pose == self.pose)
+        {
+            let count = self.frames.paths.len();
+            if (count > 1 && self.index.saturating_add(self.steps(now)) >= count)
+                || (count <= 1 && now - self.pose_started_at >= self.frames.frame_ms)
+            {
+                self.pending_sleep_edge = None;
+            }
+        }
+        self.sleep_edge_target(target, interrupt, now, observation, true)
+    }
+    fn sleep_edge_target(
+        &mut self,
+        target: (String, &'static str, Option<String>),
+        interrupt: bool,
+        now: f64,
+        observation: &WorkObservation,
+        started: bool,
+    ) -> (String, &'static str, Option<String>) {
+        let (pose, source, token) = target;
+        let routine = routine::evaluate(self.clock.at(now));
+        let eligible = !interrupt
+            && source == "idle"
+            && matches!(pose.as_str(), "idle" | "low_quota" | "sleeping");
+        let edge = self.sleep_edges.resolve(
+            &pose,
+            eligible,
+            &routine,
+            observation.hook_work.is_some() || observation.telemetry_pose.is_some(),
+            &self.action_ids,
+        );
+        if let Some(edge) = edge
+            && self.pending_sleep_edge.is_none()
+        {
+            self.sleep_edge_sequence += 1;
+            self.pending_sleep_edge = Some(SleepEdgeLatch {
+                pose: edge.to_owned(),
+                token: format!("sleep-edge:{}", self.sleep_edge_sequence),
+                started,
+            });
+        }
+        if !interrupt && let Some(edge) = self.pending_sleep_edge.as_ref() {
+            return (edge.pose.clone(), "sleep-edge", Some(edge.token.clone()));
+        }
+        (pose, source, token)
     }
     fn immediate_target(
         &mut self,
@@ -1609,6 +1702,9 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn finish_loop_source(&mut self, now: f64) {
+        if self.current_source == "sleep-edge" {
+            self.pending_sleep_edge = None;
+        }
         if self.current_source == "poke"
             && let Some(token) = self.current_token.as_deref()
         {
@@ -1706,7 +1802,7 @@ impl<R: Rng> Engine<R> {
         }
     }
 
-    fn advance_loop(&mut self, now: f64, observation: &WorkObservation, force: bool) {
+    fn advance_loop(&mut self, now: f64, observation: &WorkObservation, mut force: bool) {
         self.observe_loop_hooks(now, observation);
         let count = self.frames.paths.len();
         let steps = if self.has_ticked { self.steps(now) } else { 0 };
@@ -1718,16 +1814,34 @@ impl<R: Rng> Engine<R> {
                 count == 0 || now - self.pose_started_at >= self.frames.frame_ms.max(450.0)
             };
         self.complete_loop_and_expire_manual(now, completed);
+        let manual = self.manual_target(observation);
+        let interrupt_edge = observation.hook_work.is_some()
+            || observation.telemetry_pose.is_some()
+            || observation.recovering
+            || manual.is_some()
+            || self.latched_error.is_some()
+            || self.latched_hook.is_some()
+            || self.config.config["autoMode"] != true;
+        if interrupt_edge
+            && self.pending_sleep_edge.take().is_some()
+            && self.current_source == "sleep-edge"
+        {
+            force = true;
+        }
         let can_commit = !self.has_ticked || completed || force;
         let playing_special = !completed
             && matches!(
                 self.current_source,
-                "manual-hold" | "manual-oneshot" | "poke" | "hook-error" | "hook-oneshot"
+                "manual-hold"
+                    | "manual-oneshot"
+                    | "poke"
+                    | "hook-error"
+                    | "hook-oneshot"
+                    | "sleep-edge"
             );
         if !playing_special {
             self.apply_active_skin(now);
         }
-        let manual = self.manual_target(observation);
         let (target, source, token) = if let Some(manual) = manual.as_ref() {
             manual.clone()
         } else if let Some(latch) = self.latched_error.as_ref() {
@@ -1741,6 +1855,13 @@ impl<R: Rng> Engine<R> {
             let (pose, source) = self.target(now, observation, can_commit && !playing_special);
             (pose, source, None)
         };
+        let (target, source, token) = self.sleep_edge_target(
+            (target, source, token),
+            interrupt_edge,
+            now,
+            observation,
+            false,
+        );
         let manual_changed = manual.is_some()
             && (target != self.pose
                 || source != self.current_source
@@ -1748,15 +1869,7 @@ impl<R: Rng> Engine<R> {
                     .as_ref()
                     .is_some_and(|token| self.current_token.as_ref() != Some(token)));
         let commit = manual_changed || (can_commit && (!playing_special || force));
-        if manual.is_none() && !commit && target != self.pose {
-            if self.pending_pose.as_deref() != Some(&target) {
-                self.pending_frames = Arc::from(self.skin_frames(&target).paths);
-                self.pending_pose = Some(target.clone());
-            }
-        } else {
-            self.pending_pose = None;
-            self.pending_frames = Arc::from([]);
-        }
+        self.set_loop_pending(&target, manual.is_none() && !commit);
         let next = if self.actions.iter().any(|action| action.id == target) {
             target
         } else {
@@ -1775,22 +1888,7 @@ impl<R: Rng> Engine<R> {
             self.current_token = token;
         }
         if commit {
-            if source == "hook-error"
-                && let Some(latch) = self.latched_error.as_mut()
-            {
-                latch.started = true;
-            }
-            if source == "hook-oneshot"
-                && let Some(latch) = self.latched_hook.as_mut()
-            {
-                latch.started = true;
-                let candidate = ClipCandidate {
-                    key: format!("hook:{}", latch.key),
-                    payload: latch.pose.clone(),
-                };
-                self.clips
-                    .resolve(Some(candidate), now, false, true, &mut |_, _| {});
-            }
+            self.mark_loop_started(source, now);
         }
         if !(commit && changed) {
             if !self.has_ticked {
@@ -1800,6 +1898,40 @@ impl<R: Rng> Engine<R> {
             self.advance_loop_cursor(now, count, next_index, steps, completed);
         }
         self.has_ticked = true;
+    }
+    fn set_loop_pending(&mut self, target: &str, enabled: bool) {
+        if enabled && target != self.pose {
+            if self.pending_pose.as_deref() != Some(target) {
+                self.pending_frames = Arc::from(self.skin_frames(target).paths);
+                self.pending_pose = Some(target.to_owned());
+            }
+        } else {
+            self.pending_pose = None;
+            self.pending_frames = Arc::from([]);
+        }
+    }
+    fn mark_loop_started(&mut self, source: &str, now: f64) {
+        if source == "sleep-edge"
+            && let Some(edge) = self.pending_sleep_edge.as_mut()
+        {
+            edge.started = true;
+        }
+        if source == "hook-error"
+            && let Some(latch) = self.latched_error.as_mut()
+        {
+            latch.started = true;
+        }
+        if source == "hook-oneshot"
+            && let Some(latch) = self.latched_hook.as_mut()
+        {
+            latch.started = true;
+            let candidate = ClipCandidate {
+                key: format!("hook:{}", latch.key),
+                payload: latch.pose.clone(),
+            };
+            self.clips
+                .resolve(Some(candidate), now, false, true, &mut |_, _| {});
+        }
     }
     fn advance_loop_cursor(
         &mut self,
@@ -1921,6 +2053,9 @@ impl<R: Rng> Engine<R> {
                 .as_ref()
                 .is_none_or(|bubble| bubble["id"] != self.pose)
                 || self.pose_bubble_work_done != work_done
+                || (self.pose == "sleeping"
+                    && self.pose_bubble_sleep_variant
+                        != Some(l10n::sleep_variant(now, &self.clock)))
             {
                 let pose = self.pose.clone();
                 self.refresh_bubble(&pose, now, false, work_done);

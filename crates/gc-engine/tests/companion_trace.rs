@@ -30,6 +30,8 @@ mod loop_hook_cases;
 mod manual_pose_cases;
 #[path = "support/skin_controls.rs"]
 mod skin_controls;
+#[path = "support/sleep_edges.rs"]
+mod sleep_edges;
 
 fn make_cache(
     cache: &Path,
