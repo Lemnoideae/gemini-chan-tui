@@ -116,6 +116,7 @@ struct ManualOneShot {
 #[derive(Debug, Default)]
 struct ManualControl {
     shot: Option<ManualOneShot>,
+    hold: Option<String>,
     sequence: u64,
     force_transition: bool,
 }
@@ -174,6 +175,9 @@ pub struct Engine<R: Rng> {
     pose_bubble: Option<Value>,
     pose_bubble_work_done: bool,
     pose_refresh_at: f64,
+    popped_pose: Option<(String, f64)>,
+    grab_kind: &'static str,
+    grab_last_bubble_at: f64,
     event_bubble: Option<(Value, f64)>,
     manual_bubble: Option<(Value, f64)>,
     bubbles: EventBubbles,
@@ -365,6 +369,9 @@ impl<R: Rng> Engine<R> {
             pickers: HashMap::new(),
             time_quotes: HashMap::new(),
             pose_bubble: None,
+            popped_pose: None,
+            grab_kind: "grabbedIdle",
+            grab_last_bubble_at: 0.0,
             pose_bubble_work_done: false,
             pose_refresh_at: 0.0,
             event_bubble: None,
@@ -594,6 +601,7 @@ impl<R: Rng> Engine<R> {
             return result.value;
         }
         self.persist_config();
+        self.popped_pose = None;
         if language == "ko" {
             let pose = self.pose.clone();
             self.refresh_bubble(&pose, now, false, false);
@@ -602,7 +610,11 @@ impl<R: Rng> Engine<R> {
         }
         if let Some((mut bubble, until)) = self.manual_bubble.take() {
             let id = bubble["id"].as_str().unwrap_or("").to_owned();
-            bubble["text"] = json!(self.quote(&id, false, now, false));
+            let mut text = self.quote(&id, false, now, false);
+            if self.manual.hold.is_some() {
+                text = self.drag_quote(self.grab_kind());
+            }
+            bubble["text"] = json!(text);
             self.manual_bubble = Some((bubble, until));
         }
         if let Some((mut bubble, until)) = self.event_bubble.take() {
@@ -611,6 +623,145 @@ impl<R: Rng> Engine<R> {
             self.event_bubble = Some((bubble, until));
         }
         result.value
+    }
+
+    fn grab_kind(&self) -> &'static str {
+        self.grab_kind
+    }
+
+    fn drag_quote(&mut self, kind: &str) -> String {
+        let fallback = match kind {
+            "grabbedSleeping" => "grabbedIdle",
+            "droppedSleeping" => "dropped",
+            other => other,
+        };
+        let language = self.config.config["language"].as_str().unwrap_or("en");
+        if language != "ko" {
+            return l10n::t(language, &format!("tui.drag.{fallback}"), &Value::Null)
+                .unwrap_or_default();
+        }
+        let drag = &l10n::korean_quotes()["drag"];
+        let pool = match kind {
+            "grabbedIdle" => &drag["grabbed"]["idle"],
+            "grabbedWork" => &drag["grabbed"]["work"],
+            "grabbedSleeping" => drag["grabbed"]["sleeping"]
+                .as_array()
+                .filter(|v| !v.is_empty())
+                .map_or(&drag["grabbed"]["idle"], |_| &drag["grabbed"]["sleeping"]),
+            "droppedSleeping" => drag["droppedSleeping"]
+                .as_array()
+                .filter(|v| !v.is_empty())
+                .map_or(&drag["dropped"], |_| &drag["droppedSleeping"]),
+            _ => &drag["dropped"],
+        };
+        pool.as_array()
+            .and_then(|pool| self.time_quote(&format!("drag:{kind}"), pool))
+            .unwrap_or_else(|| {
+                l10n::t("ko", &format!("tui.drag.{fallback}"), &Value::Null).unwrap_or_default()
+            })
+    }
+
+    /// Begin a manual grab, capturing the current work state after refreshing runtime files.
+    ///
+    /// # Errors
+    /// Returns malformed hook conversion errors.
+    pub fn begin_grab(&mut self, now: f64) -> Result<Value, gc_core::js::TypeError> {
+        if self.manual.hold.is_some() {
+            return Ok(json!({"grabbing":true}));
+        }
+        let background = self.background_active;
+        let observation = self.work.refresh(now, &mut |_, _| background)?;
+        self.grab_kind = if self.pose == "sleeping" {
+            "grabbedSleeping"
+        } else if observation.working || is_working(&self.pose) {
+            "grabbedWork"
+        } else {
+            "grabbedIdle"
+        };
+        self.work.touch(now);
+        self.manual_poke = None;
+        self.manual.shot = None;
+        self.manual.sequence += 1;
+        self.manual.hold = Some(self.manual.sequence.to_string());
+        self.manual.force_transition = true;
+        let text = self.drag_quote(self.grab_kind());
+        self.show_manual_bubble_styled("dangling", Some(text), Some("burst"), now, 60_000.0);
+        self.grab_last_bubble_at = now;
+        Ok(json!({"grabbing":true}))
+    }
+
+    /// Refresh the held-character bubble when its three-second throttle permits.
+    pub fn refresh_grab_bubble(&mut self, now: f64) -> bool {
+        if self.manual.hold.is_none() || now - self.grab_last_bubble_at < 3000.0 {
+            return false;
+        }
+        self.grab_last_bubble_at = now;
+        let text = self.drag_quote(self.grab_kind());
+        self.show_manual_bubble_styled("dangling", Some(text), Some("burst"), now, 60_000.0);
+        true
+    }
+
+    /// End a grab and start the skin-aware drop reaction.
+    pub fn end_grab(&mut self, now: f64) -> Value {
+        if self.manual.hold.take().is_none() {
+            return json!({"dropped":false});
+        }
+        self.work.touch(now);
+        let frames = self.skin_frames("pout_turn");
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "frame duration follows JS number arithmetic"
+        )]
+        let clip_ms = frames.paths.len() as f64 * frames.frame_ms;
+        let loop_mode = self.config.config["transitionMode"] == "loop-end";
+        self.manual.sequence += 1;
+        self.manual.shot = Some(ManualOneShot {
+            id: "pout_turn".into(),
+            token: self.manual.sequence.to_string(),
+            until: now
+                + if loop_mode {
+                    5500.0_f64.max(clip_ms + 500.0)
+                } else {
+                    5500.0
+                },
+            once_clip: loop_mode,
+        });
+        self.manual.force_transition = true;
+        let text = self.drag_quote(if self.grab_kind == "grabbedSleeping" {
+            "droppedSleeping"
+        } else {
+            "dropped"
+        });
+        let style = self
+            .actions
+            .iter()
+            .find(|action| action.id == "pout_turn")
+            .and_then(|action| action.extra.get("bubbleStyle"))
+            .and_then(Value::as_str)
+            .filter(|style| !style.is_empty())
+            .unwrap_or("burst")
+            .to_owned();
+        self.show_manual_bubble_styled("pout_turn", Some(text), Some(&style), now, 6200.0);
+        self.grab_kind = "grabbedIdle";
+        json!({"dropped":true})
+    }
+
+    /// Pop all bubble layers and temporarily suppress the default pose bubble.
+    pub fn pop_bubble(&mut self, now: f64) -> Value {
+        let eligible_pose = self.pose_bubble.is_some()
+            && self
+                .popped_pose
+                .as_ref()
+                .is_none_or(|(pose, until)| pose != &self.pose || now >= *until);
+        let popped = self.manual_bubble.is_some() || self.event_bubble.is_some() || eligible_pose;
+        self.manual_bubble = None;
+        self.event_bubble = None;
+        self.pose_bubble = None;
+        if popped {
+            let delay = 12_000.0 + (self.rng.next_f64() * 6001.0).floor();
+            self.popped_pose = Some((self.pose.clone(), now + delay));
+        }
+        json!({"popped":popped})
     }
 
     /// Sanitize and persist a player name, including Korean confirmation and pose refresh.
@@ -695,6 +846,16 @@ impl<R: Rng> Engine<R> {
         value
     }
 
+    fn toggle_bubbles(&mut self, now: f64) -> Value {
+        let result = controls::toggle_bubbles(&mut self.config, self.manual.hold.is_some());
+        if result.refresh_grab_bubble {
+            let text = self.drag_quote(self.grab_kind());
+            self.show_manual_bubble_styled("dangling", Some(text), Some("burst"), now, 60_000.0);
+            self.grab_last_bubble_at = now;
+        }
+        self.apply_control(result, now)
+    }
+
     /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
     pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
         if name == "cycle_skin" {
@@ -729,10 +890,7 @@ impl<R: Rng> Engine<R> {
                 let result = controls::toggle_renderer(&mut self.config);
                 self.apply_control(result, now)
             }
-            "toggle_bubbles" => {
-                let result = controls::toggle_bubbles(&mut self.config, false);
-                self.apply_control(result, now)
-            }
+            "toggle_bubbles" => self.toggle_bubbles(now),
             "toggle_help" => {
                 self.presentation_state.show_help = !self.presentation_state.show_help;
                 json!({"showHelp":self.presentation_state.show_help})
@@ -883,6 +1041,9 @@ impl<R: Rng> Engine<R> {
         &self,
         observation: &WorkObservation,
     ) -> Option<(String, &'static str, Option<String>)> {
+        if let Some(token) = self.manual.hold.as_ref() {
+            return Some(("dangling".into(), "manual-hold", Some(token.clone())));
+        }
         if let Some(shot) = self.manual.shot.as_ref() {
             return Some((shot.id.clone(), "manual-oneshot", Some(shot.token.clone())));
         }
@@ -1350,6 +1511,7 @@ impl<R: Rng> Engine<R> {
         self.advanced_at = now;
         self.pose_started_at = now;
         if self.config.config["language"] == "ko"
+            && source != "manual-hold"
             && previous != self.pose
             && self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
                 bubble["id"]
@@ -1359,7 +1521,7 @@ impl<R: Rng> Engine<R> {
         {
             self.event_bubble = None;
         }
-        if self.config.config["language"] == "ko" {
+        if self.config.config["language"] == "ko" && source != "manual-hold" {
             let pose = self.pose.clone();
             self.refresh_bubble(&pose, now, false, false);
         }
@@ -1560,7 +1722,7 @@ impl<R: Rng> Engine<R> {
         let playing_special = !completed
             && matches!(
                 self.current_source,
-                "manual-oneshot" | "poke" | "hook-error" | "hook-oneshot"
+                "manual-hold" | "manual-oneshot" | "poke" | "hook-error" | "hook-oneshot"
             );
         if !playing_special {
             self.apply_active_skin(now);
@@ -1683,6 +1845,7 @@ impl<R: Rng> Engine<R> {
                     routine: Some(&routine),
                     state: &self.pose,
                     idle_eligible: self.config.config["autoMode"] == true
+                        && self.manual.hold.is_none()
                         && self.manual.shot.is_none()
                         && self.manual_poke.is_none()
                         && matches!(self.pose.as_str(), "idle" | "low_quota"),
@@ -1723,12 +1886,24 @@ impl<R: Rng> Engine<R> {
             );
             self.event_bubble = Some((bubble, now + 6200.0));
         }
+        self.finish_bubbles(now, work_done)
+    }
+
+    fn finish_bubbles(&mut self, now: f64, work_done: bool) -> Option<Value> {
         if self
             .event_bubble
             .as_ref()
             .is_some_and(|(_, until)| *until <= now)
         {
             self.event_bubble = None;
+        }
+        if self.manual.hold.is_some()
+            && self
+                .manual_bubble
+                .as_ref()
+                .is_some_and(|(_, until)| *until <= now)
+        {
+            self.refresh_grab_bubble(now);
         }
         if self
             .manual_bubble
@@ -1737,8 +1912,16 @@ impl<R: Rng> Engine<R> {
         {
             self.manual_bubble = None;
         }
-        if self.config.config["showBubble"] == true && self.config.config["language"] == "ko" {
-            if self.pose_bubble_work_done != work_done {
+        if self.config.config["showBubble"] == true
+            && self.config.config["language"] == "ko"
+            && self.manual.hold.is_none()
+        {
+            if self
+                .pose_bubble
+                .as_ref()
+                .is_none_or(|bubble| bubble["id"] != self.pose)
+                || self.pose_bubble_work_done != work_done
+            {
                 let pose = self.pose.clone();
                 self.refresh_bubble(&pose, now, false, work_done);
             } else if self.manual_bubble.is_none()
@@ -1749,12 +1932,24 @@ impl<R: Rng> Engine<R> {
                 self.refresh_bubble(&pose, now, pose == "idle", work_done);
             }
         }
+        if self
+            .popped_pose
+            .as_ref()
+            .is_some_and(|(pose, until)| pose != &self.pose || now >= *until)
+        {
+            self.popped_pose = None;
+        }
         if self.config.config["showBubble"] == true {
             self.manual_bubble
                 .as_ref()
                 .or(self.event_bubble.as_ref())
                 .map(|(v, _)| v.clone())
-                .or_else(|| self.pose_bubble.clone())
+                .or_else(|| {
+                    self.popped_pose
+                        .is_none()
+                        .then(|| self.pose_bubble.clone())
+                        .flatten()
+                })
         } else {
             None
         }
