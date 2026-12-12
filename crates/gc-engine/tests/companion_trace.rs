@@ -34,6 +34,8 @@ mod skin_controls;
 mod sleep_edges;
 #[path = "support/sleep_wake.rs"]
 mod sleep_wake;
+#[path = "support/toy_play.rs"]
+mod toy_play;
 
 fn make_cache(
     cache: &Path,

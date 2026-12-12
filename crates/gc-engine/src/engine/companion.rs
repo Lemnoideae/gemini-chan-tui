@@ -20,6 +20,7 @@ use crate::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
         idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
+        interactions::{TOY_COOLDOWN_MS, ToyPlay},
         pet_pokes::{PokeReaction, is_petting, is_working},
         quotes::{self, QuotePicker},
         routine,
@@ -96,6 +97,8 @@ pub struct Tick {
     pub pending_pose: Option<String>,
     /// Shared frames for the pending pose.
     pub pending_frame_paths: Arc<[PathBuf]>,
+    /// Selected toy and current playback/cooldown status.
+    pub toy: Value,
 }
 #[derive(Debug)]
 struct LatchedHook {
@@ -110,6 +113,13 @@ struct SleepEdgeLatch {
     pose: String,
     token: String,
     started: bool,
+}
+
+#[derive(Debug)]
+struct ToyBurst {
+    action: &'static str,
+    token: String,
+    until: f64,
 }
 
 #[derive(Debug)]
@@ -173,6 +183,9 @@ pub struct Engine<R: Rng> {
     manual: ManualControl,
     pet_pokes: LocalizedPetPokes,
     manual_poke: Option<PokeReaction>,
+    toy: ToyPlay,
+    toy_burst: Option<ToyBurst>,
+    toy_cooldown_until: f64,
     persistence: Option<ConfigPersistence>,
     presentation_state: PresentationState,
     pending_pose: Option<String>,
@@ -347,6 +360,9 @@ impl<R: Rng> Engine<R> {
             sleep_edge_sequence: 0,
             immediate_startle_until: 0.0,
             pending_startle: None,
+            toy: ToyPlay::default(),
+            toy_burst: None,
+            toy_cooldown_until: 0.0,
             clips: ClipPlayback::default(),
             clock: input.clock,
             rng,
@@ -553,7 +569,9 @@ impl<R: Rng> Engine<R> {
         let Some(action) = self.actions.iter().find(|action| action.id == id) else {
             return json!({});
         };
-        if !once || action.extra.get("oneShot") != Some(&Value::Bool(true)) {
+        let one_shot = action.extra.get("oneShot") == Some(&Value::Bool(true));
+        self.put_away_toy();
+        if !once || !one_shot {
             self.pin(id, now);
             return json!({"pinned":id,"mode":"loop"});
         }
@@ -703,6 +721,7 @@ impl<R: Rng> Engine<R> {
             "grabbedIdle"
         };
         self.work.touch(now);
+        self.clear_toy_burst(now);
         self.manual_poke = None;
         self.manual.shot = None;
         self.manual.sequence += 1;
@@ -880,6 +899,189 @@ impl<R: Rng> Engine<R> {
         self.apply_control(result, now)
     }
 
+    fn toy_quote(&mut self, key: &str) -> String {
+        let language = self.config.config["language"]
+            .as_str()
+            .unwrap_or("en")
+            .to_owned();
+        if language == "ko" {
+            let pool = l10n::korean_quotes()["toy"][key].as_array();
+            if let Some(text) = pool
+                .and_then(|pool| self.time_quote(&format!("toy:{key}"), pool))
+                .filter(|s| !s.is_empty())
+            {
+                return text;
+            }
+        }
+        l10n::t(&language, &format!("tui.toy.{key}"), &Value::Null).unwrap_or_default()
+    }
+
+    fn clear_toy_burst(&mut self, now: f64) {
+        self.toy_burst = None;
+        self.toy.resolve("busy", now);
+    }
+
+    fn finish_toy(&mut self, now: f64) {
+        if let Some(burst) = self.toy_burst.take() {
+            self.toy.finish(Some(&burst.token), now);
+            self.toy_cooldown_until = self.toy_cooldown_until.max(now + TOY_COOLDOWN_MS);
+        }
+    }
+
+    fn finish_loop_toy(&mut self, now: f64) {
+        if let Some(token) = self.current_token.as_deref() {
+            self.toy.finish(Some(token), now);
+            self.toy_cooldown_until = self.toy_cooldown_until.max(now + TOY_COOLDOWN_MS);
+            if self
+                .toy_burst
+                .as_ref()
+                .is_some_and(|burst| burst.token == token)
+            {
+                self.toy_burst = None;
+            }
+        }
+    }
+
+    fn put_away_toy(&mut self) {
+        self.toy.select(None);
+        self.toy_burst = None;
+        self.toy_cooldown_until = 0.0;
+        if self.current_source == "toy" {
+            self.manual.force_transition = true;
+        }
+    }
+
+    /// Select a toy or put it away; unknown selections are ignored.
+    pub fn set_toy(&mut self, kind: Option<&str>, now: f64) -> Value {
+        if kind.is_some_and(|kind| !matches!(kind, "feather" | "yarn")) {
+            return json!({"toy":self.toy.kind()});
+        }
+        self.toy_burst = None;
+        self.toy_cooldown_until = 0.0;
+        let (key, style, duration) = if let Some(kind) = kind {
+            if self.pose == "sleeping" {
+                self.work.touch(now);
+            }
+            if self.config.config["autoMode"] != true {
+                self.config.config["autoMode"] = json!(true);
+                self.config.config["pinned"] = Value::Null;
+                self.persist_config();
+            }
+            self.toy.select(Some(kind));
+            self.manual.force_transition = true;
+            (
+                if kind == "feather" {
+                    "selectFeather"
+                } else {
+                    "selectYarn"
+                },
+                "love",
+                3500.0,
+            )
+        } else {
+            self.put_away_toy();
+            ("putAway", "speech", 3000.0)
+        };
+        let text = self.toy_quote(key);
+        let pose = self.pose.clone();
+        self.show_manual_bubble_styled(&pose, Some(text), Some(style), now, duration);
+        json!({"toy":self.toy.kind()})
+    }
+
+    /// Project selected toy and playback state at the supplied engine clock.
+    #[must_use]
+    pub fn toy_status(&self, now: f64) -> Value {
+        json!({"kind":self.toy.kind(),"playing":self.toy_burst.is_some() && self.current_source == "toy", "cooldownRemainingMs":if self.toy_burst.is_some() { 0.0 } else { (self.toy_cooldown_until-now).max(0.0) }})
+    }
+
+    /// Explicitly approach the selected toy, refreshing injected runtime files first.
+    ///
+    /// # Errors
+    /// Returns malformed hook conversion errors.
+    pub fn play_toy(
+        &mut self,
+        now: f64,
+        background: &mut impl FnMut(&EngineFiles, f64) -> bool,
+    ) -> Result<Value, gc_core::js::TypeError> {
+        self.work.touch(now);
+        let observation = self.work.refresh(now, background)?;
+        let hook_error = self
+            .work
+            .files()
+            .hook
+            .as_ref()
+            .and_then(|h| h.get("errorUntil"))
+            .and_then(Value::as_f64)
+            .is_some_and(|until| until > now);
+        if observation.hook_work.is_some() || observation.telemetry_pose.is_some() || hook_error {
+            let text = self.toy_quote("busy");
+            let pose = self.pose.clone();
+            self.show_manual_bubble_styled(&pose, Some(text), Some("speech"), now, 3000.0);
+            return Ok(json!({"toy":self.toy.kind(),"toyBusy":true}));
+        }
+        if self.toy.kind().is_none() {
+            self.toy.select(Some("feather"));
+        }
+        if self.config.config["autoMode"] != true {
+            self.config.config["autoMode"] = json!(true);
+            self.config.config["pinned"] = Value::Null;
+            self.persist_config();
+        }
+        let language = self.config.config["language"]
+            .as_str()
+            .unwrap_or("en")
+            .to_owned();
+        let Some(reply) = self
+            .toy
+            .approach("idle", now, true, &language, &mut self.rng)
+        else {
+            return Ok(json!({"toy":self.toy.kind()}));
+        };
+        let action = reply.action;
+        let fallback = reply.text;
+        let kind = self.toy.kind().unwrap_or("feather");
+        self.manual.shot = None;
+        self.manual_poke = None;
+        let frames = self.skin_frames(action);
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "frame duration follows JS number arithmetic"
+        )]
+        let clip_ms = frames.paths.len() as f64 * frames.frame_ms;
+        self.toy_burst = Some(ToyBurst {
+            action,
+            token: self.toy.playback_token().unwrap_or_default(),
+            until: now + 5500.0_f64.max(clip_ms + 500.0),
+        });
+        self.toy_cooldown_until = self.toy_cooldown_until.max(
+            now + if kind == "feather" {
+                TOY_COOLDOWN_MS
+            } else {
+                6800.0
+            },
+        );
+        let text = if language == "ko" {
+            let text = self.toy_quote(kind);
+            if text.is_empty() {
+                self.quote(action, false, now, false)
+            } else {
+                text
+            }
+        } else if fallback.is_empty() {
+            self.quote(action, false, now, false)
+        } else {
+            fallback.to_owned()
+        };
+        self.show_manual_bubble_styled(
+            action,
+            Some(text),
+            Some("love"),
+            now,
+            6200.0_f64.max(clip_ms),
+        );
+        Ok(json!({"toy":self.toy.kind(),"toyAction":action}))
+    }
+
     /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
     pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
         if name == "cycle_skin" {
@@ -929,6 +1131,7 @@ impl<R: Rng> Engine<R> {
                 json!({"visibilityOverride":self.presentation_state.visibility_override,"characterVisible":self.presentation().character_visible})
             }
             "pin_next" | "pin_prev" => {
+                self.put_away_toy();
                 let choices: Vec<_> = self
                     .actions
                     .iter()
@@ -950,6 +1153,7 @@ impl<R: Rng> Engine<R> {
                 json!({"pinned":id})
             }
             "auto" => {
+                self.put_away_toy();
                 self.manual.shot = None;
                 self.manual_poke = None;
                 self.manual.force_transition = true;
@@ -974,9 +1178,40 @@ impl<R: Rng> Engine<R> {
                 self.show_manual_bubble("idle", Some(text), now, 3500.0);
                 json!({"auto":true})
             }
-            "pet" if self.pose == "sleeping" => self.wake_by_pet(now),
-            "pet" | "poke" => self.handle_poke(name, now),
-            "feed" => self.handle_feed(now),
+            "cycle_toy" | "play_toy" | "pet" | "poke" | "feed" => {
+                self.handle_interaction(name, now)
+            }
+            _ => json!({}),
+        }
+    }
+
+    fn handle_interaction(&mut self, name: &str, now: f64) -> Value {
+        match name {
+            "cycle_toy" => {
+                let next = match self.toy.kind() {
+                    None => Some("feather"),
+                    Some("feather") => Some("yarn"),
+                    _ => None,
+                };
+                self.set_toy(next, now)
+            }
+            "play_toy" => {
+                let background = self.background_active;
+                self.play_toy(now, &mut |_, _| background)
+                    .unwrap_or_else(|_| json!({}))
+            }
+            "pet" if self.pose == "sleeping" => {
+                self.clear_toy_burst(now);
+                self.wake_by_pet(now)
+            }
+            "pet" | "poke" => {
+                self.clear_toy_burst(now);
+                self.handle_poke(name, now)
+            }
+            "feed" => {
+                self.clear_toy_burst(now);
+                self.handle_feed(now)
+            }
             _ => json!({}),
         }
     }
@@ -1121,6 +1356,11 @@ impl<R: Rng> Engine<R> {
             && let Some(poke) = self.manual_poke.as_ref()
         {
             return Some((poke.id.into(), "poke", Some(poke.token.clone())));
+        }
+        if self.config.config["transitionMode"] == "loop-end"
+            && let Some(burst) = self.toy_burst.as_ref()
+        {
+            return Some((burst.action.into(), "toy", Some(burst.token.clone())));
         }
         let pinned = self.config.config["pinned"].as_str();
         if !should_follow_task(
@@ -1404,6 +1644,14 @@ impl<R: Rng> Engine<R> {
                 self.manual.shot = None;
                 (next, source, token) = self.immediate_target(now, &observation);
             }
+            if source == "toy"
+                && next == self.pose
+                && self.frames.paths.len() > 1
+                && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
+            {
+                self.finish_toy(now);
+                (next, source, token) = self.immediate_target(now, &observation);
+            }
             let next = if self.actions.iter().any(|action| action.id == next) {
                 next
             } else {
@@ -1445,6 +1693,7 @@ impl<R: Rng> Engine<R> {
             bubble,
             pending_pose: self.pending_pose.clone(),
             pending_frame_paths: Arc::clone(&self.pending_frames),
+            toy: self.toy_status(now),
         })
     }
     fn follows_sleep_work(&self, observation: &WorkObservation) -> bool {
@@ -1583,12 +1832,16 @@ impl<R: Rng> Engine<R> {
         if let Some(reaction) = self.pet_pokes.resolve(reaction_state, now) {
             return (reaction.id.into(), "poke", None);
         }
-        let hook = self.work.files().hook.as_ref();
-        if hook
+        if self
+            .work
+            .files()
+            .hook
+            .as_ref()
             .and_then(|h| h.get("errorUntil"))
             .and_then(Value::as_f64)
             .is_some_and(|until| until > now)
         {
+            self.clear_toy_burst(now);
             self.clips.cancel(now, &mut |_, _| {});
             return ("error".into(), "hook-error", None);
         }
@@ -1596,11 +1849,18 @@ impl<R: Rng> Engine<R> {
             return ("error".into(), "sleep-startle", None);
         }
         if observation.hook_work.is_some() {
+            self.clear_toy_burst(now);
             self.clips.cancel(now, &mut |_, _| {});
             let (pose, source) = self.target(now, observation, true);
             return (pose, source, None);
         }
-        let clip = hook.and_then(|h| {
+        if let Some(burst) = self.toy_burst.as_ref() {
+            if burst.until > now {
+                return (burst.action.into(), "toy", Some(burst.token.clone()));
+            }
+            self.finish_toy(now);
+        }
+        let clip = self.work.files().hook.as_ref().and_then(|h| {
             Some(HookClip {
                 state: h.get("state")?.as_str()?,
                 until: h.get("until")?.as_f64()?,
@@ -1626,6 +1886,9 @@ impl<R: Rng> Engine<R> {
                 );
             }
         }
+        if observation.telemetry_pose.is_some() {
+            self.clear_toy_burst(now);
+        }
         let (pose, source) = self.target(now, observation, true);
         (pose, source, None)
     }
@@ -1648,7 +1911,7 @@ impl<R: Rng> Engine<R> {
                         IdleContext {
                             now,
                             activity_at: self.work.files().last_activity,
-                            ambient_chatter: true,
+                            ambient_chatter: self.toy.kind().is_none(),
                             low_quota: false,
                             routine: &routine,
                             quota_tier: "normal",
@@ -1808,6 +2071,9 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn finish_loop_source(&mut self, now: f64) {
+        if self.current_source == "toy" {
+            self.finish_loop_toy(now);
+        }
         if self.current_source == "sleep-edge" {
             self.pending_sleep_edge = None;
         }
@@ -1850,6 +2116,9 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn preempt_loop_source(&mut self, now: f64) {
+        if self.current_source == "toy" {
+            self.finish_loop_toy(now);
+        }
         if self.current_source == "sleep-startle" {
             self.pending_startle = None;
         }
@@ -1953,14 +2222,35 @@ impl<R: Rng> Engine<R> {
         false
     }
 
-    fn advance_loop(&mut self, now: f64, observation: &WorkObservation, mut force: bool) {
+    fn prepare_loop_interactions(&mut self, now: f64, observation: &WorkObservation) {
         self.observe_loop_hooks(now, observation);
+        if observation.hook_work.is_some()
+            || observation.telemetry_pose.is_some()
+            || self.latched_error.is_some()
+        {
+            self.clear_toy_burst(now);
+        }
         if self
             .pending_startle
             .is_some_and(|(started, expiry)| !started && expiry <= now)
         {
             self.pending_startle = None;
         }
+    }
+
+    fn expire_waiting_toy(&mut self, now: f64) {
+        if self.current_source != "toy"
+            && self
+                .toy_burst
+                .as_ref()
+                .is_some_and(|burst| burst.until <= now)
+        {
+            self.toy_burst = None;
+        }
+    }
+
+    fn advance_loop(&mut self, now: f64, observation: &WorkObservation, mut force: bool) {
+        self.prepare_loop_interactions(now, observation);
         let count = self.frames.paths.len();
         let steps = if self.has_ticked { self.steps(now) } else { 0 };
         let next_index = self.index.saturating_add(steps);
@@ -1971,6 +2261,7 @@ impl<R: Rng> Engine<R> {
                 count == 0 || now - self.pose_started_at >= self.frames.frame_ms.max(450.0)
             };
         self.complete_loop_and_expire_manual(now, completed);
+        self.expire_waiting_toy(now);
         let manual = self.manual_target(observation);
         force |= self.latch_sleep_startle(now, observation, manual.is_some());
         let interrupt_edge = observation.hook_work.is_some()
@@ -1994,6 +2285,7 @@ impl<R: Rng> Engine<R> {
                 "manual-hold"
                     | "manual-oneshot"
                     | "poke"
+                    | "toy"
                     | "hook-error"
                     | "hook-oneshot"
                     | "sleep-edge"
@@ -2140,6 +2432,7 @@ impl<R: Rng> Engine<R> {
                         && self.manual.hold.is_none()
                         && self.manual.shot.is_none()
                         && self.manual_poke.is_none()
+                        && self.toy_burst.is_none()
                         && matches!(self.pose.as_str(), "idle" | "low_quota"),
                     auto_mode: self.config.config["autoMode"] == true,
                     busy_or_recovering: observation.working || observation.recovering,
