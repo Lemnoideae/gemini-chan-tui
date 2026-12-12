@@ -1,0 +1,451 @@
+{
+  "scripts": [
+    {
+      "enabled": true,
+      "fetcher": true,
+      "rows": [
+        {
+          "op": "start",
+          "now": 0,
+          "started": true,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 1,
+          "updates": 0
+        },
+        {
+          "op": "start",
+          "now": 0,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 1,
+          "updates": 0
+        },
+        {
+          "op": "refresh",
+          "now": 1,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 1,
+          "updates": 0
+        },
+        {
+          "op": "current",
+          "now": 2,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 1,
+          "updates": 0
+        },
+        {
+          "op": "complete",
+          "now": 100,
+          "value": {
+            "available": true,
+            "windows": {
+              "gemini5h": {
+                "fraction": 0.7,
+                "resetTime": null
+              }
+            }
+          },
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "gemini5h": {
+                  "fraction": 0.7,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 100,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 1,
+          "updates": 1
+        },
+        {
+          "op": "current",
+          "now": 900099,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "gemini5h": {
+                  "fraction": 0.7,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 100,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 1,
+          "updates": 1
+        },
+        {
+          "op": "current",
+          "now": 900100,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "gemini5h": {
+                  "fraction": 0.7,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 100,
+            "stale": true
+          },
+          "refreshing": false,
+          "fetches": 1,
+          "updates": 1
+        },
+        {
+          "op": "refresh",
+          "now": 900101,
+          "started": true,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "gemini5h": {
+                  "fraction": 0.7,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 100,
+            "stale": true
+          },
+          "refreshing": true,
+          "fetches": 2,
+          "updates": 1
+        },
+        {
+          "op": "reject",
+          "now": 900102,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "gemini5h": {
+                  "fraction": 0.7,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 100,
+            "stale": true
+          },
+          "refreshing": false,
+          "fetches": 2,
+          "updates": 2
+        },
+        {
+          "op": "current",
+          "now": 1200099,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "gemini5h": {
+                  "fraction": 0.7,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 100,
+            "stale": true
+          },
+          "refreshing": false,
+          "fetches": 2,
+          "updates": 2
+        },
+        {
+          "op": "current",
+          "now": 1200100,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 2,
+          "updates": 2
+        },
+        {
+          "op": "refresh",
+          "now": 1200101,
+          "started": true,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 3,
+          "updates": 2
+        },
+        {
+          "op": "complete",
+          "now": 1200102,
+          "value": {
+            "available": false,
+            "windows": {}
+          },
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 3,
+          "updates": 3
+        },
+        {
+          "op": "refresh",
+          "now": 1200103,
+          "started": true,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 4,
+          "updates": 3
+        },
+        {
+          "op": "dispose",
+          "now": 1200104,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 4,
+          "updates": 3
+        },
+        {
+          "op": "complete",
+          "now": 1200105,
+          "value": {
+            "available": true,
+            "windows": {
+              "geminiWeekly": {
+                "fraction": 0.2,
+                "resetTime": null
+              }
+            }
+          },
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "geminiWeekly": {
+                  "fraction": 0.2,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 1200105,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 4,
+          "updates": 3
+        },
+        {
+          "op": "refresh",
+          "now": 1200106,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "geminiWeekly": {
+                  "fraction": 0.2,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 1200105,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 4,
+          "updates": 3
+        },
+        {
+          "op": "start",
+          "now": 1200107,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {
+                "geminiWeekly": {
+                  "fraction": 0.2,
+                  "resetTime": null
+                }
+              }
+            },
+            "quotaUpdatedAt": 1200105,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 4,
+          "updates": 3
+        }
+      ]
+    },
+    {
+      "enabled": false,
+      "fetcher": true,
+      "rows": [
+        {
+          "op": "start",
+          "now": 0,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 0,
+          "updates": 0
+        },
+        {
+          "op": "refresh",
+          "now": 1,
+          "started": true,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": true,
+          "fetches": 1,
+          "updates": 0
+        },
+        {
+          "op": "complete",
+          "now": 2,
+          "value": {
+            "available": true,
+            "windows": {}
+          },
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {}
+            },
+            "quotaUpdatedAt": 2,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 1,
+          "updates": 1
+        },
+        {
+          "op": "dispose",
+          "now": 3,
+          "started": false,
+          "current": {
+            "quota": {
+              "available": true,
+              "windows": {}
+            },
+            "quotaUpdatedAt": 2,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 1,
+          "updates": 1
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "fetcher": false,
+      "rows": [
+        {
+          "op": "start",
+          "now": 0,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 0,
+          "updates": 0
+        },
+        {
+          "op": "refresh",
+          "now": 1,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 0,
+          "updates": 0
+        },
+        {
+          "op": "dispose",
+          "now": 2,
+          "started": false,
+          "current": {
+            "quota": null,
+            "quotaUpdatedAt": null,
+            "stale": false
+          },
+          "refreshing": false,
+          "fetches": 0,
+          "updates": 0
+        }
+      ]
+    }
+  ]
+}

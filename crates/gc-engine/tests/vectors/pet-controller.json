@@ -1,0 +1,797 @@
+{
+  "quotes": {
+    "pout": {
+      "work": [
+        "work one",
+        "work two"
+      ],
+      "idle": [
+        "idle one",
+        "idle two"
+      ]
+    },
+    "workPoke": {
+      "coding": [
+        "code one",
+        "code two"
+      ],
+      "default": [
+        "busy one",
+        "busy two"
+      ]
+    }
+  },
+  "scripts": [
+    {
+      "seed": 1,
+      "rows": [
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 0,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 1000,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 1500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 2000,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "idle one"
+          },
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 2100,
+          "language": "ko",
+          "nuzzle": true,
+          "output": null,
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "finish",
+          "token": "poke:1",
+          "state": "idle",
+          "now": 2200,
+          "output": false,
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "finish",
+          "token": "poke:2",
+          "state": "idle",
+          "now": 2300,
+          "output": true,
+          "active": null,
+          "calls": 2
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2400,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "code two"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:3",
+            "until": 7900
+          },
+          "calls": 3
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "code one"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:3",
+            "until": 7900
+          },
+          "calls": 4
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2600,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "pout_turn",
+            "reason": "work",
+            "text": "work two"
+          },
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:4",
+            "until": 8100
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 9000,
+          "language": "ja",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "コーディング中だよ、つつかないで〜。"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:5",
+            "until": 14500
+          },
+          "calls": 5
+        },
+        {
+          "op": "reset",
+          "state": "coding",
+          "now": 9001,
+          "output": null,
+          "active": null,
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "holo_panels",
+          "now": 9002,
+          "language": "zh-TW",
+          "nuzzle": false,
+          "output": {
+            "id": "sweat",
+            "text": "等等，我在排面板呢！"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:6",
+            "until": 14502
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 10000,
+          "language": "en",
+          "nuzzle": false,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:7",
+            "until": 15500
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 16001,
+          "language": "en",
+          "nuzzle": true,
+          "output": {
+            "id": "pet_nuzzle"
+          },
+          "active": {
+            "id": "pet_nuzzle",
+            "token": "poke:8",
+            "until": 21501
+          },
+          "calls": 6
+        },
+        {
+          "op": "resolve",
+          "state": "idle",
+          "now": 22000,
+          "output": null,
+          "active": null,
+          "calls": 6
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "rows": [
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 0,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 1000,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 1500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 2000,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "idle one"
+          },
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 2100,
+          "language": "ko",
+          "nuzzle": true,
+          "output": null,
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "finish",
+          "token": "poke:1",
+          "state": "idle",
+          "now": 2200,
+          "output": false,
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "finish",
+          "token": "poke:2",
+          "state": "idle",
+          "now": 2300,
+          "output": true,
+          "active": null,
+          "calls": 2
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2400,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "code two"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:3",
+            "until": 7900
+          },
+          "calls": 3
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "code one"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:3",
+            "until": 7900
+          },
+          "calls": 4
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2600,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "pout_turn",
+            "reason": "work",
+            "text": "work one"
+          },
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:4",
+            "until": 8100
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 9000,
+          "language": "ja",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "コーディング中だよ、つつかないで〜。"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:5",
+            "until": 14500
+          },
+          "calls": 5
+        },
+        {
+          "op": "reset",
+          "state": "coding",
+          "now": 9001,
+          "output": null,
+          "active": null,
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "holo_panels",
+          "now": 9002,
+          "language": "zh-TW",
+          "nuzzle": false,
+          "output": {
+            "id": "sweat",
+            "text": "等等，我在排面板呢！"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:6",
+            "until": 14502
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 10000,
+          "language": "en",
+          "nuzzle": false,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:7",
+            "until": 15500
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 16001,
+          "language": "en",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:8",
+            "until": 21501
+          },
+          "calls": 6
+        },
+        {
+          "op": "resolve",
+          "state": "idle",
+          "now": 22000,
+          "output": null,
+          "active": null,
+          "calls": 6
+        }
+      ]
+    },
+    {
+      "seed": 123456,
+      "rows": [
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 0,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 1000,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 1500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:1",
+            "until": 5500
+          },
+          "calls": 1
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 2000,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "idle two"
+          },
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 2100,
+          "language": "ko",
+          "nuzzle": true,
+          "output": null,
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "finish",
+          "token": "poke:1",
+          "state": "idle",
+          "now": 2200,
+          "output": false,
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:2",
+            "until": 7500
+          },
+          "calls": 2
+        },
+        {
+          "op": "finish",
+          "token": "poke:2",
+          "state": "idle",
+          "now": 2300,
+          "output": true,
+          "active": null,
+          "calls": 2
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2400,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "code two"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:3",
+            "until": 7900
+          },
+          "calls": 3
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2500,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "code one"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:3",
+            "until": 7900
+          },
+          "calls": 4
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 2600,
+          "language": "ko",
+          "nuzzle": true,
+          "output": {
+            "id": "pout_turn",
+            "reason": "work",
+            "text": "work one"
+          },
+          "active": {
+            "id": "pout_turn",
+            "token": "poke:4",
+            "until": 8100
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "coding",
+          "now": 9000,
+          "language": "ja",
+          "nuzzle": true,
+          "output": {
+            "id": "sweat",
+            "text": "コーディング中だよ、つつかないで〜。"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:5",
+            "until": 14500
+          },
+          "calls": 5
+        },
+        {
+          "op": "reset",
+          "state": "coding",
+          "now": 9001,
+          "output": null,
+          "active": null,
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "holo_panels",
+          "now": 9002,
+          "language": "zh-TW",
+          "nuzzle": false,
+          "output": {
+            "id": "sweat",
+            "text": "等等，我在排面板呢！"
+          },
+          "active": {
+            "id": "sweat",
+            "token": "poke:6",
+            "until": 14502
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 10000,
+          "language": "en",
+          "nuzzle": false,
+          "output": {
+            "id": "petting"
+          },
+          "active": {
+            "id": "petting",
+            "token": "poke:7",
+            "until": 15500
+          },
+          "calls": 5
+        },
+        {
+          "op": "react",
+          "state": "idle",
+          "now": 16001,
+          "language": "en",
+          "nuzzle": true,
+          "output": {
+            "id": "pet_nuzzle"
+          },
+          "active": {
+            "id": "pet_nuzzle",
+            "token": "poke:8",
+            "until": 21501
+          },
+          "calls": 6
+        },
+        {
+          "op": "resolve",
+          "state": "idle",
+          "now": 22000,
+          "output": null,
+          "active": null,
+          "calls": 6
+        }
+      ]
+    }
+  ]
+}

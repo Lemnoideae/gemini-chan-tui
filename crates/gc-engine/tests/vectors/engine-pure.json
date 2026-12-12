@@ -1,0 +1,2264 @@
+{
+  "layout": [
+    {
+      "pose": "idle",
+      "meta": null,
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 256,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "idle",
+      "meta": {
+        "width": 512,
+        "height": 256,
+        "cropKind": "wide"
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 512,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "idle",
+      "meta": {
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 256,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "idle",
+      "meta": {
+        "width": 1
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 1
+      }
+    },
+    {
+      "pose": "idle",
+      "meta": {},
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0
+      }
+    },
+    {
+      "pose": "idle",
+      "meta": {
+        "width": 0,
+        "height": null,
+        "cropKind": "other"
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 0,
+        "srcHeight": null
+      }
+    },
+    {
+      "pose": "edge_peek",
+      "meta": null,
+      "result": {
+        "align": "right",
+        "clipRightRatio": 0.2,
+        "srcWidth": 256,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "edge_peek",
+      "meta": {
+        "width": 512,
+        "height": 256,
+        "cropKind": "wide"
+      },
+      "result": {
+        "align": "right",
+        "clipRightRatio": 0.25,
+        "srcWidth": 512,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "edge_peek",
+      "meta": {
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      },
+      "result": {
+        "align": "right",
+        "clipRightRatio": 0.2,
+        "srcWidth": 256,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "edge_peek",
+      "meta": {
+        "width": 1
+      },
+      "result": {
+        "align": "right",
+        "clipRightRatio": 0.2,
+        "srcWidth": 1
+      }
+    },
+    {
+      "pose": "edge_peek",
+      "meta": {},
+      "result": {
+        "align": "right",
+        "clipRightRatio": 0.2
+      }
+    },
+    {
+      "pose": "edge_peek",
+      "meta": {
+        "width": 0,
+        "height": null,
+        "cropKind": "other"
+      },
+      "result": {
+        "align": "right",
+        "clipRightRatio": 0.2,
+        "srcWidth": 0,
+        "srcHeight": null
+      }
+    },
+    {
+      "pose": "coding",
+      "meta": null,
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 256,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "coding",
+      "meta": {
+        "width": 512,
+        "height": 256,
+        "cropKind": "wide"
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 512,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "coding",
+      "meta": {
+        "width": 256,
+        "height": 256,
+        "cropKind": "square"
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 256,
+        "srcHeight": 256
+      }
+    },
+    {
+      "pose": "coding",
+      "meta": {
+        "width": 1
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 1
+      }
+    },
+    {
+      "pose": "coding",
+      "meta": {},
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0
+      }
+    },
+    {
+      "pose": "coding",
+      "meta": {
+        "width": 0,
+        "height": null,
+        "cropKind": "other"
+      },
+      "result": {
+        "align": "center",
+        "clipRightRatio": 0,
+        "srcWidth": 0,
+        "srcHeight": null
+      }
+    }
+  ],
+  "telemetry": [
+    {
+      "hook": null,
+      "tel": null,
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {},
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": null,
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": null,
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {},
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {},
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": null,
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {},
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY "
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": null,
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {},
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY "
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "a"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": null,
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {},
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY "
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": true
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": 10,
+        "conversationId": "b"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": null,
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {},
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 9,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 10,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "idle",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY "
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": " READY ",
+        "conversation_id": "b"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "a"
+      },
+      "result": false
+    },
+    {
+      "hook": {
+        "updatedAt": "10"
+      },
+      "tel": {
+        "updatedAt": 11,
+        "agent_state": "working",
+        "conversation_id": "b"
+      },
+      "result": false
+    }
+  ],
+  "environments": [
+    {
+      "env": {},
+      "result": "halfblock"
+    },
+    {
+      "env": {
+        "HERDR_ENV": "1"
+      },
+      "result": "kitty"
+    },
+    {
+      "env": {
+        "KITTY_WINDOW_ID": "0"
+      },
+      "result": "kitty"
+    },
+    {
+      "env": {
+        "KITTY_WINDOW_ID": ""
+      },
+      "result": "halfblock"
+    },
+    {
+      "env": {
+        "TERM_PROGRAM": "Ghostty"
+      },
+      "result": "kitty"
+    },
+    {
+      "env": {
+        "TERM_PROGRAM": "WEZTERM"
+      },
+      "result": "kitty"
+    },
+    {
+      "env": {
+        "TERM_PROGRAM": "herdr"
+      },
+      "result": "kitty"
+    },
+    {
+      "env": {
+        "TERM_PROGRAM": "kitty"
+      },
+      "result": "kitty"
+    },
+    {
+      "env": {
+        "TERM_PROGRAM": "xterm"
+      },
+      "result": "halfblock"
+    }
+  ],
+  "actions": [
+    {
+      "id": "a",
+      "idleAmbient": true,
+      "group": "work"
+    },
+    {
+      "id": "b",
+      "idleAmbient": true,
+      "group": "vibe"
+    },
+    {
+      "id": "c",
+      "idleAmbient": 1
+    },
+    {
+      "id": "d",
+      "idleAmbient": true
+    }
+  ],
+  "filtered": [
+    {
+      "id": "b",
+      "idleAmbient": true,
+      "group": "vibe"
+    },
+    {
+      "id": "d",
+      "idleAmbient": true
+    }
+  ],
+  "rewards": [
+    {
+      "input": {
+        "turnId": "a",
+        "conversationId": "c",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 10000
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "completedTurnId": "a",
+        "conversationId": "c",
+        "context": {
+          "conversationId": "other",
+          "usedTokens": 26000
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "completedTurnId": "a",
+        "conversationId": "c",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 24999
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "completedTurnId": "a",
+        "conversationId": "c",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 25000
+        }
+      },
+      "result": true
+    },
+    {
+      "input": {
+        "completedTurnId": "a",
+        "conversationId": "c",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 30000
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "turnId": "b",
+        "conversationId": "c",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 30000
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "completedTurnId": "b",
+        "conversationId": "c",
+        "state": "error",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 50000
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "completedTurnId": "b",
+        "conversationId": "c",
+        "state": "done",
+        "context": {
+          "conversationId": "c",
+          "usedTokens": 50000
+        }
+      },
+      "result": true
+    },
+    {
+      "input": {
+        "turnId": "c",
+        "conversationId": "x",
+        "context": {
+          "conversationId": "x",
+          "usedTokens": 100
+        }
+      },
+      "result": false
+    },
+    {
+      "input": {
+        "completedTurnId": "c",
+        "conversationId": "y",
+        "context": {
+          "conversationId": "y",
+          "usedTokens": 20000
+        }
+      },
+      "result": false
+    }
+  ],
+  "durations": [
+    {
+      "value": null,
+      "result": 6200
+    },
+    {
+      "value": -10,
+      "result": 6200
+    },
+    {
+      "value": 0,
+      "result": 6200
+    },
+    {
+      "value": 0.5,
+      "result": 0.5
+    },
+    {
+      "value": 6200,
+      "result": 6200
+    },
+    {
+      "value": 12345,
+      "result": 12345
+    },
+    {
+      "value": "20",
+      "result": 6200
+    },
+    {
+      "value": false,
+      "result": 6200
+    },
+    {
+      "value": {},
+      "result": 6200
+    }
+  ],
+  "expired": [
+    {
+      "bubble": null,
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {},
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": null
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": "10"
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 0
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 99
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 100
+      },
+      "now": 100,
+      "result": true
+    },
+    {
+      "bubble": {
+        "expiresAt": 101
+      },
+      "now": 100,
+      "result": false
+    }
+  ]
+}

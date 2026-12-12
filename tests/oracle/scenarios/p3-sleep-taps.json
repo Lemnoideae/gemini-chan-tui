@@ -1,0 +1,14 @@
+{
+  "transitionMode":"immediate",
+  "events":[
+    {"at":1780315200000,"type":"tick"},
+    {"at":1780315500000,"type":"tick"},
+    {"at":1780315505000,"type":"tick"},
+    {"at":1780315505100,"type":"action","value":"pet"},
+    {"at":1780315505200,"type":"tick"},
+    {"at":1780315505300,"type":"action","value":"pet"},
+    {"at":1780315505400,"type":"action","value":"poke"},
+    {"at":1780315505500,"type":"tick"},
+    {"at":1780315515000,"type":"tick"}
+  ]
+}

@@ -1,0 +1,339 @@
+{
+  "rows": [
+    {
+      "surface": "desktop",
+      "day": "2026-01-01",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-01-01",
+      "scene": "morning",
+      "output": false,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "sidecar",
+      "day": "2026-01-01",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-01-01",
+      "scene": "late_night",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "wrong",
+      "day": "2026-01-01",
+      "scene": "morning",
+      "output": false,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "26-01-01",
+      "scene": "morning",
+      "output": false,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-01",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01",
+            "2026-02-01"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-02",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01",
+            "2026-02-01",
+            "2026-02-02"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-03",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01",
+            "2026-02-01",
+            "2026-02-02",
+            "2026-02-03"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-04",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01",
+            "2026-02-01",
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-05",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01",
+            "2026-02-01",
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-06",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-01-01",
+            "2026-02-01",
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-07",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-02-01",
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06",
+            "2026-02-07"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-02-08",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06",
+            "2026-02-07",
+            "2026-02-08"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    },
+    {
+      "surface": "desktop",
+      "day": "2026-01-01",
+      "scene": "morning",
+      "output": true,
+      "stored": {
+        "desktop": {
+          "morning": [
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06",
+            "2026-02-07",
+            "2026-02-08",
+            "2026-01-01"
+          ],
+          "late_night": [
+            "2026-01-01"
+          ]
+        },
+        "sidecar": {
+          "morning": [
+            "2026-01-01"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -13,12 +13,15 @@ publish = false
 anyhow = "1.0.105"
 gc-core = { path = "crates/gc-core" }
 gc-frames = { path = "crates/gc-frames" }
+jiff = "~1.0.2"
+serde = { version = "1.0.230", features = ["derive", "rc"] }
 libc = "0.2.191"
 png = "0.18.1"
 # preserve_order keeps object key order (JavaScript insertion order); float_roundtrip makes
 # parsing match JSON.parse bit for bit.
 serde_json = { version = "1.0.157", features = ["preserve_order", "float_roundtrip"] }
 tempfile = "3.27.0"
+unicode-segmentation = "=1.14.0"
 
 [workspace.lints.rust]
 future_incompatible = { level = "warn", priority = -1 }

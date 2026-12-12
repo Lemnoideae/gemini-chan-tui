@@ -1,0 +1,745 @@
+{
+  "actions": [
+    {
+      "id": "coffee",
+      "idleAmbient": true
+    },
+    {
+      "id": "wave",
+      "idleAmbient": true,
+      "video": "wave.mp4"
+    },
+    {
+      "id": "spin",
+      "idleAmbient": true,
+      "oneShot": true
+    },
+    {
+      "id": "edge_peek",
+      "idleAmbient": true
+    },
+    {
+      "id": "quota_half",
+      "idleAmbient": true,
+      "oneShot": true
+    },
+    {
+      "id": "ignored"
+    }
+  ],
+  "rows": [
+    {
+      "op": "resolve",
+      "now": 0,
+      "activity": 0,
+      "output": "idle",
+      "calls": 1,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 5999,
+      "activity": 0,
+      "output": "idle",
+      "calls": 1,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 11000,
+      "activity": 0,
+      "output": "spin",
+      "calls": 3,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 1,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 12000,
+      "activity": 0,
+      "output": "spin",
+      "calls": 3,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 1,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 30000,
+      "activity": 0,
+      "output": "wave",
+      "calls": 5,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "finish",
+      "now": 30001,
+      "id": "wave",
+      "key": 1,
+      "output": null,
+      "calls": 5,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 45000,
+      "activity": 0,
+      "output": "idle",
+      "calls": 5,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "finish-current",
+      "now": 45001,
+      "id": "spin",
+      "output": null,
+      "calls": 5,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 60000,
+      "activity": 0,
+      "low": true,
+      "output": "low_quota",
+      "calls": 6,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 71000,
+      "activity": 0,
+      "low": true,
+      "output": "low_quota",
+      "calls": 7,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 82000,
+      "activity": 0,
+      "low": true,
+      "output": "low_quota",
+      "calls": 8,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 2,
+          "video": true
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 93000,
+      "activity": 0,
+      "low": true,
+      "tier": "half",
+      "output": "coffee",
+      "calls": 11,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 300000,
+      "activity": 0,
+      "low": true,
+      "output": "sleeping",
+      "calls": 11,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 310000,
+      "activity": 310000,
+      "chatter": false,
+      "output": "idle",
+      "calls": 11,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "actions": [
+        {
+          "id": "edge_peek",
+          "idleAmbient": true
+        }
+      ],
+      "output": null,
+      "calls": 11,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 320000,
+      "activity": 310000,
+      "output": "idle",
+      "calls": 13,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 340000,
+      "activity": 310000,
+      "output": "idle",
+      "calls": 14,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "actions": [
+        {
+          "id": "spin",
+          "idleAmbient": true,
+          "oneShot": true
+        }
+      ],
+      "output": null,
+      "calls": 14,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 360000,
+      "activity": 310000,
+      "output": "spin",
+      "calls": 16,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 4,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "finish-current",
+      "now": 360001,
+      "id": "spin",
+      "output": null,
+      "calls": 17,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 4,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 380000,
+      "activity": 310000,
+      "output": "spin",
+      "calls": 19,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 5,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "finish",
+      "now": 380001,
+      "id": "spin",
+      "key": 1,
+      "output": null,
+      "calls": 19,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 5,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "actions": [],
+      "output": null,
+      "calls": 19,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 390000,
+      "activity": 310000,
+      "output": "idle",
+      "calls": 19,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        }
+      ]
+    }
+  ]
+}

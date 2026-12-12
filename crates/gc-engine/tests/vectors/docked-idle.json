@@ -1,0 +1,1315 @@
+[
+  {
+    "actions": [
+      {
+        "id": "edge_peek",
+        "idleAmbient": true,
+        "oneShot": true
+      },
+      {
+        "id": "coffee",
+        "idleAmbient": true
+      },
+      {
+        "id": "wave",
+        "idleAmbient": true,
+        "video": "wave.mp4"
+      },
+      {
+        "id": "quota_half",
+        "idleAmbient": true,
+        "oneShot": true
+      }
+    ],
+    "edgeWeight": 1,
+    "quiet": 1000,
+    "oneShotMs": null,
+    "clipTimeoutMs": null,
+    "rows": [
+      {
+        "op": "resolve",
+        "now": 0,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1000,
+        "activity": 0,
+        "docked": true,
+        "output": "edge_peek",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "finish",
+        "now": 1100,
+        "id": "edge_peek",
+        "key": 999,
+        "output": null,
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "cancel",
+        "now": 1200,
+        "output": true,
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "cancel",
+        "now": 1201,
+        "output": false,
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 2200,
+        "activity": 0,
+        "docked": true,
+        "output": "wave",
+        "calls": 2,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 2,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 20000,
+        "activity": 0,
+        "docked": true,
+        "output": "edge_peek",
+        "calls": 3,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 3,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 30000,
+        "activity": 0,
+        "docked": false,
+        "output": "wave",
+        "calls": 4,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 4,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 300000,
+        "activity": 0,
+        "docked": false,
+        "output": "sleeping",
+        "calls": 4,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 4,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "id": "edge_peek",
+        "idleAmbient": true,
+        "oneShot": true
+      }
+    ],
+    "edgeWeight": 1,
+    "quiet": 1000,
+    "oneShotMs": null,
+    "clipTimeoutMs": null,
+    "rows": [
+      {
+        "op": "resolve",
+        "now": 0,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1000,
+        "activity": 0,
+        "docked": true,
+        "output": "edge_peek",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1001,
+        "activity": 0,
+        "docked": false,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 11000,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 12000,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "finish",
+        "now": 12001,
+        "id": "edge_peek",
+        "output": null,
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 13001,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "id": "quota_half",
+        "idleAmbient": true,
+        "oneShot": true
+      }
+    ],
+    "edgeWeight": 0,
+    "quiet": 1000,
+    "oneShotMs": null,
+    "clipTimeoutMs": null,
+    "rows": [
+      {
+        "op": "resolve",
+        "now": 0,
+        "activity": 0,
+        "low": true,
+        "tier": "half",
+        "output": "low_quota",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1000,
+        "activity": 0,
+        "low": true,
+        "tier": "half",
+        "output": "low_quota",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 2000,
+        "activity": 0,
+        "low": true,
+        "tier": "half",
+        "output": "low_quota",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 3000,
+        "activity": 0,
+        "low": true,
+        "tier": "half",
+        "output": "quota_half",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": 1,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "finish",
+        "now": 3001,
+        "id": "quota_half",
+        "key": null,
+        "output": null,
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": 1,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 3002,
+        "activity": 0,
+        "low": true,
+        "tier": "normal",
+        "output": "low_quota",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": 1,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 10000,
+        "activity": 10000,
+        "chatter": false,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": 1,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 11000,
+        "activity": 10000,
+        "low": false,
+        "tier": "half",
+        "output": "quota_half",
+        "calls": 2,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": 2,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "finish",
+        "now": 11001,
+        "id": "quota_half",
+        "output": null,
+        "calls": 2,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": 2,
+            "video": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "id": "edge_peek",
+        "idleAmbient": true,
+        "oneShot": true
+      },
+      {
+        "id": "coffee",
+        "idleAmbient": true
+      },
+      {
+        "id": "wave",
+        "idleAmbient": true,
+        "video": "wave.mp4"
+      },
+      {
+        "id": "quota_half",
+        "idleAmbient": true,
+        "oneShot": true
+      }
+    ],
+    "edgeWeight": 0.55,
+    "quiet": null,
+    "oneShotMs": null,
+    "clipTimeoutMs": null,
+    "rows": [
+      {
+        "op": "resolve",
+        "now": 0,
+        "activity": 0,
+        "docked": false,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 11000,
+        "activity": 0,
+        "docked": false,
+        "output": "wave",
+        "calls": 3,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 1,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 30000,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 3,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 1,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 60000,
+        "activity": 0,
+        "docked": true,
+        "output": "coffee",
+        "calls": 7,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "finish",
+        "now": 60001,
+        "id": "wave",
+        "output": null,
+        "calls": 7,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 80000,
+        "activity": 0,
+        "docked": true,
+        "output": "wave",
+        "calls": 10,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 3,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "id": "edge_peek",
+        "idleAmbient": true,
+        "oneShot": true
+      }
+    ],
+    "edgeWeight": 1,
+    "quiet": 1000,
+    "oneShotMs": 500,
+    "clipTimeoutMs": null,
+    "rows": [
+      {
+        "op": "resolve",
+        "now": 0,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1000,
+        "activity": 0,
+        "docked": true,
+        "output": "edge_peek",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1499,
+        "activity": 0,
+        "docked": true,
+        "output": "edge_peek",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1500,
+        "activity": 0,
+        "docked": true,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": 1,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "actions": [
+      {
+        "id": "wave",
+        "idleAmbient": true,
+        "video": "wave.mp4"
+      }
+    ],
+    "edgeWeight": 0,
+    "quiet": 1000,
+    "oneShotMs": null,
+    "clipTimeoutMs": 1300,
+    "rows": [
+      {
+        "op": "resolve",
+        "now": 0,
+        "activity": 0,
+        "output": "idle",
+        "calls": 0,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 1000,
+        "activity": 0,
+        "output": "wave",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 1,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 2299,
+        "activity": 0,
+        "output": "wave",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 1,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "resolve",
+        "now": 2300,
+        "activity": 0,
+        "output": "idle",
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 1,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      },
+      {
+        "op": "finish",
+        "now": 2301,
+        "id": "wave",
+        "key": 1,
+        "output": null,
+        "calls": 1,
+        "keys": [
+          {
+            "id": "edge_peek",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "coffee",
+            "key": null,
+            "video": false
+          },
+          {
+            "id": "wave",
+            "key": 1,
+            "video": true
+          },
+          {
+            "id": "quota_half",
+            "key": null,
+            "video": false
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,576 @@
+{
+  "initial": {
+    "skin": "temp",
+    "scale": "6x",
+    "renderer": "kitty",
+    "language": "en",
+    "showBubble": true,
+    "quotaSelection": null
+  },
+  "packs": [
+    "pajamas",
+    "sun"
+  ],
+  "steps": [
+    {
+      "op": "action",
+      "value": "scale_up",
+      "result": {
+        "result": {
+          "scale": "6x"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "6x",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "2x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "action",
+      "value": "scale_down",
+      "result": {
+        "result": {
+          "scale": "5x"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "5x",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "5x",
+        "persistedSkin": "auto",
+        "effects": [
+          "schedule"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "scale_down",
+      "result": {
+        "result": {
+          "scale": "4x"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "4x",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "schedule"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "cycle_scale",
+      "result": {
+        "result": {
+          "scale": "5x"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "5x",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "5x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "set_scale_auto",
+      "result": {
+        "result": {
+          "scale": "auto"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "auto",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "auto",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "scale_down",
+      "result": {
+        "result": {
+          "scale": "auto"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "auto",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "auto",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "action",
+      "value": "set_scale_4x",
+      "result": {
+        "result": {
+          "scale": "4x"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "4x",
+          "renderer": "kitty",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "toggle_renderer",
+      "result": {
+        "result": {
+          "rendererChanged": true,
+          "renderer": "halfblock"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "skin",
+      "value": "unknown",
+      "result": {
+        "result": {
+          "skin": "temp"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "skin",
+      "value": "Bad!",
+      "result": {
+        "result": {
+          "skin": "temp"
+        },
+        "config": {
+          "skin": "temp",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "skin",
+      "value": "pajamas",
+      "result": {
+        "result": {
+          "skin": "pajamas"
+        },
+        "config": {
+          "skin": "pajamas",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "pajamas",
+        "effects": [
+          "skin",
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "cycle_skin",
+      "result": {
+        "result": {
+          "skin": "sun"
+        },
+        "config": {
+          "skin": "sun",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "sun",
+        "effects": [
+          "skin",
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "cycle_skin",
+      "result": {
+        "result": {
+          "skin": "auto"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "skin",
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "language",
+      "value": "invalid",
+      "result": {
+        "result": {
+          "language": "en"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "language",
+      "value": "ko",
+      "result": {
+        "result": {
+          "language": "ko"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "ko",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "cycle_language",
+      "result": {
+        "result": {
+          "language": "en"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": true,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "action",
+      "value": "toggle_bubbles",
+      "result": {
+        "result": {
+          "showBubble": false
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "quota",
+      "value": "not-present",
+      "result": {
+        "result": {
+          "quotaSelection": null
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "quota",
+      "value": "gemini:weekly",
+      "result": {
+        "result": {
+          "quotaSelection": "gemini:weekly"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": "gemini:weekly"
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "available",
+      "value": [
+        "custom:z",
+        "claude:5h",
+        "gemini:weekly"
+      ],
+      "result": {
+        "result": null,
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": "gemini:weekly"
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "quota",
+      "value": "custom:z",
+      "result": {
+        "result": {
+          "quotaSelection": "custom:z"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": "custom:z"
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "cycleQuota",
+      "value": 1,
+      "result": {
+        "result": {
+          "quotaSelection": null
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "cycleQuota",
+      "value": -1,
+      "result": {
+        "result": {
+          "quotaSelection": "custom:z"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": "custom:z"
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "available",
+      "value": [],
+      "result": {
+        "result": null,
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": "custom:z"
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": []
+      }
+    },
+    {
+      "op": "cycleQuota",
+      "value": 1,
+      "result": {
+        "result": {
+          "quotaSelection": "gemini:weekly"
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": "gemini:weekly"
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    },
+    {
+      "op": "quota",
+      "value": null,
+      "result": {
+        "result": {
+          "quotaSelection": null
+        },
+        "config": {
+          "skin": "auto",
+          "scale": "4x",
+          "renderer": "halfblock",
+          "language": "en",
+          "showBubble": false,
+          "quotaSelection": null
+        },
+        "persistedScale": "4x",
+        "persistedSkin": "auto",
+        "effects": [
+          "persist"
+        ]
+      }
+    }
+  ]
+}

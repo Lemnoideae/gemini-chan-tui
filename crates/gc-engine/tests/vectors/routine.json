@@ -1,0 +1,2995 @@
+{
+  "routines": [
+    {
+      "ms": 1704067200000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-01-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2023-12-31"
+      }
+    },
+    {
+      "ms": 1709179140000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-02-29",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-02-28"
+      }
+    },
+    {
+      "ms": 1709179200000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-02-29",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717200000000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717200900000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717201800000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717202700000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717203600000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717204500000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717205400000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717206300000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717207200000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717208100000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717209000000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717209900000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717210800000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717211700000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717212600000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717213500000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-05-31"
+      }
+    },
+    {
+      "ms": 1717214400000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717215300000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717216200000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717217100000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717218000000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717218900000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717219800000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717220700000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717221600000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717222500000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717223400000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717224300000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717225200000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717226100000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717227000000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717227900000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717228800000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717229700000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717230600000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717231500000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717232400000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717233300000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717234200000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717235100000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717236000000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717236900000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717237800000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717238700000,
+      "value": {
+        "slot": "morning",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "morning",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717239600000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717240500000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717241400000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717242300000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717243200000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717244100000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717245000000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717245900000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717246800000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717247700000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717248600000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717249500000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717250400000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": true,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717251300000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717252200000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717253100000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717254000000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717254900000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717255800000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717256700000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717257600000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717258500000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717259400000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717260300000,
+      "value": {
+        "slot": "daytime",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717261200000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717262100000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717263000000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717263900000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717264800000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717265700000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717266600000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717267500000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717268400000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717269300000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717270200000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717271100000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717272000000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717272900000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717273800000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717274700000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717275600000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717276500000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717277400000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717278300000,
+      "value": {
+        "slot": "evening",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": null,
+        "greetingDateKey": null
+      }
+    },
+    {
+      "ms": 1717279200000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717280100000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717281000000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717281900000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717282800000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717283700000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717284600000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1717285500000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2024-06-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-06-01"
+      }
+    },
+    {
+      "ms": 1735689600000,
+      "value": {
+        "slot": "late_night",
+        "isNoonWindow": false,
+        "localDateKey": "2025-01-01",
+        "festival": null,
+        "greetingScene": "late_night",
+        "greetingDateKey": "2024-12-31"
+      }
+    }
+  ],
+  "ids": [
+    "idle",
+    "coffee",
+    "morning_stretch",
+    "noon_wrist_stretch",
+    "edge_peek",
+    "quota_half",
+    "pet_nuzzle",
+    "spin",
+    "wave",
+    "bedtime_blanket",
+    "evening_lamp",
+    "music",
+    "reading"
+  ],
+  "picks": [
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "music",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 0,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "morning_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "music",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "music",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "music",
+      "calls": 1
+    },
+    {
+      "hour": 8,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "music",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "music",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 12,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "quota_half",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "noon_wrist_stretch",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "spin",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 0,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "edge_peek",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 1,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "evening_lamp",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "wave",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 42,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "bedtime_blanket",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": false,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "half",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": null,
+      "result": "reading",
+      "calls": 1
+    },
+    {
+      "hour": 18,
+      "seed": 3735928559,
+      "nearEdge": true,
+      "quotaTier": "normal",
+      "lastActionId": "coffee",
+      "result": "reading",
+      "calls": 1
+    }
+  ],
+  "edges": [
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": "bedtime_blanket"
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": "wake_peek"
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": "wake_peek"
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 0,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": "bedtime_blanket"
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": "morning_stretch"
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": "wake_peek"
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 8,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": "bedtime_blanket"
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "idle",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": "wake_peek"
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": "wake_peek"
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "idle",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": false,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "bedtime_blanket",
+        "morning_stretch",
+        "wake_peek"
+      ],
+      "result": null
+    },
+    {
+      "hour": 12,
+      "prev": "sleeping",
+      "next": "sleeping",
+      "work": true,
+      "ids": [
+        "wake_peek"
+      ],
+      "result": null
+    }
+  ]
+}

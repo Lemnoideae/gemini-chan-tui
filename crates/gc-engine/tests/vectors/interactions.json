@@ -1,0 +1,303 @@
+{
+  "taps": [
+    {
+      "now": 0,
+      "output": false
+    },
+    {
+      "now": 400,
+      "output": true
+    },
+    {
+      "now": 800,
+      "output": false
+    },
+    {
+      "now": 1201,
+      "output": false
+    },
+    {
+      "now": 1100,
+      "output": false
+    },
+    {
+      "now": 1200,
+      "output": true
+    },
+    {
+      "now": 1500,
+      "output": false
+    },
+    {
+      "reset": true,
+      "output": null
+    },
+    {
+      "now": 1501,
+      "output": false
+    }
+  ],
+  "toys": [
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 0,
+      "output": null,
+      "selectedKind": null,
+      "burst": 0,
+      "activeToken": null,
+      "calls": 0
+    },
+    {
+      "op": "select",
+      "kind": "feather",
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 0,
+      "activeToken": null,
+      "calls": 0
+    },
+    {
+      "op": "approach",
+      "state": "coding",
+      "now": 0,
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 0,
+      "activeToken": null,
+      "calls": 0
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 0,
+      "output": {
+        "action": "spin",
+        "text": "Ooh! Catch it!"
+      },
+      "selectedKind": "feather",
+      "burst": 1,
+      "activeToken": "toy:1",
+      "calls": 1
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 4000,
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 1,
+      "activeToken": "toy:1",
+      "calls": 1
+    },
+    {
+      "op": "finish",
+      "token": "toy:99",
+      "now": 4100,
+      "output": false,
+      "selectedKind": "feather",
+      "burst": 1,
+      "activeToken": "toy:1",
+      "calls": 1
+    },
+    {
+      "op": "finish",
+      "token": "toy:1",
+      "now": 4200,
+      "output": true,
+      "selectedKind": "feather",
+      "burst": 1,
+      "activeToken": null,
+      "calls": 1
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 7399,
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 1,
+      "activeToken": null,
+      "calls": 1
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 7400,
+      "output": {
+        "action": "proud",
+        "text": ""
+      },
+      "selectedKind": "feather",
+      "burst": 2,
+      "activeToken": "toy:2",
+      "calls": 2
+    },
+    {
+      "op": "resolve",
+      "state": "idle",
+      "now": 12900,
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 2,
+      "activeToken": null,
+      "calls": 2
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 13000,
+      "manual": true,
+      "language": "ja",
+      "output": {
+        "action": "magic",
+        "text": "やった、キャッチ！"
+      },
+      "selectedKind": "feather",
+      "burst": 3,
+      "activeToken": "toy:3",
+      "calls": 3
+    },
+    {
+      "op": "select",
+      "kind": "invalid",
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 3,
+      "activeToken": "toy:3",
+      "calls": 3
+    },
+    {
+      "op": "select",
+      "kind": "yarn",
+      "output": null,
+      "selectedKind": "yarn",
+      "burst": 3,
+      "activeToken": null,
+      "calls": 3
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 14000,
+      "language": "zh",
+      "output": {
+        "action": "spin",
+        "text": ""
+      },
+      "selectedKind": "yarn",
+      "burst": 4,
+      "activeToken": "toy:4",
+      "calls": 4
+    },
+    {
+      "op": "resolve",
+      "state": "coding",
+      "now": 14001,
+      "output": null,
+      "selectedKind": "yarn",
+      "burst": 4,
+      "activeToken": null,
+      "calls": 4
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 20799,
+      "output": null,
+      "selectedKind": "yarn",
+      "burst": 4,
+      "activeToken": null,
+      "calls": 4
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 20800,
+      "language": "zh-TW",
+      "output": {
+        "action": "running",
+        "text": ""
+      },
+      "selectedKind": "yarn",
+      "burst": 5,
+      "activeToken": "toy:5",
+      "calls": 5
+    },
+    {
+      "op": "finish",
+      "token": "toy:4",
+      "now": 21000,
+      "output": false,
+      "selectedKind": "yarn",
+      "burst": 5,
+      "activeToken": "toy:5",
+      "calls": 5
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 27600,
+      "language": "zh-TW",
+      "output": {
+        "action": "spin",
+        "text": ""
+      },
+      "selectedKind": "yarn",
+      "burst": 6,
+      "activeToken": "toy:6",
+      "calls": 6
+    },
+    {
+      "op": "select",
+      "kind": null,
+      "output": null,
+      "selectedKind": null,
+      "burst": 6,
+      "activeToken": null,
+      "calls": 6
+    },
+    {
+      "op": "resolve",
+      "state": "idle",
+      "now": 30000,
+      "output": null,
+      "selectedKind": null,
+      "burst": 6,
+      "activeToken": null,
+      "calls": 6
+    },
+    {
+      "op": "finish",
+      "now": 30000,
+      "output": false,
+      "selectedKind": null,
+      "burst": 6,
+      "activeToken": null,
+      "calls": 6
+    },
+    {
+      "op": "select",
+      "kind": "feather",
+      "output": null,
+      "selectedKind": "feather",
+      "burst": 6,
+      "activeToken": null,
+      "calls": 6
+    },
+    {
+      "op": "approach",
+      "state": "idle",
+      "now": 40000,
+      "language": "unknown",
+      "output": {
+        "action": "running",
+        "text": "Ooh! Catch it!"
+      },
+      "selectedKind": "feather",
+      "burst": 7,
+      "activeToken": "toy:7",
+      "calls": 7
+    }
+  ]
+}
