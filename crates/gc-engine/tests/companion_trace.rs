@@ -32,6 +32,8 @@ mod manual_pose_cases;
 mod skin_controls;
 #[path = "support/sleep_edges.rs"]
 mod sleep_edges;
+#[path = "support/sleep_wake.rs"]
+mod sleep_wake;
 
 fn make_cache(
     cache: &Path,
