@@ -26,6 +26,8 @@ mod language_controls;
 mod loop_hook_cases;
 #[path = "support/manual_pose_cases.rs"]
 mod manual_pose_cases;
+#[path = "support/skin_controls.rs"]
+mod skin_controls;
 
 fn make_cache(
     cache: &Path,

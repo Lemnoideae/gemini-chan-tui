@@ -28,6 +28,7 @@ use crate::{
 use gc_frames::{
     actions::{ActionDef, load_actions},
     resolve::{ResolvedFrames, resolve_action_frames},
+    skins::{SkinPack, discover_skin_packs},
 };
 use serde_json::{Value, json};
 use std::{
@@ -133,6 +134,8 @@ pub struct Engine<R: Rng> {
     actions: Vec<ActionDef>,
     plugin: PathBuf,
     cache: PathBuf,
+    skin_packs: Vec<SkinPack>,
+    active_skin: String,
     work: WorkPipeline,
     idle: IdleCycle,
     hook_one_shots: HookOneShots,
@@ -202,18 +205,90 @@ fn resolve(actions: &[ActionDef], pose: &str, plugin: &Path, cache: &Path) -> Re
         None,
     )
 }
+fn active_skin_id<'a>(
+    selection: &str,
+    routine: &routine::Routine,
+    packs: &'a [SkinPack],
+) -> &'a str {
+    if selection != "auto" {
+        return packs
+            .iter()
+            .find(|pack| pack.id == selection)
+            .map_or("default", |pack| pack.id.as_str());
+    }
+    let mut ordered = packs.iter().collect::<Vec<_>>();
+    ordered.sort_by_key(|pack| std::cmp::Reverse(pack.priority));
+    let day = routine.local_date_key.get(5..).unwrap_or("");
+    let calendar_match = |pack: &&SkinPack| {
+        let festivals = pack.auto_trigger.as_ref().and_then(|v| v.get("festivals"));
+        if let Some(festival) = routine.festival
+            && festivals
+                .and_then(Value::as_array)
+                .is_some_and(|arr| arr.iter().any(|v| v == festival))
+        {
+            return true;
+        }
+        if festivals.is_some() {
+            return false;
+        }
+        let Some(calendar) = &pack.calendar else {
+            return false;
+        };
+        let start = calendar["start"].as_str().unwrap_or("");
+        let end = calendar["end"].as_str().unwrap_or("");
+        if start <= end {
+            start <= day && day <= end
+        } else {
+            day >= start || day <= end
+        }
+    };
+    ordered
+        .iter()
+        .find(|pack| calendar_match(pack))
+        .or_else(|| {
+            ordered.iter().find(|pack| {
+                match pack
+                    .auto_trigger
+                    .as_ref()
+                    .and_then(|v| v.get("routineSlots"))
+                {
+                    Some(slots) => slots
+                        .as_array()
+                        .is_some_and(|slots| slots.iter().any(|v| v == routine.slot)),
+                    None => pack.period.as_deref() == Some(routine.slot),
+                }
+            })
+        })
+        .map_or("default", |pack| pack.id.as_str())
+}
+
 impl<R: Rng> Engine<R> {
     /// Initialize catalog, configuration, input readers and first frame.
     ///
     /// # Errors
     /// Returns an error if the catalog is unavailable or requested mode is unsupported.
     pub fn new(input: EngineOptions, rng: R) -> Result<Self, Box<dyn std::error::Error>> {
+        let user = input
+            .files
+            .hook
+            .parent()
+            .unwrap_or(Path::new(""))
+            .join("packs/skins");
+        Self::new_with_skin_dir(input, rng, Some(&user))
+    }
+
+    /// Initialize with an explicitly selected user-pack directory, or no user packs.
+    ///
+    /// # Errors
+    /// Returns an error if the catalog is unavailable.
+    pub fn new_with_skin_dir(
+        input: EngineOptions,
+        rng: R,
+        user_dir: Option<&Path>,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
         let actions = load_actions(&input.plugin)?;
         let ids: Vec<_> = actions.iter().map(|a| a.id.clone()).collect();
         let config = initial_config(&input.saved, &input.options, &input.environment, &ids);
-        if config.config["skin"] != "default" {
-            return Err("provisional engine supports only default skin".into());
-        }
         let ambient: Vec<_> = actions
             .iter()
             .filter(|a| {
@@ -228,12 +303,20 @@ impl<R: Rng> Engine<R> {
             })
             .collect();
         let frames = resolve(&actions, "idle", &input.plugin, &input.cache);
+        let bundled = input.plugin.join("assets/skins");
+        let skin_packs = if let Some(user) = user_dir {
+            discover_skin_packs(&[&bundled, user])
+        } else {
+            discover_skin_packs(&[&bundled])
+        };
         let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
         let mut engine = Self {
             config,
             actions,
             plugin: input.plugin,
             cache: input.cache,
+            skin_packs,
+            active_skin: "default".to_owned(),
             work: WorkPipeline::new(input.files, input.now, FastSchedulerConfig::default()),
             idle: IdleCycle::new(&ambient),
             hook_one_shots: HookOneShots::default(),
@@ -297,6 +380,81 @@ impl<R: Rng> Engine<R> {
         }
         Ok(engine)
     }
+    fn skin_frames(&self, pose: &str) -> ResolvedFrames {
+        resolve_action_frames(
+            self.actions.iter().find(|action| action.id == pose),
+            &self.plugin,
+            Some(&self.cache),
+            self.skin_packs
+                .iter()
+                .find(|pack| pack.id == self.active_skin),
+        )
+    }
+
+    fn apply_active_skin(&mut self, now: f64) {
+        let selection = self.config.config["skin"].as_str().unwrap_or("auto");
+        let next = active_skin_id(
+            selection,
+            &routine::evaluate(self.clock.at(now)),
+            &self.skin_packs,
+        )
+        .to_owned();
+        if next == self.active_skin {
+            return;
+        }
+        self.active_skin = next;
+        self.frames = self.skin_frames(&self.pose);
+        self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
+        if let Some(pose) = self.pending_pose.as_deref() {
+            self.pending_frames = Arc::from(self.skin_frames(pose).paths);
+        }
+    }
+
+    /// Current resolved skin, distinct from the configured selection.
+    #[must_use]
+    pub fn active_skin(&self) -> &str {
+        &self.active_skin
+    }
+
+    /// Available default and discovered skin descriptors in cycling order.
+    #[must_use]
+    pub fn available_skins(&self) -> Vec<Value> {
+        let mut result = vec![json!({"id":"default","name":"Default"})];
+        result.extend(self.skin_packs.iter().map(|pack| {
+            let mut value = json!({"id":pack.id,"name":pack.name});
+            if let Some(names) = &pack.names {
+                value["names"] = names.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
+            }
+            value
+        }));
+        result
+    }
+
+    /// Return deduplicated active-skin first frame paths in action order.
+    #[must_use]
+    pub fn get_first_frame_paths(&self) -> Vec<PathBuf> {
+        let mut seen = std::collections::HashSet::new();
+        self.actions
+            .iter()
+            .filter_map(|action| self.skin_frames(&action.id).paths.into_iter().next())
+            .filter(|path| seen.insert(path.clone()))
+            .collect()
+    }
+
+    /// Set a skin selection and apply it immediately when valid.
+    pub fn set_skin(&mut self, selection: &str, now: f64) -> Value {
+        let ids = self
+            .skin_packs
+            .iter()
+            .map(|pack| pack.id.clone())
+            .collect::<Vec<_>>();
+        let result = controls::set_skin(&mut self.config, selection, &ids);
+        if result.apply_skin {
+            self.apply_active_skin(now);
+        }
+        self.apply_control(result, now)
+    }
+
     fn persist_config(&mut self) {
         if let Some(persistence) = self.persistence.as_mut() {
             let _ = persistence.persist(&self.config, &mut self.rng);
@@ -368,7 +526,7 @@ impl<R: Rng> Engine<R> {
             self.pin(id, now);
             return json!({"pinned":id,"mode":"loop"});
         }
-        let frames = resolve(&self.actions, id, &self.plugin, &self.cache);
+        let frames = self.skin_frames(id);
         #[expect(
             clippy::cast_precision_loss,
             reason = "frame duration follows JS number arithmetic"
@@ -517,8 +675,31 @@ impl<R: Rng> Engine<R> {
         result.value
     }
 
+    fn cycle_skin(&mut self, now: f64) -> Value {
+        let ids = self
+            .skin_packs
+            .iter()
+            .map(|pack| pack.id.clone())
+            .collect::<Vec<_>>();
+        let result = controls::cycle_skin(&mut self.config, &ids);
+        let selection = result.value["skin"].as_str().unwrap_or("auto").to_owned();
+        let value = self.set_skin(&selection, now);
+        let selected = self
+            .available_skins()
+            .into_iter()
+            .find(|skin| skin["id"] == selection)
+            .unwrap_or_else(|| json!({"id":selection,"name":selection}));
+        let language = self.config.config["language"].as_str().unwrap_or("en");
+        let label = l10n::skin_label(language, &selected).unwrap_or_default();
+        self.show_manual_bubble_styled("idle", Some(label), Some("speech"), now, 3000.0);
+        value
+    }
+
     /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
     pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
+        if name == "cycle_skin" {
+            return self.cycle_skin(now);
+        }
         self.work.touch(now);
         match name {
             "scale_up" | "scale_down" | "cycle_scale" | "set_scale_auto" | "set_scale_1x"
@@ -653,7 +834,7 @@ impl<R: Rng> Engine<R> {
                     .as_ref()
                     .filter(|r| Some(&r.token) != self.current_token.as_ref())
                 {
-                    let frames = resolve(&self.actions, reaction.id, &self.plugin, &self.cache);
+                    let frames = self.skin_frames(reaction.id);
                     #[expect(
                         clippy::cast_precision_loss,
                         reason = "frame duration follows JS number arithmetic"
@@ -675,7 +856,7 @@ impl<R: Rng> Engine<R> {
 
     fn handle_feed(&mut self, now: f64) -> Value {
         self.manual_poke = None;
-        let frames = resolve(&self.actions, "eat_tokens", &self.plugin, &self.cache);
+        let frames = self.skin_frames("eat_tokens");
         #[expect(
             clippy::cast_precision_loss,
             reason = "frame duration follows JS number arithmetic"
@@ -935,8 +1116,11 @@ impl<R: Rng> Engine<R> {
         now: f64,
         background: &mut impl FnMut(&EngineFiles, f64) -> bool,
     ) -> Result<Tick, gc_core::js::TypeError> {
-        let observation = self.work.refresh(now, background)?;
         let loop_mode = self.config.config["transitionMode"] == "loop-end";
+        if !loop_mode {
+            self.apply_active_skin(now);
+        }
+        let observation = self.work.refresh(now, background)?;
         let force_background = observation.background_active && !self.background_active;
         self.background_active = observation.background_active;
         let force_cancel = self.current_source == "hook-work"
@@ -1003,6 +1187,8 @@ impl<R: Rng> Engine<R> {
             };
         }
         let bubble = self.update_bubbles(now, &observation);
+        // JS clamps the stored cursor after loop-end skin changes and before projection.
+        self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
         Ok(Tick {
             at: now,
             pose: self.pose.clone(),
@@ -1159,7 +1345,7 @@ impl<R: Rng> Engine<R> {
         let previous = self.pose.clone();
         self.pose = next;
         self.current_source = source;
-        self.frames = resolve(&self.actions, &self.pose, &self.plugin, &self.cache);
+        self.frames = self.skin_frames(&self.pose);
         self.index = 0;
         self.advanced_at = now;
         self.pose_started_at = now;
@@ -1362,6 +1548,7 @@ impl<R: Rng> Engine<R> {
         self.observe_loop_hooks(now, observation);
         let count = self.frames.paths.len();
         let steps = if self.has_ticked { self.steps(now) } else { 0 };
+        let next_index = self.index.saturating_add(steps);
         let completed = self.has_ticked
             && if count > 1 {
                 self.index.saturating_add(steps) >= count
@@ -1375,6 +1562,9 @@ impl<R: Rng> Engine<R> {
                 self.current_source,
                 "manual-oneshot" | "poke" | "hook-error" | "hook-oneshot"
             );
+        if !playing_special {
+            self.apply_active_skin(now);
+        }
         let manual = self.manual_target(observation);
         let (target, source, token) = if let Some(manual) = manual.as_ref() {
             manual.clone()
@@ -1398,8 +1588,7 @@ impl<R: Rng> Engine<R> {
         let commit = manual_changed || (can_commit && (!playing_special || force));
         if manual.is_none() && !commit && target != self.pose {
             if self.pending_pose.as_deref() != Some(&target) {
-                self.pending_frames =
-                    Arc::from(resolve(&self.actions, &target, &self.plugin, &self.cache).paths);
+                self.pending_frames = Arc::from(self.skin_frames(&target).paths);
                 self.pending_pose = Some(target.clone());
             }
         } else {
@@ -1446,10 +1635,35 @@ impl<R: Rng> Engine<R> {
                 self.advanced_at = now;
                 self.pose_started_at = now;
             }
-            self.advance_cursor(now, steps, completed);
+            self.advance_loop_cursor(now, count, next_index, steps, completed);
         }
         self.has_ticked = true;
     }
+    fn advance_loop_cursor(
+        &mut self,
+        now: f64,
+        count: usize,
+        next_index: usize,
+        steps: usize,
+        completed: bool,
+    ) {
+        if steps > 0 && count > 1 {
+            self.index = next_index % count;
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "frame steps follow JS number arithmetic"
+            )]
+            let elapsed_frames = steps as f64;
+            self.advanced_at = if now - self.advanced_at > 1000.0 {
+                now
+            } else {
+                self.advanced_at + elapsed_frames * self.frames.frame_ms
+            };
+        } else if completed && count <= 1 {
+            self.pose_started_at = now;
+        }
+    }
+
     fn update_bubbles(&mut self, now: f64, observation: &WorkObservation) -> Option<Value> {
         let work_done = is_stop_completion_pose(&self.pose, self.current_source);
         if work_done
@@ -1544,6 +1758,131 @@ impl<R: Rng> Engine<R> {
         } else {
             None
         }
+    }
+}
+
+#[cfg(all(test, feature = "oracle"))]
+mod skin_priority_tests {
+    use super::{SkinPack, active_skin_id, routine};
+    use serde_json::{Value, json};
+    use std::collections::BTreeMap;
+
+    fn pack(
+        id: &str,
+        priority: i64,
+        calendar: Option<Value>,
+        trigger: Option<Value>,
+        period: Option<&str>,
+    ) -> SkinPack {
+        SkinPack {
+            id: id.into(),
+            name: id.into(),
+            names: None,
+            actions: Vec::new(),
+            auto_trigger: trigger,
+            calendar,
+            period: period.map(str::to_owned),
+            priority,
+            files: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn festival_calendar_and_empty_triggers_match_pinned_js() {
+        // See priority-probe.mjs: these outputs are generated by the pinned resolver.
+        let packs = vec![
+            pack(
+                "calendar",
+                10,
+                Some(json!({"start":"01-01","end":"01-02"})),
+                None,
+                None,
+            ),
+            pack(
+                "fest",
+                20,
+                None,
+                Some(json!({"festivals":["holiday"]})),
+                None,
+            ),
+            pack(
+                "blocked",
+                99,
+                Some(json!({"start":"01-01","end":"01-02"})),
+                Some(json!({"festivals":[]})),
+                None,
+            ),
+            pack(
+                "empty",
+                90,
+                None,
+                Some(json!({"routineSlots":[]})),
+                Some("daytime"),
+            ),
+            pack("day", 5, None, None, Some("daytime")),
+        ];
+        let mut r = routine::Routine {
+            slot: "daytime",
+            is_noon_window: false,
+            local_date_key: "2024-01-01".into(),
+            festival: Some("holiday"),
+            greeting_scene: None,
+            greeting_date_key: None,
+        };
+        assert_eq!(active_skin_id("auto", &r, &packs), "fest");
+        r.festival = None;
+        assert_eq!(active_skin_id("auto", &r, &packs), "calendar");
+        r.local_date_key = "2024-02-01".into();
+        assert_eq!(active_skin_id("auto", &r, &packs), "day");
+    }
+
+    #[test]
+    fn cycle_skin_does_not_touch_activity() -> Result<(), Box<dyn std::error::Error>> {
+        use super::{Engine, EngineFilePaths, EngineOptions, LocalClock};
+        use crate::random::Mulberry32;
+        let root = std::env::temp_dir().join(format!("gc-skin-activity-{}", std::process::id()));
+        let plugin = root.join("plugin");
+        let catalog = plugin.join("sidecars/gemini_chan/actions.json");
+        std::fs::create_dir_all(catalog.parent().ok_or("catalog parent")?)?;
+        std::fs::write(&catalog, r#"[{"id":"idle","frames":["idle.png"]}]"#)?;
+        let mut engine = Engine::new_with_skin_dir(
+            EngineOptions {
+                plugin,
+                cache: root.join("cache"),
+                files: EngineFilePaths {
+                    hook: root.join("state.json"),
+                    active_conversation: root.join("active.json"),
+                    telemetry: root.join("telemetry.json"),
+                    quota_snapshot: None,
+                    hint: root.join("hint.json"),
+                },
+                custom_quotes: None,
+                config_output: None,
+                saved: json!({}),
+                options: json!({"skin":"default","language":"en"}),
+                environment: json!({}),
+                now: 1000.0,
+                clock: LocalClock::new(jiff::tz::TimeZone::UTC),
+            },
+            Mulberry32::new(1),
+            None,
+        )?;
+        let before = engine.work.files().last_activity;
+        engine.handle_action("cycle_skin", 2000.0);
+        assert_eq!(engine.work.files().last_activity, before);
+        engine.handle_action("auto", 3000.0);
+        assert_eq!(engine.work.files().last_activity, 3000.0);
+        // JS floors an empty frame list to cursor zero, and stores it for the next tick.
+        engine.frames.paths.clear();
+        engine.index = 10;
+        let empty = engine.tick(3000.0, &mut |_, _| false)?;
+        assert_eq!(
+            (empty.frame_count, empty.frame_index, empty.frame),
+            (0, 0, None)
+        );
+        assert_eq!(engine.index, 0);
+        std::fs::remove_dir_all(root)?;
+        Ok(())
     }
 }
 
