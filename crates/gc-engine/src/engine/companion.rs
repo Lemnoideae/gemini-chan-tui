@@ -14,7 +14,7 @@ use crate::{
     l10n::{
         self,
         pet_pokes::{LocalizedPetPokes, LocalizedPokeContext},
-        player_name::format_player_dialogue,
+        player_name::{format_player_dialogue, sanitize_player_name},
     },
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
@@ -160,11 +160,13 @@ pub struct Engine<R: Rng> {
     presentation_state: PresentationState,
     pending_pose: Option<String>,
     pending_frames: Arc<[PathBuf]>,
-    quote_book: Value,
+    // Frozen raw plugin assets; custom reload invalidates only derived books and pickers.
+    builtin_quote_bytes: [Option<Box<[u8]>>; 4],
+    quote_books: HashMap<String, Value>,
     custom_quotes_path: Option<PathBuf>,
     custom_quotes_fp: FingerprintCache,
     custom_quotes: Value,
-    picker: QuotePicker,
+    pickers: HashMap<String, QuotePicker>,
     time_quotes: HashMap<String, String>,
     pose_bubble: Option<Value>,
     pose_bubble_work_done: bool,
@@ -174,6 +176,20 @@ pub struct Engine<R: Rng> {
     bubbles: EventBubbles,
     greeting: DailyGreeting,
 }
+fn snapshot_builtin_quotes(plugin: &Path) -> [Option<Box<[u8]>>; 4] {
+    [
+        "quotes.json",
+        "quotes-ja.json",
+        "quotes-zh.json",
+        "quotes-zh-TW.json",
+    ]
+    .map(|name| {
+        std::fs::read(plugin.join("sidecars/gemini_chan").join(name))
+            .ok()
+            .map(Vec::into_boxed_slice)
+    })
+}
+
 fn is_stop_completion_pose(pose: &str, source: &str) -> bool {
     source == "hook-oneshot" && matches!(pose, "proud" | "spin")
 }
@@ -195,8 +211,8 @@ impl<R: Rng> Engine<R> {
         let actions = load_actions(&input.plugin)?;
         let ids: Vec<_> = actions.iter().map(|a| a.id.clone()).collect();
         let config = initial_config(&input.saved, &input.options, &input.environment, &ids);
-        if config.config["language"] != "ko" || config.config["skin"] != "default" {
-            return Err("provisional engine supports only Korean and default skin".into());
+        if config.config["skin"] != "default" {
+            return Err("provisional engine supports only default skin".into());
         }
         let ambient: Vec<_> = actions
             .iter()
@@ -212,7 +228,7 @@ impl<R: Rng> Engine<R> {
             })
             .collect();
         let frames = resolve(&actions, "idle", &input.plugin, &input.cache);
-        let quote_book = quotes::merge_quotes(&ids, l10n::korean_quotes(), &Value::Null);
+        let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
         let mut engine = Self {
             config,
             actions,
@@ -258,11 +274,12 @@ impl<R: Rng> Engine<R> {
             },
             pending_pose: None,
             pending_frames: Arc::from([]),
-            quote_book,
+            builtin_quote_bytes,
+            quote_books: HashMap::new(),
             custom_quotes_path: input.custom_quotes,
             custom_quotes_fp: FingerprintCache::default(),
             custom_quotes: Value::Null,
-            picker: QuotePicker::default(),
+            pickers: HashMap::new(),
             time_quotes: HashMap::new(),
             pose_bubble: None,
             pose_bubble_work_done: false,
@@ -275,7 +292,9 @@ impl<R: Rng> Engine<R> {
         if engine.config.persist_initial {
             engine.persist_config();
         }
-        engine.refresh_bubble("idle", input.now, false, false);
+        if engine.config.config["language"] == "ko" {
+            engine.refresh_bubble("idle", input.now, false, false);
+        }
         Ok(engine)
     }
     fn persist_config(&mut self) {
@@ -307,7 +326,15 @@ impl<R: Rng> Engine<R> {
                 .and_then(|a| a.extra.get("bubbleStyle"))
                 .and_then(Value::as_str)
                 .unwrap_or("speech");
-            json!({"id":id,"text":format_player_dialogue(&text, self.config.config["playerName"].as_str().unwrap_or("")),"style":style})
+            let text = if self.config.config["language"] == "ko" {
+                format_player_dialogue(
+                    &text,
+                    self.config.config["playerName"].as_str().unwrap_or(""),
+                )
+            } else {
+                text
+            };
+            json!({"id":id,"text":text,"style":style})
         } else {
             self.bubble(id, false, now, false)
         };
@@ -402,6 +429,81 @@ impl<R: Rng> Engine<R> {
         }
     }
 
+    /// Change language, persist immediately, and relocalize retained bubbles.
+    pub fn set_language(&mut self, language: &str, now: f64) -> Value {
+        let result = controls::set_language(&mut self.config, language);
+        if !result.relocalize_bubbles {
+            return result.value;
+        }
+        self.persist_config();
+        if language == "ko" {
+            let pose = self.pose.clone();
+            self.refresh_bubble(&pose, now, false, false);
+        } else {
+            self.pose_bubble = None;
+        }
+        if let Some((mut bubble, until)) = self.manual_bubble.take() {
+            let id = bubble["id"].as_str().unwrap_or("").to_owned();
+            bubble["text"] = json!(self.quote(&id, false, now, false));
+            self.manual_bubble = Some((bubble, until));
+        }
+        if let Some((mut bubble, until)) = self.event_bubble.take() {
+            let id = bubble["id"].as_str().unwrap_or("").to_owned();
+            bubble["text"] = json!(self.quote(&id, false, now, false));
+            self.event_bubble = Some((bubble, until));
+        }
+        result.value
+    }
+
+    /// Sanitize and persist a player name, including Korean confirmation and pose refresh.
+    pub fn set_player_name(&mut self, name: &str, now: f64) -> Value {
+        self.work.touch(now);
+        let name = sanitize_player_name(name, true);
+        self.config.config["playerName"] = json!(name);
+        self.persist_config();
+        if self.config.config["language"] == "ko" {
+            let key = if name.is_empty() {
+                "nameCleared"
+            } else {
+                "nameSet"
+            };
+            if let Some(pool) = l10n::korean_quotes()
+                .get("system")
+                .and_then(|v| v.get(key))
+                .and_then(Value::as_array)
+                && let Some(text) = self.time_quote(&format!("system:{key}"), pool)
+                && !text.is_empty()
+            {
+                self.show_manual_bubble_styled("wave", Some(text), Some("love"), now, 4500.0);
+            }
+            let pose = self.pose.clone();
+            self.refresh_bubble(&pose, now, false, false);
+        }
+        json!({"playerName": name})
+    }
+
+    /// Show a notice; omitted duration is 3000ms and invalid explicit duration is 6200ms.
+    pub fn show_notice(
+        &mut self,
+        text: &str,
+        style: Option<&str>,
+        now: f64,
+        duration: Option<f64>,
+    ) {
+        let duration = duration.map_or(
+            3000.0,
+            |v| if v.is_finite() && v > 0.0 { v } else { 6200.0 },
+        );
+        let pose = self.pose.clone();
+        self.show_manual_bubble_styled(
+            &pose,
+            Some(text.to_owned()),
+            style.or(Some("speech")).filter(|s| !s.is_empty()),
+            now,
+            duration,
+        );
+    }
+
     fn apply_control(&mut self, result: controls::ControlResult, now: f64) -> Value {
         match result.persist {
             Persist::None => {}
@@ -436,6 +538,11 @@ impl<R: Rng> Engine<R> {
                 };
                 let result = controls::scale(&mut self.config, action);
                 self.apply_control(result, now)
+            }
+            "cycle_language" => {
+                let result = controls::cycle_language(&mut self.config);
+                let language = result.value["language"].as_str().unwrap_or("ko").to_owned();
+                self.set_language(&language, now)
             }
             "toggle_renderer" => {
                 let result = controls::toggle_renderer(&mut self.config);
@@ -486,6 +593,13 @@ impl<R: Rng> Engine<R> {
                 self.config.config["autoMode"] = json!(true);
                 self.config.config["pinned"] = Value::Null;
                 self.persist_config();
+                if self.config.config["language"] != "ko" {
+                    let language = self.config.config["language"].as_str().unwrap_or("en");
+                    let text =
+                        l10n::t(language, "Auto · Follow Agent", &Value::Null).unwrap_or_default();
+                    self.show_manual_bubble_styled("idle", Some(text), Some("speech"), now, 3000.0);
+                    return json!({"auto":true});
+                }
                 let pool = l10n::korean_quotes()
                     .get("system")
                     .and_then(|v| v.get("autoResume"))
@@ -518,7 +632,7 @@ impl<R: Rng> Engine<R> {
             LocalizedPokeContext {
                 state: &state,
                 now,
-                language: "ko",
+                language: self.config.config["language"].as_str().unwrap_or("en"),
                 has_pet_nuzzle: name == "pet"
                     && self.actions.iter().any(|action| action.id == "pet_nuzzle"),
                 ko_quotes: l10n::korean_quotes(),
@@ -617,14 +731,8 @@ impl<R: Rng> Engine<R> {
         ) {
             self.custom_quotes =
                 files::read(self.custom_quotes_path.as_deref()).unwrap_or(Value::Null);
-            let ids: Vec<_> = self.actions.iter().map(|a| a.id.clone()).collect();
-            let custom = self
-                .custom_quotes
-                .get("languages")
-                .and_then(|v| v.get("ko"))
-                .unwrap_or(&Value::Null);
-            self.quote_book = quotes::merge_quotes(&ids, l10n::korean_quotes(), custom);
-            self.picker = QuotePicker::default();
+            self.quote_books.clear();
+            self.pickers.clear();
         }
     }
     fn time_quote(&mut self, key: &str, pool: &[Value]) -> Option<String> {
@@ -660,8 +768,67 @@ impl<R: Rng> Engine<R> {
             self.config.config["playerName"].as_str().unwrap_or(""),
         ))
     }
+    fn ensure_quote_book(&mut self, language: &str) {
+        if !self.quote_books.contains_key(language) {
+            let ids: Vec<_> = self.actions.iter().map(|a| a.id.clone()).collect();
+            let builtin = if language == "ko" {
+                l10n::korean_quotes().clone()
+            } else {
+                let index = match language {
+                    "en" => Some(0),
+                    "ja" => Some(1),
+                    "zh" => Some(2),
+                    "zh-TW" => Some(3),
+                    _ => None,
+                };
+                index
+                    .and_then(|i| self.builtin_quote_bytes[i].as_deref())
+                    .and_then(|bytes| gc_core::json::parse_js_json(&String::from_utf8_lossy(bytes)))
+                    .unwrap_or(Value::Null)
+            };
+            let custom = if language == "en" {
+                &self.custom_quotes
+            } else {
+                self.custom_quotes
+                    .get("languages")
+                    .and_then(|v| v.get(language))
+                    .unwrap_or(&Value::Null)
+            };
+            self.quote_books.insert(
+                language.to_owned(),
+                quotes::merge_quotes(&ids, &builtin, custom),
+            );
+        }
+    }
     fn quote(&mut self, id: &str, ambient: bool, now: f64, work_done: bool) -> String {
         self.reload_quotes();
+        let language = self.config.config["language"]
+            .as_str()
+            .unwrap_or("en")
+            .to_owned();
+        self.ensure_quote_book(&language);
+        if language != "ko" {
+            let book = &self.quote_books[&language];
+            let line = self
+                .pickers
+                .entry(language)
+                .or_default()
+                .pick(id, ambient, book, &mut self.rng)
+                .ok()
+                .flatten();
+            return line
+                .filter(gc_core::js::truthy)
+                .and_then(|v| v.as_str().map(str::to_owned))
+                .unwrap_or_else(|| {
+                    self.actions
+                        .iter()
+                        .find(|a| a.id == id)
+                        .and_then(|a| a.extra.get("label"))
+                        .and_then(Value::as_str)
+                        .unwrap_or(id)
+                        .to_owned()
+                });
+        }
         let custom = self
             .custom_quotes
             .get("languages")
@@ -690,49 +857,26 @@ impl<R: Rng> Engine<R> {
         }
         if id == "idle" && self.rng.next_f64() < 0.4 {
             let slot = l10n::idle_time_slot(now, &self.clock);
-            let key = format!("idle:{slot}");
             if let Some(pool) = l10n::korean_quotes()
                 .get("idleByTime")
                 .and_then(|v| v.get(slot))
                 .and_then(Value::as_array)
+                && let Some(text) = self.time_quote(&format!("idle:{slot}"), pool)
+                && !text.is_empty()
             {
-                let all: Vec<_> = pool.iter().filter_map(Value::as_str).collect();
-                let available: Vec<_> = all
-                    .iter()
-                    .copied()
-                    .filter(|s| self.time_quotes.get(&key).is_none_or(|v| v != s))
-                    .collect();
-                let choices = if available.is_empty() {
-                    &all
-                } else {
-                    &available
-                };
-                if !choices.is_empty() {
-                    #[expect(
-                        clippy::cast_possible_truncation,
-                        clippy::cast_sign_loss,
-                        clippy::cast_precision_loss,
-                        reason = "random index follows JS"
-                    )]
-                    let i = (self.rng.next_f64() * choices.len() as f64).floor() as usize;
-                    let text = choices[i].to_owned();
-                    self.time_quotes.insert(key, text.clone());
-                    return format_player_dialogue(
-                        &text,
-                        self.config.config["playerName"].as_str().unwrap_or(""),
-                    );
-                }
+                return text;
             }
         }
-        let line = self
-            .picker
-            .pick(id, ambient, &self.quote_book, &mut self.rng)
+        let picker = self.pickers.entry(language.clone()).or_default();
+        let book = &self.quote_books[&language];
+        let line = picker
+            .pick(id, ambient, book, &mut self.rng)
             .ok()
             .flatten()
             .filter(gc_core::js::truthy)
             .or_else(|| {
-                self.picker
-                    .pick("idle", true, &self.quote_book, &mut self.rng)
+                picker
+                    .pick("idle", true, book, &mut self.rng)
                     .ok()
                     .flatten()
             })
@@ -1019,7 +1163,8 @@ impl<R: Rng> Engine<R> {
         self.index = 0;
         self.advanced_at = now;
         self.pose_started_at = now;
-        if previous != self.pose
+        if self.config.config["language"] == "ko"
+            && previous != self.pose
             && self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
                 bubble["id"]
                     .as_str()
@@ -1028,8 +1173,10 @@ impl<R: Rng> Engine<R> {
         {
             self.event_bubble = None;
         }
-        let pose = self.pose.clone();
-        self.refresh_bubble(&pose, now, false, false);
+        if self.config.config["language"] == "ko" {
+            let pose = self.pose.clone();
+            self.refresh_bubble(&pose, now, false, false);
+        }
     }
     fn observe_loop_hooks(&mut self, now: f64, observation: &WorkObservation) {
         self.consumed_errors.retain(|_, expiry| *expiry > now);
@@ -1376,7 +1523,7 @@ impl<R: Rng> Engine<R> {
         {
             self.manual_bubble = None;
         }
-        if self.config.config["showBubble"] == true {
+        if self.config.config["showBubble"] == true && self.config.config["language"] == "ko" {
             if self.pose_bubble_work_done != work_done {
                 let pose = self.pose.clone();
                 self.refresh_bubble(&pose, now, false, work_done);

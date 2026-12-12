@@ -20,6 +20,8 @@ mod awake_interaction_cases;
 mod basic_controls;
 #[path = "support/completion_quote_cases.rs"]
 mod completion_quote_cases;
+#[path = "support/language_controls.rs"]
+mod language_controls;
 #[path = "support/loop_hook_cases.rs"]
 mod loop_hook_cases;
 #[path = "support/manual_pose_cases.rs"]
