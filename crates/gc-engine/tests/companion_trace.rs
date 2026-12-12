@@ -11,6 +11,9 @@ use gc_engine::{
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
+#[path = "support/loop_hook_cases.rs"]
+mod loop_hook_cases;
+
 fn make_cache(
     cache: &Path,
     actions: &[gc_engine::frames::actions::ActionDef],
@@ -305,6 +308,64 @@ fn transition_traces_run_through_engine_tick() {
 }
 
 #[test]
+fn loop_hook_traces_match_pinned_js() {
+    let cases: Value = serde_json::from_str(loop_hook_cases::CASES).unwrap();
+    let plugin = plugin_path().expect("plugin location requires HOME or an override");
+    let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap();
+    for case in cases.as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let seed = case["seed"].as_u64().unwrap();
+        let root = std::env::temp_dir().join(format!(
+            "gc-loop-hooks-{}-{name}-{seed}",
+            std::process::id()
+        ));
+        let cache = root.join("cache");
+        make_cache(&cache, &actions).unwrap();
+        let paths = file_paths(&root);
+        let events = case["events"].as_array().unwrap();
+        let now = events[0]["at"].as_f64().unwrap();
+        let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), saved: json!({}), options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+        assert_eq!(
+            engine.rng.calls(),
+            case["init"].as_u64().unwrap(),
+            "{name} seed {seed} init"
+        );
+        let mut row = 0;
+        for event in events {
+            let now = event["at"].as_f64().unwrap();
+            match event["type"].as_str().unwrap() {
+                "hook" => put_hook(&root, &paths.hook, event, now).unwrap(),
+                "tick" => {
+                    let before = engine.rng.calls();
+                    let tick = engine.tick(now, &mut |_, _| false).unwrap();
+                    let mut expected = case["rows"][row].clone();
+                    let pending = expected["pendingPose"]
+                        .as_str()
+                        .map_or_else(Vec::new, |pose| {
+                            (0..50)
+                                .map(|i| format!("cache/{pose}/{i}.png"))
+                                .collect::<Vec<_>>()
+                        });
+                    expected["pendingFramePaths"] = json!(pending);
+                    compare_tick(
+                        &tick,
+                        &cache,
+                        &expected,
+                        engine.rng.calls() - before,
+                        (name, seed, row),
+                    )
+                    .unwrap();
+                    row += 1;
+                }
+                other => panic!("unexpected event {other}"),
+            }
+        }
+        assert_eq!(row, case["rows"].as_array().unwrap().len());
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
 fn immediate_completion_consumes_receipt_on_loop_and_does_not_replay() {
     let now = 1_780_315_200_000.0;
     let (root, paths, mut engine) = setup_mode("completion-loop", now, false, "immediate").unwrap();
@@ -513,6 +574,122 @@ fn background_start_at_ambient_boundary_matches_js_rng_and_bubble() {
         );
         std::fs::remove_dir_all(root).unwrap();
     }
+}
+#[test]
+fn loop_unstarted_latches_expire_and_dedupe_while_producer_is_active() {
+    // lifecycle-probe.mjs, expiry and expiry-hook, seed 1: 200-frame cache.
+    let now = 1_780_315_200_000.0;
+    for kind in ["error", "done"] {
+        let (root, paths, mut engine) =
+            setup_loop(&format!("latch-expiry-{kind}"), now, false).unwrap();
+        let plugin = plugin_path().unwrap();
+        for action in gc_engine::frames::actions::load_actions(&plugin).unwrap() {
+            let dir = root.join("cache").join(action.id);
+            let frames: Vec<_> = (0..200).map(|i| format!("{i}.png")).collect();
+            std::fs::write(
+                dir.join(".manifest.json"),
+                json!({"version":1,"fps":10,"frames":frames}).to_string(),
+            )
+            .unwrap();
+            for frame in frames.iter().skip(50) {
+                std::fs::write(dir.join(frame), []).unwrap();
+            }
+        }
+        put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}), now).unwrap();
+        assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "coding");
+        let value = if kind == "error" {
+            json!({"event":"PostToolUseFailure","state":"error","eventId":"failure","errorUntil":now + 30_000.0})
+        } else {
+            json!({"event":"Stop","state":"done","eventId":"stop","until":now + 30_000.0})
+        };
+        put_hook(&root, &paths.hook, &json!({"value":value}), now + 100.0).unwrap();
+        for (offset, pose, pending, frame, draws) in [
+            (100.0, "coding", Some(kind), 1, 0),
+            (15_099.0, "coding", Some(kind), 150, 0),
+            (15_100.0, "coding", Some("magic"), 150, 4),
+            (20_000.0, "coding", Some("magic"), 199, 1),
+            (20_100.0, "magic", None, 0, 10),
+        ] {
+            let before = engine.rng.calls();
+            let tick = engine.tick(now + offset, &mut |_, _| false).unwrap();
+            assert_eq!(
+                (
+                    tick.pose.as_str(),
+                    tick.pending_pose.as_deref(),
+                    tick.frame_index,
+                    engine.rng.calls() - before
+                ),
+                (pose, pending, frame, draws),
+                "{kind} offset {offset}"
+            );
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[test]
+fn loop_background_onset_interrupts_started_completion_using_peek() {
+    // lifecycle-probe.mjs background, seed 1.
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("hook-background", now, false).unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"done","eventId":"stop","until":now + 20_000.0}}),
+        now,
+    )
+    .unwrap();
+    assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "done");
+    for (offset, pose, index, draws) in [
+        (10.0, "running", 0, 10),
+        (110.0, "running", 1, 0),
+        (5000.0, "running", 8, 0),
+    ] {
+        let before = engine.rng.calls();
+        let tick = engine.tick(now + offset, &mut |_, _| true).unwrap();
+        assert_eq!(
+            (
+                tick.pose.as_str(),
+                tick.frame_index,
+                engine.rng.calls() - before
+            ),
+            (pose, index, draws),
+            "offset {offset}"
+        );
+        assert_eq!(tick.active_work_category, Some(json!("background-tasks")));
+        assert!(tick.pending_pose.is_none());
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn loop_short_error_survives_deadline_until_boundary() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_loop("short-error-red", now, false).unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),
+        now,
+    )
+    .unwrap();
+    assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "coding");
+    put_hook(&root, &paths.hook, &json!({"value":{"event":"PostToolUseFailure","state":"error","errorUntil":now + 3300.0,"eventId":"failure"}}), now + 100.0).unwrap();
+    let pending = engine.tick(now + 100.0, &mut |_, _| false).unwrap();
+    assert_eq!(pending.pending_pose.as_deref(), Some("error"));
+    assert_eq!(
+        engine
+            .tick(now + 4900.0, &mut |_, _| false)
+            .unwrap()
+            .pending_pose
+            .as_deref(),
+        Some("error")
+    );
+    assert_eq!(
+        engine.tick(now + 5000.0, &mut |_, _| false).unwrap().pose,
+        "error"
+    );
+    std::fs::remove_dir_all(root).unwrap();
 }
 #[test]
 fn loop_first_tick_commits_work_after_delayed_start() {

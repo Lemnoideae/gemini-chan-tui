@@ -71,6 +71,14 @@ pub struct Tick {
     /// Shared frames for the pending pose.
     pub pending_frame_paths: Arc<[PathBuf]>,
 }
+#[derive(Debug)]
+struct LatchedHook {
+    key: String,
+    pose: String,
+    started: bool,
+    expires_at: f64,
+}
+
 /// Provisional lifecycle, incomplete outside ordinary idle and work paths.
 pub struct Engine<R: Rng> {
     /// Resolved configuration.
@@ -92,6 +100,11 @@ pub struct Engine<R: Rng> {
     pose_started_at: f64,
     has_ticked: bool,
     current_source: &'static str,
+    current_token: Option<String>,
+    latched_error: Option<LatchedHook>,
+    latched_hook: Option<LatchedHook>,
+    consumed_errors: HashMap<String, f64>,
+    consumed_hooks: HashMap<String, f64>,
     background_active: bool,
     pending_pose: Option<String>,
     pending_frames: Arc<[PathBuf]>,
@@ -162,6 +175,11 @@ impl<R: Rng> Engine<R> {
             pose_started_at: input.now,
             has_ticked: false,
             current_source: "idle",
+            current_token: None,
+            latched_error: None,
+            latched_hook: None,
+            consumed_errors: HashMap::new(),
+            consumed_hooks: HashMap::new(),
             background_active: false,
             pending_pose: None,
             pending_frames: Arc::from([]),
@@ -270,6 +288,16 @@ impl<R: Rng> Engine<R> {
                 self.work.files().telemetry.as_ref().unwrap_or(&Value::Null),
             );
         if loop_mode {
+            if force_background {
+                self.latched_hook = None;
+                self.clips.cancel(now, &mut |_, _| {});
+                if self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
+                    matches!(bubble["id"].as_str(), Some("done" | "proud" | "spin"))
+                }) {
+                    self.event_bubble = None;
+                }
+            }
+            self.clips.expire(now, &mut |_, _| {});
             self.advance_loop(now, &observation, force_background || force_cancel);
         } else {
             self.clips.expire(now, &mut |_, _| {});
@@ -449,7 +477,139 @@ impl<R: Rng> Engine<R> {
         let pose = self.pose.clone();
         self.refresh_bubble(&pose, now, false);
     }
+    fn observe_loop_hooks(&mut self, now: f64, observation: &WorkObservation) {
+        self.consumed_errors.retain(|_, expiry| *expiry > now);
+        self.consumed_hooks.retain(|_, expiry| *expiry > now);
+        let hook = self.work.files().hook.as_ref();
+        let error_until = hook
+            .and_then(|h| h.get("errorUntil"))
+            .and_then(Value::as_f64);
+        if self
+            .latched_error
+            .as_ref()
+            .is_some_and(|l| !l.started && l.expires_at <= now)
+            && let Some(latch) = self.latched_error.take()
+        {
+            self.consumed_errors
+                .insert(latch.key, (now + 60_000.0).max(error_until.unwrap_or(0.0)));
+        }
+        if self
+            .latched_hook
+            .as_ref()
+            .is_some_and(|l| !l.started && l.expires_at <= now)
+            && let Some(latch) = self.latched_hook.take()
+        {
+            self.hook_one_shots.finish(&latch.key);
+            self.consumed_hooks.insert(latch.key, now + 60_000.0);
+        }
+        if let Some(until) = error_until.filter(|until| *until > now) {
+            let key = hook
+                .and_then(|h| h.get("eventId"))
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty())
+                .map_or_else(
+                    || format!("err:{}", gc_core::js::number_to_string(until)),
+                    str::to_owned,
+                );
+            if !self.consumed_errors.contains_key(&key)
+                && self
+                    .latched_error
+                    .as_ref()
+                    .is_none_or(|l| !l.started && l.key != key)
+            {
+                self.latched_error = Some(LatchedHook {
+                    key,
+                    pose: "error".into(),
+                    started: false,
+                    expires_at: now + 15_000.0,
+                });
+            }
+        }
+        if observation.hook_work.is_some() {
+            if self.latched_hook.as_ref().is_some_and(|l| !l.started)
+                && let Some(latch) = self.latched_hook.take()
+            {
+                self.hook_one_shots.finish(&latch.key);
+                self.consumed_hooks.insert(latch.key, now + 60_000.0);
+            }
+        } else {
+            let clip = hook.and_then(|h| {
+                Some(HookClip {
+                    state: h.get("state")?.as_str()?,
+                    until: h.get("until")?.as_f64()?,
+                    event_id: h.get("eventId").and_then(Value::as_str),
+                    updated_at: h.get("updatedAt").and_then(Value::as_f64),
+                })
+            });
+            if let Some(offer) = self.hook_one_shots.resolve(clip.as_ref(), now)
+                && let Some(token) = offer.token.filter(|token| !token.is_empty())
+                && offer.state != "idle"
+                && !self.consumed_hooks.contains_key(&token)
+                && self
+                    .latched_hook
+                    .as_ref()
+                    .is_none_or(|l| !l.started && l.key != token)
+            {
+                self.latched_hook = Some(LatchedHook {
+                    key: token,
+                    pose: offer.state,
+                    started: false,
+                    expires_at: now + 15_000.0,
+                });
+            }
+        }
+    }
+    fn finish_loop_source(&mut self, now: f64) {
+        if self.current_source == "hook-oneshot"
+            && let Some(token) = self.current_token.as_ref()
+        {
+            self.hook_one_shots.finish(token);
+            self.consumed_hooks.insert(token.clone(), now + 60_000.0);
+            self.clips.cancel(now, &mut |_, _| {});
+            if self.latched_hook.as_ref().is_some_and(|l| l.key == *token) {
+                self.latched_hook = None;
+            }
+        }
+        if self.current_source == "hook-error"
+            && self.latched_error.as_ref().is_some_and(|l| l.started)
+            && let Some(latch) = self.latched_error.take()
+        {
+            self.consumed_errors.insert(latch.key, now + 60_000.0);
+        }
+        if self.current_source == "idle" {
+            let key = self.idle.clip_key(&self.pose);
+            if key.is_some() {
+                self.idle.finish(&self.pose, now, key, &mut self.rng);
+            }
+        }
+    }
+    fn preempt_loop_source(&mut self, now: f64) {
+        if self.current_source == "hook-error"
+            && self.latched_error.as_ref().is_some_and(|l| l.started)
+            && let Some(latch) = self.latched_error.take()
+        {
+            self.consumed_errors.insert(latch.key, now + 60_000.0);
+        }
+        if self.current_source == "hook-oneshot"
+            && self.latched_hook.as_ref().is_some_and(|l| l.started)
+        {
+            if let Some(token) = self.current_token.as_ref() {
+                self.hook_one_shots.finish(token);
+                self.consumed_hooks.insert(token.clone(), now + 60_000.0);
+            }
+            self.clips.cancel(now, &mut |_, _| {});
+            self.latched_hook = None;
+        }
+        // Preemption finishes idle even when the boundary already did so.
+        if self.current_source == "idle" {
+            let key = self.idle.clip_key(&self.pose);
+            if key.is_some() {
+                self.idle.finish(&self.pose, now, key, &mut self.rng);
+            }
+        }
+    }
     fn advance_loop(&mut self, now: f64, observation: &WorkObservation, force: bool) {
+        self.observe_loop_hooks(now, observation);
         let count = self.frames.paths.len();
         let steps = if self.has_ticked { self.steps(now) } else { 0 };
         let completed = self.has_ticked
@@ -458,14 +618,24 @@ impl<R: Rng> Engine<R> {
             } else {
                 count == 0 || now - self.pose_started_at >= self.frames.frame_ms.max(450.0)
             };
-        if completed && self.current_source == "idle" {
-            let key = self.idle.clip_key(&self.pose);
-            if key.is_some() {
-                self.idle.finish(&self.pose, now, key, &mut self.rng);
-            }
+        if completed {
+            self.finish_loop_source(now);
         }
-        let commit = !self.has_ticked || completed || force;
-        let (target, source) = self.target(now, observation, commit);
+        let can_commit = !self.has_ticked || completed || force;
+        let playing_special =
+            !completed && matches!(self.current_source, "hook-error" | "hook-oneshot");
+        let (target, source, token) = if let Some(latch) = self.latched_error.as_ref() {
+            (latch.pose.clone(), "hook-error", Some(latch.key.clone()))
+        } else if observation.hook_work.is_some() {
+            let (pose, source) = self.target(now, observation, can_commit && !playing_special);
+            (pose, source, None)
+        } else if let Some(latch) = self.latched_hook.as_ref() {
+            (latch.pose.clone(), "hook-oneshot", Some(latch.key.clone()))
+        } else {
+            let (pose, source) = self.target(now, observation, can_commit && !playing_special);
+            (pose, source, None)
+        };
+        let commit = can_commit && (!playing_special || force);
         if !commit && target != self.pose {
             if self.pending_pose.as_deref() != Some(&target) {
                 self.pending_frames =
@@ -481,16 +651,37 @@ impl<R: Rng> Engine<R> {
         } else {
             "idle".into()
         };
-        if commit && (next != self.pose || source != self.current_source) {
-            // A forced transition finishes an idle clip even if the boundary just did so.
-            if force && self.current_source == "idle" {
-                let key = self.idle.clip_key(&self.pose);
-                if key.is_some() {
-                    self.idle.finish(&self.pose, now, key, &mut self.rng);
-                }
+        let changed = next != self.pose
+            || source != self.current_source
+            || token
+                .as_ref()
+                .is_some_and(|token| self.current_token.as_ref() != Some(token));
+        if commit && changed {
+            if force {
+                self.preempt_loop_source(now);
             }
             self.change_pose(next, source, now);
-        } else {
+            self.current_token = token;
+        }
+        if commit {
+            if source == "hook-error"
+                && let Some(latch) = self.latched_error.as_mut()
+            {
+                latch.started = true;
+            }
+            if source == "hook-oneshot"
+                && let Some(latch) = self.latched_hook.as_mut()
+            {
+                latch.started = true;
+                let candidate = ClipCandidate {
+                    key: format!("hook:{}", latch.key),
+                    payload: latch.pose.clone(),
+                };
+                self.clips
+                    .resolve(Some(candidate), now, false, true, &mut |_, _| {});
+            }
+        }
+        if !(commit && changed) {
             if !self.has_ticked {
                 self.advanced_at = now;
                 self.pose_started_at = now;
