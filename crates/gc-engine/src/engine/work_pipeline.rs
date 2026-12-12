@@ -51,6 +51,11 @@ impl WorkPipeline {
         &self.files
     }
 
+    /// Record user interaction time for idle and greeting arbitration.
+    pub fn touch(&mut self, now: f64) {
+        self.files.last_activity = now;
+    }
+
     /// Refresh producer files and resolve work signals without advancing the scheduler.
     ///
     /// The caller must apply higher-priority manual, error, one-shot and other

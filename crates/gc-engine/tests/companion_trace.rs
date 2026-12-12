@@ -15,6 +15,8 @@ use std::path::{Path, PathBuf};
 mod completion_quote_cases;
 #[path = "support/loop_hook_cases.rs"]
 mod loop_hook_cases;
+#[path = "support/manual_pose_cases.rs"]
+mod manual_pose_cases;
 
 fn make_cache(
     cache: &Path,
@@ -144,6 +146,7 @@ fn setup_mode(
             cache,
             files: paths.clone(),
             custom_quotes: None,
+            config_output: None,
             saved: json!({}),
             options: json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
             environment: json!({}),
@@ -211,6 +214,167 @@ fn compare_tick(
     }
     Ok(())
 }
+fn compare_manual_tick(
+    engine: &mut Engine<Mulberry32>,
+    cache: &Path,
+    row: &Value,
+    label: &str,
+    index: usize,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let before = engine.rng.calls();
+    let tick = engine.tick(row["at"].as_f64().ok_or("missing time")?, &mut |_, _| false)?;
+    let expiry = tick.bubble.as_ref().and_then(|v| v.get("expiresAt"));
+    assert_eq!(
+        json!(expiry.is_some()),
+        row["manualBubble"],
+        "{label} row {index} manual bubble presence"
+    );
+    if let Some(expires) = expiry {
+        assert_eq!(
+            expires.as_f64(),
+            row["bubbleExpiresAt"].as_f64(),
+            "{label} row {index} manual bubble expiry"
+        );
+    }
+    let mut bubble = tick.bubble.clone();
+    if let Some(object) = bubble.as_mut().and_then(Value::as_object_mut) {
+        object.remove("expiresAt");
+    }
+    let frame = tick
+        .frame
+        .as_ref()
+        .map(|path| {
+            path.strip_prefix(cache)
+                .map(|p| format!("cache/{}", p.display()))
+        })
+        .transpose()?;
+    let pending: Vec<_> = tick
+        .pending_frame_paths
+        .iter()
+        .map(|path| {
+            path.strip_prefix(cache)
+                .map(|p| format!("cache/{}", p.display()))
+        })
+        .collect::<Result<_, _>>()?;
+    let expected_pending: Vec<_> = row["pendingPose"].as_str().map_or_else(Vec::new, |id| {
+        (0..50).map(|i| format!("cache/{id}/{i}.png")).collect()
+    });
+    assert_eq!(
+        pending, expected_pending,
+        "{label} row {index} pending paths"
+    );
+    for (key, actual) in [
+        ("pose", json!(tick.pose)),
+        ("pendingPose", json!(tick.pending_pose)),
+        ("frame", json!(frame)),
+        ("frameIndex", json!(tick.frame_index)),
+        ("frameCount", json!(tick.frame_count)),
+        ("working", json!(tick.working)),
+        ("activeWorkCategory", json!(tick.active_work_category)),
+        ("bubble", json!(bubble)),
+        ("randomCalls", json!(engine.rng.calls() - before)),
+    ] {
+        assert_eq!(actual, row[key], "{label} row {index} {key}");
+    }
+    Ok(())
+}
+
+#[test]
+fn manual_pose_commands_and_ticks_match_pinned_js() {
+    let cases: Value = serde_json::from_str(manual_pose_cases::CASES).unwrap();
+    let plugin = plugin_path().unwrap();
+    let actions = gc_engine::frames::actions::load_actions(&plugin).unwrap();
+    let base = 1_780_315_200_000.0;
+    for case in cases.as_array().unwrap() {
+        let mode = case["mode"].as_str().unwrap();
+        let scenario = case["scenario"].as_str().unwrap();
+        let seed = case["seed"].as_u64().unwrap();
+        let label = format!("{mode}-{scenario}-{seed}");
+        let root = std::env::temp_dir().join(format!("gc-manual-{label}-{}", std::process::id()));
+        let cache = root.join("cache");
+        make_cache(&cache, &actions).unwrap();
+        let paths = file_paths(&root);
+        let config_path = root.join("tui-config.json");
+        let saved = match scenario {
+            "saved" => json!({"autoMode":false,"pinned":"reading"}),
+            "flags" => json!({"showBubble":false,"quietBubbles":false}),
+            "visible-flags" => json!({"showBubble":true,"quietBubbles":false}),
+            _ => json!({}),
+        };
+        if matches!(scenario, "saved" | "flags" | "visible-flags") {
+            std::fs::write(&config_path, saved.to_string()).unwrap();
+        }
+        let mut engine = Engine::new(EngineOptions {
+            plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None,
+            config_output: Some(config_path.clone()), saved,
+            options: json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
+            environment: json!({}), now:base, clock:LocalClock::new(jiff::tz::TimeZone::UTC),
+        }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+        let hook = if matches!(scenario, "preempt" | "once-preempt") {
+            json!({"value":{"event":"Stop","state":"proud","eventId":"stop","until":base+30000.0}})
+        } else {
+            json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}})
+        };
+        put_hook(&root, &paths.hook, &hook, base).unwrap();
+        for (index, row) in case["rows"].as_array().unwrap().iter().enumerate() {
+            match row["type"].as_str().unwrap() {
+                "init" => assert_eq!(
+                    engine.rng.calls(),
+                    row["draws"].as_u64().unwrap(),
+                    "{label} init"
+                ),
+                "cmd" => {
+                    let before = engine.rng.calls();
+                    let existing = std::fs::metadata(&config_path).ok();
+                    let now = base + row["offset"].as_f64().unwrap();
+                    let id = row["id"].as_str();
+                    let result = if row["method"] == "select" {
+                        engine.select_pose(id, row["option"]["mode"] == "once", now)
+                    } else {
+                        engine.handle_action(id.unwrap(), now)
+                    };
+                    assert_eq!(result, row["result"], "{label} row {index} return");
+                    assert_eq!(
+                        engine.rng.calls() - before,
+                        row["draws"].as_u64().unwrap(),
+                        "{label} row {index} command draws"
+                    );
+                    let persisted = std::fs::read(&config_path).ok().map(|bytes| {
+                        let v: Value = serde_json::from_slice(&bytes).unwrap();
+                        json!({"autoMode":v["autoMode"],"pinned":v["pinned"]})
+                    });
+                    assert_eq!(
+                        json!(persisted),
+                        row["persisted"],
+                        "{label} row {index} persisted"
+                    );
+                    if row["result"].get("oneShot").is_some() || row["result"] == json!({}) {
+                        use std::os::unix::fs::MetadataExt;
+                        assert_eq!(
+                            existing.as_ref().map(|m| (
+                                m.ino(),
+                                m.mtime(),
+                                m.mtime_nsec(),
+                                m.len()
+                            )),
+                            std::fs::metadata(&config_path).ok().as_ref().map(|m| (
+                                m.ino(),
+                                m.mtime(),
+                                m.mtime_nsec(),
+                                m.len()
+                            )),
+                            "{label} row {index} must not write"
+                        );
+                    }
+                }
+                "tick" => compare_manual_tick(&mut engine, &cache, row, &label, index).unwrap(),
+                other => panic!("unexpected row {other}"),
+            }
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+}
+
 #[test]
 fn transition_traces_run_through_engine_tick() {
     for (scenario, input) in [
@@ -249,7 +413,7 @@ fn transition_traces_run_through_engine_tick() {
             let cache = root.join("cache");
             make_cache(&cache, &actions).unwrap();
             let paths = file_paths(&root);
-            let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None, saved: json!({}), options: json!({"transitionMode":fixture["transitionMode"],"language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now: fixture["events"][0]["at"].as_f64().unwrap(), clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+            let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None, config_output: None, saved: json!({}), options: json!({"transitionMode":fixture["transitionMode"],"language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now: fixture["events"][0]["at"].as_f64().unwrap(), clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
             let init: Value =
                 serde_json::from_str(trace["ndjson"].as_str().unwrap().lines().next().unwrap())
                     .unwrap();
@@ -327,7 +491,7 @@ fn loop_hook_traces_match_pinned_js() {
         let paths = file_paths(&root);
         let events = case["events"].as_array().unwrap();
         let now = events[0]["at"].as_f64().unwrap();
-        let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None, saved: json!({}), options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
+        let mut engine = Engine::new(EngineOptions { plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(), custom_quotes: None, config_output: None, saved: json!({}), options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}), environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC) }, Mulberry32::new(u32::try_from(seed).unwrap())).unwrap();
         assert_eq!(
             engine.rng.calls(),
             case["init"].as_u64().unwrap(),
@@ -407,6 +571,7 @@ fn completion_quote_traces_match_pinned_js() {
         let mut engine = Engine::new(EngineOptions {
             plugin: plugin.clone(), cache: cache.clone(), files: paths.clone(),
             custom_quotes: kind.starts_with("custom").then(|| root.join("custom-quotes.json")),
+            config_output: None,
             saved: if kind == "hidden" { json!({"showBubble":false}) } else { json!({}) },
             options: json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
             environment: json!({}), now, clock: LocalClock::new(jiff::tz::TimeZone::UTC),
@@ -501,6 +666,7 @@ fn hidden_long_completion_does_not_refresh_pose_bubble() {
             cache,
             files: paths,
             custom_quotes: None,
+            config_output: None,
             saved: json!({"showBubble":false}),
             options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}),
             environment: json!({}),

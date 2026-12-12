@@ -3,6 +3,8 @@ use super::{
     config::{InitialConfig, initial_config},
     fast_scheduler::{FastSchedulerConfig, Work},
     files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
+    persist::ConfigPersistence,
+    selection::should_follow_task,
     work_pipeline::{WorkObservation, WorkPipeline},
 };
 use crate::{
@@ -38,6 +40,8 @@ pub struct EngineOptions {
     pub files: EngineFilePaths,
     /// Optional injected custom-quote file; no home-directory discovery is performed.
     pub custom_quotes: Option<PathBuf>,
+    /// Explicit path for immediate configuration writes. `None` disables writes and their RNG draw.
+    pub config_output: Option<PathBuf>,
     /// Persisted configuration.
     pub saved: Value,
     /// Temporary configuration overrides.
@@ -81,6 +85,20 @@ struct LatchedHook {
     expires_at: f64,
 }
 
+#[derive(Debug)]
+struct ManualOneShot {
+    id: String,
+    token: String,
+    until: f64,
+}
+
+#[derive(Debug, Default)]
+struct ManualControl {
+    shot: Option<ManualOneShot>,
+    sequence: u64,
+    force_transition: bool,
+}
+
 /// Provisional lifecycle, incomplete outside ordinary idle and work paths.
 pub struct Engine<R: Rng> {
     /// Resolved configuration.
@@ -108,6 +126,8 @@ pub struct Engine<R: Rng> {
     consumed_errors: HashMap<String, f64>,
     consumed_hooks: HashMap<String, f64>,
     background_active: bool,
+    manual: ManualControl,
+    persistence: Option<ConfigPersistence>,
     pending_pose: Option<String>,
     pending_frames: Arc<[PathBuf]>,
     quote_book: Value,
@@ -120,6 +140,7 @@ pub struct Engine<R: Rng> {
     pose_bubble_work_done: bool,
     pose_refresh_at: f64,
     event_bubble: Option<(Value, f64)>,
+    manual_bubble: Option<(Value, f64)>,
     bubbles: EventBubbles,
     greeting: DailyGreeting,
 }
@@ -144,13 +165,8 @@ impl<R: Rng> Engine<R> {
         let actions = load_actions(&input.plugin)?;
         let ids: Vec<_> = actions.iter().map(|a| a.id.clone()).collect();
         let config = initial_config(&input.saved, &input.options, &input.environment, &ids);
-        if config.config["autoMode"] != true
-            || config.config["language"] != "ko"
-            || config.config["skin"] != "default"
-        {
-            return Err(
-                "provisional engine supports only auto mode, Korean, and default skin".into(),
-            );
+        if config.config["language"] != "ko" || config.config["skin"] != "default" {
+            return Err("provisional engine supports only Korean and default skin".into());
         }
         let ambient: Vec<_> = actions
             .iter()
@@ -191,6 +207,10 @@ impl<R: Rng> Engine<R> {
             consumed_errors: HashMap::new(),
             consumed_hooks: HashMap::new(),
             background_active: false,
+            manual: ManualControl::default(),
+            persistence: input
+                .config_output
+                .map(|path| ConfigPersistence::new(path, input.saved)),
             pending_pose: None,
             pending_frames: Arc::from([]),
             quote_book,
@@ -203,12 +223,140 @@ impl<R: Rng> Engine<R> {
             pose_bubble_work_done: false,
             pose_refresh_at: 0.0,
             event_bubble: None,
+            manual_bubble: None,
             bubbles: EventBubbles::default(),
             greeting: DailyGreeting::default(),
         };
+        if engine.config.persist_initial {
+            engine.persist_config();
+        }
         engine.refresh_bubble("idle", input.now, false, false);
         Ok(engine)
     }
+    fn persist_config(&mut self) {
+        if let Some(persistence) = self.persistence.as_mut() {
+            let _ = persistence.persist(&self.config, &mut self.rng);
+        }
+    }
+
+    fn show_manual_bubble(&mut self, id: &str, text: Option<String>, now: f64, duration: f64) {
+        if self.config.config["showBubble"] != true {
+            return;
+        }
+        let mut bubble = if let Some(text) = text.filter(|text| !text.is_empty()) {
+            json!({"id":id,"text":format_player_dialogue(&text, self.config.config["playerName"].as_str().unwrap_or("")),"style":"speech"})
+        } else {
+            self.bubble(id, false, now, false)
+        };
+        bubble["expiresAt"] = json!(now + duration);
+        self.manual_bubble = Some((bubble, now + duration));
+    }
+
+    fn pin(&mut self, id: &str, now: f64) {
+        self.manual.shot = None;
+        self.config.config["autoMode"] = json!(false);
+        self.config.config["pinned"] = json!(id);
+        self.persist_config();
+        self.show_manual_bubble(id, None, now, 3800.0);
+    }
+
+    /// Select an action as a pinned loop, or temporarily play an eligible one-shot when `once` is true.
+    /// `None`, the empty ID, and `auto` resume automatic behavior.
+    pub fn select_pose(&mut self, id: Option<&str>, once: bool, now: f64) -> Value {
+        self.work.touch(now);
+        let Some(id) = id.filter(|id| !id.is_empty() && *id != "auto") else {
+            return self.handle_action("auto", now);
+        };
+        let Some(action) = self.actions.iter().find(|action| action.id == id) else {
+            return json!({});
+        };
+        if !once || action.extra.get("oneShot") != Some(&Value::Bool(true)) {
+            self.pin(id, now);
+            return json!({"pinned":id,"mode":"loop"});
+        }
+        let frames = resolve(&self.actions, id, &self.plugin, &self.cache);
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "frame duration follows JS number arithmetic"
+        )]
+        let clip_ms = frames.paths.len() as f64 * frames.frame_ms;
+        self.manual.sequence += 1;
+        self.manual.shot = Some(ManualOneShot {
+            id: id.to_owned(),
+            token: self.manual.sequence.to_string(),
+            until: now + 5500.0_f64.max(clip_ms + 500.0),
+        });
+        self.show_manual_bubble(id, None, now, 3800.0_f64.max(clip_ms));
+        json!({"oneShot":id,"mode":"once"})
+    }
+
+    /// Handle the supported pin-cycle and auto commands; unknown actions are ignored.
+    pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
+        self.work.touch(now);
+        match name {
+            "pin_next" | "pin_prev" => {
+                let choices: Vec<_> = self
+                    .actions
+                    .iter()
+                    .filter(|action| action.extra.get("oneShot") != Some(&Value::Bool(true)))
+                    .map(|action| action.id.clone())
+                    .collect();
+                if choices.is_empty() {
+                    return json!({});
+                }
+                let current = self.config.config["pinned"].as_str().unwrap_or(&self.pose);
+                let index = choices.iter().position(|id| id == current).unwrap_or(0);
+                let next = if name == "pin_next" {
+                    (index + 1) % choices.len()
+                } else {
+                    (index + choices.len() - 1) % choices.len()
+                };
+                let id = &choices[next];
+                self.pin(id, now);
+                json!({"pinned":id})
+            }
+            "auto" => {
+                self.manual.shot = None;
+                self.manual.force_transition = true;
+                self.config.config["autoMode"] = json!(true);
+                self.config.config["pinned"] = Value::Null;
+                self.persist_config();
+                let pool = l10n::korean_quotes()
+                    .get("system")
+                    .and_then(|v| v.get("autoResume"))
+                    .and_then(Value::as_array);
+                let text = pool
+                    .and_then(|pool| self.time_quote("system:autoResume", pool))
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| self.quote("idle", false, now, false));
+                self.show_manual_bubble("idle", Some(text), now, 3500.0);
+                json!({"auto":true})
+            }
+            _ => json!({}),
+        }
+    }
+
+    fn manual_target(
+        &self,
+        observation: &WorkObservation,
+    ) -> Option<(String, &'static str, Option<String>)> {
+        if let Some(shot) = self.manual.shot.as_ref() {
+            return Some((shot.id.clone(), "manual-oneshot", Some(shot.token.clone())));
+        }
+        let pinned = self.config.config["pinned"].as_str();
+        if !should_follow_task(
+            self.config.config["autoMode"] == true,
+            pinned,
+            observation.hook_work.as_ref(),
+            observation.telemetry_pose,
+        ) && let Some(id) =
+            pinned.filter(|id| self.actions.iter().any(|action| action.id == *id))
+        {
+            return Some((id.to_owned(), "pinned", None));
+        }
+        None
+    }
+
     fn reload_quotes(&mut self) {
         if files::differs(
             &mut self.custom_quotes_fp,
@@ -390,16 +538,31 @@ impl<R: Rng> Engine<R> {
                 }
             }
             self.clips.expire(now, &mut |_, _| {});
-            self.advance_loop(now, &observation, force_background || force_cancel);
+            self.advance_loop(
+                now,
+                &observation,
+                force_background || force_cancel || self.manual.force_transition,
+            );
+            self.manual.force_transition = false;
         } else {
             self.clips.expire(now, &mut |_, _| {});
-            let (next, source, token) = self.immediate_target(now, &observation);
+            let (mut next, mut source, mut token) = self.immediate_target(now, &observation);
+            if source == "manual-oneshot"
+                && next == self.pose
+                && token == self.current_token
+                && self.frames.paths.len() > 1
+                && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
+            {
+                self.manual.shot = None;
+                (next, source, token) = self.immediate_target(now, &observation);
+            }
             let next = if self.actions.iter().any(|action| action.id == next) {
                 next
             } else {
                 "idle".into()
             };
-            if next == self.pose {
+            let restart = source == "manual-oneshot" && token != self.current_token;
+            if next == self.pose && !restart {
                 let steps = self.steps(now);
                 if source == "hook-oneshot"
                     && self.frames.paths.len() > 1
@@ -414,6 +577,11 @@ impl<R: Rng> Engine<R> {
             } else {
                 self.change_pose(next, source, now);
             }
+            self.current_token = if source == "manual-oneshot" {
+                token
+            } else {
+                None
+            };
         }
         let bubble = self.update_bubbles(now, &observation);
         Ok(Tick {
@@ -434,6 +602,17 @@ impl<R: Rng> Engine<R> {
         now: f64,
         observation: &WorkObservation,
     ) -> (String, &'static str, Option<String>) {
+        if self
+            .manual
+            .shot
+            .as_ref()
+            .is_some_and(|shot| shot.until <= now)
+        {
+            self.manual.shot = None;
+        }
+        if let Some(manual) = self.manual_target(observation) {
+            return manual;
+        }
         let hook = self.work.files().hook.as_ref();
         if hook
             .and_then(|h| h.get("errorUntil"))
@@ -700,6 +879,30 @@ impl<R: Rng> Engine<R> {
             }
         }
     }
+    fn complete_loop_and_expire_manual(&mut self, now: f64, completed: bool) {
+        if completed {
+            if self.current_source == "manual-oneshot"
+                && self
+                    .manual
+                    .shot
+                    .as_ref()
+                    .is_some_and(|shot| Some(&shot.token) == self.current_token.as_ref())
+            {
+                self.manual.shot = None;
+            }
+            self.finish_loop_source(now);
+        }
+        if self.current_source != "manual-oneshot"
+            && self
+                .manual
+                .shot
+                .as_ref()
+                .is_some_and(|shot| shot.until <= now)
+        {
+            self.manual.shot = None;
+        }
+    }
+
     fn advance_loop(&mut self, now: f64, observation: &WorkObservation, force: bool) {
         self.observe_loop_hooks(now, observation);
         let count = self.frames.paths.len();
@@ -710,13 +913,17 @@ impl<R: Rng> Engine<R> {
             } else {
                 count == 0 || now - self.pose_started_at >= self.frames.frame_ms.max(450.0)
             };
-        if completed {
-            self.finish_loop_source(now);
-        }
+        self.complete_loop_and_expire_manual(now, completed);
         let can_commit = !self.has_ticked || completed || force;
-        let playing_special =
-            !completed && matches!(self.current_source, "hook-error" | "hook-oneshot");
-        let (target, source, token) = if let Some(latch) = self.latched_error.as_ref() {
+        let playing_special = !completed
+            && matches!(
+                self.current_source,
+                "manual-oneshot" | "hook-error" | "hook-oneshot"
+            );
+        let manual = self.manual_target(observation);
+        let (target, source, token) = if let Some(manual) = manual.as_ref() {
+            manual.clone()
+        } else if let Some(latch) = self.latched_error.as_ref() {
             (latch.pose.clone(), "hook-error", Some(latch.key.clone()))
         } else if observation.hook_work.is_some() {
             let (pose, source) = self.target(now, observation, can_commit && !playing_special);
@@ -727,8 +934,14 @@ impl<R: Rng> Engine<R> {
             let (pose, source) = self.target(now, observation, can_commit && !playing_special);
             (pose, source, None)
         };
-        let commit = can_commit && (!playing_special || force);
-        if !commit && target != self.pose {
+        let manual_changed = manual.is_some()
+            && (target != self.pose
+                || source != self.current_source
+                || token
+                    .as_ref()
+                    .is_some_and(|token| self.current_token.as_ref() != Some(token)));
+        let commit = manual_changed || (can_commit && (!playing_special || force));
+        if manual.is_none() && !commit && target != self.pose {
             if self.pending_pose.as_deref() != Some(&target) {
                 self.pending_frames =
                     Arc::from(resolve(&self.actions, &target, &self.plugin, &self.cache).paths);
@@ -749,7 +962,7 @@ impl<R: Rng> Engine<R> {
                 .as_ref()
                 .is_some_and(|token| self.current_token.as_ref() != Some(token));
         if commit && changed {
-            if force {
+            if force || manual_changed {
                 self.preempt_loop_source(now);
             }
             self.change_pose(next, source, now);
@@ -791,6 +1004,7 @@ impl<R: Rng> Engine<R> {
                 .is_some_and(|bubble| bubble["id"] != self.pose || !self.pose_bubble_work_done)
         {
             self.event_bubble = None;
+            self.manual_bubble = None;
         }
         let routine = routine::evaluate(self.clock.at(now));
         let hook = self.work.files().hook.as_ref();
@@ -799,8 +1013,10 @@ impl<R: Rng> Engine<R> {
                 greeting: GreetingContext {
                     routine: Some(&routine),
                     state: &self.pose,
-                    idle_eligible: matches!(self.pose.as_str(), "idle" | "low_quota"),
-                    auto_mode: true,
+                    idle_eligible: self.config.config["autoMode"] == true
+                        && self.manual.shot.is_none()
+                        && matches!(self.pose.as_str(), "idle" | "low_quota"),
+                    auto_mode: self.config.config["autoMode"] == true,
                     busy_or_recovering: observation.working || observation.recovering,
                 },
                 event_id: hook.and_then(|v| v.get("eventId")).and_then(Value::as_str),
@@ -817,7 +1033,10 @@ impl<R: Rng> Engine<R> {
                 now,
                 quiet: self.config.config["quietBubbles"] == true,
                 enabled: self.config.config["showBubble"] == true,
-                ready: true,
+                ready: self
+                    .manual_bubble
+                    .as_ref()
+                    .is_none_or(|(_, until)| *until <= now),
             },
             &mut self.rng,
             &mut self.greeting,
@@ -841,18 +1060,29 @@ impl<R: Rng> Engine<R> {
         {
             self.event_bubble = None;
         }
+        if self
+            .manual_bubble
+            .as_ref()
+            .is_some_and(|(_, until)| *until <= now)
+        {
+            self.manual_bubble = None;
+        }
         if self.config.config["showBubble"] == true {
             if self.pose_bubble_work_done != work_done {
                 let pose = self.pose.clone();
                 self.refresh_bubble(&pose, now, false, work_done);
-            } else if self.event_bubble.is_none() && now >= self.pose_refresh_at {
+            } else if self.manual_bubble.is_none()
+                && self.event_bubble.is_none()
+                && now >= self.pose_refresh_at
+            {
                 let pose = self.pose.clone();
                 self.refresh_bubble(&pose, now, pose == "idle", work_done);
             }
         }
         if self.config.config["showBubble"] == true {
-            self.event_bubble
+            self.manual_bubble
                 .as_ref()
+                .or(self.event_bubble.as_ref())
                 .map(|(v, _)| v.clone())
                 .or_else(|| self.pose_bubble.clone())
         } else {
