@@ -1,6 +1,7 @@
 //! Provisional immediate and ordinary loop-end engine. This is not the full F2 lifecycle.
 use super::{
     config::{InitialConfig, initial_config},
+    controls::{self, Persist, ScaleAction},
     fast_scheduler::{FastSchedulerConfig, Work},
     files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
     persist::ConfigPersistence,
@@ -58,6 +59,19 @@ pub struct EngineOptions {
     /// Time-zone conversion owned by the engine.
     pub clock: LocalClock,
 }
+/// Runtime-only presentation state, independent of persisted configuration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Presentation {
+    /// Last injected presence observation; initially false.
+    pub antigravity_running: bool,
+    /// Visibility mode: `auto`, `shown`, or `hidden`.
+    pub visibility_override: &'static str,
+    /// Effective visibility.
+    pub character_visible: bool,
+    /// Whether the help panel is open.
+    pub show_help: bool,
+}
+
 /// Output subset implemented by this provisional engine.
 #[derive(Debug)]
 pub struct Tick {
@@ -105,6 +119,13 @@ struct ManualControl {
     force_transition: bool,
 }
 
+#[derive(Debug)]
+struct PresentationState {
+    presence: bool,
+    visibility_override: &'static str,
+    show_help: bool,
+}
+
 /// Provisional lifecycle, incomplete outside ordinary idle and work paths.
 pub struct Engine<R: Rng> {
     /// Resolved configuration.
@@ -136,6 +157,7 @@ pub struct Engine<R: Rng> {
     pet_pokes: LocalizedPetPokes,
     manual_poke: Option<PokeReaction>,
     persistence: Option<ConfigPersistence>,
+    presentation_state: PresentationState,
     pending_pose: Option<String>,
     pending_frames: Arc<[PathBuf]>,
     quote_book: Value,
@@ -221,6 +243,19 @@ impl<R: Rng> Engine<R> {
             persistence: input
                 .config_output
                 .map(|path| ConfigPersistence::new(path, input.saved)),
+            presentation_state: PresentationState {
+                presence: false,
+                visibility_override: if input
+                    .options
+                    .get("alwaysShow")
+                    .is_some_and(gc_core::js::truthy)
+                {
+                    "shown"
+                } else {
+                    "auto"
+                },
+                show_help: false,
+            },
             pending_pose: None,
             pending_frames: Arc::from([]),
             quote_book,
@@ -250,6 +285,17 @@ impl<R: Rng> Engine<R> {
     }
 
     fn show_manual_bubble(&mut self, id: &str, text: Option<String>, now: f64, duration: f64) {
+        self.show_manual_bubble_styled(id, text, None, now, duration);
+    }
+
+    fn show_manual_bubble_styled(
+        &mut self,
+        id: &str,
+        text: Option<String>,
+        style: Option<&str>,
+        now: f64,
+        duration: f64,
+    ) {
         if self.config.config["showBubble"] != true {
             return;
         }
@@ -265,6 +311,9 @@ impl<R: Rng> Engine<R> {
         } else {
             self.bubble(id, false, now, false)
         };
+        if let Some(style) = style {
+            bubble["style"] = json!(style);
+        }
         bubble["expiresAt"] = json!(now + duration);
         self.manual_bubble = Some((bubble, now + duration));
     }
@@ -310,10 +359,105 @@ impl<R: Rng> Engine<R> {
         json!({"oneShot":id,"mode":"once"})
     }
 
-    /// Handle the supported pin-cycle and auto commands; unknown actions are ignored.
+    /// Return presentation fields without polling a presence source.
+    #[must_use]
+    pub fn presentation(&self) -> Presentation {
+        Presentation {
+            antigravity_running: self.presentation_state.presence,
+            visibility_override: self.presentation_state.visibility_override,
+            character_visible: self.presentation_state.visibility_override == "shown"
+                || (self.presentation_state.visibility_override == "auto"
+                    && self.presentation_state.presence),
+            show_help: self.presentation_state.show_help,
+        }
+    }
+
+    /// Set the runtime visibility override; no configuration is persisted.
+    pub fn set_always_show(&mut self, enabled: bool) -> Value {
+        self.presentation_state.visibility_override = if enabled { "shown" } else { "auto" };
+        json!({"alwaysShow":enabled,"characterVisible":self.presentation().character_visible})
+    }
+
+    /// Pending debounce deadline on the caller's clock, if persistence is enabled.
+    #[must_use]
+    pub fn persist_deadline(&self) -> Option<f64> {
+        self.persistence
+            .as_ref()
+            .and_then(ConfigPersistence::deadline)
+    }
+
+    /// Service a due save using the same millisecond clock passed to `handle_action`.
+    /// The host must arrange a wake at `persist_deadline`; ticks do not service it.
+    /// Errors are suppressed like the TUI.
+    pub fn service_persist(&mut self, now: f64) {
+        if let Some(persistence) = self.persistence.as_mut() {
+            let _ = persistence.run_due(now, &self.config, &mut self.rng);
+        }
+    }
+
+    /// Flush only a pending save. Errors are suppressed like the TUI.
+    pub fn flush_persist(&mut self) {
+        if let Some(persistence) = self.persistence.as_mut() {
+            let _ = persistence.flush(&self.config, &mut self.rng);
+        }
+    }
+
+    fn apply_control(&mut self, result: controls::ControlResult, now: f64) -> Value {
+        match result.persist {
+            Persist::None => {}
+            Persist::Schedule => {
+                if let Some(persistence) = self.persistence.as_mut() {
+                    persistence.schedule(now);
+                }
+            }
+            Persist::Immediate => self.persist_config(),
+        }
+        result.value
+    }
+
+    /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
     pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
         self.work.touch(now);
         match name {
+            "scale_up" | "scale_down" | "cycle_scale" | "set_scale_auto" | "set_scale_1x"
+            | "set_scale_2x" | "set_scale_3x" | "set_scale_4x" | "set_scale_5x"
+            | "set_scale_6x" => {
+                let action = match name {
+                    "scale_up" => ScaleAction::Up,
+                    "scale_down" => ScaleAction::Down,
+                    "cycle_scale" => ScaleAction::Cycle,
+                    "set_scale_1x" => ScaleAction::Set("1x"),
+                    "set_scale_2x" => ScaleAction::Set("2x"),
+                    "set_scale_3x" => ScaleAction::Set("3x"),
+                    "set_scale_4x" => ScaleAction::Set("4x"),
+                    "set_scale_5x" => ScaleAction::Set("5x"),
+                    "set_scale_6x" => ScaleAction::Set("6x"),
+                    _ => ScaleAction::Set("auto"),
+                };
+                let result = controls::scale(&mut self.config, action);
+                self.apply_control(result, now)
+            }
+            "toggle_renderer" => {
+                let result = controls::toggle_renderer(&mut self.config);
+                self.apply_control(result, now)
+            }
+            "toggle_bubbles" => {
+                let result = controls::toggle_bubbles(&mut self.config, false);
+                self.apply_control(result, now)
+            }
+            "toggle_help" => {
+                self.presentation_state.show_help = !self.presentation_state.show_help;
+                json!({"showHelp":self.presentation_state.show_help})
+            }
+            "toggle_visibility" => {
+                self.presentation_state.visibility_override =
+                    if self.presentation().character_visible {
+                        "hidden"
+                    } else {
+                        "shown"
+                    };
+                json!({"visibilityOverride":self.presentation_state.visibility_override,"characterVisible":self.presentation().character_visible})
+            }
             "pin_next" | "pin_prev" => {
                 let choices: Vec<_> = self
                     .actions
@@ -436,10 +580,7 @@ impl<R: Rng> Engine<R> {
                 },
             once_clip: loop_mode,
         });
-        self.show_manual_bubble("eat_tokens", None, now, 6200.0);
-        if let Some((bubble, _)) = self.manual_bubble.as_mut() {
-            bubble["style"] = json!("love");
-        }
+        self.show_manual_bubble_styled("eat_tokens", None, Some("love"), now, 6200.0);
         json!({"fed":true})
     }
 
@@ -618,7 +759,28 @@ impl<R: Rng> Engine<R> {
         self.pose_bubble_work_done = work_done;
         self.pose_refresh_at = now + 12_000.0 + (self.rng.next_f64() * 6001.0).floor();
     }
+    /// Tick with an explicitly injected presence observation; no host probing is performed.
+    ///
+    /// # Errors
+    /// Returns malformed hook conversion errors.
+    pub fn tick_with_presence(
+        &mut self,
+        now: f64,
+        present: bool,
+        background: &mut impl FnMut(&EngineFiles, f64) -> bool,
+    ) -> Result<Tick, gc_core::js::TypeError> {
+        if present
+            && !self.presentation_state.presence
+            && self.presentation_state.visibility_override == "hidden"
+        {
+            self.presentation_state.visibility_override = "auto";
+        }
+        self.presentation_state.presence = present;
+        self.tick(now, background)
+    }
+
     /// Refresh files, evaluate background on fresh data, schedule and advance frames.
+    /// Call `service_persist` independently at `persist_deadline`; ticking does not run timers.
     ///
     /// Higher-priority interactions and full bubble handling are not implemented.
     ///

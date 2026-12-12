@@ -16,6 +16,8 @@ use std::{
 
 #[path = "support/awake_interaction_cases.rs"]
 mod awake_interaction_cases;
+#[path = "support/basic_controls.rs"]
+mod basic_controls;
 #[path = "support/completion_quote_cases.rs"]
 mod completion_quote_cases;
 #[path = "support/loop_hook_cases.rs"]
