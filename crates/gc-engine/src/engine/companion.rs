@@ -11,6 +11,7 @@ use crate::{
     l10n::{self, player_name::format_player_dialogue},
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
+        idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots},
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
         quotes::{self, QuotePicker},
         routine,
@@ -79,6 +80,8 @@ pub struct Engine<R: Rng> {
     cache: PathBuf,
     work: WorkPipeline,
     idle: IdleCycle,
+    hook_one_shots: HookOneShots,
+    clips: ClipPlayback<String>,
     clock: LocalClock,
     /// Shared engine random source.
     pub rng: R,
@@ -148,6 +151,8 @@ impl<R: Rng> Engine<R> {
             cache: input.cache,
             work: WorkPipeline::new(input.files, input.now, FastSchedulerConfig::default()),
             idle: IdleCycle::new(&ambient),
+            hook_one_shots: HookOneShots::default(),
+            clips: ClipPlayback::default(),
             clock: input.clock,
             rng,
             pose: "idle".into(),
@@ -267,14 +272,25 @@ impl<R: Rng> Engine<R> {
         if loop_mode {
             self.advance_loop(now, &observation, force_background || force_cancel);
         } else {
-            let (next, source) = self.target(now, &observation, true);
+            self.clips.expire(now, &mut |_, _| {});
+            let (next, source, token) = self.immediate_target(now, &observation);
             let next = if self.actions.iter().any(|action| action.id == next) {
                 next
             } else {
                 "idle".into()
             };
             if next == self.pose {
-                self.advance_cursor(now, self.steps(now), false);
+                let steps = self.steps(now);
+                if source == "hook-oneshot"
+                    && self.frames.paths.len() > 1
+                    && self.index.saturating_add(steps) >= self.frames.paths.len()
+                    && let Some(token) = token.as_deref().filter(|token| !token.is_empty())
+                {
+                    self.hook_one_shots.finish(token);
+                    self.clips.cancel(now, &mut |_, _| {});
+                }
+                self.advance_cursor(now, steps, false);
+                self.current_source = source;
             } else {
                 self.change_pose(next, source, now);
             }
@@ -292,6 +308,54 @@ impl<R: Rng> Engine<R> {
             pending_pose: self.pending_pose.clone(),
             pending_frame_paths: Arc::clone(&self.pending_frames),
         })
+    }
+    fn immediate_target(
+        &mut self,
+        now: f64,
+        observation: &WorkObservation,
+    ) -> (String, &'static str, Option<String>) {
+        let hook = self.work.files().hook.as_ref();
+        if hook
+            .and_then(|h| h.get("errorUntil"))
+            .and_then(Value::as_f64)
+            .is_some_and(|until| until > now)
+        {
+            self.clips.cancel(now, &mut |_, _| {});
+            return ("error".into(), "hook-error", None);
+        }
+        if observation.hook_work.is_some() {
+            self.clips.cancel(now, &mut |_, _| {});
+            let (pose, source) = self.target(now, observation, true);
+            return (pose, source, None);
+        }
+        let clip = hook.and_then(|h| {
+            Some(HookClip {
+                state: h.get("state")?.as_str()?,
+                until: h.get("until")?.as_f64()?,
+                event_id: h.get("eventId").and_then(Value::as_str),
+                updated_at: h.get("updatedAt").and_then(Value::as_f64),
+            })
+        });
+        if let Some(offer) = self.hook_one_shots.resolve(clip.as_ref(), now)
+            && offer.state != "idle"
+        {
+            let candidate = ClipCandidate {
+                key: format!("hook:{}", offer.token.as_deref().unwrap_or("undefined")),
+                payload: offer.state,
+            };
+            if let Some(active) =
+                self.clips
+                    .resolve(Some(candidate), now, false, true, &mut |_, _| {})
+            {
+                return (
+                    active.candidate.payload.clone(),
+                    "hook-oneshot",
+                    offer.token,
+                );
+            }
+        }
+        let (pose, source) = self.target(now, observation, true);
+        (pose, source, None)
     }
     fn target(
         &mut self,

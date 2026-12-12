@@ -113,6 +113,14 @@ fn setup_loop(
     now: f64,
     single: bool,
 ) -> Result<(PathBuf, EngineFilePaths, Engine<Mulberry32>), Box<dyn std::error::Error>> {
+    setup_mode(name, now, single, "loop-end")
+}
+fn setup_mode(
+    name: &str,
+    now: f64,
+    single: bool,
+    mode: &str,
+) -> Result<(PathBuf, EngineFilePaths, Engine<Mulberry32>), Box<dyn std::error::Error>> {
     let plugin = plugin_path().ok_or("plugin location requires HOME or an override")?;
     let actions = gc_engine::frames::actions::load_actions(&plugin)?;
     let root = std::env::temp_dir().join(format!("gc-loop-{name}-{}", std::process::id()));
@@ -131,7 +139,7 @@ fn setup_loop(
             cache,
             files: paths.clone(),
             saved: json!({}),
-            options: json!({"transitionMode":"loop-end","language":"ko","skin":"default","renderer":"halfblock"}),
+            options: json!({"transitionMode":mode,"language":"ko","skin":"default","renderer":"halfblock"}),
             environment: json!({}),
             now,
             clock: LocalClock::new(jiff::tz::TimeZone::UTC),
@@ -207,6 +215,10 @@ fn transition_traces_run_through_engine_tick() {
         (
             "transition-loop.json",
             include_str!("../../../tests/oracle/scenarios/transition-loop.json"),
+        ),
+        (
+            "work.json",
+            include_str!("../../../tests/oracle/scenarios/work.json"),
         ),
     ] {
         let fixture: Value = serde_json::from_str(input).unwrap();
@@ -292,6 +304,183 @@ fn transition_traces_run_through_engine_tick() {
     }
 }
 
+#[test]
+fn immediate_completion_consumes_receipt_on_loop_and_does_not_replay() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_mode("completion-loop", now, false, "immediate").unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"done","eventId":"stop","until":now + 20_000.0}}),
+        now,
+    )
+    .unwrap();
+    let start = engine.tick(now, &mut |_, _| false).unwrap();
+    assert_eq!(start.pose, "done");
+    assert_eq!(start.frame_index, 0);
+    let crossed = engine.tick(now + 4_300.0, &mut |_, _| false).unwrap();
+    assert_eq!(crossed.pose, "done");
+    assert_eq!(crossed.frame_index, 1);
+    let next = engine.tick(now + 4_301.0, &mut |_, _| false).unwrap();
+    assert_ne!(next.pose, "done");
+    let later = engine.tick(now + 4_500.0, &mut |_, _| false).unwrap();
+    assert_ne!(later.pose, "done");
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn immediate_clip_deadline_matches_js_and_loop_consumes_receipt() {
+    // Seed 1 reference: controller-checks/js-immediate-clip-timeout.log.
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_mode("clip-timeout", now, false, "immediate").unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"done","eventId":"stop","until":now + 20_000.0}}),
+        now,
+    )
+    .unwrap();
+    assert_eq!(engine.rng.calls(), 27);
+    for (offset, pose, frame, draws, text, style) in [
+        (
+            0.0,
+            "done",
+            0,
+            11,
+            "깔끔하게 클리어! 나 제법 잘했지? 🎉✨",
+            "speech",
+        ),
+        (
+            12_000.0,
+            "done",
+            44,
+            0,
+            "반짝반짝 빛나는 완료 마크 띄웠다냥 ✧🎉",
+            "speech",
+        ),
+        (
+            12_001.0,
+            "magic",
+            0,
+            14,
+            "반짝이는 문법 가루 뿌리는 중… 예쁘게 돌아가라 ✧",
+            "burst",
+        ),
+    ] {
+        let before = engine.rng.calls();
+        let tick = engine.tick(now + offset, &mut |_, _| false).unwrap();
+        assert_eq!(tick.pose, pose, "offset {offset} pose");
+        assert_eq!(tick.frame_index, frame, "offset {offset} frame");
+        assert_eq!(
+            engine.rng.calls() - before,
+            draws,
+            "offset {offset} random draws"
+        );
+        assert_eq!(
+            tick.bubble,
+            Some(json!({"id":pose,"text":text,"style":style})),
+            "offset {offset} bubble"
+        );
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn immediate_completion_lease_expiry_releases_to_telemetry() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) =
+        setup_mode("completion-expiry", now, false, "immediate").unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"done","eventId":"stop","until":now + 1_000.0}}),
+        now,
+    )
+    .unwrap();
+    std::fs::write(
+        &paths.telemetry,
+        json!({"updatedAt":now,"agent_state":"working","conversation_id":"conv"}).to_string(),
+    )
+    .unwrap();
+    assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "done");
+    assert_eq!(
+        engine.tick(now + 999.0, &mut |_, _| false).unwrap().pose,
+        "done"
+    );
+    let expired = engine.tick(now + 1_000.0, &mut |_, _| false).unwrap();
+    assert_ne!(expired.pose, "done");
+    assert!(expired.working);
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn immediate_error_preempts_clip_and_work_until_strict_expiry() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_mode("error-priority", now, false, "immediate").unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"done","eventId":"stop","until":now + 20_000.0}}),
+        now,
+    )
+    .unwrap();
+    assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "done");
+    put_hook(&root, &paths.hook, &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn","errorUntil":now + 2_000.0}}), now + 100.0).unwrap();
+    let error = engine.tick(now + 100.0, &mut |_, _| false).unwrap();
+    assert_eq!(error.pose, "error");
+    assert!(error.working);
+    assert_eq!(
+        engine.tick(now + 1_999.0, &mut |_, _| false).unwrap().pose,
+        "error"
+    );
+    let expiry = engine.tick(now + 2_000.0, &mut |_, _| false).unwrap();
+    assert_eq!(expiry.pose, "coding");
+    assert!(expiry.working);
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn immediate_raw_error_without_active_deadline_does_not_override_telemetry() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) = setup_mode("raw-error", now, false, "immediate").unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PostToolUseFailure","state":"error","eventId":"error"}}),
+        now,
+    )
+    .unwrap();
+    std::fs::write(
+        &paths.telemetry,
+        json!({"updatedAt":now,"agent_state":"working","conversation_id":"conv"}).to_string(),
+    )
+    .unwrap();
+    let tick = engine.tick(now, &mut |_, _| false).unwrap();
+    assert_ne!(tick.pose, "error");
+    assert!(tick.working);
+    std::fs::remove_dir_all(root).unwrap();
+}
+#[test]
+fn immediate_new_work_preempts_completion_clip() {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, mut engine) =
+        setup_mode("work-preempts-clip", now, false, "immediate").unwrap();
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"Stop","state":"done","eventId":"stop","until":now + 20_000.0}}),
+        now,
+    )
+    .unwrap();
+    assert_eq!(engine.tick(now, &mut |_, _| false).unwrap().pose, "done");
+    put_hook(
+        &root,
+        &paths.hook,
+        &json!({"value":{"event":"PreToolUse","state":"coding","eventId":"work","turnId":"turn"}}),
+        now + 100.0,
+    )
+    .unwrap();
+    let work = engine.tick(now + 100.0, &mut |_, _| false).unwrap();
+    assert_eq!(work.pose, "coding");
+    assert!(work.working);
+    std::fs::remove_dir_all(root).unwrap();
+}
 #[test]
 fn background_start_at_ambient_boundary_matches_js_rng_and_bubble() {
     // Independent reference: controller-checks/js-force-at-boundary.log, seed 1.
