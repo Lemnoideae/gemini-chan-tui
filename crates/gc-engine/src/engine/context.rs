@@ -22,6 +22,31 @@ pub struct ContextView {
     /// Model display name, preferring telemetry model fields.
     pub model_name: String,
 }
+/// Context resolver injected into the companion engine.
+pub trait ContextResolver {
+    /// Resolve a tick's context without performing work outside the source's configured scope.
+    ///
+    /// # Errors
+    /// Returns a localization error when the model label cannot be formatted.
+    fn resolve(
+        &mut self,
+        hook: Option<&Value>,
+        telemetry: Option<&Value>,
+        now: f64,
+        language: &str,
+    ) -> Result<ContextView, gc_core::js::TypeError>;
+}
+impl<D: DatabaseReader> ContextResolver for HostContextSource<D> {
+    fn resolve(
+        &mut self,
+        hook: Option<&Value>,
+        telemetry: Option<&Value>,
+        now: f64,
+        language: &str,
+    ) -> Result<ContextView, gc_core::js::TypeError> {
+        resolve_context(self, hook, telemetry, now, language)
+    }
+}
 fn truthy_string(value: Option<&Value>) -> Option<&str> {
     value.and_then(Value::as_str).filter(|s| !s.is_empty())
 }

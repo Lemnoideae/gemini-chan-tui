@@ -7,6 +7,10 @@ use gc_engine::{engine::companion::QuotaSource, sources::quota_poller::CurrentQu
 use std::{cell::RefCell, fs, path::PathBuf, rc::Rc};
 #[path = "quota_cases.rs"]
 mod cases;
+#[path = "repair_cases.rs"]
+mod repair_cases;
+#[path = "token_cases.rs"]
+mod token_cases;
 type Error = Box<dyn std::error::Error>;
 fn js_numbers(value: &mut Value) {
     match value {
@@ -25,6 +29,7 @@ struct State {
     quota: Option<Value>,
     updated: Option<f64>,
     requests: u64,
+    background: bool,
 }
 struct Source(Rc<RefCell<State>>);
 impl QuotaSource for Source {
@@ -45,6 +50,47 @@ fn quota_input_and_selection_match_js() -> Result<(), Error> {
     let plugin = plugin_path().ok_or("plugin required")?;
     let cases: Value = serde_json::from_str(cases::CASES)?;
     for case in cases.as_array().ok_or("cases")? {
+        run_case(case, &plugin)?;
+    }
+    Ok(())
+}
+#[test]
+fn token_reward_scenario_matches_js() -> Result<(), Error> {
+    let plugin = plugin_path().ok_or("plugin required")?;
+    let cases: Value = serde_json::from_str(token_cases::CASES)?;
+    for case in cases.as_array().ok_or("cases")? {
+        run_case(case, &plugin)?;
+    }
+    Ok(())
+}
+#[test]
+fn repair_cases_match_js() -> Result<(), Error> {
+    let plugin = plugin_path().ok_or("plugin required")?;
+    let cases: Value = serde_json::from_str(repair_cases::CASES)?;
+    for case in cases.as_array().ok_or("cases")? {
+        run_case(case, &plugin)?;
+    }
+    Ok(())
+}
+#[test]
+fn pending_loop_reward_is_cleared_by_feed_and_toy() -> Result<(), Error> {
+    let plugin = plugin_path().ok_or("plugin required")?;
+    let cases: Value = serde_json::from_str(token_cases::CASES)?;
+    let selected: Vec<_> = cases
+        .as_array()
+        .ok_or("cases")?
+        .iter()
+        .filter(|case| {
+            case["mode"] == "loop-end"
+                && case["lang"] == "en"
+                && matches!(
+                    case["scenario"].as_str(),
+                    Some("explicit-feed" | "explicit-toy")
+                )
+        })
+        .collect();
+    assert_eq!(selected.len(), 6);
+    for case in selected {
         run_case(case, &plugin)?;
     }
     Ok(())
@@ -80,6 +126,30 @@ fn run_case(case: &Value, plugin: &Path) -> Result<(), Error> {
         Mulberry32::new(u32::try_from(seed)?),
     )?;
     engine.set_greeting_claim(RefuseGreeting);
+    if scenario == "context-fallback" || scenario == "default-poll" {
+        let app = if scenario == "default-poll" {
+            root.clone()
+        } else {
+            root.join("antigravity")
+        };
+        let logs = app.join("brain/conv/.system_generated/logs");
+        fs::create_dir_all(&logs)?;
+        fs::write(
+            logs.join("transcript.jsonl"),
+            "{\"type\":\"USER_INPUT\",\"content\":\"alpha\"}\n",
+        )?;
+        if scenario == "context-fallback" {
+            engine.set_context_source(
+                gc_engine::sources::context::source::HostContextSource::production(
+                    paths.active_conversation.clone(),
+                    Some(app.join("brain")),
+                    Some(app),
+                    root.clone(),
+                    gc_engine::engine::companion::CONTEXT_POLL_MS,
+                ),
+            );
+        }
+    }
     let state = Rc::new(RefCell::new(State::default()));
     engine.set_quota_source(Source(Rc::clone(&state)));
     assert_eq!(
@@ -90,7 +160,6 @@ fn run_case(case: &Value, plugin: &Path) -> Result<(), Error> {
     let mut previous = fs::read_to_string(&config)?;
     let context = Case {
         base,
-        scenario,
         label: &label,
         root: &root,
         cache: &cache,
@@ -107,7 +176,6 @@ fn run_case(case: &Value, plugin: &Path) -> Result<(), Error> {
 }
 struct Case<'a> {
     base: f64,
-    scenario: &'a str,
     label: &'a str,
     root: &'a Path,
     cache: &'a Path,
@@ -117,6 +185,15 @@ struct Case<'a> {
     state: &'a Rc<RefCell<State>>,
 }
 impl Case<'_> {
+    fn write_transcript(&self, arg: &Value) -> Result<(), Error> {
+        fs::write(
+            self.root
+                .join("brain/conv/.system_generated/logs/transcript.jsonl"),
+            arg.as_str().ok_or("transcript")?,
+        )?;
+        Ok(())
+    }
+
     fn row(
         &self,
         engine: &mut ProductionEngine<Mulberry32>,
@@ -131,7 +208,8 @@ impl Case<'_> {
         let mut result = Value::Null;
         match row["op"].as_str().ok_or("op")? {
             "tick" => {
-                let s = engine.tick(now, &mut |_, _| false)?;
+                let background = self.state.borrow().background;
+                let s = engine.tick(now, &mut |_, _| background)?;
                 let norm = |p: Option<&Path>| {
                     p.map_or(Value::Null, |p| {
                         json!(
@@ -144,6 +222,10 @@ impl Case<'_> {
                 };
                 let bubble=s.bubble.as_ref().map(|b|json!({"id":b["id"],"text":b["text"],"style":b["style"],"expiresAt":b.get("expiresAt")}));
                 view = json!({"pose":s.pose,"frameIndex":s.frame_index,"frameCount":s.frame_count,"frame":norm(s.frame.as_deref()),"pendingPose":s.pending_pose,"pendingFirst":norm(s.pending_frame_paths.first().map(PathBuf::as_path)),"bubble":bubble,"quota":s.quota});
+                if row["view"].get("context").is_some() {
+                    view["context"] = json!(s.context);
+                    view["modelName"] = json!(s.model_name);
+                }
             }
             "quota" => fs::write(
                 self.root.join("quota-snapshot.json"),
@@ -157,6 +239,12 @@ impl Case<'_> {
                 fs::write(&self.paths.telemetry, value.to_string())?;
             }
             "hook" => put_hook(self.root, &self.paths.hook, &json!({"value":arg}), now)?,
+            "remove-telemetry" => fs::remove_file(&self.paths.telemetry)?,
+            "transcript" => self.write_transcript(arg)?,
+            "action" => result = engine.handle_action(arg.as_str().ok_or("action")?, now),
+            "background" => {
+                self.state.borrow_mut().background = arg.as_bool().ok_or("background")?;
+            }
             "select" => result = engine.set_quota_selection(arg.as_str(), now)?,
             "cycle" => {
                 result =
@@ -183,30 +271,16 @@ impl Case<'_> {
         let mut expected = row["view"].clone();
         js_numbers(&mut view);
         js_numbers(&mut expected);
-        let reward_excluded = (self.scenario == "quota-json"
-            && row["at"].as_i64().is_some_and(|t| t >= 1000))
-            || (self.scenario == "reward-projection"
-                && row["at"].as_i64().is_some_and(|t| t >= 3000));
-        if reward_excluded && row["op"] == "tick" {
-            view["quota"]["resetTriggered"] = json!(false);
-            expected["quota"]["resetTriggered"] = json!(false);
-            assert_eq!(
-                view["quota"], expected["quota"],
-                "{} row {i} quota",
-                self.label
-            );
-        } else {
-            if view["bubble"]["expiresAt"].is_null() && !expected["bubble"]["expiresAt"].is_null() {
-                expected["bubble"]["expiresAt"] = Value::Null;
-            }
-            assert_eq!(view, expected, "{} row {i} view", self.label);
-            assert_eq!(
-                engine.rng.calls() - before,
-                row["draws"].as_u64().ok_or("draws")?,
-                "{} row {i} draws",
-                self.label
-            );
+        if view["bubble"]["expiresAt"].is_null() && !expected["bubble"]["expiresAt"].is_null() {
+            expected["bubble"]["expiresAt"] = Value::Null;
         }
+        assert_eq!(view, expected, "{} row {i} view", self.label);
+        assert_eq!(
+            engine.rng.calls() - before,
+            row["draws"].as_u64().ok_or("draws")?,
+            "{} row {i} draws",
+            self.label
+        );
         assert_eq!(result, row["result"], "{} row {i} result", self.label);
         assert_eq!(
             self.state.borrow().requests,

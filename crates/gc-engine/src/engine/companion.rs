@@ -1,11 +1,13 @@
 //! Provisional immediate and ordinary loop-end engine. This is not the full F2 lifecycle.
 use super::{
     config::{InitialConfig, initial_config},
+    context::ContextResolver,
     controls::{self, Persist, ScaleAction},
     docked_idle::{DockedIdleConfig, DockedIdleCycle, FinishKey, quiet_period},
     fast_scheduler::{FastSchedulerConfig, Work},
     files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
     persist::ConfigPersistence,
+    pure::TokenReward,
     quota::{QuotaOptions, resolve_quota},
     selection::should_follow_task,
     work_pipeline::{WorkObservation, WorkPipeline},
@@ -18,7 +20,12 @@ use crate::{
         pet_pokes::{LocalizedPetPokes, LocalizedPokeContext},
         player_name::{format_player_dialogue, sanitize_player_name},
     },
-    sources::{GreetingClaim, greeting::FileGreetingClaim, quota_poller::CurrentQuota},
+    sources::{
+        GreetingClaim,
+        context::{reader::NoDatabase, source::HostContextSource},
+        greeting::FileGreetingClaim,
+        quota_poller::CurrentQuota,
+    },
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
         idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
@@ -105,6 +112,10 @@ pub struct Tick {
     pub toy: Value,
     /// Quota presentation resolved for this tick.
     pub quota: Value,
+    /// Resolved context window information.
+    pub context: Option<Value>,
+    /// Resolved model display name.
+    pub model_name: String,
 }
 
 /// Injected quota poller seam. Implementations must not block the engine thread.
@@ -162,6 +173,17 @@ struct ManualControl {
     hold: Option<String>,
     sequence: u64,
     force_transition: bool,
+}
+
+#[derive(Debug, Default)]
+struct RewardState {
+    token_reward: TokenReward,
+    pending_token_reward: Option<(bool, f64)>,
+    immediate_token_pending: bool,
+    immediate_token_until: f64,
+    previous_pool_percents: HashMap<String, f64>,
+    reset_until: f64,
+    pending_quota_reset: Option<(bool, f64)>,
 }
 
 #[derive(Debug)]
@@ -252,6 +274,22 @@ pub struct Engine<R: Rng> {
     greeting_claim: Box<dyn GreetingClaim>,
     quota_source: Box<dyn QuotaSource>,
     quota_info: Value,
+    context_source: Box<dyn ContextResolver>,
+    rewards: RewardState,
+}
+/// Poll interval shared with the companion's scoped context source.
+pub const CONTEXT_POLL_MS: f64 = 1200.0;
+
+fn default_context_source(paths: &EngineFilePaths) -> HostContextSource<NoDatabase> {
+    // The default is constrained to explicitly supplied runtime paths; hosts may inject their own source.
+    let root = paths.hook.parent().unwrap_or(Path::new("")).to_path_buf();
+    HostContextSource::production(
+        paths.active_conversation.clone(),
+        Some(root.join("brain")),
+        Some(root.clone()),
+        root,
+        CONTEXT_POLL_MS,
+    )
 }
 fn runtime_file(paths: &EngineFilePaths, name: &str) -> PathBuf {
     paths.hook.parent().unwrap_or(Path::new("")).join(name)
@@ -454,6 +492,7 @@ impl<R: Rng> Engine<R> {
             "desktop",
         );
         let file_paths = quota_file_defaults(input.files);
+        let context_source = default_context_source(&file_paths);
         let mut engine = Self {
             config,
             actions,
@@ -525,6 +564,8 @@ impl<R: Rng> Engine<R> {
             greeting_claim: Box::new(greeting_claim),
             quota_source: Box::new(NoQuotaSource),
             quota_info: Value::Null,
+            context_source: Box::new(context_source),
+            rewards: RewardState::default(),
         };
         if engine.config.persist_initial {
             engine.persist_config();
@@ -534,6 +575,11 @@ impl<R: Rng> Engine<R> {
         }
         Ok(engine)
     }
+    /// Replace the scoped context source with a host or test implementation.
+    pub fn set_context_source(&mut self, source: impl ContextResolver + 'static) {
+        self.context_source = Box::new(source);
+    }
+
     /// Replace the no-op quota source; the host owns any background work.
     pub fn set_quota_source(&mut self, source: impl QuotaSource + 'static) {
         self.quota_source = Box::new(source);
@@ -778,6 +824,7 @@ impl<R: Rng> Engine<R> {
     }
 
     fn pin(&mut self, id: &str, now: f64) {
+        self.clear_token_reward();
         self.manual.shot = None;
         self.manual_poke = None;
         self.config.config["autoMode"] = json!(false);
@@ -949,6 +996,7 @@ impl<R: Rng> Engine<R> {
             "grabbedIdle"
         };
         self.work.touch(now);
+        self.clear_token_reward();
         self.clear_toy_burst(now);
         self.manual_poke = None;
         self.manual.shot = None;
@@ -1268,6 +1316,7 @@ impl<R: Rng> Engine<R> {
         };
         let action = reply.action;
         let fallback = reply.text;
+        self.clear_token_reward();
         let kind = self.toy.kind().unwrap_or("feather");
         self.manual.shot = None;
         self.manual_poke = None;
@@ -1456,6 +1505,7 @@ impl<R: Rng> Engine<R> {
                 self.handle_poke(name, now)
             }
             "feed" => {
+                self.clear_token_reward();
                 self.clear_toy_burst(now);
                 self.handle_feed(now)
             }
@@ -1854,6 +1904,14 @@ impl<R: Rng> Engine<R> {
         let observation = self.work.refresh(now, background)?;
         self.request_quota_refreshes(observation.quota_refreshes);
         self.quota_info = Self::decorate_quota(self.read_quota(now)?);
+        self.observe_quota_reset(now);
+        let context = self.context_source.resolve(
+            self.work.files().hook.as_ref(),
+            self.work.files().telemetry.as_ref(),
+            now,
+            self.config.config["language"].as_str().unwrap_or("en"),
+        )?;
+        self.observe_token_reward(now, context.context.as_ref(), observation.background_active);
         let force_background = observation.background_active && !self.background_active;
         self.background_active = observation.background_active;
         let force_cancel = self.current_source == "hook-work"
@@ -1862,6 +1920,9 @@ impl<R: Rng> Engine<R> {
                 self.work.files().hook.as_ref().unwrap_or(&Value::Null),
                 self.work.files().telemetry.as_ref().unwrap_or(&Value::Null),
             );
+        if force_background {
+            self.clear_token_reward();
+        }
         if loop_mode {
             if force_background {
                 self.latched_hook = None;
@@ -1880,53 +1941,7 @@ impl<R: Rng> Engine<R> {
             );
             self.manual.force_transition = false;
         } else {
-            self.clips.expire(now, &mut |_, _| {});
-            self.maybe_start_immediate_startle(now, &observation);
-            let (mut next, mut source, mut token) = self.immediate_sleep_target(now, &observation);
-            if source == "manual-oneshot"
-                && self.manual.shot.as_ref().is_some_and(|shot| shot.once_clip)
-                && next == self.pose
-                && token == self.current_token
-                && self.frames.paths.len() > 1
-                && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
-            {
-                self.manual.shot = None;
-                (next, source, token) = self.immediate_target(now, &observation);
-            }
-            if source == "toy"
-                && next == self.pose
-                && self.frames.paths.len() > 1
-                && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
-            {
-                self.finish_toy(now);
-                (next, source, token) = self.immediate_target(now, &observation);
-            }
-            let next = if self.actions.iter().any(|action| action.id == next) {
-                next
-            } else {
-                "idle".into()
-            };
-            let restart = source == "manual-oneshot" && token != self.current_token;
-            if next == self.pose && !restart {
-                let steps = self.steps(now);
-                if source == "hook-oneshot"
-                    && self.frames.paths.len() > 1
-                    && self.index.saturating_add(steps) >= self.frames.paths.len()
-                    && let Some(token) = token.as_deref().filter(|token| !token.is_empty())
-                {
-                    self.hook_one_shots.finish(token);
-                    self.clips.cancel(now, &mut |_, _| {});
-                }
-                self.advance_cursor(now, steps, false);
-                self.current_source = source;
-            } else {
-                self.change_pose(next, source, now);
-            }
-            self.current_token = if source == "manual-oneshot" {
-                token
-            } else {
-                None
-            };
+            self.advance_immediate(now, &observation);
         }
         let bubble = self.update_bubbles(now, &observation)?;
         // JS clamps the stored cursor after loop-end skin changes and before projection.
@@ -1944,8 +1959,130 @@ impl<R: Rng> Engine<R> {
             pending_frame_paths: Arc::clone(&self.pending_frames),
             toy: self.toy_status(now),
             quota: self.quota_info.clone(),
+            context: context.context,
+            model_name: context.model_name,
         })
     }
+    fn advance_immediate(&mut self, now: f64, observation: &WorkObservation) {
+        self.clips.expire(now, &mut |_, _| {});
+        self.maybe_start_immediate_startle(now, observation);
+        let (mut next, mut source, mut token) = self.immediate_sleep_target(now, observation);
+        if source == "manual-oneshot"
+            && self.manual.shot.as_ref().is_some_and(|shot| shot.once_clip)
+            && next == self.pose
+            && token == self.current_token
+            && self.frames.paths.len() > 1
+            && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
+        {
+            self.manual.shot = None;
+            (next, source, token) = self.immediate_target(now, observation);
+        }
+        if source == "token-reward"
+            && next == self.pose
+            && self.frames.paths.len() > 1
+            && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
+        {
+            self.rewards.immediate_token_until = 0.0;
+            (next, source, token) = self.immediate_target(now, observation);
+        }
+        if source == "toy"
+            && next == self.pose
+            && self.frames.paths.len() > 1
+            && self.index.saturating_add(self.steps(now)) >= self.frames.paths.len()
+        {
+            self.finish_toy(now);
+            (next, source, token) = self.immediate_target(now, observation);
+        }
+        let next = if self.actions.iter().any(|action| action.id == next) {
+            next
+        } else {
+            "idle".into()
+        };
+        let restart = source == "manual-oneshot" && token != self.current_token;
+        if next == self.pose && !restart {
+            let steps = self.steps(now);
+            if source == "hook-oneshot"
+                && self.frames.paths.len() > 1
+                && self.index.saturating_add(steps) >= self.frames.paths.len()
+                && let Some(token) = token.as_deref().filter(|token| !token.is_empty())
+            {
+                self.hook_one_shots.finish(token);
+                self.clips.cancel(now, &mut |_, _| {});
+            }
+            self.advance_cursor(now, steps, false);
+            self.current_source = source;
+        } else {
+            self.change_pose(next, source, now);
+            if source == "token-reward" {
+                self.show_token_reward_bubble(now);
+            }
+        }
+        self.current_token = if source == "manual-oneshot" {
+            token
+        } else {
+            None
+        };
+    }
+    fn observe_quota_reset(&mut self, now: f64) {
+        let mut triggered = false;
+        if self.quota_info["available"] == true
+            && let Some(pools) = self.quota_info["pools"].as_array()
+        {
+            for pool in pools {
+                if let (Some(id), Some(percent)) = (pool["id"].as_str(), pool["percent"].as_f64())
+                    && self
+                        .rewards
+                        .previous_pool_percents
+                        .insert(id.to_owned(), percent)
+                        .is_some_and(|previous| previous < 25.0 && percent >= 90.0)
+                {
+                    triggered = true;
+                }
+            }
+        }
+        if triggered {
+            self.quota_info["resetTriggered"] = json!(true);
+            self.rewards.reset_until = now + 8000.0;
+            self.rewards.pending_quota_reset = Some((false, now + 15000.0));
+        }
+    }
+
+    fn clear_token_reward(&mut self) {
+        self.rewards.pending_token_reward = None;
+        self.rewards.immediate_token_pending = false;
+        self.rewards.immediate_token_until = 0.0;
+    }
+
+    fn observe_token_reward(&mut self, now: f64, context: Option<&Value>, background: bool) {
+        let hook = self.work.files().hook.as_ref().unwrap_or(&Value::Null);
+        let error = hook
+            .get("errorUntil")
+            .and_then(Value::as_f64)
+            .is_some_and(|until| until > now);
+        let completed = if hook
+            .get("until")
+            .and_then(Value::as_f64)
+            .is_some_and(|until| until <= now)
+        {
+            Value::Null
+        } else {
+            hook.get("completedTurnId").cloned().unwrap_or(Value::Null)
+        };
+        let input = json!({
+            "turnId": hook.get("turnId"), "completedTurnId": completed,
+            "conversationId": hook.get("conversationId"),
+            "context": context.map(|ctx| json!({"conversationId":ctx.get("conversationId"), "usedTokens":ctx.get("used")})),
+            "state": if error { Some("error") } else { hook.get("state").and_then(Value::as_str) },
+        });
+        let triggered = self.rewards.token_reward.update(&input);
+        if error || hook.get("state").and_then(Value::as_str) == Some("error") {
+            self.clear_token_reward();
+        } else if triggered && self.config.config["autoMode"] == true && !background {
+            self.rewards.pending_token_reward = Some((false, now + 15_000.0));
+            self.rewards.immediate_token_pending = true;
+        }
+    }
+
     fn follows_sleep_work(&self, observation: &WorkObservation) -> bool {
         should_follow_task(
             self.config.config["autoMode"] == true,
@@ -1956,6 +2093,22 @@ impl<R: Rng> Engine<R> {
             || observation
                 .telemetry_pose
                 .is_some_and(|state| state != "error"))
+    }
+
+    fn show_token_reward_bubble(&mut self, now: f64) {
+        if self.config.config["showBubble"] != true
+            || self
+                .manual_bubble
+                .as_ref()
+                .is_some_and(|(_, until)| *until > now)
+        {
+            return;
+        }
+        let text = self.quote("eat_tokens", false, now, false);
+        self.event_bubble = Some((
+            json!({"id":"eat_tokens","text":text,"style":"love","expiresAt":now+6200.0}),
+            now + 6200.0,
+        ));
     }
 
     fn show_startle_bubble(&mut self, now: f64) {
@@ -2091,6 +2244,7 @@ impl<R: Rng> Engine<R> {
             .and_then(Value::as_f64)
             .is_some_and(|until| until > now)
         {
+            self.clear_token_reward();
             self.clear_toy_burst(now);
             self.clips.cancel(now, &mut |_, _| {});
             return ("error".into(), "hook-error", None);
@@ -2099,6 +2253,7 @@ impl<R: Rng> Engine<R> {
             return ("error".into(), "sleep-startle", None);
         }
         if observation.hook_work.is_some() {
+            self.clear_token_reward();
             self.clear_toy_burst(now);
             self.clips.cancel(now, &mut |_, _| {});
             let (pose, source) = self.target(now, observation, true);
@@ -2136,8 +2291,24 @@ impl<R: Rng> Engine<R> {
                 );
             }
         }
+        if self.rewards.immediate_token_pending {
+            self.rewards.immediate_token_pending = false;
+            let frames = self.skin_frames("eat_tokens");
+            #[expect(clippy::cast_precision_loss, reason = "JS frame arithmetic")]
+            let duration = frames.paths.len() as f64 * frames.frame_ms + 500.0;
+            self.rewards.immediate_token_until = now + 5500.0_f64.max(duration);
+        }
+        if self.rewards.immediate_token_until > now {
+            return ("eat_tokens".into(), "token-reward", None);
+        }
         if observation.telemetry_pose.is_some() {
             self.clear_toy_burst(now);
+        } else if self.rewards.reset_until > now {
+            let pose = self
+                .work
+                .schedule("reset_hype", now, Work::None, false)
+                .to_owned();
+            return (pose, "quota-reset", None);
         }
         let (pose, source) = self.target(now, observation, true);
         (pose, source, None)
@@ -2225,6 +2396,7 @@ impl<R: Rng> Engine<R> {
         self.pose_started_at = now;
         if self.config.config["language"] == "ko"
             && source != "manual-hold"
+            && source != "token-reward"
             && previous != self.pose
             && self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
                 bubble["id"]
@@ -2234,7 +2406,10 @@ impl<R: Rng> Engine<R> {
         {
             self.event_bubble = None;
         }
-        if self.config.config["language"] == "ko" && source != "manual-hold" {
+        if self.config.config["language"] == "ko"
+            && source != "manual-hold"
+            && source != "token-reward"
+        {
             let pose = self.pose.clone();
             self.refresh_bubble(&pose, now, false, false);
         }
@@ -2328,6 +2503,22 @@ impl<R: Rng> Engine<R> {
         if self.current_source == "sleep-edge" {
             self.pending_sleep_edge = None;
         }
+        if self.current_source == "token-reward"
+            && self
+                .rewards
+                .pending_token_reward
+                .is_some_and(|(started, _)| started)
+        {
+            self.rewards.pending_token_reward = None;
+        }
+        if self.current_source == "quota-reset"
+            && self
+                .rewards
+                .pending_quota_reset
+                .is_some_and(|(started, _)| started)
+        {
+            self.rewards.pending_quota_reset = None;
+        }
         if self.current_source == "sleep-startle" {
             self.pending_startle = None;
         }
@@ -2367,6 +2558,22 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn preempt_loop_source(&mut self, now: f64) {
+        if self.current_source == "quota-reset"
+            && self
+                .rewards
+                .pending_quota_reset
+                .is_some_and(|(started, _)| started)
+        {
+            self.rewards.pending_quota_reset = None;
+        }
+        if self.current_source == "token-reward"
+            && self
+                .rewards
+                .pending_token_reward
+                .is_some_and(|(started, _)| started)
+        {
+            self.rewards.pending_token_reward = None;
+        }
         if self.current_source == "toy" {
             self.finish_loop_toy(now);
         }
@@ -2449,6 +2656,11 @@ impl<R: Rng> Engine<R> {
             (pose, source, None)
         } else if let Some(latch) = self.latched_hook.as_ref() {
             (latch.pose.clone(), "hook-oneshot", Some(latch.key.clone()))
+        } else if self.rewards.pending_token_reward.is_some() {
+            ("eat_tokens".into(), "token-reward", None)
+        } else if observation.telemetry_pose.is_none() && self.rewards.pending_quota_reset.is_some()
+        {
+            ("reset_hype".into(), "quota-reset", None)
         } else {
             let (pose, source) = self.target(now, observation, commit);
             (pose, source, None)
@@ -2475,6 +2687,22 @@ impl<R: Rng> Engine<R> {
 
     fn prepare_loop_interactions(&mut self, now: f64, observation: &WorkObservation) {
         self.observe_loop_hooks(now, observation);
+        if self
+            .rewards
+            .pending_quota_reset
+            .is_some_and(|(started, expiry)| !started && expiry <= now)
+        {
+            self.rewards.pending_quota_reset = None;
+        }
+        if self
+            .rewards
+            .pending_token_reward
+            .is_some_and(|(started, expiry)| {
+                !started && (expiry <= now || observation.hook_work.is_some())
+            })
+        {
+            self.rewards.pending_token_reward = None;
+        }
         if observation.hook_work.is_some()
             || observation.telemetry_pose.is_some()
             || self.latched_error.is_some()
@@ -2522,6 +2750,8 @@ impl<R: Rng> Engine<R> {
             || self.latched_error.is_some()
             || self.latched_hook.is_some()
             || self.pending_startle.is_some()
+            || self.rewards.pending_token_reward.is_some()
+            || self.rewards.pending_quota_reset.is_some()
             || self.config.config["autoMode"] != true;
         if interrupt_edge
             && self.pending_sleep_edge.take().is_some()
@@ -2530,18 +2760,7 @@ impl<R: Rng> Engine<R> {
             force = true;
         }
         let can_commit = !self.has_ticked || completed || force;
-        let playing_special = !completed
-            && matches!(
-                self.current_source,
-                "manual-hold"
-                    | "manual-oneshot"
-                    | "poke"
-                    | "toy"
-                    | "hook-error"
-                    | "hook-oneshot"
-                    | "sleep-edge"
-                    | "sleep-startle"
-            );
+        let playing_special = !completed && self.is_loop_special();
         if !playing_special {
             self.apply_active_skin(now);
         }
@@ -2584,6 +2803,9 @@ impl<R: Rng> Engine<R> {
             if source == "sleep-startle" && self.pending_startle.is_some() {
                 self.show_startle_bubble(now);
             }
+            if source == "token-reward" {
+                self.show_token_reward_bubble(now);
+            }
         }
         if commit {
             self.mark_loop_started(source, now);
@@ -2597,6 +2819,21 @@ impl<R: Rng> Engine<R> {
         }
         self.has_ticked = true;
     }
+    fn is_loop_special(&self) -> bool {
+        matches!(
+            self.current_source,
+            "manual-hold"
+                | "manual-oneshot"
+                | "poke"
+                | "toy"
+                | "hook-error"
+                | "hook-oneshot"
+                | "sleep-edge"
+                | "sleep-startle"
+                | "token-reward"
+                | "quota-reset"
+        )
+    }
     fn set_loop_pending(&mut self, target: &str, enabled: bool) {
         if enabled && target != self.pose {
             if self.pending_pose.as_deref() != Some(target) {
@@ -2609,6 +2846,16 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn mark_loop_started(&mut self, source: &str, now: f64) {
+        if source == "quota-reset"
+            && let Some(latch) = self.rewards.pending_quota_reset.as_mut()
+        {
+            latch.0 = true;
+        }
+        if source == "token-reward"
+            && let Some(latch) = self.rewards.pending_token_reward.as_mut()
+        {
+            latch.0 = true;
+        }
         if source == "sleep-startle"
             && let Some(latch) = self.pending_startle.as_mut()
         {
@@ -2738,10 +2985,11 @@ impl<R: Rng> Engine<R> {
             &mut |day, scene| self.greeting_claim.claim(day, scene),
         );
         if let Some(event) = event
-            && !self
-                .event_bubble
-                .as_ref()
-                .is_some_and(|(bubble, until)| bubble["id"] == "sleep-startle" && *until > now)
+            && !self.event_bubble.as_ref().is_some_and(|(bubble, until)| {
+                *until > now
+                    && (bubble["id"] == "sleep-startle"
+                        || (bubble["id"] == "eat_tokens" && self.pose == "eat_tokens"))
+            })
             && let Some(id) = event.get("id").and_then(Value::as_str)
         {
             let bubble = self.resolve_event_bubble(&event, id, now);

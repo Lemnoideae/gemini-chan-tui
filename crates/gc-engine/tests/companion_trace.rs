@@ -69,6 +69,8 @@ mod loop_hook_cases;
 mod manual_pose_cases;
 #[path = "support/quota_controls.rs"]
 mod quota_controls;
+#[path = "support/reward_context.rs"]
+mod reward_context;
 #[path = "support/skin_controls.rs"]
 mod skin_controls;
 #[path = "support/sleep_edges.rs"]
