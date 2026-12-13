@@ -12,4 +12,6 @@ pub mod rings;
 pub mod shadow;
 pub mod signals;
 pub mod sprite;
+pub mod surfaces;
 pub mod text;
+pub mod wayland;

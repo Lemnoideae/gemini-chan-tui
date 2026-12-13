@@ -18,8 +18,13 @@ gc-frames.workspace = true
 rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+smithay-client-toolkit.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+calloop.workspace = true
 
 [dev-dependencies]
 jiff.workspace = true
+signal-hook.workspace = true
 png.workspace = true
 tempfile.workspace = true

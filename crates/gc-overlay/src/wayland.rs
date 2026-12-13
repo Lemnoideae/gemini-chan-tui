@@ -1,0 +1,911 @@
+//! Wayland registry, output tracking, and compositor capability binding.
+//!
+//! Connecting requires a live Wayland socket; the pure layout model in
+//! [`crate::surfaces`] can be exercised without one.
+
+use std::collections::HashSet;
+use std::error::Error;
+use std::io;
+use std::os::fd::{AsFd, OwnedFd};
+
+use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, Region};
+use smithay_client_toolkit::dispatch2::Dispatch2;
+use smithay_client_toolkit::output::{OutputHandler, OutputState};
+use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
+use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
+use smithay_client_toolkit::shell::WaylandSurface;
+use smithay_client_toolkit::shell::wlr_layer::{
+    Anchor, KeyboardInteractivity, Layer as ProtocolLayer, LayerShell, LayerShellHandler,
+    LayerSurface, LayerSurfaceConfigure,
+};
+use smithay_client_toolkit::shm::slot::SlotPool;
+use smithay_client_toolkit::shm::{Shm, ShmHandler};
+use smithay_client_toolkit::subcompositor::SubcompositorState;
+use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_handlers};
+use wayland_client::backend::ObjectId;
+use wayland_client::backend::WaylandError;
+use wayland_client::globals::registry_queue_init;
+use wayland_client::protocol::{wl_output, wl_shm, wl_subsurface, wl_surface};
+use wayland_client::{Connection, EventQueue, Proxy, QueueHandle};
+use wayland_protocols::wp::fractional_scale::v1::client::{
+    wp_fractional_scale_manager_v1, wp_fractional_scale_v1,
+};
+use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
+
+use crate::shadow::{self, ShadowMap};
+use crate::sprite::{PixelOrder, Sprite};
+use crate::surfaces::{self, RegionTracker, SurfaceTracking};
+
+/// Prefer ABGR byte order when advertised, falling back to ARGB.
+#[must_use]
+pub fn choose_shm_format(formats: &[wl_shm::Format]) -> Option<(wl_shm::Format, PixelOrder)> {
+    if formats.contains(&wl_shm::Format::Abgr8888) {
+        Some((wl_shm::Format::Abgr8888, PixelOrder::Rgba))
+    } else if formats.contains(&wl_shm::Format::Argb8888) {
+        Some((wl_shm::Format::Argb8888, PixelOrder::Bgra))
+    } else {
+        None
+    }
+}
+
+struct NoEvents;
+struct Fractional(ObjectId);
+
+struct State {
+    registry: RegistryState,
+    outputs: OutputState,
+    compositor: CompositorState,
+    subcompositor: SubcompositorState,
+    shm: Shm,
+    layer_shell: LayerShell,
+    viewporter: wp_viewporter::WpViewporter,
+    fractional: Option<wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1>,
+    cursor_shape: Option<CursorShapeManager>,
+    tracking: SurfaceTracking<ObjectId, wl_output::WlOutput>,
+    changed: bool,
+    configured: HashSet<ObjectId>,
+    closed: HashSet<ObjectId>,
+}
+
+/// A layer surface and its reusable shared-memory pool.
+pub struct LayerWindow {
+    surface: LayerSurface,
+    viewport: wp_viewport::WpViewport,
+    fractional_object: Option<wp_fractional_scale_v1::WpFractionalScaleV1>,
+    pool: SlotPool,
+    geometry: surfaces::Window,
+    region: RegionTracker,
+    generation: Option<u64>,
+}
+
+struct ChildSurface {
+    surface: wl_surface::WlSurface,
+    sub: wl_subsurface::WlSubsurface,
+    viewport: wp_viewport::WpViewport,
+    pool: SlotPool,
+}
+
+/// Sprite subsurface with a synchronized shadow child.
+pub struct SpriteSurfaces {
+    parent: ObjectId,
+    sprite: ChildSurface,
+    shadow: ChildSurface,
+    key: Option<SpriteKey>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct SpriteKey {
+    generation: u64,
+    size: (u32, u32),
+    placement: surfaces::SpritePlacement,
+    preset: Option<shadow::Preset>,
+}
+
+/// Original-resolution sprite pixels and their cache generation.
+pub struct SpriteFrame<'a> {
+    /// Sparse premultiplied frame.
+    pub sprite: &'a Sprite,
+    /// Original pixel dimensions.
+    pub size: (u32, u32),
+    /// Identifier changed whenever the pixels change.
+    pub generation: u64,
+}
+
+/// Number of `wl_surface.commit` requests sent for each surface role.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct CommitCounts {
+    /// Character HUD layer surface.
+    pub character: u64,
+    /// Sprite subsurface.
+    pub sprite: u64,
+    /// Shadow subsurface.
+    pub shadow: u64,
+    /// Context ring layer surface.
+    pub context: u64,
+    /// Quota ring layer surface.
+    pub quota: u64,
+}
+
+impl CommitCounts {
+    fn window(&mut self, namespace: &str) {
+        let count = match namespace {
+            "gemini-chan-overlay-ctx" => &mut self.context,
+            "gemini-chan-overlay-quota" => &mut self.quota,
+            _ => &mut self.character,
+        };
+        *count += 1;
+    }
+}
+
+/// Connected Wayland core with output and fractional-scale event tracking.
+pub struct WaylandClient {
+    commits: CommitCounts,
+    connection: Connection,
+    queue: EventQueue<State>,
+    state: State,
+}
+
+impl WaylandClient {
+    /// Connect and bind the compositor globals. The layer shell and viewporter are required.
+    ///
+    /// # Errors
+    /// Returns an error when the socket or a required protocol is unavailable.
+    pub fn connect() -> Result<Self, Box<dyn Error>> {
+        let connection = Connection::connect_to_env()?;
+        let (globals, mut queue) = registry_queue_init::<State>(&connection)?;
+        let qh = queue.handle();
+        let compositor = CompositorState::bind(&globals, &qh)?;
+        let subcompositor =
+            SubcompositorState::bind(compositor.wl_compositor().clone(), &globals, &qh)?;
+        let layer_shell = LayerShell::bind(&globals, &qh).map_err(|e| {
+            io::Error::other(format!("required zwlr_layer_shell_v1 unavailable: {e}"))
+        })?;
+        let shm = Shm::bind(&globals, &qh)?;
+        let viewporter = globals
+            .bind(&qh, 1..=1, NoEvents)
+            .map_err(|e| io::Error::other(format!("required wp_viewporter unavailable: {e}")))?;
+        let fractional = globals.bind(&qh, 1..=1, NoEvents).ok();
+        let cursor_shape = CursorShapeManager::bind(&globals, &qh).ok();
+        let mut state = State {
+            registry: RegistryState::new(&globals),
+            outputs: OutputState::new(&globals, &qh),
+            compositor,
+            subcompositor,
+            shm,
+            layer_shell,
+            viewporter,
+            fractional,
+            cursor_shape,
+            tracking: SurfaceTracking::default(),
+            changed: true,
+            configured: HashSet::new(),
+            closed: HashSet::new(),
+        };
+        queue.roundtrip(&mut state)?;
+        if choose_shm_format(state.shm.formats()).is_none() {
+            return Err(io::Error::other("wl_shm supports neither ABGR8888 nor ARGB8888").into());
+        }
+        Ok(Self {
+            commits: CommitCounts::default(),
+            connection,
+            queue,
+            state,
+        })
+    }
+    /// Create a layer surface with the requested namespace and geometry.
+    ///
+    /// Its first pixel buffer must wait for a configure event; call [`Self::present`]
+    /// again after processing events when it returns `false`.
+    ///
+    /// # Errors
+    /// Returns a shared-memory allocation error.
+    pub fn create_window(
+        &mut self,
+        geometry: &surfaces::Window,
+    ) -> Result<LayerWindow, Box<dyn Error>> {
+        let (layer, viewport, fractional) = self.new_layer(geometry);
+        if geometry.visible {
+            layer.commit();
+            self.commits.window(geometry.namespace);
+        }
+        Ok(LayerWindow {
+            surface: layer,
+            viewport,
+            fractional_object: fractional,
+            pool: SlotPool::new(4096, &self.state.shm)?,
+            geometry: geometry.clone(),
+            region: RegionTracker::default(),
+            generation: None,
+        })
+    }
+
+    /// Build an uncommitted layer surface with its viewport and scale object.
+    fn new_layer(
+        &mut self,
+        geometry: &surfaces::Window,
+    ) -> (
+        LayerSurface,
+        wp_viewport::WpViewport,
+        Option<wp_fractional_scale_v1::WpFractionalScaleV1>,
+    ) {
+        let qh = self.queue.handle();
+        let surface = self.state.compositor.create_surface(&qh);
+        let viewport = self.state.viewporter.get_viewport(&surface, &qh, NoEvents);
+        let id = surface.id();
+        self.state.tracking.register(id.clone());
+        let fractional = self
+            .state
+            .fractional
+            .as_ref()
+            .map(|manager| manager.get_fractional_scale(&surface, &qh, Fractional(id)));
+        let layer = self.state.layer_shell.create_layer_surface(
+            &qh,
+            surface,
+            protocol_layer(geometry.layer),
+            Some(geometry.namespace),
+            None,
+        );
+        configure_layer(&layer, geometry);
+        layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+        layer.set_exclusive_zone(0);
+        (layer, viewport, fractional)
+    }
+
+    /// Unmap a window by replacing its layer surface with a fresh, uncommitted one.
+    ///
+    /// Compositors (COSMIC among them) need not configure a layer surface again after
+    /// a null-buffer unmap, so showing it again starts from a new surface.
+    fn replace_layer(&mut self, window: &mut LayerWindow, geometry: &surfaces::Window) {
+        let id = window.surface.wl_surface().id();
+        self.state.tracking.remove_surface(&id);
+        self.state.configured.remove(&id);
+        let (layer, viewport, fractional) = self.new_layer(geometry);
+        if let Some(old) = std::mem::replace(&mut window.fractional_object, fractional) {
+            old.destroy();
+        }
+        std::mem::replace(&mut window.viewport, viewport).destroy();
+        window.surface = layer;
+        window.generation = None;
+        window.region.invalidate();
+    }
+
+    /// Destroy a layer window and forget its per-surface state.
+    ///
+    /// Drop its [`SpriteSurfaces`] first. A window dropped without this call keeps
+    /// its tracking entries until the client is dropped.
+    pub fn destroy_window(&mut self, window: LayerWindow) {
+        let id = window.surface.wl_surface().id();
+        self.state.tracking.remove_surface(&id);
+        self.state.configured.remove(&id);
+        self.state.closed.remove(&id);
+        drop(window);
+    }
+
+    /// Create a desynchronized sprite child with a synchronized shadow below it.
+    ///
+    /// # Errors
+    /// Returns an error if the empty input region or shared-memory pool cannot be created.
+    pub fn create_sprite_surfaces(
+        &mut self,
+        parent: &LayerWindow,
+    ) -> Result<SpriteSurfaces, Box<dyn Error>> {
+        let sprite = self.create_child(parent.surface.wl_surface())?;
+        sprite.sub.set_desync();
+        let shadow = self.create_child(&sprite.surface)?;
+        shadow.sub.place_below(&sprite.surface);
+        Ok(SpriteSurfaces {
+            parent: parent.surface.wl_surface().id(),
+            sprite,
+            shadow,
+            key: None,
+        })
+    }
+
+    fn create_child(&self, parent: &wl_surface::WlSurface) -> Result<ChildSurface, Box<dyn Error>> {
+        let qh = self.queue.handle();
+        let (sub, surface) = self
+            .state
+            .subcompositor
+            .create_subsurface(parent.clone(), &qh);
+        let viewport = self.state.viewporter.get_viewport(&surface, &qh, NoEvents);
+        let empty = Region::new(&self.state.compositor)?;
+        surface.set_input_region(Some(empty.wl_region()));
+        Ok(ChildSurface {
+            surface,
+            sub,
+            viewport,
+            pool: SlotPool::new(4096, &self.state.shm)?,
+        })
+    }
+
+    /// Present an original-resolution sprite and a low-resolution shadow.
+    ///
+    /// `generation` must change when sprite pixels change. Repeated identical keys
+    /// do not reattach or reblur buffers.
+    ///
+    /// # Errors
+    /// Returns an error for inconsistent dimensions or a buffer allocation failure.
+    pub fn present_sprite(
+        &mut self,
+        parent: &LayerWindow,
+        children: &mut SpriteSurfaces,
+        frame: &SpriteFrame<'_>,
+        placement: surfaces::SpritePlacement,
+        preset: Option<shadow::Preset>,
+    ) -> Result<bool, Box<dyn Error>> {
+        // Committing an unmapped parent would request a configure too early.
+        if !parent.geometry.visible
+            || !self
+                .state
+                .configured
+                .contains(&parent.surface.wl_surface().id())
+        {
+            return Ok(false);
+        }
+        if children.parent != parent.surface.wl_surface().id() {
+            *children = self.create_sprite_surfaces(parent)?;
+        }
+        let frame_size = frame.size;
+        let key = SpriteKey {
+            generation: frame.generation,
+            size: frame_size,
+            placement,
+            preset,
+        };
+        if children.key == Some(key) {
+            return Ok(false);
+        }
+        let rgba = frame.sprite.pixels(PixelOrder::Rgba);
+        let expected = usize::try_from(frame_size.0)?
+            .checked_mul(usize::try_from(frame_size.1)?)
+            .and_then(|n| n.checked_mul(4))
+            .ok_or("sprite size overflow")?;
+        if rgba.len() != expected {
+            return Err(io::Error::other("sprite dimensions do not match pixels").into());
+        }
+        let (format, order) =
+            choose_shm_format(self.state.shm.formats()).ok_or("unsupported wl_shm format")?;
+        let (x, y, w, h) = placement.destination;
+        children.sprite.sub.set_position(x, y);
+        children.sprite.viewport.set_source(
+            placement.source.0,
+            placement.source.1,
+            placement.source.2,
+            placement.source.3,
+        );
+        children.sprite.viewport.set_destination(w, h);
+        upload(&mut children.sprite, frame_size, &rgba, format, order)?;
+        if let (Some(preset), Some(rect)) = (preset, placement.shadow) {
+            present_shadow(
+                &mut children.shadow,
+                &rgba,
+                frame_size,
+                placement,
+                rect,
+                preset,
+                (format, order),
+            )?;
+        } else {
+            children.shadow.surface.attach(None, 0, 0);
+            children.shadow.surface.commit();
+        }
+        self.commits.shadow += 1;
+        children.sprite.surface.commit();
+        self.commits.sprite += 1;
+        // Only the sprite position is parent state; animation frames leave the HUD alone.
+        let moved = children
+            .key
+            .is_none_or(|old| (old.placement.destination.0, old.placement.destination.1) != (x, y));
+        if moved {
+            parent.surface.commit();
+            self.commits.window(parent.geometry.namespace);
+        }
+        children.key = Some(key);
+        Ok(true)
+    }
+
+    /// Remove a previously displayed sprite and shadow.
+    pub fn clear_sprite(&mut self, parent: &LayerWindow, children: &mut SpriteSurfaces) {
+        if children.key.take().is_some() {
+            children.shadow.surface.attach(None, 0, 0);
+            children.shadow.surface.commit();
+            children.sprite.surface.attach(None, 0, 0);
+            children.sprite.surface.commit();
+            self.commits.shadow += 1;
+            self.commits.sprite += 1;
+            if parent.geometry.visible
+                && self
+                    .state
+                    .configured
+                    .contains(&parent.surface.wl_surface().id())
+            {
+                parent.surface.commit();
+                self.commits.window(parent.geometry.namespace);
+            }
+        }
+    }
+
+    /// Apply changed layer properties and present a premultiplied RGBA pixmap.
+    ///
+    /// Returns `false` while hidden or waiting for the initial configure. An unchanged
+    /// generation is not reattached. Geometry and input changes are committed separately.
+    ///
+    /// # Errors
+    /// Returns an error for a closed surface, invalid dimensions, or a shared-memory failure.
+    pub fn present(
+        &mut self,
+        window: &mut LayerWindow,
+        geometry: &surfaces::Window,
+        pixmap: &tiny_skia::Pixmap,
+        generation: u64,
+    ) -> Result<bool, Box<dyn Error>> {
+        let id = window.surface.wl_surface().id();
+        if self.state.closed.contains(&id) {
+            return Err(io::Error::other("layer surface closed by compositor").into());
+        }
+        let mut dirty = false;
+        let mut resized = false;
+        if window.geometry != *geometry {
+            let was_visible = window.geometry.visible;
+            window.geometry = geometry.clone();
+            if was_visible && !geometry.visible {
+                self.replace_layer(window, geometry);
+                return Ok(false);
+            }
+            configure_layer(&window.surface, geometry);
+            // A hidden surface is never committed until it is shown.
+            if !geometry.visible {
+                return Ok(false);
+            }
+            if self.state.configured.contains(&id) {
+                // Commit together with the matching buffer below.
+                dirty = true;
+                resized = true;
+            } else {
+                window.surface.commit();
+                self.commits.window(geometry.namespace);
+            }
+        }
+        if !geometry.visible || !self.state.configured.contains(&id) {
+            return Ok(false);
+        }
+        if (pixmap.width(), pixmap.height()) != geometry.buffer_size {
+            return Err(io::Error::other("pixmap size does not match layer buffer size").into());
+        }
+        let surface = window.surface.wl_surface();
+        if window.region.update(&geometry.input) {
+            let region = Region::new(&self.state.compositor)?;
+            for &(x, y, w, h) in &geometry.input {
+                if w > 0 && h > 0 {
+                    region.add(x, y, w, h);
+                }
+            }
+            surface.set_input_region(Some(region.wl_region()));
+            dirty = true;
+        }
+        if window.generation != Some(generation) {
+            let width = i32::try_from(pixmap.width())?;
+            let height = i32::try_from(pixmap.height())?;
+            let stride = width.checked_mul(4).ok_or("pixmap stride overflow")?;
+            let (format, order) =
+                choose_shm_format(self.state.shm.formats()).ok_or("unsupported wl_shm format")?;
+            let (buffer, canvas) = window.pool.create_buffer(width, height, stride, format)?;
+            copy_pixels(pixmap.data(), canvas, order)?;
+            buffer.attach_to(surface)?;
+            surface.damage_buffer(0, 0, width, height);
+            window.generation = Some(generation);
+            dirty = true;
+            resized = true;
+        }
+        if resized {
+            window
+                .viewport
+                .set_destination(geometry.size.0, geometry.size.1);
+        }
+        if dirty {
+            window.surface.commit();
+            self.commits.window(geometry.namespace);
+        }
+        Ok(true)
+    }
+
+    /// Round-trip the Wayland queue and dispatch all received events.
+    ///
+    /// # Errors
+    /// Returns a transport or dispatch error.
+    pub fn roundtrip(&mut self) -> Result<usize, Box<dyn Error>> {
+        Ok(self.queue.roundtrip(&mut self.state)?)
+    }
+
+    /// Dispatch pending Wayland events without blocking.
+    ///
+    /// # Errors
+    /// Returns the Wayland dispatch error.
+    pub fn dispatch_pending(&mut self) -> Result<usize, Box<dyn Error>> {
+        Ok(self.queue.dispatch_pending(&mut self.state)?)
+    }
+    /// Duplicate the connection socket for readiness polling by an event loop.
+    ///
+    /// Call [`Self::dispatch_pending`] and [`Self::flush`] before blocking, and
+    /// [`Self::read_events`] when the descriptor becomes readable.
+    ///
+    /// # Errors
+    /// Returns an error if the descriptor cannot be duplicated.
+    pub fn poll_fd(&self) -> io::Result<OwnedFd> {
+        self.connection.as_fd().try_clone_to_owned()
+    }
+    /// Read from the compositor socket without blocking and dispatch the events.
+    ///
+    /// # Errors
+    /// Returns a transport or dispatch error.
+    pub fn read_events(&mut self) -> Result<usize, Box<dyn Error>> {
+        if let Some(guard) = self.queue.prepare_read() {
+            match guard.read() {
+                Ok(_) => {}
+                Err(WaylandError::Io(error)) if error.kind() == io::ErrorKind::WouldBlock => {}
+                Err(error) => return Err(error.into()),
+            }
+        }
+        self.dispatch_pending()
+    }
+    /// Whether a window is shown and the compositor has configured it.
+    #[must_use]
+    pub fn is_mapped(&self, window: &LayerWindow) -> bool {
+        window.geometry.visible
+            && self
+                .state
+                .configured
+                .contains(&window.surface.wl_surface().id())
+    }
+    /// Preferred scale of a window in units of 1/120; 120 until the compositor reports one.
+    #[must_use]
+    pub fn window_scale120(&self, window: &LayerWindow) -> u32 {
+        self.state
+            .tracking
+            .scale120(&window.surface.wl_surface().id())
+    }
+    /// Logical size of the output a window entered, or of the first known output.
+    #[must_use]
+    pub fn window_output_size(&self, window: &LayerWindow) -> Option<(i32, i32)> {
+        self.state.tracking.output_size(
+            &window.surface.wl_surface().id(),
+            self.state.outputs.outputs(),
+            |output| {
+                self.state
+                    .outputs
+                    .info(output)
+                    .and_then(|info| info.logical_size)
+            },
+        )
+    }
+    /// Logical size of the first known output, for layout before a window exists.
+    #[must_use]
+    pub fn first_output_size(&self) -> Option<(i32, i32)> {
+        self.state.outputs.outputs().find_map(|output| {
+            self.state
+                .outputs
+                .info(&output)
+                .and_then(|info| info.logical_size)
+        })
+    }
+    /// Commit requests sent since the client connected.
+    #[must_use]
+    pub const fn commit_counts(&self) -> CommitCounts {
+        self.commits
+    }
+    /// Return and clear the output/scale change flag.
+    pub fn take_layout_change(&mut self) -> bool {
+        std::mem::take(&mut self.state.changed)
+    }
+    /// Whether the compositor advertises fractional scaling.
+    #[must_use]
+    pub const fn supports_fractional_scale(&self) -> bool {
+        self.state.fractional.is_some()
+    }
+    /// Whether the compositor advertises cursor-shape requests.
+    #[must_use]
+    pub const fn supports_cursor_shape(&self) -> bool {
+        self.state.cursor_shape.is_some()
+    }
+    /// Flush pending requests to the compositor.
+    ///
+    /// # Errors
+    /// Returns a transport error if flushing fails.
+    pub fn flush(&self) -> Result<(), Box<dyn Error>> {
+        self.connection.flush()?;
+        Ok(())
+    }
+}
+
+impl Drop for ChildSurface {
+    fn drop(&mut self) {
+        self.viewport.destroy();
+        self.sub.destroy();
+        self.surface.destroy();
+    }
+}
+impl Drop for LayerWindow {
+    fn drop(&mut self) {
+        if let Some(fractional) = &self.fractional_object {
+            fractional.destroy();
+        }
+        self.viewport.destroy();
+    }
+}
+
+fn upload(
+    child: &mut ChildSurface,
+    dimensions: (u32, u32),
+    rgba: &[u8],
+    format: wl_shm::Format,
+    order: PixelOrder,
+) -> Result<(), Box<dyn Error>> {
+    let width = i32::try_from(dimensions.0)?;
+    let height = i32::try_from(dimensions.1)?;
+    let stride = width.checked_mul(4).ok_or("sprite stride overflow")?;
+    let (buffer, canvas) = child.pool.create_buffer(width, height, stride, format)?;
+    copy_pixels(rgba, canvas, order)?;
+    buffer.attach_to(&child.surface)?;
+    child.surface.damage_buffer(0, 0, width, height);
+    Ok(())
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "shadow alpha is clamped to the byte range"
+)]
+fn present_shadow(
+    child: &mut ChildSurface,
+    rgba: &[u8],
+    dimensions: (u32, u32),
+    placement: surfaces::SpritePlacement,
+    rect: surfaces::Rect,
+    preset: shadow::Preset,
+    format: (wl_shm::Format, PixelOrder),
+) -> Result<(), Box<dyn Error>> {
+    let scale_x = f64::from(dimensions.0) / f64::from(placement.untrimmed_size.0);
+    let scale_y = f64::from(dimensions.1) / f64::from(placement.untrimmed_size.1);
+    let pad =
+        shadow::sprite_shadow_pad(preset, scale_x, scale_y).ok_or("invalid shadow padding")?;
+    let map = ShadowMap::build(rgba, dimensions.0, dimensions.1, (pad.x, pad.y), preset)
+        .ok_or("invalid shadow map")?;
+    let mut pixels = Vec::with_capacity(map.alpha.len().saturating_mul(4));
+    for alpha in &map.alpha {
+        let a = (f64::from(*alpha) * preset.alpha).round().clamp(0.0, 255.0) as u8;
+        for component in shadow::SHADOW_COLOR {
+            pixels.push(
+                u8::try_from((u16::from(component) * u16::from(a) + 127) / 255).unwrap_or(u8::MAX),
+            );
+        }
+        pixels.push(a);
+    }
+    let relative_x = rect.0 - placement.destination.0;
+    let relative_y = rect.1 - placement.destination.1;
+    child.sub.set_position(relative_x, relative_y);
+    let full_logical_width = f64::from(placement.untrimmed_size.0) + 2.0 * f64::from(pad.logical);
+    let source_width = f64::from(map.width) * f64::from(rect.2) / full_logical_width;
+    child
+        .viewport
+        .set_source(0.0, 0.0, source_width, f64::from(map.height));
+    child.viewport.set_destination(rect.2, rect.3);
+    upload(child, (map.width, map.height), &pixels, format.0, format.1)?;
+    child.surface.commit();
+    Ok(())
+}
+
+fn protocol_layer(layer: surfaces::Layer) -> ProtocolLayer {
+    match layer {
+        surfaces::Layer::Top => ProtocolLayer::Top,
+        surfaces::Layer::Overlay => ProtocolLayer::Overlay,
+    }
+}
+fn configure_layer(layer: &LayerSurface, geometry: &surfaces::Window) {
+    let anchor = (if geometry.anchor.top {
+        Anchor::TOP
+    } else {
+        Anchor::BOTTOM
+    }) | (if geometry.anchor.right {
+        Anchor::RIGHT
+    } else {
+        Anchor::LEFT
+    });
+    layer.set_anchor(anchor);
+    layer.set_margin(
+        if geometry.anchor.top {
+            geometry.margins.1
+        } else {
+            0
+        },
+        if geometry.anchor.right {
+            geometry.margins.0
+        } else {
+            0
+        },
+        if geometry.anchor.top {
+            0
+        } else {
+            geometry.margins.1
+        },
+        if geometry.anchor.right {
+            0
+        } else {
+            geometry.margins.0
+        },
+    );
+    layer.set_layer(protocol_layer(geometry.layer));
+    layer.set_size(
+        u32::try_from(geometry.size.0).unwrap_or(1),
+        u32::try_from(geometry.size.1).unwrap_or(1),
+    );
+}
+fn copy_pixels(source: &[u8], dest: &mut [u8], order: PixelOrder) -> Result<(), io::Error> {
+    // `SlotPool` rounds slots up to 64 bytes, so the canvas may have a tail.
+    let dest = dest
+        .get_mut(..source.len())
+        .filter(|_| source.len().is_multiple_of(4))
+        .ok_or_else(|| io::Error::other("invalid pixel buffer length"))?;
+    dest.copy_from_slice(source);
+    if order == PixelOrder::Bgra {
+        for pixel in dest.as_chunks_mut::<4>().0 {
+            pixel.swap(0, 2);
+        }
+    }
+    Ok(())
+}
+
+impl CompositorHandler for State {
+    fn scale_factor_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        surface: &wl_surface::WlSurface,
+        scale: i32,
+    ) {
+        if self.fractional.is_none()
+            && let Ok(scale) = u32::try_from(scale)
+        {
+            self.changed |= self
+                .tracking
+                .set_scale(&surface.id(), scale.saturating_mul(120));
+        }
+    }
+    fn transform_changed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        _: &wl_surface::WlSurface,
+        _: wl_output::Transform,
+    ) {
+    }
+    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {}
+    fn surface_enter(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        surface: &wl_surface::WlSurface,
+        output: &wl_output::WlOutput,
+    ) {
+        self.changed |= self.tracking.enter(&surface.id(), output.clone());
+    }
+    fn surface_leave(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        surface: &wl_surface::WlSurface,
+        output: &wl_output::WlOutput,
+    ) {
+        self.changed |= self.tracking.leave(&surface.id(), output);
+    }
+}
+impl OutputHandler for State {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.outputs
+    }
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
+        self.changed = true;
+    }
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {
+        self.changed = true;
+    }
+    fn output_destroyed(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        output: wl_output::WlOutput,
+    ) {
+        self.tracking.remove_output(&output);
+        self.changed = true;
+    }
+}
+impl LayerShellHandler for State {
+    fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
+        self.closed.insert(layer.wl_surface().id());
+        self.changed = true;
+    }
+    fn configure(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        layer: &LayerSurface,
+        _: LayerSurfaceConfigure,
+        _: u32,
+    ) {
+        self.configured.insert(layer.wl_surface().id());
+        self.changed = true;
+    }
+}
+impl ShmHandler for State {
+    fn shm_state(&mut self) -> &mut Shm {
+        &mut self.shm
+    }
+}
+impl ProvidesRegistryState for State {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry
+    }
+    registry_handlers![OutputState];
+}
+impl Dispatch2<wp_viewporter::WpViewporter, State> for NoEvents {
+    fn event(
+        &self,
+        _: &mut State,
+        _: &wp_viewporter::WpViewporter,
+        _: wp_viewporter::Event,
+        _: &Connection,
+        _: &QueueHandle<State>,
+    ) {
+    }
+}
+impl Dispatch2<wp_viewport::WpViewport, State> for NoEvents {
+    fn event(
+        &self,
+        _: &mut State,
+        _: &wp_viewport::WpViewport,
+        _: wp_viewport::Event,
+        _: &Connection,
+        _: &QueueHandle<State>,
+    ) {
+    }
+}
+impl Dispatch2<wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1, State> for NoEvents {
+    fn event(
+        &self,
+        _: &mut State,
+        _: &wp_fractional_scale_manager_v1::WpFractionalScaleManagerV1,
+        _: wp_fractional_scale_manager_v1::Event,
+        _: &Connection,
+        _: &QueueHandle<State>,
+    ) {
+    }
+}
+impl Dispatch2<wp_fractional_scale_v1::WpFractionalScaleV1, State> for Fractional {
+    fn event(
+        &self,
+        state: &mut State,
+        _: &wp_fractional_scale_v1::WpFractionalScaleV1,
+        event: wp_fractional_scale_v1::Event,
+        _: &Connection,
+        _: &QueueHandle<State>,
+    ) {
+        if let wp_fractional_scale_v1::Event::PreferredScale { scale } = event {
+            state.changed |= state.tracking.set_scale(&self.0, scale);
+        }
+    }
+}
+delegate_registry!(State);
+delegate_dispatch2!(State);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copy_fills_only_the_image_part_of_a_rounded_slot() -> io::Result<()> {
+        let mut canvas = [9_u8; 8];
+        copy_pixels(&[1, 2, 3, 4], &mut canvas, PixelOrder::Bgra)?;
+        assert_eq!(canvas, [3, 2, 1, 4, 9, 9, 9, 9]);
+        assert!(copy_pixels(&[0; 12], &mut canvas, PixelOrder::Rgba).is_err());
+        Ok(())
+    }
+}

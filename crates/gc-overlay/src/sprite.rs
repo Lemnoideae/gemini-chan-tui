@@ -144,6 +144,12 @@ impl Sprite {
         self.bounds
     }
 
+    /// Pixel dimensions of the source frame.
+    #[must_use]
+    pub const fn dimensions(&self) -> (u32, u32) {
+        (self.width, self.height)
+    }
+
     /// Reconstruct a full premultiplied image in the requested memory order.
     #[must_use]
     pub fn pixels(&self, order: PixelOrder) -> Vec<u8> {
