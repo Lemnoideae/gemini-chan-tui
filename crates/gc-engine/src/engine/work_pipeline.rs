@@ -51,6 +51,11 @@ impl WorkPipeline {
         &self.files
     }
 
+    /// Refresh only runtime files, returning newly observed Stop requests.
+    pub fn refresh_files(&mut self, now: f64) -> usize {
+        self.files.refresh(now)
+    }
+
     /// Record user interaction time for idle and greeting arbitration.
     pub fn touch(&mut self, now: f64) {
         self.files.last_activity = now;

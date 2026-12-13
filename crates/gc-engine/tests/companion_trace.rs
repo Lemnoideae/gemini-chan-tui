@@ -67,6 +67,8 @@ mod language_controls;
 mod loop_hook_cases;
 #[path = "support/manual_pose_cases.rs"]
 mod manual_pose_cases;
+#[path = "support/quota_controls.rs"]
+mod quota_controls;
 #[path = "support/skin_controls.rs"]
 mod skin_controls;
 #[path = "support/sleep_edges.rs"]

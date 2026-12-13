@@ -6,6 +6,7 @@ use super::{
     fast_scheduler::{FastSchedulerConfig, Work},
     files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
     persist::ConfigPersistence,
+    quota::{QuotaOptions, resolve_quota},
     selection::should_follow_task,
     work_pipeline::{WorkObservation, WorkPipeline},
 };
@@ -17,13 +18,14 @@ use crate::{
         pet_pokes::{LocalizedPetPokes, LocalizedPokeContext},
         player_name::{format_player_dialogue, sanitize_player_name},
     },
-    sources::{GreetingClaim, greeting::FileGreetingClaim},
+    sources::{GreetingClaim, greeting::FileGreetingClaim, quota_poller::CurrentQuota},
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
         idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
         interactions::{TOY_COOLDOWN_MS, ToyPlay},
         pet_pokes::{PokeReaction, is_petting, is_working},
+        quota::ENTRIES,
         quotes::{self, QuotePicker},
         routine,
     },
@@ -101,6 +103,28 @@ pub struct Tick {
     pub pending_frame_paths: Arc<[PathBuf]>,
     /// Selected toy and current playback/cooldown status.
     pub toy: Value,
+    /// Quota presentation resolved for this tick.
+    pub quota: Value,
+}
+
+/// Injected quota poller seam. Implementations must not block the engine thread.
+pub trait QuotaSource {
+    /// Return poller data for the supplied wall-clock time, already freshness-filtered
+    /// like `QuotaPollState::current`; the engine does not filter it again.
+    fn current(&mut self, now: f64) -> CurrentQuota;
+    /// Request an asynchronous refresh.
+    fn refresh(&mut self);
+}
+struct NoQuotaSource;
+impl QuotaSource for NoQuotaSource {
+    fn current(&mut self, _now: f64) -> CurrentQuota {
+        CurrentQuota {
+            quota: None,
+            quota_updated_at: None,
+            stale: false,
+        }
+    }
+    fn refresh(&mut self) {}
 }
 #[derive(Debug)]
 struct LatchedHook {
@@ -226,6 +250,17 @@ pub struct Engine<R: Rng> {
     bubbles: EventBubbles,
     greeting: DailyGreeting,
     greeting_claim: Box<dyn GreetingClaim>,
+    quota_source: Box<dyn QuotaSource>,
+    quota_info: Value,
+}
+fn runtime_file(paths: &EngineFilePaths, name: &str) -> PathBuf {
+    paths.hook.parent().unwrap_or(Path::new("")).join(name)
+}
+fn quota_file_defaults(mut paths: EngineFilePaths) -> EngineFilePaths {
+    if paths.quota_snapshot.is_none() {
+        paths.quota_snapshot = Some(runtime_file(&paths, "quota-snapshot.json"));
+    }
+    paths
 }
 fn ambient_actions(actions: &[ActionDef]) -> Vec<IdleAction> {
     actions
@@ -415,14 +450,10 @@ impl<R: Rng> Engine<R> {
         };
         let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
         let greeting_claim = FileGreetingClaim::new(
-            input
-                .files
-                .hook
-                .parent()
-                .unwrap_or(Path::new(""))
-                .join("routine-greetings.json"),
+            runtime_file(&input.files, "routine-greetings.json"),
             "desktop",
         );
+        let file_paths = quota_file_defaults(input.files);
         let mut engine = Self {
             config,
             actions,
@@ -431,7 +462,7 @@ impl<R: Rng> Engine<R> {
             cache: input.cache,
             skin_packs,
             active_skin: "default".to_owned(),
-            work: WorkPipeline::new(input.files, input.now, FastSchedulerConfig::default()),
+            work: WorkPipeline::new(file_paths, input.now, FastSchedulerConfig::default()),
             idle: EngineIdle::new(&ambient, &input.options),
             docking: Docking {
                 docked: input
@@ -492,6 +523,8 @@ impl<R: Rng> Engine<R> {
             bubbles: EventBubbles::default(),
             greeting: DailyGreeting::default(),
             greeting_claim: Box::new(greeting_claim),
+            quota_source: Box::new(NoQuotaSource),
+            quota_info: Value::Null,
         };
         if engine.config.persist_initial {
             engine.persist_config();
@@ -501,6 +534,106 @@ impl<R: Rng> Engine<R> {
         }
         Ok(engine)
     }
+    /// Replace the no-op quota source; the host owns any background work.
+    pub fn set_quota_source(&mut self, source: impl QuotaSource + 'static) {
+        self.quota_source = Box::new(source);
+    }
+
+    fn request_quota_refreshes(&mut self, count: usize) {
+        for _ in 0..count {
+            self.quota_source.refresh();
+        }
+    }
+
+    fn read_quota(&mut self, now: f64) -> Result<Value, gc_core::js::TypeError> {
+        let current = self.quota_source.current(now);
+        let options = QuotaOptions {
+            now,
+            language: self.config.config["language"].as_str().unwrap_or("en"),
+            clock: &self.clock,
+            selection: self.config.config["quotaSelection"].as_str(),
+            updated_at: None,
+        };
+        resolve_quota(
+            &current,
+            self.work.files().quota_snapshot.as_ref(),
+            self.work.files().telemetry.as_ref(),
+            &options,
+        )
+        .map_err(|_| gc_core::js::TypeError)
+    }
+
+    fn decorate_quota(mut quota: Value) -> Value {
+        if let Some(fraction) = quota["selected"]["fraction"].as_f64() {
+            let tier = if fraction == 0.0 {
+                "empty"
+            } else if fraction < 0.1 {
+                "critical"
+            } else if fraction < 0.25 {
+                "low"
+            } else if fraction <= 0.5 {
+                "half"
+            } else {
+                "normal"
+            };
+            let id = quota["selected"]["id"].as_str().unwrap_or("");
+            let label = ENTRIES
+                .iter()
+                .find(|entry| entry.id == id)
+                .map_or(id, |entry| entry.name)
+                .to_owned();
+            quota["tier"] = json!(tier);
+            quota["poolLabel"] = json!(label);
+        }
+        quota
+    }
+
+    /// Refresh quota files before validating a selected pool.
+    ///
+    /// # Errors
+    /// Returns an error for invalid quota time or localization values.
+    pub fn set_quota_selection(
+        &mut self,
+        selection: Option<&str>,
+        now: f64,
+    ) -> Result<Value, gc_core::js::TypeError> {
+        let requests = self.work.refresh_files(now);
+        self.request_quota_refreshes(requests);
+        let available =
+            if selection.is_some_and(|id| !crate::upstream::quota::is_quota_selection(id)) {
+                Self::quota_ids(&self.read_quota(now)?)
+            } else {
+                Vec::new()
+            };
+        let result = controls::set_quota_selection(&mut self.config, selection, &available);
+        Ok(self.apply_control(result, now))
+    }
+
+    /// Cycle available pools in canonical then extra order.
+    ///
+    /// # Errors
+    /// Returns an error for invalid quota time or localization values.
+    pub fn cycle_quota_pool(
+        &mut self,
+        delta: i32,
+        now: f64,
+    ) -> Result<Value, gc_core::js::TypeError> {
+        let requests = self.work.refresh_files(now);
+        self.request_quota_refreshes(requests);
+        let ids = Self::quota_ids(&self.read_quota(now)?);
+        let selection = controls::next_quota_selection(&self.config, &ids, delta == -1);
+        self.set_quota_selection(selection.as_deref(), now)
+    }
+
+    fn quota_ids(quota: &Value) -> Vec<String> {
+        quota["pools"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|pool| pool["id"].as_str().map(str::to_owned))
+            .collect()
+    }
+
     fn skin_frames(&self, pose: &str) -> ResolvedFrames {
         resolve_action_frames(
             self.actions.iter().find(|action| action.id == pose),
@@ -807,6 +940,7 @@ impl<R: Rng> Engine<R> {
         }
         let background = self.background_active;
         let observation = self.work.refresh(now, &mut |_, _| background)?;
+        self.request_quota_refreshes(observation.quota_refreshes);
         self.grab_kind = if self.pose == "sleeping" {
             "grabbedSleeping"
         } else if observation.working || is_working(&self.pose) {
@@ -1099,6 +1233,7 @@ impl<R: Rng> Engine<R> {
     ) -> Result<Value, gc_core::js::TypeError> {
         self.work.touch(now);
         let observation = self.work.refresh(now, background)?;
+        self.request_quota_refreshes(observation.quota_refreshes);
         let hook_error = self
             .work
             .files()
@@ -1176,12 +1311,30 @@ impl<R: Rng> Engine<R> {
         Ok(json!({"toy":self.toy.kind(),"toyAction":action}))
     }
 
-    /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
-    pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
+    fn early_action(&mut self, name: &str, now: f64) -> Option<Value> {
         if name == "cycle_skin" {
-            return self.cycle_skin(now);
+            return Some(self.cycle_skin(now));
         }
         self.work.touch(now);
+        match name {
+            "refresh_quota" => {
+                self.quota_source.refresh();
+                Some(json!({"quotaRefreshed":true}))
+            }
+            "cycle_quota_pool" => Some(
+                self.cycle_quota_pool(1, now)
+                    .unwrap_or_else(|_| json!({"quotaError":true})),
+            ),
+            _ => None,
+        }
+    }
+
+    /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
+    /// Quota cycle failures return `quotaError`; callers needing the error should use `cycle_quota_pool`.
+    pub fn handle_action(&mut self, name: &str, now: f64) -> Value {
+        if let Some(result) = self.early_action(name, now) {
+            return result;
+        }
         match name {
             "scale_up" | "scale_down" | "cycle_scale" | "set_scale_auto" | "set_scale_1x"
             | "set_scale_2x" | "set_scale_3x" | "set_scale_4x" | "set_scale_5x"
@@ -1699,6 +1852,8 @@ impl<R: Rng> Engine<R> {
             self.apply_active_skin(now);
         }
         let observation = self.work.refresh(now, background)?;
+        self.request_quota_refreshes(observation.quota_refreshes);
+        self.quota_info = Self::decorate_quota(self.read_quota(now)?);
         let force_background = observation.background_active && !self.background_active;
         self.background_active = observation.background_active;
         let force_cancel = self.current_source == "hook-work"
@@ -1773,7 +1928,7 @@ impl<R: Rng> Engine<R> {
                 None
             };
         }
-        let bubble = self.update_bubbles(now, &observation);
+        let bubble = self.update_bubbles(now, &observation)?;
         // JS clamps the stored cursor after loop-end skin changes and before projection.
         self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
         Ok(Tick {
@@ -1788,6 +1943,7 @@ impl<R: Rng> Engine<R> {
             pending_pose: self.pending_pose.clone(),
             pending_frame_paths: Arc::clone(&self.pending_frames),
             toy: self.toy_status(now),
+            quota: self.quota_info.clone(),
         })
     }
     fn follows_sleep_work(&self, observation: &WorkObservation) -> bool {
@@ -2006,9 +2162,9 @@ impl<R: Rng> Engine<R> {
                             now,
                             activity_at: self.work.files().last_activity,
                             ambient_chatter: self.toy.kind().is_none(),
-                            low_quota: false,
+                            low_quota: self.quota_info["lowQuota"] == true,
                             routine: &routine,
-                            quota_tier: "normal",
+                            quota_tier: self.quota_info["tier"].as_str().unwrap_or("normal"),
                         },
                         self.docking.docked,
                         &mut self.rng,
@@ -2505,7 +2661,11 @@ impl<R: Rng> Engine<R> {
         }
     }
 
-    fn update_bubbles(&mut self, now: f64, observation: &WorkObservation) -> Option<Value> {
+    fn update_bubbles(
+        &mut self,
+        now: f64,
+        observation: &WorkObservation,
+    ) -> Result<Option<Value>, gc_core::js::TypeError> {
         let work_done = is_stop_completion_pose(&self.pose, self.current_source);
         if work_done
             && self
@@ -2516,6 +2676,28 @@ impl<R: Rng> Engine<R> {
             self.event_bubble = None;
             self.manual_bubble = None;
         }
+        let low = self.quota_info["lowQuota"] == true;
+        if !low
+            && self
+                .event_bubble
+                .as_ref()
+                .is_some_and(|(bubble, _)| bubble["id"] == "low_quota")
+        {
+            self.event_bubble = None;
+        }
+        let language = self.config.config["language"].as_str().unwrap_or("en");
+        let alert = if language != "ko" && low {
+            self.quota_info["selected"]["id"]
+                .as_str()
+                .zip(self.quota_info["selected"]["percent"].as_f64())
+                .map(|(id, percent)| format!("{id}: {}%", gc_core::js::number_to_string(percent)))
+        } else {
+            None
+        };
+        let label = self.quota_info["poolLabel"]
+            .as_str()
+            .map(|name| l10n::quota_name(language, name))
+            .transpose()?;
         let routine = routine::evaluate(self.clock.at(now));
         let hook = self.work.files().hook.as_ref();
         let event = self.bubbles.resolve(
@@ -2535,10 +2717,10 @@ impl<R: Rng> Engine<R> {
                 event_id: hook.and_then(|v| v.get("eventId")).and_then(Value::as_str),
                 turn_id: hook.and_then(|v| v.get("turnId")).and_then(Value::as_str),
                 events: &[],
-                quota_alert: None,
-                quota_low: Some(false),
-                quota_label: None,
-                quota_tier: None,
+                quota_alert: alert.as_deref(),
+                quota_low: Some(low),
+                quota_label: label.as_deref(),
+                quota_tier: self.quota_info["tier"].as_str(),
                 has_quota_half: self.actions.iter().any(|a| a.id == "quota_half"),
                 activity_at: Some(self.work.files().last_activity),
             },
@@ -2562,15 +2744,53 @@ impl<R: Rng> Engine<R> {
                 .is_some_and(|(bubble, until)| bubble["id"] == "sleep-startle" && *until > now)
             && let Some(id) = event.get("id").and_then(Value::as_str)
         {
-            let bubble = self.bubble(
+            let bubble = self.resolve_event_bubble(&event, id, now);
+            self.event_bubble = Some((bubble, now + 6200.0));
+        }
+        Ok(self.finish_bubbles(now, work_done))
+    }
+
+    fn resolve_event_bubble(&mut self, event: &Value, id: &str, now: f64) -> Value {
+        let mut bubble = if let Some(text) = event
+            .get("text")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
+            let style = self
+                .actions
+                .iter()
+                .find(|a| a.id == id)
+                .and_then(|a| a.extra.get("bubbleStyle"))
+                .and_then(Value::as_str)
+                .unwrap_or("speech");
+            let text = if self.config.config["language"] == "ko" {
+                format_player_dialogue(
+                    text,
+                    self.config.config["playerName"].as_str().unwrap_or(""),
+                )
+            } else {
+                text.to_owned()
+            };
+            json!({"id":id,"text":text,"style":style})
+        } else {
+            self.bubble(
                 id,
                 event.get("ambient") == Some(&Value::Bool(true)),
                 now,
                 is_stop_completion_pose(id, self.current_source),
-            );
-            self.event_bubble = Some((bubble, now + 6200.0));
+            )
+        };
+        if let Some(prefix) = event
+            .get("prefix")
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+        {
+            bubble["text"] = json!(format!(
+                "[{prefix}] {}",
+                bubble["text"].as_str().unwrap_or("")
+            ));
         }
-        self.finish_bubbles(now, work_done)
+        bubble
     }
 
     fn finish_bubbles(&mut self, now: f64, work_done: bool) -> Option<Value> {
