@@ -20,9 +20,15 @@ enum Message {
     StartTimer(Instant),
     Stop,
 }
+/// Cross-thread notification that a quota update is ready for [`QuotaWorker::take_updates`].
+///
+/// It runs on the worker thread, so it should only wake the owner and return promptly.
+pub type QuotaWaker = Arc<dyn Fn() + Send + Sync>;
+
 struct Shared {
     state: Mutex<QuotaPollState>,
     updates: AtomicUsize,
+    waker: Option<QuotaWaker>,
 }
 fn lock_state(shared: &Shared) -> MutexGuard<'_, QuotaPollState> {
     shared
@@ -50,6 +56,19 @@ impl QuotaWorker {
         interval: Duration,
         clock: impl Fn() -> f64 + Send + 'static,
     ) -> io::Result<Self> {
+        Self::new_with_waker(fetcher, enabled, interval, clock, None)
+    }
+    /// Like [`Self::new`], also calling `waker` after each published update.
+    ///
+    /// # Errors
+    /// Returns an error if the interval is zero/invalid or the worker thread cannot be spawned.
+    pub fn new_with_waker(
+        fetcher: Option<Box<dyn QuotaFetcher>>,
+        enabled: bool,
+        interval: Duration,
+        clock: impl Fn() -> f64 + Send + 'static,
+        waker: Option<QuotaWaker>,
+    ) -> io::Result<Self> {
         if interval.is_zero() || Instant::now().checked_add(interval).is_none() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -63,6 +82,7 @@ impl QuotaWorker {
                 interval.as_secs_f64() * 1000.0,
             )),
             updates: AtomicUsize::new(0),
+            waker,
         });
         let (tx, rx) = mpsc::channel();
         let worker = Arc::clone(&shared);
@@ -204,8 +224,14 @@ fn fetch_once(
     .ok()
     .flatten();
     let mut state = lock_state(shared);
-    if state.complete(result, clock()) {
+    let published = state.complete(result, clock());
+    if published {
         shared.updates.fetch_add(1, Ordering::Release);
+    }
+    // Unlock first so that the waker may read the worker without deadlocking.
+    drop(state);
+    if published && let Some(waker) = &shared.waker {
+        let _ = catch_unwind(AssertUnwindSafe(|| waker()));
     }
 }
 #[cfg(test)]

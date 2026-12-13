@@ -236,6 +236,7 @@ fn dispose_does_not_join_blocked_quota_fetch() -> Result<(), Error> {
             quota_interval: None,
             fetcher: Some(Box::new(Blocked(start_tx, release_rx))),
             clock: Box::new(|| NOW),
+            quota_waker: None,
         },
     )?;
     start_rx.recv_timeout(Duration::from_secs(5))?;

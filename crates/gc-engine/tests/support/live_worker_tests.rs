@@ -80,6 +80,7 @@ fn disabled_without_fetcher_replaces_prior_quota_source() -> Result<(), Error> {
         quota_interval: None,
         fetcher: None,
         clock: Box::new(move || now),
+        quota_waker: None,
     })?;
     let mut engine = engine.0.with_sources(sources);
     engine.handle_action("refresh_quota", now);
@@ -119,6 +120,7 @@ fn host_constructor_uses_explicit_context_scope_and_disabled_poller() -> Result<
         quota_interval: None,
         fetcher: Some(Box::new(Never(Arc::clone(&called)))),
         clock: Box::new(move || now),
+        quota_waker: None,
     })?;
     let mut engine = engine.0.with_sources(sources);
     engine.set_presence_source(NoPresence);
@@ -167,6 +169,7 @@ fn quota_worker_delivers_on_tick_coalesces_and_drops_without_joining() -> Result
             answers: answer_rx,
         })),
         clock: Box::new(move || now),
+        quota_waker: None,
     })?;
     started_rx.recv_timeout(Duration::from_secs(5))?;
     let mut engine = engine.0.with_sources(sources);
@@ -235,6 +238,43 @@ fn quota_worker_delivers_on_tick_coalesces_and_drops_without_joining() -> Result
     drop(engine);
     assert!(started.elapsed() < Duration::from_millis(500));
     drop(answer_tx);
+    std::fs::remove_dir_all(root)?;
+    Ok(())
+}
+#[test]
+fn host_sources_should_forward_the_quota_waker_to_the_worker() -> Result<(), Error> {
+    let now = 1_780_315_200_000.0;
+    let (root, paths, engine) = setup_mode("waker-sources", now, false, "immediate")?;
+    let (started_tx, started_rx) = mpsc::channel();
+    let (answer_tx, answer_rx) = mpsc::channel();
+    let (woken_tx, woken_rx) = mpsc::channel();
+    let sources = EngineSources::host(HostSourceOptions {
+        files: paths,
+        home: root.join("home"),
+        data_dir: Some(root.join("antigravity")),
+        environment: BTreeMap::new(),
+        quota_executable: None,
+        zone: jiff::tz::TimeZone::UTC,
+        enable_quota_polling: true,
+        quota_interval: Some(Duration::from_mins(15)),
+        fetcher: Some(Box::new(Fetcher {
+            started: started_tx,
+            answers: answer_rx,
+        })),
+        clock: Box::new(move || now),
+        quota_waker: Some(Arc::new(move || {
+            let _ = woken_tx.send(());
+        })),
+    })?;
+    started_rx.recv_timeout(Duration::from_secs(5))?;
+    let mut engine = engine.0.with_sources(sources);
+    answer_tx.send(json!({"available":true,"windows":{"gemini5h":{"fraction":0.5}}}))?;
+    woken_rx.recv_timeout(Duration::from_secs(5))?;
+    assert_eq!(
+        engine.tick(now, &mut |_, _| false)?.quota["available"],
+        true
+    );
+    drop(engine);
     std::fs::remove_dir_all(root)?;
     Ok(())
 }
