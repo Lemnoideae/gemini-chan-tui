@@ -1,6 +1,7 @@
 //! CLI for the Rust companion.
 mod hook;
 mod install;
+mod overlay;
 mod statusline;
 mod tui;
 
@@ -116,6 +117,7 @@ fn main() -> anyhow::Result<()> {
         }
         Some("extract-frames") => std::process::exit(run(&args[1..])),
         Some("tui") => std::process::exit(tui::run(&args[1..])),
+        Some("overlay") => std::process::exit(overlay::run(&args[1..])),
         Some("hook") => std::process::exit(hook::run(&args[1..])),
         Some("statusline") => std::process::exit(statusline::run(&args[1..])),
         Some("install-hook") => std::process::exit(install::install(&args[1..])),

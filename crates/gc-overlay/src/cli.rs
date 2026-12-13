@@ -1,0 +1,216 @@
+//! Overlay command-line parsing.
+
+use serde_json::{Map, Value, json};
+
+/// Text displayed by the legacy overlay launcher.
+pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
+
+/// Remote operation requested by the caller.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Remote {
+    /// Toggle visibility.
+    Toggle,
+    /// Show the overlay.
+    Show,
+    /// Hide the overlay.
+    Hide,
+    /// Stop the overlay.
+    Quit,
+}
+
+impl Remote {
+    /// Lowercase command name.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Toggle => "toggle",
+            Self::Show => "show",
+            Self::Hide => "hide",
+            Self::Quit => "quit",
+        }
+    }
+}
+
+/// Parsed command line.
+#[derive(Debug, Default)]
+pub struct Options {
+    /// Whether help was requested.
+    pub help: bool,
+    /// A remote operation, if supplied.
+    pub remote: Option<Remote>,
+    /// Session-only overlay and language overrides.
+    pub overrides: Map<String, Value>,
+    /// Session-only skin selection.
+    pub skin: Option<String>,
+}
+
+/// Parse arguments with an injectable discovered-skin predicate.
+///
+/// # Errors
+/// Returns the legacy error message for an invalid argument.
+#[expect(
+    clippy::too_many_lines,
+    reason = "ordered rules mirror the legacy command line parser"
+)]
+pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Options, String> {
+    let mut result = Options::default();
+    let mut i = 0;
+    while i < args.len() {
+        let arg = args[i].as_str();
+        if arg == "--help" || arg == "-h" {
+            result.help = true;
+            return Ok(result);
+        }
+        let remote = match arg {
+            "--toggle" => Some(Remote::Toggle),
+            "--show" => Some(Remote::Show),
+            "--hide" => Some(Remote::Hide),
+            "--quit" => Some(Remote::Quit),
+            _ => None,
+        };
+        if let Some(cmd) = remote {
+            if result.remote.replace(cmd).is_some() {
+                return Err("Choose one remote command".into());
+            }
+            i += 1;
+            continue;
+        }
+        let (key, val) = match arg {
+            "--always-show" => ("alwaysShow", json!(true)),
+            "--no-bubble" => ("showBubble", json!(false)),
+            "--no-ctx" => {
+                result
+                    .overrides
+                    .insert("ctxRingDisplay".into(), json!("hidden"));
+                ("showCtx", json!(false))
+            }
+            "--no-quota" => {
+                result
+                    .overrides
+                    .insert("quotaRingDisplay".into(), json!("hidden"));
+                ("showQuota", json!(false))
+            }
+            _ => ("", Value::Null),
+        };
+        if !key.is_empty() {
+            result.overrides.insert(key.into(), val);
+            i += 1;
+            continue;
+        }
+        if ![
+            "--size",
+            "--anchor",
+            "--margin-x",
+            "--margin-y",
+            "--layer",
+            "--shadow",
+            "--lang",
+            "--name",
+            "--skin",
+            "--ctx-ring",
+            "--quota-ring",
+        ]
+        .contains(&arg)
+            || i + 1 >= args.len()
+        {
+            return Err(format!("Invalid option: {arg}"));
+        }
+        i += 1;
+        let v = &args[i];
+        match arg {
+            "--size" | "--margin-x" | "--margin-y" => {
+                let digits = if arg == "--size" {
+                    v.as_str()
+                } else {
+                    v.strip_prefix('-').unwrap_or(v)
+                };
+                let significant = digits.trim_start_matches('0');
+                let n = if significant.is_empty() {
+                    Some(0)
+                } else {
+                    significant.parse::<i64>().ok()
+                }
+                .filter(|n| *n <= 9_007_199_254_740_991)
+                .map(|n| if v.starts_with('-') { -n } else { n });
+                if digits.is_empty()
+                    || !digits.bytes().all(|c| c.is_ascii_digit())
+                    || n.is_none()
+                    || (arg == "--size" && !n.is_some_and(|n| (120..=480).contains(&n)))
+                {
+                    return Err(format!("Invalid value for {arg}"));
+                }
+                let key = match arg {
+                    "--size" => "size",
+                    "--margin-x" => "marginX",
+                    _ => "marginY",
+                };
+                result.overrides.insert(key.into(), json!(n));
+            }
+            "--anchor" | "--layer" | "--shadow" | "--lang" => {
+                let (key, valid, error): (&str, &[&str], &str) = match arg {
+                    "--anchor" => (
+                        "anchor",
+                        &["bottom-right", "bottom-left", "top-right", "top-left"],
+                        "Invalid anchor",
+                    ),
+                    "--layer" => ("layer", &["top", "overlay"], "Invalid layer"),
+                    "--shadow" => (
+                        "shadow",
+                        &["off", "soft", "medium", "strong"],
+                        "Invalid shadow",
+                    ),
+                    _ => (
+                        "language",
+                        &["ko", "en", "ja", "zh", "zh-TW"],
+                        "Invalid language",
+                    ),
+                };
+                if !valid.contains(&v.as_str()) {
+                    return Err(error.into());
+                }
+                result.overrides.insert(key.into(), json!(v));
+            }
+            "--ctx-ring" | "--quota-ring" => {
+                if !["always", "click", "hidden"].contains(&v.as_str()) {
+                    return Err(format!("Invalid option: {arg}"));
+                }
+                let (mode, show) = if arg == "--ctx-ring" {
+                    ("ctxRingDisplay", "showCtx")
+                } else {
+                    ("quotaRingDisplay", "showQuota")
+                };
+                result.overrides.insert(mode.into(), json!(v));
+                result.overrides.insert(show.into(), json!(v != "hidden"));
+            }
+            "--skin" => {
+                let mut chars = v.bytes();
+                let valid = v.len() <= 40
+                    && chars
+                        .next()
+                        .is_some_and(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+                    && chars.all(|c| {
+                        c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'_' || c == b'-'
+                    });
+                if !valid || (v != "auto" && v != "default" && !skin_exists(v)) {
+                    return Err("Invalid skin".into());
+                }
+                result.skin = Some(v.clone());
+            }
+            _ => {
+                result.overrides.insert("playerName".into(), json!(v));
+            }
+        }
+        i += 1;
+    }
+    Ok(result)
+}
+
+/// Process exit status for a parser error.
+#[must_use]
+pub fn error_exit_code(message: &str) -> i32 {
+    if message.contains("Invalid skin") || message.contains("Invalid option") {
+        2
+    } else {
+        1
+    }
+}
