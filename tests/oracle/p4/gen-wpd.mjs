@@ -73,6 +73,7 @@ const frames=[
 ];
 const halfLayouts=[null,{},{align:'right'},{clipRightRatio:0.45},{clipRightRatio:0.45,align:'right'},{scale:'1x'},{scale:'3x'},{srcWidth:96,srcHeight:104},
   {scale:'1x',anchor:{col:-2,row:-1}},{scale:'1x',anchor:{col:11,row:5}},{scale:'1x',anchor:{col:100,row:100}},{anchor:{col:2,row:2}}];
+/** @type {any[]} */
 const halfCases=[];
 /** @param {number} f @param {number} cols @param {number} rows @param {any} layout */
 const halfCase=(f,cols,rows,layout)=>halfCases.push({f,cols,rows,layout,out:half.renderHalfblock(frames[f],cols,rows,layout)});
@@ -97,6 +98,7 @@ const layoutVectors=layoutRows.flatMap(rows=>[0,1,40,80].map(cols=>({cols,rows,o
 const poses=['error','petting','pet_nuzzle','low_quota','quota_half','done','proud','spin','reset_hype','magic','sweat','dangling','pout_turn','coding','holo_desk','wrench','thinking','brainstorm','idle'];
 const colors=poses.flatMap(pose=>[null,'love','thought','burst','speech'].map(style=>({pose,style,out:tui.stateBorderColor(pose,style??undefined)})));
 const xterm=Array.from({length:256},(_,i)=>tui.xterm256ToRgb(i));
+/** @type {any[]} */
 const bubbles=[];
 /** @param {any} snap @param {number} cols @param {any} [nameEdit] @param {number|null} [now] */
 const bubble=(snap,cols,nameEdit=null,now=null)=>bubbles.push({snap,cols,nameEdit,now,out:tui.formatBubbleBox(withT(snap),cols,nameEdit,now)});

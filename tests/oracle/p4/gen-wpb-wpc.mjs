@@ -34,6 +34,7 @@ const textVectors={
 
 // sprite geometry
 const scales=['auto','1x','2x','3x','4x','5x','6x','1','6',' 2X ','﻿3﻿','AUTO','7','0','','x','1xx','01'];
+/** @type {any[]} */
 const placements=[];
 /** @param {any} request */
 const place=request=>placements.push({request,out:geo.computeSpritePlacement(request)});
