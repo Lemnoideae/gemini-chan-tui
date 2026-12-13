@@ -4,6 +4,7 @@ import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {validateOverlayPatch} from '../../../src/overlay-bridge.mjs';
+import {realCases} from './real-snapshots.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const output = execFileSync('python3', ['-B', join(root, 'tests/oracle/p5/reference.py')], {encoding:'utf8', maxBuffer: 8 * 1024 * 1024});
@@ -24,12 +25,15 @@ const configCases = Array.from({length:600}, () => {
 });
 const configPath = join(root, 'crates/gc-overlay/tests/vectors/config.json');
 const configOutput = JSON.stringify(configCases) + '\n';
+const realPath = join(root, 'crates/gc-overlay/tests/vectors/real.json');
+const realOutput = JSON.stringify(await realCases()) + '\n';
 if (process.argv.includes('--check')) {
-  if (readFileSync(path, 'utf8') !== output || readFileSync(configPath, 'utf8') !== configOutput) throw new Error('P5 vectors differ');
+  if (readFileSync(path, 'utf8') !== output || readFileSync(configPath, 'utf8') !== configOutput || readFileSync(realPath, 'utf8') !== realOutput) throw new Error('P5 vectors differ');
   console.log('P5 reference vectors OK');
 } else {
   mkdirSync(dirname(path), {recursive:true});
   writeFileSync(path, output);
   writeFileSync(configPath, configOutput);
+  writeFileSync(realPath, realOutput);
   console.log('wrote P5 reference vectors');
 }

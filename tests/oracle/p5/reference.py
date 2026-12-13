@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import random
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
@@ -11,6 +12,10 @@ if spec is None or spec.loader is None:
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 ns = vars(module)
+if '--menus' in sys.argv:
+    snapshots = json.load(sys.stdin)
+    print(json.dumps([{'menu': ns['build_menu_spec'](snap), 'tray': ns['build_tray_menu_spec'](snap)} for snap in snapshots], ensure_ascii=False, separators=(',', ':')))
+    sys.exit(0)
 rng = random.Random(0x504155)
 anchors = ['bottom-right', 'bottom-left', 'top-right', 'top-left']
 geometry = []
@@ -28,21 +33,19 @@ for i in range(400):
 drags = []
 for i in range(400):
     anchor = anchors[i % 4]
-    current = [float(rng.randrange(0, 20)), float(rng.randrange(0, 20))]
+    low_x, low_y = rng.randrange(-60, 0), rng.randrange(-60, 0)
+    high_x, high_y = rng.randrange(1, 100), rng.randrange(1, 100)
+    current = [float(rng.randrange(low_x, high_x + 1)), float(rng.randrange(low_y, high_y + 1))]
     residual = [0.0, 0.0]
     steps = []
-    for dx, dy in [(50, 50), (70, 70), (45, 45), (-10, -10)]:
+    for _ in range(rng.randrange(3, 9)):
+        dx = rng.randrange(-120, 121) + rng.choice([0, 0.5])
+        dy = rng.randrange(-120, 121) + rng.choice([0, 0.5])
         old, prior = current[:], residual[:]
-        def set_margins(x, y, current=current):
-            current[:] = [max(0, min(20, x)), max(0, min(20, y))]
+        def set_margins(x, y, current=current, low_x=low_x, low_y=low_y, high_x=high_x, high_y=high_y):
+            current[:] = [max(low_x, min(high_x, x)), max(low_y, min(high_y, y))]
             return current
         residual = ns['apply_clamped_drag_delta'](current, residual, dx, dy, anchor, set_margins)
         steps.append({'old': old, 'prior': prior, 'delta': [dx, dy], 'current': current[:], 'residual': residual})
-    drags.append({'anchor': anchor, 'steps': steps})
-menus = []
-for lang in ['ko', 'en', 'ja', 'zh', 'zh-TW']:
-    for i in range(10):
-        cfg = {'showCharacter':bool(i%2), 'showBubble':bool(i%3), 'ctxRingDisplay':['always','click','hidden'][i%3], 'quotaRingDisplay':['hidden','click','always'][i%3], 'alwaysShow':bool(i%2), 'ctxReadout':['percent','tokens'][i%2], 'size':[160,220,280,360][i%4], 'shadow':['off','soft','medium','strong'][i%4], 'anchor':anchors[i%4], 'layer':['top','overlay'][i%2]}
-        snap = {'labels': {'auto':lang+' auto', 'skinDefault':lang+' default', 'hide':lang+' hide', 'show':lang+' show', 'ringDisplay.click':lang+' click'}, 'overlayConfig':cfg, 'config':{'language':lang, 'pinned':'idle' if i%2 else None, 'autoMode':bool(i%2), 'skin':'custom' if i%2 else 'auto'}, 'characterVisible':bool(i%2), 'actions':[{'id':'idle','group':'vibe','label':'idle '+lang},{'id':'work','group':'work','label':'work '+lang}], 'availableSkins':[{'id':'default'}, {'id':'custom','label':'Custom'}, {'id':'error','label':'Error'}], 'quota':{'selection':'pro' if i%2 else None, 'pools':[{'id':'pro','label':'Pro'}]}, 'toy':{'kind':[None,'feather','yarn'][i%3]}}
-        menus.append({'input':snap,'menu':ns['build_menu_spec'](snap),'tray':ns['build_tray_menu_spec'](snap)})
-print(json.dumps({'geometry':geometry, 'drags':drags, 'menus':menus},ensure_ascii=False,separators=(',',':')))
+    drags.append({'anchor': anchor, 'bounds': [low_x, low_y, high_x, high_y], 'steps': steps})
+print(json.dumps({'geometry':geometry, 'drags':drags},ensure_ascii=False,separators=(',',':')))

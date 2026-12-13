@@ -1,0 +1,523 @@
+//! In-process overlay bridge and its validated commands.
+use crate::config::OverlaySession;
+use gc_core::runtime::validate_overlay_patch;
+use gc_engine::{
+    Rng,
+    clock::LocalClock,
+    engine::{
+        companion::{Engine, EngineOptions},
+        live_sources::EngineSources,
+        paths::CompanionPaths,
+    },
+    l10n,
+};
+use serde_json::{Map, Value, json};
+use std::{error::Error, path::PathBuf};
+
+const ACTIONS: &[&str] = &[
+    "toggle_renderer",
+    "toggle_visibility",
+    "pet",
+    "poke",
+    "feed",
+    "pin_next",
+    "pin_prev",
+    "open_pose_picker",
+    "auto",
+    "edit_name",
+    "cycle_language",
+    "cycle_scale",
+    "scale_up",
+    "scale_down",
+    "toggle_mouse",
+    "set_scale_auto",
+    "set_scale_1x",
+    "set_scale_2x",
+    "set_scale_3x",
+    "set_scale_4x",
+    "set_scale_5x",
+    "set_scale_6x",
+    "toggle_bubbles",
+    "cycle_quota_pool",
+    "refresh_quota",
+    "cycle_toy",
+    "play_toy",
+    "toggle_help",
+    "quit",
+];
+
+/// An action accepted by the legacy bridge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Action(&'static str);
+impl Action {
+    /// Parse an allowed bridge action.
+    #[must_use]
+    pub fn parse(name: &str) -> Option<Self> {
+        ACTIONS
+            .iter()
+            .find(|item| **item == name)
+            .copied()
+            .map(Self)
+    }
+    /// Action identifier understood by the engine.
+    #[must_use]
+    pub const fn as_str(&self) -> &'static str {
+        self.0
+    }
+}
+
+/// Desired overlay visibility.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Visibility {
+    /// Toggle current visibility.
+    Toggle,
+    /// Show the character.
+    Show,
+    /// Hide the character.
+    Hide,
+}
+/// A toy selection accepted by the bridge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Toy {
+    /// Feather toy.
+    Feather,
+    /// Yarn toy.
+    Yarn,
+}
+impl Toy {
+    const fn as_str(self) -> &'static str {
+        match self {
+            Self::Feather => "feather",
+            Self::Yarn => "yarn",
+        }
+    }
+}
+
+/// A validated overlay bridge command.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Command {
+    /// Perform an action.
+    Action(Action),
+    /// Begin a grab.
+    GrabStart,
+    /// End a grab.
+    GrabEnd,
+    /// Change visibility.
+    SetVisibility(Visibility),
+    /// Select a pose or return to auto.
+    SelectPose(Option<String>),
+    /// Select a skin.
+    SetSkin(String),
+    /// Change language.
+    SetLanguage(String),
+    /// Select a quota pool.
+    SetQuotaPool(Option<String>),
+    /// Cycle quota pools; only -1 and 1 are emitted by the parser.
+    CycleQuotaPool(i32),
+    /// Select a toy or put it away.
+    SetToy(Option<Toy>),
+    /// Change edge docking.
+    SetEdgeDocked(bool),
+    /// Dismiss the bubble.
+    PopBubble,
+    /// Reset stored window positions.
+    ResetPositions,
+    /// Persist a settings patch.
+    SetConfig(Value),
+    /// Change and persist always-show.
+    SetAlwaysShow(bool),
+    /// Stop the bridge.
+    Quit,
+    /// Emit the current snapshot.
+    Ping,
+}
+fn optional_string(value: Option<&Value>) -> Result<Option<String>, ()> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(s)) => Ok(Some(s.clone())),
+        _ => Err(()),
+    }
+}
+impl Command {
+    /// Validate JSON exactly as the JavaScript command dispatcher does.
+    #[must_use]
+    pub fn from_json(value: &Value) -> Option<Self> {
+        let obj = value.as_object()?;
+        let kind = obj.get("type")?.as_str()?;
+        match kind {
+            "action" => Some(Self::Action(Action::parse(obj.get("name")?.as_str()?)?)),
+            "grab_start" => Some(Self::GrabStart),
+            "grab_end" => Some(Self::GrabEnd),
+            "set_visibility" => Some(Self::SetVisibility(match obj.get("mode")?.as_str()? {
+                "toggle" => Visibility::Toggle,
+                "show" => Visibility::Show,
+                "hide" => Visibility::Hide,
+                _ => return None,
+            })),
+            "select_pose" => Some(Self::SelectPose(optional_string(obj.get("poseId")).ok()?)),
+            "set_skin" => Some(Self::SetSkin(obj.get("skinId")?.as_str()?.to_owned())),
+            "set_language" => {
+                let lang = obj.get("language")?.as_str()?;
+                ["ko", "en", "ja", "zh", "zh-TW"]
+                    .contains(&lang)
+                    .then(|| Self::SetLanguage(lang.to_owned()))
+            }
+            "set_quota_pool" => Some(Self::SetQuotaPool(optional_string(obj.get("poolId")).ok()?)),
+            "cycle_quota_pool" => Some(Self::CycleQuotaPool(
+                if obj.get("delta").and_then(Value::as_f64) == Some(-1.0) {
+                    -1
+                } else {
+                    1
+                },
+            )),
+            "set_toy" => Some(Self::SetToy(match obj.get("kind") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) if s == "feather" => Some(Toy::Feather),
+                Some(Value::String(s)) if s == "yarn" => Some(Toy::Yarn),
+                _ => return None,
+            })),
+            "set_edge_docked" => Some(Self::SetEdgeDocked(obj.get("docked")?.as_bool()?)),
+            "pop_bubble" => Some(Self::PopBubble),
+            "reset_positions" => Some(Self::ResetPositions),
+            "set_config" => Some(Self::SetConfig(
+                obj.get("patch").cloned().unwrap_or(Value::Null),
+            )),
+            "set_always_show" => Some(Self::SetAlwaysShow(obj.get("enabled")?.as_bool()?)),
+            "quit" => Some(Self::Quit),
+            "ping" => Some(Self::Ping),
+            _ => None,
+        }
+    }
+}
+
+const LABEL_KEYS: &[&str] = &[
+    "ringDisplay.always",
+    "ringDisplay.click",
+    "ringDisplay.hidden",
+    "skin",
+    "skinAuto",
+    "skinDefault",
+    "bubble",
+    "ctx",
+    "quota",
+    "layer",
+    "top",
+    "overlay",
+    "size",
+    "pet",
+    "poke",
+    "feed",
+    "auto",
+    "next",
+    "hide",
+    "quit",
+    "show",
+    "alwaysShow",
+    "widgets",
+    "character",
+    "actions",
+    "poses",
+    "poseGroup.work",
+    "poseGroup.reaction",
+    "poseGroup.vibe",
+    "toy",
+    "toyFeather",
+    "toyYarn",
+    "toyNone",
+    "quotaPool",
+    "refreshQuota",
+    "ctxReadout",
+    "percent",
+    "tokens",
+    "anchor",
+    "anchor.bottom-right",
+    "anchor.bottom-left",
+    "anchor.top-right",
+    "anchor.top-left",
+    "resetPositions",
+    "language",
+    "ctxCardTitle",
+    "quotaCardTitle",
+    "cacheHit",
+    "noData",
+    "shadow",
+    "shadow.off",
+    "shadow.soft",
+    "shadow.medium",
+    "shadow.strong",
+];
+
+/// An emitted snapshot and whether it differs from the previous emission.
+#[derive(Debug, Clone)]
+pub struct Emission {
+    /// Snapshot in the bridge's JSON shape.
+    pub value: Value,
+    /// True when its serialized contents differ from the previous snapshot.
+    pub changed: bool,
+}
+
+/// Owns an engine and an overlay settings session without scheduling timers.
+pub struct Controller<R: Rng> {
+    engine: Engine<R>,
+    session: OverlaySession,
+    clock: LocalClock,
+    logo: PathBuf,
+    grabbing: bool,
+    stopped: bool,
+    metadata_language: Option<String>,
+    labels: Value,
+    actions: Value,
+    last_line: String,
+    snapshot: Option<Value>,
+}
+impl<R: Rng> Controller<R> {
+    /// Build an engine with explicit paths, options, random stream and optional sources.
+    ///
+    /// Passing no sources disables host presence and quota polling, making tests hermetic.
+    /// Language and player-name overrides come from `overrides`; skin may be supplied in
+    /// `input.options`. No timers are started by this controller.
+    ///
+    /// # Errors
+    /// Returns an error if the engine's action catalog cannot be loaded.
+    pub fn new(
+        mut input: EngineOptions,
+        rng: R,
+        paths: CompanionPaths,
+        overrides: &Value,
+        sources: Option<EngineSources>,
+    ) -> Result<Self, Box<dyn Error>> {
+        let session = OverlaySession::load(&paths.overlay_config_path, overrides);
+        let clock = input.clock.clone();
+        let mut options = input.options.as_object().cloned().unwrap_or_default();
+        options.insert("edgePeekMode".into(), json!("docked-only"));
+        options.insert(
+            "alwaysShow".into(),
+            session
+                .effective()
+                .get("alwaysShow")
+                .cloned()
+                .unwrap_or(json!(false)),
+        );
+        for key in ["language", "playerName"] {
+            if let Some(value) = overrides.get(key).filter(|v| !v.is_null()) {
+                options.insert(key.into(), value.clone());
+            }
+        }
+        input.options = Value::Object(options);
+        let logo = paths.plugin_dir.join("assets/logo.png");
+        let mut engine = Engine::new_with_companion_paths(input, rng, paths)?;
+        if let Some(sources) = sources {
+            engine = engine.with_sources(sources);
+        }
+        Ok(Self {
+            engine,
+            session,
+            clock,
+            logo,
+            grabbing: false,
+            stopped: false,
+            metadata_language: None,
+            labels: json!({}),
+            actions: json!([]),
+            last_line: String::new(),
+            snapshot: None,
+        })
+    }
+    /// Access the engine for scheduling and persistence integration.
+    pub fn engine_mut(&mut self) -> &mut Engine<R> {
+        &mut self.engine
+    }
+    /// Last emitted snapshot, if one has been generated.
+    #[must_use]
+    pub fn snapshot(&self) -> Option<&Value> {
+        self.snapshot.as_ref()
+    }
+    /// Effective overlay configuration, including session overrides.
+    #[must_use]
+    pub fn overlay_config(&self) -> Map<String, Value> {
+        self.session.effective()
+    }
+    /// Tick the engine, refreshing a held grab and returning an emission.
+    ///
+    /// # Errors
+    /// Returns an error if engine processing or localization fails.
+    pub fn tick(&mut self, now: f64) -> Result<Option<Emission>, Box<dyn Error>> {
+        if self.stopped {
+            return Ok(None);
+        }
+        if self.grabbing {
+            self.engine.refresh_grab_bubble(now);
+        }
+        let tick = self.engine.tick_sources(now)?;
+        let source = serde_json::to_value(&tick.snapshot)?;
+        let config = &source["config"];
+        let language = config
+            .get("language")
+            .and_then(Value::as_str)
+            .unwrap_or("ko");
+        if self.metadata_language.as_deref() != Some(language) {
+            let mut labels = Map::new();
+            for key in LABEL_KEYS {
+                labels.insert(
+                    (*key).to_owned(),
+                    json!(l10n::t(language, &format!("overlay.{key}"), &Value::Null)?),
+                );
+            }
+            let actions = self.engine.actions().into_iter().map(|action| {
+                let id = action.get("id").and_then(Value::as_str).unwrap_or("");
+                let label = action.get("label").and_then(Value::as_str);
+                json!({"id":id,"label":l10n::action_label(language,id,label,now,&self.clock),"group":action.get("group").and_then(Value::as_str).unwrap_or("vibe"),"oneShot":action.get("oneShot")==Some(&Value::Bool(true))})
+            }).collect::<Vec<_>>();
+            self.labels = Value::Object(labels);
+            self.actions = json!(actions);
+            self.metadata_language = Some(language.to_owned());
+        }
+        let mut skins = Vec::new();
+        for mut skin in self.engine.available_skins() {
+            let label = l10n::skin_label(language, &skin)?;
+            if let Some(obj) = skin.as_object_mut() {
+                obj.insert("label".into(), json!(label));
+            }
+            skins.push(skin);
+        }
+        let mut out = Map::new();
+        out.insert("type".into(), json!("snapshot"));
+        for key in [
+            "activeSkinId",
+            "framePath",
+            "pose",
+            "poseLabel",
+            "poseLayout",
+            "isAgentWorking",
+            "antigravityRunning",
+            "visibilityOverride",
+            "characterVisible",
+            "backgroundTasksActive",
+            "activeWorkCategory",
+            "bubble",
+            "context",
+            "quota",
+            "toy",
+            "modelName",
+            "tool",
+        ] {
+            out.insert(key.into(), source.get(key).cloned().unwrap_or(Value::Null));
+        }
+        out.insert("availableSkins".into(), json!(skins));
+        let mut config_subset = Map::new();
+        for key in [
+            "language",
+            "playerName",
+            "petCount",
+            "autoMode",
+            "pinned",
+            "showBubble",
+            "skin",
+        ] {
+            if let Some(value) = config.get(key) {
+                config_subset.insert(key.into(), value.clone());
+            }
+        }
+        out.insert("config".into(), Value::Object(config_subset));
+        out.insert(
+            "overlayConfig".into(),
+            Value::Object(self.session.effective()),
+        );
+        out.insert("labels".into(), self.labels.clone());
+        out.insert("actions".into(), self.actions.clone());
+        out.insert("logoPath".into(), json!(self.logo));
+        let value = Value::Object(out);
+        let line = gc_core::json::to_js_string(&value);
+        let changed = line != self.last_line;
+        self.last_line = line;
+        self.snapshot = Some(value.clone());
+        Ok(Some(Emission { value, changed }))
+    }
+    /// Execute a command and emit its updated snapshot; quit returns no emission.
+    ///
+    /// # Errors
+    /// Returns an error from engine processing or a settings write.
+    pub fn handle(
+        &mut self,
+        command: Command,
+        now: f64,
+    ) -> Result<Option<Emission>, Box<dyn Error>> {
+        if self.stopped {
+            return Ok(None);
+        }
+        match command {
+            Command::Action(action) => {
+                self.engine.handle_action(action.as_str(), now);
+            }
+            Command::GrabStart => {
+                self.engine.begin_grab(now)?;
+                self.grabbing = true;
+            }
+            Command::GrabEnd => {
+                self.grabbing = false;
+                self.engine.end_grab(now);
+            }
+            Command::SetVisibility(mode) => {
+                let visible = self.engine.tick_sources(now)?.snapshot.character_visible;
+                if mode == Visibility::Toggle
+                    || (mode == Visibility::Show && !visible)
+                    || (mode == Visibility::Hide && visible)
+                {
+                    self.engine.handle_action("toggle_visibility", now);
+                }
+            }
+            Command::SelectPose(id) => {
+                self.engine.select_pose(id.as_deref(), false, now);
+            }
+            Command::SetSkin(id) => {
+                self.engine.set_skin(&id, now);
+            }
+            Command::SetLanguage(language) => {
+                self.engine.set_language(&language, now);
+            }
+            Command::SetQuotaPool(id) => {
+                self.engine.set_quota_selection(id.as_deref(), now)?;
+            }
+            Command::CycleQuotaPool(delta) => {
+                self.engine
+                    .cycle_quota_pool(if delta == -1 { -1 } else { 1 }, now)?;
+            }
+            Command::SetToy(toy) => {
+                self.engine.set_toy(toy.map(Toy::as_str), now);
+            }
+            Command::SetEdgeDocked(docked) => {
+                self.engine.set_edge_docked(docked, now);
+            }
+            Command::PopBubble => {
+                self.engine.pop_bubble(now);
+            }
+            Command::ResetPositions => self.session.reset_positions()?,
+            Command::SetConfig(patch) => {
+                let validated = validate_overlay_patch(&patch, &self.session.effective());
+                self.session.set_config(&patch)?;
+                if let Some(enabled) = validated.get("alwaysShow").and_then(Value::as_bool) {
+                    self.engine.set_always_show(enabled);
+                }
+            }
+            Command::SetAlwaysShow(enabled) => {
+                self.session.set_always_show(enabled)?;
+                self.engine.set_always_show(enabled);
+            }
+            Command::Quit => {
+                self.shutdown();
+                return Ok(None);
+            }
+            Command::Ping => {}
+        }
+        self.tick(now)
+    }
+    /// Flush pending configuration and dispose sources; repeated calls have no effect.
+    pub fn shutdown(&mut self) {
+        if !self.stopped {
+            self.stopped = true;
+            self.grabbing = false;
+            self.engine.flush_persist();
+            self.engine.dispose();
+        }
+    }
+}

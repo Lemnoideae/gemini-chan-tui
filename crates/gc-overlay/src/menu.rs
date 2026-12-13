@@ -354,7 +354,11 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
                     b.radio(
                         &format!("size.{n}"),
                         patch("size", json!(n)),
-                        cfg.get("size").and_then(Value::as_i64).unwrap_or(220) == *n,
+                        cfg.get("size")
+                            .and_then(Value::as_f64)
+                            .unwrap_or(220.0)
+                            .total_cmp(&f64::from(*n))
+                            .is_eq(),
                         Some(n.to_string()),
                     )
                 })

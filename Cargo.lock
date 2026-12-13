@@ -140,6 +140,8 @@ name = "gc-overlay"
 version = "0.1.0"
 dependencies = [
  "gc-core",
+ "gc-engine",
+ "jiff",
  "rustix",
  "serde",
  "serde_json",
