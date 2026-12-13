@@ -8,6 +8,7 @@ pub mod controls;
 pub mod docked_idle;
 pub mod fast_scheduler;
 pub mod files;
+pub mod live_sources;
 pub mod persist;
 pub mod pure;
 pub mod quota;

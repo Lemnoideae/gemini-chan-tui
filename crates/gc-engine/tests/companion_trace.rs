@@ -63,6 +63,10 @@ mod dock_idle;
 mod grab_controls;
 #[path = "support/language_controls.rs"]
 mod language_controls;
+#[path = "support/live_sources.rs"]
+mod live_sources;
+#[path = "support/live_worker_tests.rs"]
+mod live_worker_tests;
 #[path = "support/loop_hook_cases.rs"]
 mod loop_hook_cases;
 #[path = "support/manual_pose_cases.rs"]

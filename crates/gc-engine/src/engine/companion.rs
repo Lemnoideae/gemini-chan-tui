@@ -21,7 +21,7 @@ use crate::{
         player_name::{format_player_dialogue, sanitize_player_name},
     },
     sources::{
-        GreetingClaim,
+        BackgroundTaskSource, GreetingClaim, PresenceSource,
         context::{reader::NoDatabase, source::HostContextSource},
         greeting::FileGreetingClaim,
         quota_poller::CurrentQuota,
@@ -125,6 +125,10 @@ pub trait QuotaSource {
     fn current(&mut self, now: f64) -> CurrentQuota;
     /// Request an asynchronous refresh.
     fn refresh(&mut self);
+    /// Drain completed fetch notifications on the engine thread.
+    fn take_updates(&mut self) -> usize {
+        0
+    }
 }
 struct NoQuotaSource;
 impl QuotaSource for NoQuotaSource {
@@ -272,6 +276,9 @@ pub struct Engine<R: Rng> {
     bubbles: EventBubbles,
     greeting: DailyGreeting,
     greeting_claim: Box<dyn GreetingClaim>,
+    presence_source: Option<Box<dyn PresenceSource>>,
+    background_source: Option<Box<dyn BackgroundTaskSource>>,
+    quota_update: Option<Box<dyn FnMut()>>,
     quota_source: Box<dyn QuotaSource>,
     quota_info: Value,
     context_source: Box<dyn ContextResolver>,
@@ -293,6 +300,9 @@ fn default_context_source(paths: &EngineFilePaths) -> HostContextSource<NoDataba
 }
 fn runtime_file(paths: &EngineFilePaths, name: &str) -> PathBuf {
     paths.hook.parent().unwrap_or(Path::new("")).join(name)
+}
+fn default_greeting(paths: &EngineFilePaths) -> FileGreetingClaim {
+    FileGreetingClaim::new(runtime_file(paths, "routine-greetings.json"), "desktop")
 }
 fn quota_file_defaults(mut paths: EngineFilePaths) -> EngineFilePaths {
     if paths.quota_snapshot.is_none() {
@@ -487,10 +497,7 @@ impl<R: Rng> Engine<R> {
             discover_skin_packs(&[&bundled])
         };
         let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
-        let greeting_claim = FileGreetingClaim::new(
-            runtime_file(&input.files, "routine-greetings.json"),
-            "desktop",
-        );
+        let greeting_claim = default_greeting(&input.files);
         let file_paths = quota_file_defaults(input.files);
         let context_source = default_context_source(&file_paths);
         let mut engine = Self {
@@ -562,6 +569,9 @@ impl<R: Rng> Engine<R> {
             bubbles: EventBubbles::default(),
             greeting: DailyGreeting::default(),
             greeting_claim: Box::new(greeting_claim),
+            presence_source: None,
+            background_source: None,
+            quota_update: None,
             quota_source: Box::new(NoQuotaSource),
             quota_info: Value::Null,
             context_source: Box::new(context_source),
@@ -575,6 +585,17 @@ impl<R: Rng> Engine<R> {
         }
         Ok(engine)
     }
+    /// Install explicitly constructed host sources, replacing any existing source set.
+    #[must_use]
+    pub fn with_sources(mut self, sources: super::live_sources::EngineSources) -> Self {
+        self.presence_source = Some(sources.presence);
+        self.background_source = Some(sources.background);
+        self.context_source = sources.context;
+        self.greeting_claim = sources.greeting;
+        self.quota_source = sources.quota.unwrap_or_else(|| Box::new(NoQuotaSource));
+        self
+    }
+
     /// Replace the scoped context source with a host or test implementation.
     pub fn set_context_source(&mut self, source: impl ContextResolver + 'static) {
         self.context_source = Box::new(source);
@@ -583,6 +604,21 @@ impl<R: Rng> Engine<R> {
     /// Replace the no-op quota source; the host owns any background work.
     pub fn set_quota_source(&mut self, source: impl QuotaSource + 'static) {
         self.quota_source = Box::new(source);
+    }
+
+    /// Set the engine-owned presence detector used by [`Self::tick_sources`].
+    pub fn set_presence_source(&mut self, source: impl PresenceSource + 'static) {
+        self.presence_source = Some(Box::new(source));
+    }
+
+    /// Set the engine-owned background monitor used by [`Self::tick_sources`].
+    pub fn set_background_source(&mut self, source: impl BackgroundTaskSource + 'static) {
+        self.background_source = Some(Box::new(source));
+    }
+
+    /// Set the callback for completed quota fetches; invoked by the engine thread on tick.
+    pub fn set_quota_update_callback(&mut self, callback: impl FnMut() + 'static) {
+        self.quota_update = Some(Box::new(callback));
     }
 
     fn request_quota_refreshes(&mut self, count: usize) {
@@ -1885,6 +1921,30 @@ impl<R: Rng> Engine<R> {
         self.tick(now, background)
     }
 
+    /// Tick with the engine-owned detectors, after refreshing hook, telemetry and hints.
+    ///
+    /// # Errors
+    /// Returns malformed hook conversion errors.
+    pub fn tick_sources(&mut self, now: f64) -> Result<Tick, gc_core::js::TypeError> {
+        let mut presence = self.presence_source.take();
+        let mut background = self.background_source.take();
+        let result = self.tick_internal(now, &mut |files, at, presentation| {
+            let present = presence.as_mut().is_some_and(|source| {
+                source.is_present(at, files.hook.as_ref(), files.telemetry.as_ref())
+            });
+            if present && !presentation.presence && presentation.visibility_override == "hidden" {
+                presentation.visibility_override = "auto";
+            }
+            presentation.presence = present;
+            background
+                .as_mut()
+                .is_some_and(|source| source.is_active(files.active_hint.as_ref(), present, at))
+        });
+        self.presence_source = presence;
+        self.background_source = background;
+        result
+    }
+
     /// Refresh files, evaluate background on fresh data, schedule and advance frames.
     /// Call `service_persist` independently at `persist_deadline`; ticking does not run timers.
     ///
@@ -1897,11 +1957,27 @@ impl<R: Rng> Engine<R> {
         now: f64,
         background: &mut impl FnMut(&EngineFiles, f64) -> bool,
     ) -> Result<Tick, gc_core::js::TypeError> {
+        self.tick_internal(now, &mut |files, at, _| background(files, at))
+    }
+
+    fn tick_internal(
+        &mut self,
+        now: f64,
+        background: &mut impl FnMut(&EngineFiles, f64, &mut PresentationState) -> bool,
+    ) -> Result<Tick, gc_core::js::TypeError> {
+        let updates = self.quota_source.take_updates();
+        if let Some(callback) = &mut self.quota_update {
+            for _ in 0..updates {
+                callback();
+            }
+        }
         let loop_mode = self.config.config["transitionMode"] == "loop-end";
         if !loop_mode {
             self.apply_active_skin(now);
         }
-        let observation = self.work.refresh(now, background)?;
+        let observation = self.work.refresh(now, &mut |files, at| {
+            background(files, at, &mut self.presentation_state)
+        })?;
         self.request_quota_refreshes(observation.quota_refreshes);
         self.quota_info = Self::decorate_quota(self.read_quota(now)?);
         self.observe_quota_reset(now);
@@ -1922,17 +1998,15 @@ impl<R: Rng> Engine<R> {
             );
         if force_background {
             self.clear_token_reward();
+            self.latched_hook = None;
+            self.clips.cancel(now, &mut |_, _| {});
+            if self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
+                matches!(bubble["id"].as_str(), Some("done" | "proud" | "spin"))
+            }) {
+                self.event_bubble = None;
+            }
         }
         if loop_mode {
-            if force_background {
-                self.latched_hook = None;
-                self.clips.cancel(now, &mut |_, _| {});
-                if self.event_bubble.as_ref().is_some_and(|(bubble, _)| {
-                    matches!(bubble["id"].as_str(), Some("done" | "proud" | "spin"))
-                }) {
-                    self.event_bubble = None;
-                }
-            }
             self.clips.expire(now, &mut |_, _| {});
             self.advance_loop(
                 now,
