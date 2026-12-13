@@ -141,7 +141,9 @@ version = "0.1.0"
 dependencies = [
  "gc-core",
  "gc-engine",
+ "gc-frames",
  "jiff",
+ "png",
  "rustix",
  "serde",
  "serde_json",

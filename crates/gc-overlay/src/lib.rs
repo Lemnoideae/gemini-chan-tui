@@ -6,4 +6,6 @@ pub mod controller;
 pub mod geometry;
 pub mod menu;
 pub mod pid;
+pub mod shadow;
 pub mod signals;
+pub mod sprite;

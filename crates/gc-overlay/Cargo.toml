@@ -12,10 +12,12 @@ workspace = true
 [dependencies]
 gc-core.workspace = true
 gc-engine.workspace = true
+gc-frames.workspace = true
 rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
 jiff.workspace = true
+png.workspace = true
 tempfile.workspace = true
