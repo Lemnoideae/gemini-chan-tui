@@ -3,7 +3,7 @@
 use gc_engine::{
     clock::LocalClock,
     engine::{
-        companion::{Engine, EngineOptions},
+        companion::{Engine as ProductionEngine, EngineOptions},
         files::EngineFilePaths,
     },
     random::Mulberry32,
@@ -14,12 +14,51 @@ use std::{
     path::{Path, PathBuf},
 };
 
+// Earlier probe-based suites (skin, grab, sleep, toy, and others) inject
+// claimGreeting: () => false; production and tests/oracle/trace.mjs use the file claim.
+struct RefuseGreeting;
+impl gc_engine::sources::GreetingClaim for RefuseGreeting {
+    fn claim(&mut self, _day: &str, _scene: &str) -> bool {
+        false
+    }
+}
+struct Engine<R: gc_engine::Rng>(ProductionEngine<R>);
+impl<R: gc_engine::Rng> Engine<R> {
+    fn new(input: EngineOptions, rng: R) -> Result<Self, Box<dyn std::error::Error>> {
+        let mut engine = ProductionEngine::new(input, rng)?;
+        engine.set_greeting_claim(RefuseGreeting);
+        Ok(Self(engine))
+    }
+    fn new_with_skin_dir(
+        input: EngineOptions,
+        rng: R,
+        dir: Option<&Path>,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
+        let mut engine = ProductionEngine::new_with_skin_dir(input, rng, dir)?;
+        engine.set_greeting_claim(RefuseGreeting);
+        Ok(Self(engine))
+    }
+}
+impl<R: gc_engine::Rng> std::ops::Deref for Engine<R> {
+    type Target = ProductionEngine<R>;
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+impl<R: gc_engine::Rng> std::ops::DerefMut for Engine<R> {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
 #[path = "support/awake_interaction_cases.rs"]
 mod awake_interaction_cases;
 #[path = "support/basic_controls.rs"]
 mod basic_controls;
 #[path = "support/completion_quote_cases.rs"]
 mod completion_quote_cases;
+#[path = "support/dock_idle.rs"]
+mod dock_idle;
 #[path = "support/grab_controls.rs"]
 mod grab_controls;
 #[path = "support/language_controls.rs"]

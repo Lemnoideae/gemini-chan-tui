@@ -2,6 +2,7 @@
 use super::{
     config::{InitialConfig, initial_config},
     controls::{self, Persist, ScaleAction},
+    docked_idle::{DockedIdleConfig, DockedIdleCycle, FinishKey, quiet_period},
     fast_scheduler::{FastSchedulerConfig, Work},
     files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
     persist::ConfigPersistence,
@@ -16,6 +17,7 @@ use crate::{
         pet_pokes::{LocalizedPetPokes, LocalizedPokeContext},
         player_name::{format_player_dialogue, sanitize_player_name},
     },
+    sources::{GreetingClaim, greeting::FileGreetingClaim},
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
         idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
@@ -144,6 +146,19 @@ struct PresentationState {
     visibility_override: &'static str,
     show_help: bool,
 }
+impl PresentationState {
+    fn new(options: &Value) -> Self {
+        Self {
+            presence: false,
+            visibility_override: if options.get("alwaysShow").is_some_and(gc_core::js::truthy) {
+                "shown"
+            } else {
+                "auto"
+            },
+            show_help: false,
+        }
+    }
+}
 
 /// Provisional lifecycle, incomplete outside ordinary idle and work paths.
 pub struct Engine<R: Rng> {
@@ -156,7 +171,8 @@ pub struct Engine<R: Rng> {
     skin_packs: Vec<SkinPack>,
     active_skin: String,
     work: WorkPipeline,
-    idle: IdleCycle,
+    idle: EngineIdle,
+    docking: Docking,
     hook_one_shots: HookOneShots,
     sleep_edges: SleepEdges,
     pending_sleep_edge: Option<SleepEdgeLatch>,
@@ -209,6 +225,7 @@ pub struct Engine<R: Rng> {
     manual_bubble: Option<(Value, f64)>,
     bubbles: EventBubbles,
     greeting: DailyGreeting,
+    greeting_claim: Box<dyn GreetingClaim>,
 }
 fn ambient_actions(actions: &[ActionDef]) -> Vec<IdleAction> {
     actions
@@ -225,6 +242,59 @@ fn ambient_actions(actions: &[ActionDef]) -> Vec<IdleAction> {
         })
         .collect()
 }
+struct Docking {
+    docked: bool,
+}
+
+enum EngineIdle {
+    Plain(IdleCycle),
+    Docked(DockedIdleCycle),
+}
+impl EngineIdle {
+    fn new(actions: &[IdleAction], options: &Value) -> Self {
+        if options["edgePeekMode"] == "docked-only" {
+            Self::Docked(DockedIdleCycle::new(actions, DockedIdleConfig::default()))
+        } else {
+            Self::Plain(IdleCycle::new(actions))
+        }
+    }
+    fn resolve<'a>(
+        &'a mut self,
+        context: IdleContext<'_>,
+        docked: bool,
+        rng: &mut impl Rng,
+    ) -> &'a str {
+        match self {
+            Self::Plain(idle) => idle.resolve(context, rng),
+            Self::Docked(idle) => idle.resolve(context, docked, rng, &mut quiet_period),
+        }
+    }
+    fn clip_key(&self, id: &str) -> Option<u64> {
+        match self {
+            Self::Plain(idle) => idle.clip_key(id),
+            Self::Docked(idle) => idle.clip_key(id),
+        }
+    }
+    fn finish(&mut self, id: &str, now: f64, key: Option<u64>, rng: &mut impl Rng) {
+        match self {
+            Self::Plain(idle) => idle.finish(id, now, key, rng),
+            Self::Docked(idle) => idle.finish(
+                id,
+                now,
+                key.map_or(FinishKey::None, FinishKey::Receipt),
+                rng,
+                &mut quiet_period,
+            ),
+        }
+    }
+    fn cancel_edge_peek(&mut self, now: f64, rng: &mut impl Rng) -> bool {
+        match self {
+            Self::Plain(_) => false,
+            Self::Docked(idle) => idle.cancel_edge_peek(now, rng, &mut quiet_period),
+        }
+    }
+}
+
 fn snapshot_builtin_quotes(plugin: &Path) -> [Option<Box<[u8]>>; 4] {
     [
         "quotes.json",
@@ -344,6 +414,15 @@ impl<R: Rng> Engine<R> {
             discover_skin_packs(&[&bundled])
         };
         let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
+        let greeting_claim = FileGreetingClaim::new(
+            input
+                .files
+                .hook
+                .parent()
+                .unwrap_or(Path::new(""))
+                .join("routine-greetings.json"),
+            "desktop",
+        );
         let mut engine = Self {
             config,
             actions,
@@ -353,7 +432,13 @@ impl<R: Rng> Engine<R> {
             skin_packs,
             active_skin: "default".to_owned(),
             work: WorkPipeline::new(input.files, input.now, FastSchedulerConfig::default()),
-            idle: IdleCycle::new(&ambient),
+            idle: EngineIdle::new(&ambient, &input.options),
+            docking: Docking {
+                docked: input
+                    .options
+                    .get("initialEdgeDocked")
+                    .is_some_and(gc_core::js::truthy),
+            },
             hook_one_shots: HookOneShots::default(),
             sleep_edges: SleepEdges::default(),
             pending_sleep_edge: None,
@@ -385,19 +470,7 @@ impl<R: Rng> Engine<R> {
             persistence: input
                 .config_output
                 .map(|path| ConfigPersistence::new(path, input.saved)),
-            presentation_state: PresentationState {
-                presence: false,
-                visibility_override: if input
-                    .options
-                    .get("alwaysShow")
-                    .is_some_and(gc_core::js::truthy)
-                {
-                    "shown"
-                } else {
-                    "auto"
-                },
-                show_help: false,
-            },
+            presentation_state: PresentationState::new(&input.options),
             pending_pose: None,
             pending_frames: Arc::from([]),
             builtin_quote_bytes,
@@ -418,6 +491,7 @@ impl<R: Rng> Engine<R> {
             manual_bubble: None,
             bubbles: EventBubbles::default(),
             greeting: DailyGreeting::default(),
+            greeting_claim: Box::new(greeting_claim),
         };
         if engine.config.persist_initial {
             engine.persist_config();
@@ -500,6 +574,26 @@ impl<R: Rng> Engine<R> {
             self.apply_active_skin(now);
         }
         self.apply_control(result, now)
+    }
+
+    /// Replace the default file-backed greeting claim with an injected source.
+    pub fn set_greeting_claim(&mut self, claim: impl GreetingClaim + 'static) {
+        self.greeting_claim = Box::new(claim);
+    }
+
+    /// Report whether the overlay is docked, cancelling a live ambient edge peek on undock.
+    pub fn set_edge_docked(&mut self, docked: bool, now: f64) -> Value {
+        if docked != self.docking.docked {
+            self.docking.docked = docked;
+            if !docked
+                && self.current_source == "idle"
+                && self.pose == "edge_peek"
+                && self.idle.cancel_edge_peek(now, &mut self.rng)
+            {
+                self.manual.force_transition = true;
+            }
+        }
+        json!({"edgeDocked":self.docking.docked})
     }
 
     fn persist_config(&mut self) {
@@ -1916,6 +2010,7 @@ impl<R: Rng> Engine<R> {
                             routine: &routine,
                             quota_tier: "normal",
                         },
+                        self.docking.docked,
                         &mut self.rng,
                     )
                     .to_owned();
@@ -2458,7 +2553,7 @@ impl<R: Rng> Engine<R> {
             },
             &mut self.rng,
             &mut self.greeting,
-            &mut |_, _| false,
+            &mut |day, scene| self.greeting_claim.claim(day, scene),
         );
         if let Some(event) = event
             && !self
