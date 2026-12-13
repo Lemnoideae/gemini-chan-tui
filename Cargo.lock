@@ -157,7 +157,9 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "gc-core",
+ "gc-engine",
  "gc-frames",
+ "gc-tui",
  "serde_json",
  "tempfile",
 ]

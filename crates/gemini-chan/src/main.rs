@@ -2,6 +2,7 @@
 mod hook;
 mod install;
 mod statusline;
+mod tui;
 
 use gc_core::paths::Paths;
 use gc_frames::extract::{
@@ -114,6 +115,7 @@ fn main() -> anyhow::Result<()> {
             Ok(())
         }
         Some("extract-frames") => std::process::exit(run(&args[1..])),
+        Some("tui") => std::process::exit(tui::run(&args[1..])),
         Some("hook") => std::process::exit(hook::run(&args[1..])),
         Some("statusline") => std::process::exit(statusline::run(&args[1..])),
         Some("install-hook") => std::process::exit(install::install(&args[1..])),

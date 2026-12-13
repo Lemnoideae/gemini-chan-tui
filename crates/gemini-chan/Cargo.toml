@@ -12,7 +12,9 @@ workspace = true
 [dependencies]
 anyhow.workspace = true
 gc-core.workspace = true
+gc-engine = { path = "../gc-engine" }
 gc-frames.workspace = true
+gc-tui = { path = "../gc-tui" }
 serde_json.workspace = true
 
 [dev-dependencies]
