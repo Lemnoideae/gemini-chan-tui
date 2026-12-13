@@ -4,6 +4,7 @@ use super::{
     context::ContextResolver,
     files::EngineFilePaths,
 };
+pub use crate::sources::quota_worker::QuotaWaker;
 use crate::sources::{
     BackgroundTaskSource, GreetingClaim, PresenceSource, QuotaFetcher,
     background::{BackgroundMonitor, host_probe},
@@ -56,6 +57,8 @@ pub struct HostSourceOptions {
     pub fetcher: Option<Box<dyn QuotaFetcher>>,
     /// Explicit epoch-millisecond clock for worker completions.
     pub clock: Box<dyn Fn() -> f64 + Send>,
+    /// Optional wakeup called on the worker thread after each published quota update.
+    pub quota_waker: Option<QuotaWaker>,
 }
 
 /// Ready-to-install, replaceable host sources. Dropping a worker never joins an in-flight fetch.
@@ -85,13 +88,14 @@ impl EngineSources {
                     ));
                 }
             };
-            let worker = QuotaWorker::new(
+            let worker = QuotaWorker::new_with_waker(
                 Some(fetcher),
                 options.enable_quota_polling,
                 options
                     .quota_interval
                     .unwrap_or(Duration::from_millis(DEFAULT_QUOTA_INTERVAL_MS)),
                 options.clock,
+                options.quota_waker,
             )?;
             if options.enable_quota_polling {
                 worker.start();

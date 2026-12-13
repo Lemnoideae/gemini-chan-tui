@@ -1,0 +1,22 @@
+[package]
+name = "gc-tui"
+version = "0.1.0"
+description = "Terminal frontend of the companion."
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anyhow.workspace = true
+crossterm.workspace = true
+gc-core.workspace = true
+gc-engine = { path = "../gc-engine" }
+gc-frames.workspace = true
+jiff.workspace = true
+notify.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+signal-hook.workspace = true
