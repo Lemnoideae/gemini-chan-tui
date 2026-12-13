@@ -264,6 +264,24 @@ impl WaylandClient {
             state,
         })
     }
+    /// Check that a compositor offers what the overlay needs, without creating
+    /// any surface or buffer.
+    ///
+    /// # Errors
+    /// Returns an error naming the missing socket or protocol.
+    pub fn probe_layer_shell() -> Result<(), Box<dyn Error>> {
+        let connection = Connection::connect_to_env()
+            .map_err(|e| io::Error::other(format!("cannot connect to the Wayland display: {e}")))?;
+        let (globals, queue) = registry_queue_init::<State>(&connection)?;
+        let qh = queue.handle();
+        LayerShell::bind(&globals, &qh).map_err(|e| {
+            io::Error::other(format!("required zwlr_layer_shell_v1 unavailable: {e}"))
+        })?;
+        globals
+            .bind::<wp_viewporter::WpViewporter, _, _>(&qh, 1..=1, NoEvents)
+            .map_err(|e| io::Error::other(format!("required wp_viewporter unavailable: {e}")))?;
+        Ok(())
+    }
     /// Create a layer surface with the requested namespace and geometry.
     ///
     /// Its first pixel buffer must wait for a configure event; call [`Self::present`]
@@ -1096,6 +1114,29 @@ mod tests {
         assert!(tint_shadow(&[255], 1.0, PixelOrder::Bgra, &mut canvas));
         assert_eq!(canvas[..4], [b, g, r, 255]);
         assert!(!tint_shadow(&[0; 4], 1.0, PixelOrder::Rgba, &mut canvas));
+    }
+
+    #[test]
+    fn probe_fails_without_a_compositor() -> Result<(), Box<dyn Error>> {
+        const CHILD: &str = "GC_PROBE_NO_COMPOSITOR_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            assert!(WaylandClient::probe_layer_shell().is_err());
+            return Ok(());
+        }
+        // The environment cannot be changed in-process here, so run again in a child.
+        let runtime = tempfile::tempdir()?;
+        let status = std::process::Command::new(std::env::current_exe()?)
+            .args([
+                "--exact",
+                "wayland::tests::probe_fails_without_a_compositor",
+            ])
+            .env(CHILD, "1")
+            .env("XDG_RUNTIME_DIR", runtime.path())
+            .env("WAYLAND_DISPLAY", "gc-no-such-display")
+            .env_remove("WAYLAND_SOCKET")
+            .status()?;
+        assert!(status.success());
+        Ok(())
     }
 
     #[test]

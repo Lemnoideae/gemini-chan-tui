@@ -110,6 +110,9 @@ fn run(args: &[String]) -> i32 {
 }
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if overlay::invoked_as_overlay(std::env::args_os().next().as_deref()) {
+        std::process::exit(overlay::run(&args));
+    }
     match args.first().map(String::as_str) {
         None | Some("--version") => {
             println!("gemini-chan {}", env!("CARGO_PKG_VERSION"));
