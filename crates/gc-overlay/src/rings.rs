@@ -1,0 +1,575 @@
+//! Context and quota ring badges and their expandable detail cards.
+
+use serde_json::{Value, json};
+use tiny_skia::{Pixmap, Rect, Transform};
+
+use crate::geometry::{RING_BADGE, RING_CARD_GAP, RING_CARD_W, RING_CELL, RING_SHADOW_PAD};
+use crate::render;
+use crate::shadow;
+use crate::text::{TextRenderer, TextStyle};
+
+/// Which independently rendered ring is displayed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RingKind {
+    /// Context consumption.
+    Context,
+    /// Quota consumption.
+    Quota,
+}
+
+/// Stable projection of the snapshot fields that affect one ring.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RingDrawKey(Value);
+
+fn field(value: &Value, name: &str) -> Value {
+    value.get(name).cloned().unwrap_or(Value::Null)
+}
+fn str_field<'a>(value: &'a Value, name: &str, fallback: &'a str) -> &'a str {
+    value.get(name).and_then(Value::as_str).unwrap_or(fallback)
+}
+fn bool_field(value: &Value, name: &str, default: bool) -> bool {
+    value.get(name).and_then(Value::as_bool).unwrap_or(default)
+}
+fn number(value: &Value, name: &str) -> Option<f64> {
+    value
+        .get(name)
+        .and_then(Value::as_f64)
+        .filter(|n| n.is_finite())
+}
+
+impl RingDrawKey {
+    /// Compute the draw key, excluding unrelated snapshot fields.
+    #[must_use]
+    pub fn new(snapshot: &Value, kind: RingKind, card_open: bool, scale: f32) -> Self {
+        let cfg = &snapshot["overlayConfig"];
+        let labels = &snapshot["labels"];
+        let common = json!([
+            card_open,
+            str_field(cfg, "anchor", "bottom-right"),
+            str_field(cfg, "shadow", "medium"),
+            scale.to_bits()
+        ]);
+        let specific = match kind {
+            RingKind::Context => {
+                let context = &snapshot["context"];
+                json!([
+                    "ctx",
+                    str_field(cfg, "ctxReadout", "percent"),
+                    field(context, "available"),
+                    field(context, "percent"),
+                    field(context, "usedText"),
+                    field(context, "limitText"),
+                    field(context, "cacheHitPct"),
+                    field(snapshot, "modelName"),
+                    field(context, "modelName"),
+                    field(labels, "ctxCardTitle"),
+                    field(labels, "noData"),
+                    field(labels, "cacheHit")
+                ])
+            }
+            RingKind::Quota => {
+                let quota = &snapshot["quota"];
+                let selected = &quota["selected"];
+                let pools: Vec<_> = quota
+                    .get("pools")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .map(|p| json!([field(p, "id"), field(p, "percent"), field(p, "countdown")]))
+                    .collect();
+                json!([
+                    "quota",
+                    field(quota, "lowQuota"),
+                    field(selected, "id"),
+                    field(selected, "percent"),
+                    pools,
+                    field(labels, "quotaCardTitle"),
+                    field(labels, "noData")
+                ])
+            }
+        };
+        Self(json!([common, specific]))
+    }
+}
+
+/// Cached offscreen ring renderer. Repeated identical keys do not reshape or repaint.
+pub struct RingRenderer {
+    text: TextRenderer,
+    cached: [Option<(RingDrawKey, Pixmap)>; 2],
+    generation: u64,
+}
+
+impl RingRenderer {
+    /// Create a renderer with family-limited text loading.
+    ///
+    /// # Errors
+    /// Returns an error if the initial font cannot be loaded.
+    pub fn new() -> std::io::Result<Self> {
+        Ok(Self {
+            text: TextRenderer::new()?,
+            cached: [None, None],
+            generation: 0,
+        })
+    }
+    /// Number of actual repaints since creation.
+    #[must_use]
+    pub const fn generation(&self) -> u64 {
+        self.generation
+    }
+    /// Render or retrieve the cached ring. Returns `None` for invalid scale or allocation failure.
+    pub fn render(
+        &mut self,
+        snapshot: &Value,
+        kind: RingKind,
+        card_open: bool,
+        scale: f32,
+    ) -> Option<&Pixmap> {
+        let key = RingDrawKey::new(snapshot, kind, card_open, scale);
+        let slot = match kind {
+            RingKind::Context => 0,
+            RingKind::Quota => 1,
+        };
+        if self.cached[slot]
+            .as_ref()
+            .is_none_or(|(previous, _)| *previous != key)
+        {
+            let (width, height, ring, card) = geometry(snapshot, kind, card_open);
+            let mut pixmap = render::pixmap(width, height, scale)?;
+            draw_badge(
+                &mut self.text,
+                &mut pixmap,
+                snapshot,
+                kind,
+                (ring.0 + 38.0, ring.1 + 38.0),
+                scale,
+            );
+            if let Some(card) = card {
+                draw_card(&mut self.text, &mut pixmap, snapshot, kind, card, scale);
+            }
+            self.cached[slot] = Some((key, pixmap));
+            self.generation = self.generation.saturating_add(1);
+        }
+        self.cached[slot].as_ref().map(|(_, pixmap)| pixmap)
+    }
+}
+
+/// Logical dimensions and input-sensitive ring/card rectangles.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RingGeometry {
+    /// Logical surface width.
+    pub width: i32,
+    /// Logical surface height.
+    pub height: i32,
+    /// Ring input rectangle `(x, y, width, height)`.
+    pub ring: (i32, i32, i32, i32),
+    /// Optional card input rectangle `(x, y, width, height)`.
+    pub card: Option<(i32, i32, i32, i32)>,
+}
+
+/// Calculate ring geometry using the same anchor and quota-row rules as the legacy overlay.
+#[must_use]
+pub fn ring_geometry(snapshot: &Value, kind: RingKind, open: bool) -> RingGeometry {
+    let count = snapshot["quota"]["pools"].as_array().map_or(0, Vec::len);
+    let card_height = if kind == RingKind::Context {
+        150
+    } else {
+        (52_i32.saturating_add(i32::try_from(count).unwrap_or(i32::MAX).saturating_mul(42)))
+            .max(100)
+    };
+    let (width, height) = if open {
+        (
+            RING_CARD_W + 2 * RING_SHADOW_PAD,
+            RING_CELL
+                .saturating_add(RING_CARD_GAP)
+                .saturating_add(card_height)
+                .saturating_add(RING_SHADOW_PAD),
+        )
+    } else {
+        (RING_CELL, RING_CELL)
+    };
+    let anchor = str_field(&snapshot["overlayConfig"], "anchor", "bottom-right");
+    let inset = (RING_CELL - RING_BADGE) / 2;
+    let x = if anchor.ends_with("right") {
+        width - RING_CELL + inset
+    } else {
+        inset
+    };
+    let y = if anchor.starts_with("bottom") {
+        height - RING_CELL + inset
+    } else {
+        inset
+    };
+    let ring = (x, y, RING_BADGE, RING_BADGE);
+    let card = open.then_some((
+        RING_SHADOW_PAD,
+        if anchor.starts_with("bottom") {
+            RING_SHADOW_PAD
+        } else {
+            RING_CELL + RING_CARD_GAP
+        },
+        RING_CARD_W,
+        card_height,
+    ));
+    RingGeometry {
+        width,
+        height,
+        ring,
+        card,
+    }
+}
+
+type BoxRect = (f32, f32, f32, f32);
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "ring geometry uses bounded logical pixel dimensions"
+)]
+fn geometry(snapshot: &Value, kind: RingKind, open: bool) -> (i32, i32, BoxRect, Option<BoxRect>) {
+    let geometry = ring_geometry(snapshot, kind, open);
+    let as_f32 = |(x, y, w, h): (i32, i32, i32, i32)| (x as f32, y as f32, w as f32, h as f32);
+    (
+        geometry.width,
+        geometry.height,
+        as_f32(geometry.ring),
+        geometry.card.map(as_f32),
+    )
+}
+
+fn text(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    value: &str,
+    xy: (f32, f32),
+    spec: (f32, f32, bool, u16),
+    rgba: [u8; 4],
+    scale: f32,
+) {
+    render::text(
+        renderer,
+        pixmap,
+        value,
+        xy,
+        TextStyle {
+            width: spec.0,
+            size: spec.1,
+            center: spec.2,
+            weight: spec.3,
+            lines: 1,
+            scale,
+        },
+        rgba,
+    );
+}
+
+fn percent_label(percent: Option<f64>) -> String {
+    percent.map_or_else(|| "–".into(), |p| format!("{:.0}%", p.clamp(0.0, 100.0)))
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "percent is clamped to 0..=100 before rendering"
+)]
+fn draw_badge(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    snapshot: &Value,
+    kind: RingKind,
+    center: (f32, f32),
+    scale: f32,
+) {
+    let (cx, cy) = center;
+    let cfg = &snapshot["overlayConfig"];
+    let context = &snapshot["context"];
+    let quota = &snapshot["quota"];
+    let available = bool_field(context, "available", false);
+    let percent = match kind {
+        RingKind::Context if available => number(context, "percent"),
+        RingKind::Quota => number(&quota["selected"], "percent"),
+        RingKind::Context => None,
+    };
+    let accent = match kind {
+        RingKind::Context => [0.55, 0.89, 0.90],
+        RingKind::Quota if bool_field(quota, "lowQuota", false) => [0.95, 0.55, 0.51],
+        RingKind::Quota => [0.54, 0.71, 0.97],
+    };
+    let shadow = shadow::preset(str_field(cfg, "shadow", "medium"));
+    shadow::draw_circle_shadow(
+        pixmap,
+        center,
+        31.0,
+        shadow,
+        Transform::from_scale(scale, scale),
+    );
+    if let Some(path) = render::circle(cx, cy, 31.0) {
+        render::fill(
+            pixmap,
+            &path,
+            render::color([22.0 / 255.0, 26.0 / 255.0, 35.0 / 255.0], 1.0),
+            scale,
+        );
+        render::stroke(
+            pixmap,
+            &path,
+            render::color([75.0 / 255.0, 82.0 / 255.0, 101.0 / 255.0], 1.0),
+            1.0,
+            false,
+            scale,
+        );
+    }
+    if let Some(path) = render::circle(cx, cy, 27.0) {
+        render::stroke(
+            pixmap,
+            &path,
+            render::color([0.27, 0.30, 0.36], 1.0),
+            5.0,
+            true,
+            scale,
+        );
+    }
+    if let Some(p) = percent.filter(|p| *p > 0.0)
+        && let Some(path) = render::arc(cx, cy, 27.0, p.clamp(0.0, 100.0) as f32)
+    {
+        render::stroke(pixmap, &path, render::color(accent, 1.0), 5.0, true, scale);
+    }
+    if let Some(path) = render::circle(cx, cy - 27.0, 2.5) {
+        render::fill(pixmap, &path, render::color(accent, 1.0), scale);
+    }
+    let label = percent_label(percent);
+    let value = if kind == RingKind::Context
+        && available
+        && str_field(cfg, "ctxReadout", "percent") == "tokens"
+    {
+        context
+            .get("usedText")
+            .and_then(Value::as_str)
+            .unwrap_or(&label)
+    } else {
+        &label
+    };
+    text(
+        renderer,
+        pixmap,
+        value,
+        (cx - 25.0, cy - 14.0),
+        (50.0, 14.0, true, 700),
+        [242, 247, 252, 255],
+        scale,
+    );
+    text(
+        renderer,
+        pixmap,
+        if kind == RingKind::Context {
+            "CTX"
+        } else {
+            "Quota"
+        },
+        (cx - 25.0, cy + 3.0),
+        (50.0, 9.5, true, 400),
+        [179, 189, 204, 255],
+        scale,
+    );
+}
+
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "percentage is clamped to valid drawing range"
+)]
+fn progress(pixmap: &mut Pixmap, xy: (f32, f32), width: f32, percent: Option<f64>, scale: f32) {
+    if let Some(path) = render::rect(xy.0, xy.1, width, 4.0) {
+        render::fill(pixmap, &path, render::color([0.25, 0.28, 0.34], 1.0), scale);
+    }
+    let value = percent.unwrap_or(0.0).clamp(0.0, 100.0) as f32;
+    if let Some(path) = render::rect(xy.0, xy.1, width * value / 100.0, 4.0) {
+        render::fill(pixmap, &path, render::color([0.54, 0.71, 0.97], 1.0), scale);
+    }
+}
+
+fn draw_card(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    snapshot: &Value,
+    kind: RingKind,
+    area: BoxRect,
+    scale: f32,
+) {
+    let (x, y, width, height) = area;
+    let cfg = &snapshot["overlayConfig"];
+    let labels = &snapshot["labels"];
+    if let Some(rect) = Rect::from_xywh(x + 1.0, y + 1.0, width - 2.0, height - 2.0) {
+        shadow::draw_rounded_shadow(
+            pixmap,
+            rect,
+            12.0,
+            shadow::preset(str_field(cfg, "shadow", "medium")),
+            Transform::from_scale(scale, scale),
+        );
+    }
+    if let Some(path) = render::rounded(x + 1.0, y + 1.0, width - 2.0, height - 2.0, 12.0) {
+        render::fill(pixmap, &path, render::color([0.09, 0.11, 0.15], 1.0), scale);
+        render::stroke(
+            pixmap,
+            &path,
+            render::color([0.29, 0.32, 0.39], 1.0),
+            1.0,
+            false,
+            scale,
+        );
+    }
+    let title = if kind == RingKind::Context {
+        str_field(labels, "ctxCardTitle", "Context")
+    } else {
+        str_field(labels, "quotaCardTitle", "Quota")
+    };
+    text(
+        renderer,
+        pixmap,
+        title,
+        (x + 12.0, y + 8.0),
+        (width - 24.0, 13.0, false, 700),
+        [242, 247, 252, 255],
+        scale,
+    );
+    if kind == RingKind::Context {
+        draw_context_rows(renderer, pixmap, snapshot, area, scale);
+    } else {
+        draw_quota_rows(renderer, pixmap, &snapshot["quota"], labels, area, scale);
+    }
+}
+
+fn draw_context_rows(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    snapshot: &Value,
+    area: BoxRect,
+    scale: f32,
+) {
+    let (x, y, width, _) = area;
+    let context = &snapshot["context"];
+    let labels = &snapshot["labels"];
+    if !bool_field(context, "available", false) {
+        text(
+            renderer,
+            pixmap,
+            str_field(labels, "noData", "No data"),
+            (x + 12.0, y + 36.0),
+            (width - 24.0, 11.0, false, 400),
+            [242, 247, 252, 255],
+            scale,
+        );
+        return;
+    }
+    let model = snapshot
+        .get("modelName")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| str_field(context, "modelName", ""));
+    text(
+        renderer,
+        pixmap,
+        model,
+        (x + 12.0, y + 32.0),
+        (width - 24.0, 11.0, false, 400),
+        [242, 247, 252, 255],
+        scale,
+    );
+    let usage = format!(
+        "{} / {}",
+        str_field(context, "usedText", "?"),
+        str_field(context, "limitText", "?")
+    );
+    text(
+        renderer,
+        pixmap,
+        &usage,
+        (x + 12.0, y + 55.0),
+        (width - 24.0, 11.0, false, 400),
+        [242, 247, 252, 255],
+        scale,
+    );
+    let pct = number(context, "percent");
+    progress(pixmap, (x + 12.0, y + 78.0), width - 24.0, pct, scale);
+    if let Some(pct) = pct {
+        text(
+            renderer,
+            pixmap,
+            &format!("{pct:.0}%"),
+            (x + width - 60.0, y + 86.0),
+            (48.0, 9.0, true, 400),
+            [138, 181, 247, 255],
+            scale,
+        );
+    }
+    if let Some(hit) = context.get("cacheHitPct").filter(|v| !v.is_null()) {
+        let text_value = format!("{}: {}%", str_field(labels, "cacheHit", "Cache"), hit);
+        text(
+            renderer,
+            pixmap,
+            &text_value,
+            (x + 12.0, y + 96.0),
+            (width - 24.0, 10.0, false, 400),
+            [138, 181, 247, 255],
+            scale,
+        );
+    }
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "pool counts are bounded by display size"
+)]
+fn draw_quota_rows(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    quota: &Value,
+    labels: &Value,
+    area: BoxRect,
+    scale: f32,
+) {
+    let (x, y, width, _) = area;
+    let pools = quota.get("pools").and_then(Value::as_array);
+    if pools.is_none_or(Vec::is_empty) {
+        text(
+            renderer,
+            pixmap,
+            str_field(labels, "noData", "No data"),
+            (x + 12.0, y + 36.0),
+            (width - 24.0, 11.0, false, 400),
+            [242, 247, 252, 255],
+            scale,
+        );
+        return;
+    }
+    let selected = quota["selected"].get("id");
+    for (i, pool) in pools.into_iter().flatten().enumerate() {
+        let py = y + 34.0 + i as f32 * 42.0;
+        let pct = number(pool, "percent");
+        let value = format!(
+            "{}  {}",
+            str_field(pool, "id", ""),
+            pct.map_or_else(|| "–".into(), |p| format!("{p:.0}%"))
+        );
+        let color = if pool.get("id") == selected {
+            [138, 181, 247, 255]
+        } else {
+            [230, 235, 242, 255]
+        };
+        text(
+            renderer,
+            pixmap,
+            &value,
+            (x + 12.0, py),
+            (width - 24.0, 10.0, false, 400),
+            color,
+            scale,
+        );
+        progress(pixmap, (x + 12.0, py + 16.0), width - 24.0, pct, scale);
+        text(
+            renderer,
+            pixmap,
+            str_field(pool, "countdown", ""),
+            (x + 12.0, py + 23.0),
+            (width - 24.0, 9.0, false, 400),
+            [179, 189, 204, 255],
+            scale,
+        );
+    }
+}
