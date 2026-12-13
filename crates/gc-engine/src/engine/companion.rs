@@ -227,6 +227,7 @@ pub struct Engine<R: Rng> {
     /// Resolved configuration.
     pub config: InitialConfig,
     actions: Vec<ActionDef>,
+    action_views: Vec<Value>,
     action_ids: Vec<String>,
     plugin: PathBuf,
     cache: PathBuf,
@@ -303,19 +304,31 @@ pub struct Engine<R: Rng> {
 /// Poll interval shared with the companion's scoped context source.
 pub const CONTEXT_POLL_MS: f64 = 1200.0;
 
-fn action_value(action: &ActionDef) -> Value {
-    let mut object = action.extra.clone();
-    object.insert("id".into(), json!(action.id));
-    if let Some(frames) = &action.frames {
-        object.insert("frames".into(), json!(frames));
-    }
-    if let Some(ms) = action.frame_ms {
-        object.insert("frameMs".into(), json!(ms));
-    }
-    if let Some(rate) = action.playback_rate {
-        object.insert("playbackRate".into(), json!(rate));
-    }
-    Value::Object(object)
+/// Public action objects in the catalog's own key order, as JS returns them. `ActionDef`
+/// does not keep that order, so the typed values are laid over the parsed source objects.
+fn action_views(plugin: &Path, actions: &[ActionDef]) -> Vec<Value> {
+    let raw = gc_core::json::read_json(&plugin.join("sidecars/gemini_chan/actions.json"));
+    actions
+        .iter()
+        .enumerate()
+        .map(|(index, action)| {
+            let mut object = raw
+                .as_ref()
+                .and_then(|list| list[index].as_object().cloned())
+                .unwrap_or_default();
+            object.insert("id".into(), json!(action.id));
+            if let Some(frames) = &action.frames {
+                object.insert("frames".into(), json!(frames));
+            }
+            if let Some(ms) = action.frame_ms {
+                object.insert("frameMs".into(), json!(ms));
+            }
+            if let Some(rate) = action.playback_rate {
+                object.insert("playbackRate".into(), json!(rate));
+            }
+            Value::Object(object)
+        })
+        .collect()
 }
 fn load_skin_packs(plugin: &Path, user: Option<&Path>) -> Vec<SkinPack> {
     let bundled = plugin.join("assets/skins");
@@ -561,13 +574,13 @@ impl<R: Rng> Engine<R> {
         let ambient = ambient_actions(&actions);
         let frames = resolve(&actions, "idle", &input.plugin, &input.cache);
         let skin_packs = load_skin_packs(&input.plugin, user_dir);
-        let frame_paths = Arc::from(frames.paths.clone());
         let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
         let greeting_claim = default_greeting(&input.files);
         let file_paths = quota_file_defaults(input.files);
         let context_source = default_context_source(&file_paths);
         let mut engine = Self {
             config,
+            action_views: action_views(&input.plugin, &actions),
             actions,
             action_ids: ids,
             plugin: input.plugin,
@@ -596,8 +609,8 @@ impl<R: Rng> Engine<R> {
             clock: input.clock,
             rng,
             pose: "idle".into(),
+            frame_paths: Arc::from(frames.paths.clone()),
             frames,
-            frame_paths,
             index: 0,
             advanced_at: input.now,
             pose_started_at: input.now,
@@ -708,7 +721,7 @@ impl<R: Rng> Engine<R> {
     /// Loaded action definitions, in catalog order.
     #[must_use]
     pub fn actions(&self) -> Vec<Value> {
-        self.actions.iter().map(action_value).collect()
+        self.action_views.clone()
     }
     /// Current configuration.
     #[must_use]
@@ -2193,17 +2206,19 @@ impl<R: Rng> Engine<R> {
         json!({"id":id,"text":text,"style":style})
     }
     fn refresh_bubble(&mut self, pose: &str, now: f64, ambient: bool, work_done: bool) {
-        let mut bubble = self.bubble(pose, ambient, now, work_done);
+        let drawn = self.bubble(pose, ambient, now, work_done);
         self.pose_bubble_sleep_variant =
             (pose == "sleeping").then(|| l10n::sleep_variant(now, &self.clock));
         self.pose_bubble_work_done = work_done;
         self.pose_refresh_at = now + 12_000.0 + (self.rng.next_f64() * 6001.0).floor();
-        bubble["workDone"] = json!(work_done);
-        bubble["updatedAt"] = json!(now);
-        bubble["nextRefreshAt"] = json!(self.pose_refresh_at);
+        // Key order follows the JS object literal.
+        let mut bubble = json!({"id":pose,"workDone":work_done,"text":drawn["text"]});
         if let Some(variant) = self.pose_bubble_sleep_variant {
             bubble["sleepVariant"] = json!(variant);
         }
+        bubble["style"] = drawn["style"].clone();
+        bubble["updatedAt"] = json!(now);
+        bubble["nextRefreshAt"] = json!(self.pose_refresh_at);
         self.pose_bubble = Some(bubble);
     }
     /// Tick with an explicitly injected presence observation; no host probing is performed.
@@ -2375,7 +2390,11 @@ impl<R: Rng> Engine<R> {
         context: Option<Value>,
         model_name: String,
     ) -> Snapshot {
-        let action = self.actions.iter().find(|action| action.id == self.pose);
+        let found = self
+            .actions
+            .iter()
+            .position(|action| action.id == self.pose);
+        let action = found.map(|index| &self.actions[index]);
         let label = action
             .and_then(|a| a.extra.get("label"))
             .and_then(Value::as_str);
@@ -2428,7 +2447,7 @@ impl<R: Rng> Engine<R> {
             pending_pose: self.pending_pose.clone(),
             pending_frame_paths: Arc::clone(&self.pending_frames),
             pose_layout: json!({"align":if edge {"right"} else {"center"},"clipRightRatio":clip,"srcWidth":self.frames.width,"srcHeight":self.frames.height,"scale":self.config.config["scale"]}),
-            action: action.map(action_value),
+            action: found.map(|index| self.action_views[index].clone()),
             pose_label: pose_label.into(),
             frame_path: self
                 .frames
