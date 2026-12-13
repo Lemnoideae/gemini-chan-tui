@@ -7,6 +7,7 @@ use std::collections::HashSet;
 use std::error::Error;
 use std::io;
 use std::os::fd::{AsFd, OwnedFd};
+use std::path::Path;
 
 use smithay_client_toolkit::compositor::{
     CompositorHandler, CompositorState, FrameCallbackData, Region,
@@ -46,7 +47,7 @@ pub use popup::{PointerKind, UiEvent};
 
 use crate::input::Cursor;
 use crate::shadow::{self, ShadowMap};
-use crate::sprite::{PixelOrder, Sprite};
+use crate::sprite::{CacheKey, CachedImage, PixelOrder, RenderCache};
 use crate::surfaces::{self, RegionTracker, SurfaceTracking};
 use crate::text::TextRenderer;
 
@@ -161,12 +162,10 @@ struct SpriteKey {
     preset: Option<shadow::Preset>,
 }
 
-/// Original-resolution sprite pixels and their cache generation.
+/// The cached sprite frame to present and its generation.
 pub struct SpriteFrame<'a> {
-    /// Sparse premultiplied frame.
-    pub sprite: &'a Sprite,
-    /// Original pixel dimensions.
-    pub size: (u32, u32),
+    /// Source path, keying both the sprite and its shadow in the [`RenderCache`].
+    pub path: &'a Path,
     /// Identifier changed whenever the pixels change.
     pub generation: u64,
 }
@@ -403,8 +402,9 @@ impl WaylandClient {
 
     /// Present an original-resolution sprite and a low-resolution shadow.
     ///
-    /// `generation` must change when sprite pixels change. Repeated identical keys
-    /// do not reattach or reblur buffers.
+    /// The sprite must already be in `cache`; its shadow map is built there once
+    /// per geometry. `generation` must change when sprite pixels change, and
+    /// repeated identical keys do not reattach buffers.
     ///
     /// # Errors
     /// Returns an error for inconsistent dimensions or a buffer allocation failure.
@@ -415,6 +415,7 @@ impl WaylandClient {
         frame: &SpriteFrame<'_>,
         placement: surfaces::SpritePlacement,
         preset: Option<shadow::Preset>,
+        cache: &mut RenderCache,
     ) -> Result<bool, Box<dyn Error>> {
         // Committing an unmapped parent would request a configure too early.
         if !parent.geometry.visible
@@ -428,7 +429,11 @@ impl WaylandClient {
         if children.parent != parent.surface.wl_surface().id() {
             *children = self.create_sprite_surfaces(parent)?;
         }
-        let frame_size = frame.size;
+        let sprite_key = CacheKey::Sprite(frame.path.to_path_buf());
+        let Some(CachedImage::Sprite(sprite)) = cache.get(&sprite_key) else {
+            return Err(io::Error::other("sprite frame is not cached").into());
+        };
+        let frame_size = sprite.dimensions();
         let key = SpriteKey {
             generation: frame.generation,
             size: frame_size,
@@ -437,14 +442,6 @@ impl WaylandClient {
         };
         if children.key == Some(key) {
             return Ok(false);
-        }
-        let rgba = frame.sprite.pixels(PixelOrder::Rgba);
-        let expected = usize::try_from(frame_size.0)?
-            .checked_mul(usize::try_from(frame_size.1)?)
-            .and_then(|n| n.checked_mul(4))
-            .ok_or("sprite size overflow")?;
-        if rgba.len() != expected {
-            return Err(io::Error::other("sprite dimensions do not match pixels").into());
         }
         let (format, order) =
             choose_shm_format(self.state.shm.formats()).ok_or("unsupported wl_shm format")?;
@@ -457,16 +454,21 @@ impl WaylandClient {
             placement.source.3,
         );
         children.sprite.viewport.set_destination(w, h);
-        upload(&mut children.sprite, frame_size, &rgba, format, order)?;
+        let Some(CachedImage::Sprite(sprite)) = cache.get(&sprite_key) else {
+            return Err(io::Error::other("sprite frame is not cached").into());
+        };
+        upload(&mut children.sprite, frame_size, format, |canvas| {
+            sprite.write_pixels(canvas, order)
+        })?;
         if let (Some(preset), Some(rect)) = (preset, placement.shadow) {
             present_shadow(
                 &mut children.shadow,
-                &rgba,
                 frame_size,
                 placement,
                 rect,
                 preset,
                 (format, order),
+                (frame.path, cache),
             )?;
         } else {
             children.shadow.surface.attach(None, 0, 0);
@@ -648,6 +650,17 @@ impl WaylandClient {
         }
         self.dispatch_pending()
     }
+    /// Whether a mapped window already shows the buffer of this generation.
+    #[must_use]
+    pub fn is_current(&self, window: &LayerWindow, generation: u64) -> bool {
+        self.is_mapped(window) && window.generation == Some(generation)
+    }
+    /// Whether the compositor closed this window's layer surface, e.g. because its
+    /// output disappeared. Destroy it and create a new one.
+    #[must_use]
+    pub fn is_closed(&self, window: &LayerWindow) -> bool {
+        self.state.closed.contains(&window.id())
+    }
     /// Whether a window is shown and the compositor has configured it.
     #[must_use]
     pub fn is_mapped(&self, window: &LayerWindow) -> bool {
@@ -733,63 +746,123 @@ impl Drop for LayerWindow {
     }
 }
 
+/// Attach a new buffer whose pixels `fill` writes directly into shared memory.
 fn upload(
     child: &mut ChildSurface,
     dimensions: (u32, u32),
-    rgba: &[u8],
     format: wl_shm::Format,
-    order: PixelOrder,
+    fill: impl FnOnce(&mut [u8]) -> bool,
 ) -> Result<(), Box<dyn Error>> {
     let width = i32::try_from(dimensions.0)?;
     let height = i32::try_from(dimensions.1)?;
     let stride = width.checked_mul(4).ok_or("sprite stride overflow")?;
     let (buffer, canvas) = child.pool.create_buffer(width, height, stride, format)?;
-    copy_pixels(rgba, canvas, order)?;
+    if !fill(canvas) {
+        return Err(io::Error::other("invalid pixel buffer length").into());
+    }
     buffer.attach_to(&child.surface)?;
     child.surface.damage_buffer(0, 0, width, height);
     Ok(())
 }
 
+/// Tint a shadow alpha map with [`shadow::SHADOW_COLOR`] as premultiplied pixels.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "shadow alpha is clamped to the byte range"
 )]
+fn tint_shadow(alphas: &[u8], opacity: f64, order: PixelOrder, dst: &mut [u8]) -> bool {
+    let Some(image) = dst.get_mut(..alphas.len() * 4) else {
+        return false;
+    };
+    let table: [[u8; 4]; 256] = std::array::from_fn(|index| {
+        let alpha = u8::try_from(index).unwrap_or(u8::MAX);
+        let a = (f64::from(alpha) * opacity).round().clamp(0.0, 255.0) as u8;
+        let [r, g, b] = shadow::SHADOW_COLOR.map(|component| {
+            u8::try_from((u16::from(component) * u16::from(a) + 127) / 255).unwrap_or(u8::MAX)
+        });
+        match order {
+            PixelOrder::Rgba => [r, g, b, a],
+            PixelOrder::Bgra => [b, g, r, a],
+        }
+    });
+    for (pixel, alpha) in image.as_chunks_mut::<4>().0.iter_mut().zip(alphas) {
+        *pixel = table[usize::from(*alpha)];
+    }
+    true
+}
+
+/// Attach the shadow of a frame, building its map in the cache only on a miss.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "sprite scales are small and positive"
+)]
 fn present_shadow(
     child: &mut ChildSurface,
-    rgba: &[u8],
     dimensions: (u32, u32),
     placement: surfaces::SpritePlacement,
     rect: surfaces::Rect,
     preset: shadow::Preset,
-    format: (wl_shm::Format, PixelOrder),
+    (format, order): (wl_shm::Format, PixelOrder),
+    (path, cache): (&Path, &mut RenderCache),
 ) -> Result<(), Box<dyn Error>> {
     let scale_x = f64::from(dimensions.0) / f64::from(placement.untrimmed_size.0);
     let scale_y = f64::from(dimensions.1) / f64::from(placement.untrimmed_size.1);
     let pad =
         shadow::sprite_shadow_pad(preset, scale_x, scale_y).ok_or("invalid shadow padding")?;
-    let map = ShadowMap::build(rgba, dimensions.0, dimensions.1, (pad.x, pad.y), preset)
-        .ok_or("invalid shadow map")?;
-    let mut pixels = Vec::with_capacity(map.alpha.len().saturating_mul(4));
-    for alpha in &map.alpha {
-        let a = (f64::from(*alpha) * preset.alpha).round().clamp(0.0, 255.0) as u8;
-        for component in shadow::SHADOW_COLOR {
-            pixels.push(
-                u8::try_from((u16::from(component) * u16::from(a) + 127) / 255).unwrap_or(u8::MAX),
-            );
-        }
-        pixels.push(a);
-    }
-    let relative_x = rect.0 - placement.destination.0;
-    let relative_y = rect.1 - placement.destination.1;
-    child.sub.set_position(relative_x, relative_y);
+    let key = CacheKey::Shadow {
+        path: path.to_path_buf(),
+        preset: format!("{}/{}", preset.radius, preset.downscale),
+        draw_size: (
+            u32::try_from(placement.untrimmed_size.0)?,
+            u32::try_from(placement.untrimmed_size.1)?,
+        ),
+        scale_milli: ((scale_x * 1000.0) as u32, (scale_y * 1000.0) as u32),
+    };
+    let size = if let Some(CachedImage::Shadow {
+        width,
+        height,
+        alpha,
+    }) = cache.get(&key)
+    {
+        let size = (*width, *height);
+        upload(child, size, format, |canvas| {
+            tint_shadow(alpha, preset.alpha, order, canvas)
+        })?;
+        size
+    } else {
+        let Some(CachedImage::Sprite(sprite)) = cache.get(&CacheKey::Sprite(path.to_path_buf()))
+        else {
+            return Err(io::Error::other("sprite frame is not cached").into());
+        };
+        let rgba = sprite.pixels(PixelOrder::Rgba);
+        let map = ShadowMap::build(&rgba, dimensions.0, dimensions.1, (pad.x, pad.y), preset)
+            .ok_or("invalid shadow map")?;
+        let size = (map.width, map.height);
+        upload(child, size, format, |canvas| {
+            tint_shadow(&map.alpha, preset.alpha, order, canvas)
+        })?;
+        cache.insert(
+            key,
+            CachedImage::Shadow {
+                width: map.width,
+                height: map.height,
+                alpha: map.alpha,
+            },
+        );
+        size
+    };
+    child.sub.set_position(
+        rect.0 - placement.destination.0,
+        rect.1 - placement.destination.1,
+    );
     let full_logical_width = f64::from(placement.untrimmed_size.0) + 2.0 * f64::from(pad.logical);
-    let source_width = f64::from(map.width) * f64::from(rect.2) / full_logical_width;
+    let source_width = f64::from(size.0) * f64::from(rect.2) / full_logical_width;
     child
         .viewport
-        .set_source(0.0, 0.0, source_width, f64::from(map.height));
+        .set_source(0.0, 0.0, source_width, f64::from(size.1));
     child.viewport.set_destination(rect.2, rect.3);
-    upload(child, (map.width, map.height), &pixels, format.0, format.1)?;
     child.surface.commit();
     Ok(())
 }
@@ -1013,6 +1086,17 @@ delegate_dispatch2!(State);
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shadow_tint_is_premultiplied_in_the_requested_order() {
+        let [r, g, b] = shadow::SHADOW_COLOR;
+        let mut canvas = [7_u8; 12];
+        assert!(tint_shadow(&[255, 0], 1.0, PixelOrder::Rgba, &mut canvas));
+        assert_eq!(canvas, [r, g, b, 255, 0, 0, 0, 0, 7, 7, 7, 7]);
+        assert!(tint_shadow(&[255], 1.0, PixelOrder::Bgra, &mut canvas));
+        assert_eq!(canvas[..4], [b, g, r, 255]);
+        assert!(!tint_shadow(&[0; 4], 1.0, PixelOrder::Rgba, &mut canvas));
+    }
 
     #[test]
     fn copy_fills_only_the_image_part_of_a_rounded_slot() -> io::Result<()> {

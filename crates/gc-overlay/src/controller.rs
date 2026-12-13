@@ -12,7 +12,7 @@ use gc_engine::{
     l10n,
 };
 use serde_json::{Map, Value, json};
-use std::{error::Error, path::PathBuf};
+use std::{error::Error, path::PathBuf, sync::Arc};
 
 const ACTIONS: &[&str] = &[
     "toggle_renderer",
@@ -267,7 +267,9 @@ pub struct Controller<R: Rng> {
     metadata_language: Option<String>,
     labels: Value,
     actions: Value,
-    last_line: String,
+    /// Language, raw skins and their localized form.
+    skins: Option<(String, Vec<Value>, Value)>,
+    pending_frames: Arc<[PathBuf]>,
     snapshot: Option<Value>,
 }
 impl<R: Rng> Controller<R> {
@@ -319,9 +321,40 @@ impl<R: Rng> Controller<R> {
             metadata_language: None,
             labels: json!({}),
             actions: json!([]),
-            last_line: String::new(),
+            skins: None,
+            pending_frames: Arc::from([]),
             snapshot: None,
         })
+    }
+    /// Skins with their display labels, relabelled only when something changed.
+    fn localized_skins(&mut self, language: &str) -> Result<Value, Box<dyn Error>> {
+        let raw = self.engine.available_skins();
+        let skins = match &self.skins {
+            Some((old_language, old_raw, localized))
+                if old_language == language && *old_raw == raw =>
+            {
+                localized.clone()
+            }
+            _ => {
+                let mut localized = raw.clone();
+                for skin in &mut localized {
+                    let label = l10n::skin_label(language, skin)?;
+                    if let Some(obj) = skin.as_object_mut() {
+                        obj.insert("label".into(), json!(label));
+                    }
+                }
+                let localized = Value::Array(localized);
+                self.skins = Some((language.to_owned(), raw, localized.clone()));
+                localized
+            }
+        };
+        Ok(skins)
+    }
+    /// Frames the engine expects to show next, from the last tick. Not part of
+    /// the emitted snapshot.
+    #[must_use]
+    pub fn pending_frame_paths(&self) -> &[PathBuf] {
+        &self.pending_frames
     }
     /// Access the engine for scheduling and persistence integration.
     pub fn engine_mut(&mut self) -> &mut Engine<R> {
@@ -372,14 +405,8 @@ impl<R: Rng> Controller<R> {
             self.actions = json!(actions);
             self.metadata_language = Some(language.to_owned());
         }
-        let mut skins = Vec::new();
-        for mut skin in self.engine.available_skins() {
-            let label = l10n::skin_label(language, &skin)?;
-            if let Some(obj) = skin.as_object_mut() {
-                obj.insert("label".into(), json!(label));
-            }
-            skins.push(skin);
-        }
+        let skins = self.localized_skins(language)?;
+        self.pending_frames = Arc::clone(&tick.snapshot.pending_frame_paths);
         let mut out = Map::new();
         out.insert("type".into(), json!("snapshot"));
         for key in [
@@ -403,7 +430,7 @@ impl<R: Rng> Controller<R> {
         ] {
             out.insert(key.into(), source.get(key).cloned().unwrap_or(Value::Null));
         }
-        out.insert("availableSkins".into(), json!(skins));
+        out.insert("availableSkins".into(), skins);
         let mut config_subset = Map::new();
         for key in [
             "language",
@@ -427,9 +454,8 @@ impl<R: Rng> Controller<R> {
         out.insert("actions".into(), self.actions.clone());
         out.insert("logoPath".into(), json!(self.logo));
         let value = Value::Object(out);
-        let line = gc_core::json::to_js_string(&value);
-        let changed = line != self.last_line;
-        self.last_line = line;
+        // Comparing values avoids serializing the whole snapshot on every tick.
+        let changed = self.snapshot.as_ref() != Some(&value);
         self.snapshot = Some(value.clone());
         Ok(Some(Emission { value, changed }))
     }

@@ -6,7 +6,10 @@ use gc_engine::{
     random::Mulberry32,
     sources::PresenceSource,
 };
-use gc_overlay::controller::{Command, Controller};
+use gc_overlay::{
+    controller::{Command, Controller},
+    sprite::{PREFETCH_LIMIT, RenderCache, Sprite},
+};
 use serde_json::{Value, json};
 use std::{error::Error, fs};
 
@@ -14,6 +17,14 @@ type TestResult = Result<(), Box<dyn Error>>;
 fn make_controller(
     dir: &std::path::Path,
     overrides: &Value,
+) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
+    make_saved_controller(dir, overrides, json!({}))
+}
+
+fn make_saved_controller(
+    dir: &std::path::Path,
+    overrides: &Value,
+    saved: Value,
 ) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
     let host = Paths::from_env().ok_or("missing home")?;
     let paths = CompanionPaths::new(host.plugin_dir, dir.to_owned(), dir.join("frames"));
@@ -30,7 +41,7 @@ fn make_controller(
         files,
         custom_quotes: None,
         config_output: None,
-        saved: json!({}),
+        saved,
         options: json!({"skin":"default","language":"en"}),
         environment: json!({}),
         now: 1_780_315_200_000.0,
@@ -270,5 +281,31 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
         );
         controller.shutdown();
     }
+    Ok(())
+}
+
+#[test]
+fn pending_frames_come_from_the_engine_and_feed_the_prefetcher() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    // Loop-end transitions queue the next pose until the current clip ends.
+    let mut controller =
+        make_saved_controller(dir.path(), &json!({}), json!({"transitionMode":"loop-end"}))?;
+    controller.engine_mut().set_presence_source(Present);
+    assert_eq!(controller.pending_frame_paths().len(), 0);
+    let mut now = 1_780_315_200_000.0;
+    for _ in 0..20_000 {
+        controller.tick(now)?;
+        if !controller.pending_frame_paths().is_empty() {
+            break;
+        }
+        now += 100.0;
+    }
+    let paths = controller.pending_frame_paths().to_vec();
+    assert!(!paths.is_empty(), "no transition was queued");
+    let snapshot = controller.snapshot().ok_or("missing snapshot")?;
+    assert!(snapshot.get("pendingFramePaths").is_none());
+    let mut cache = RenderCache::new();
+    cache.prefetch(&paths, |path| Sprite::load(path).ok());
+    assert_eq!(cache.prefetched(), paths.len().min(PREFETCH_LIMIT));
     Ok(())
 }

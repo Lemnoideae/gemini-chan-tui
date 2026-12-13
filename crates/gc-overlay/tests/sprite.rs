@@ -157,3 +157,64 @@ fn lru_access_changes_eviction_order() {
     assert!(cache.get(&key("c")).is_some());
     assert!(cache.bytes() <= CACHE_BUDGET);
 }
+
+#[test]
+fn a_whole_idle_clip_stays_resident() -> Result<(), Box<dyn std::error::Error>> {
+    // 120 frames of 392x252 with a fifth of the pixels opaque, like the bundled idle clip.
+    let mut rgba = vec![0_u8; 392 * 252 * 4];
+    for row in rgba.as_chunks_mut::<{ 392 * 4 }>().0 {
+        for pixel in row.as_chunks_mut::<4>().0.iter_mut().skip(150).take(82) {
+            pixel.fill(255);
+        }
+    }
+    let frame = DecodedFrame {
+        width: 392,
+        height: 252,
+        rgba,
+    };
+    let mut cache = RenderCache::with_budget(gc_overlay::app::APP_CACHE_BUDGET);
+    let key = |index: u8| CacheKey::Sprite(format!("/frames/idle/{index:03}.png").into());
+    for index in 0..120 {
+        let sprite = Sprite::from_frame(&frame).ok_or("sprite")?;
+        assert!(cache.insert(key(index), CachedImage::Sprite(sprite)));
+    }
+    assert!(cache.get(&key(0)).is_some(), "{} bytes", cache.bytes());
+    Ok(())
+}
+
+#[test]
+fn write_pixels_clears_and_fills_in_both_orders() -> Result<(), Box<dyn std::error::Error>> {
+    let frame = DecodedFrame {
+        width: 2,
+        height: 1,
+        rgba: vec![10, 20, 30, 255, 0, 0, 0, 0],
+    };
+    let sprite = Sprite::from_frame(&frame).ok_or("sprite")?;
+    let mut canvas = [9_u8; 12];
+    assert!(sprite.write_pixels(&mut canvas, PixelOrder::Rgba));
+    assert_eq!(canvas, [10, 20, 30, 255, 0, 0, 0, 0, 9, 9, 9, 9]);
+    assert!(sprite.write_pixels(&mut canvas, PixelOrder::Bgra));
+    assert_eq!(canvas[..8], [30, 20, 10, 255, 0, 0, 0, 0]);
+    assert_eq!(sprite.pixels(PixelOrder::Bgra), canvas[..8]);
+    assert!(!sprite.write_pixels(&mut canvas[..7], PixelOrder::Rgba));
+    Ok(())
+}
+
+#[test]
+fn a_cache_budget_never_exceeds_m1() {
+    let alpha = |length| CachedImage::Shadow {
+        width: 1,
+        height: 1,
+        alpha: vec![0; length],
+    };
+    let key = CacheKey::Sprite("/unused".into());
+    let shadow = CacheKey::Shadow {
+        path: "/frame".into(),
+        preset: "soft".to_owned(),
+        draw_size: (1, 1),
+        scale_milli: (1, 1),
+    };
+    assert!(!RenderCache::with_budget(1024).insert(shadow.clone(), alpha(2048)));
+    assert!(!RenderCache::with_budget(usize::MAX).insert(shadow, alpha(CACHE_BUDGET)));
+    assert!(RenderCache::with_budget(0).get(&key).is_none());
+}

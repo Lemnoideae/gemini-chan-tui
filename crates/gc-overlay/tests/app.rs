@@ -1,0 +1,141 @@
+//! Headless tests for scheduling, signal sources and PID cleanup.
+use std::{
+    error::Error,
+    time::{Duration, Instant},
+};
+
+use calloop::EventLoop;
+use gc_overlay::{
+    app::{
+        Deadlines, IDLE_CEILING_MS, MIN_WAIT_MS, Signal, insert_signal_sources,
+        install_pid_panic_hook, next_tick_at, reschedule_at, signal_command, tray_changed,
+    },
+    controller::{Command, Visibility},
+};
+
+#[test]
+fn next_tick_is_the_earliest_deadline_within_floor_and_ceiling() {
+    let at = |engine_wake, persist, fallback| {
+        next_tick_at(Deadlines {
+            now: 1000.0,
+            engine_wake,
+            persist,
+            fallback,
+        }) - 1000.0
+    };
+    assert!((at(None, None, false) - IDLE_CEILING_MS).abs() < f64::EPSILON);
+    assert!((at(None, None, true) - 500.0).abs() < f64::EPSILON);
+    assert!((at(Some(1042.0), Some(1900.0), false) - 42.0).abs() < f64::EPSILON);
+    assert!((at(Some(5000.0), Some(1900.0), false) - 900.0).abs() < f64::EPSILON);
+    assert!((at(Some(900.0), None, false) - MIN_WAIT_MS).abs() < f64::EPSILON);
+    assert!((at(Some(9000.0), Some(9000.0), false) - IDLE_CEILING_MS).abs() < f64::EPSILON);
+}
+
+#[test]
+fn idle_and_hidden_wakes_at_most_twice_a_second() {
+    for fallback in [false, true] {
+        let (mut now, mut wakeups) = (0.0, 0_u32);
+        while now < 60_000.0 {
+            now = next_tick_at(Deadlines {
+                now,
+                fallback,
+                ..Deadlines::default()
+            });
+            wakeups += 1;
+        }
+        assert!(wakeups <= 120, "{wakeups} wakeups in a minute");
+    }
+}
+
+#[derive(Default)]
+struct Seen(Vec<Signal>);
+
+#[test]
+fn signals_keep_their_kind_and_quit_is_fast() -> Result<(), Box<dyn Error>> {
+    let dir = tempfile::tempdir()?;
+    let message = dir.path().join("overlay-signal.json");
+    let mut event_loop: EventLoop<Seen> = EventLoop::try_new()?;
+    let guard = insert_signal_sources(&event_loop.handle(), |seen: &mut Seen, signal| {
+        seen.0.push(signal);
+    })?;
+    let mut deliver = |number| -> Result<(Signal, Duration), Box<dyn Error>> {
+        let mut seen = Seen::default();
+        let start = Instant::now();
+        signal_hook::low_level::raise(number)?;
+        event_loop.dispatch(Duration::from_secs(2), &mut seen)?;
+        assert_eq!(seen.0.len(), 1);
+        Ok((seen.0.remove(0), start.elapsed()))
+    };
+
+    let (toggle, _) = deliver(signal_hook::consts::SIGUSR1)?;
+    assert_eq!(
+        signal_command(toggle, &message),
+        Command::SetVisibility(Visibility::Toggle)
+    );
+    for (mode, expected) in [("hide", Visibility::Hide), ("show", Visibility::Show)] {
+        std::fs::write(&message, format!(r#"{{"mode":"{mode}"}}"#))?;
+        let (remote, _) = deliver(signal_hook::consts::SIGUSR2)?;
+        assert_eq!(
+            signal_command(remote, &message),
+            Command::SetVisibility(expected)
+        );
+        assert!(!message.exists());
+    }
+    for number in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGINT] {
+        let (quit, elapsed) = deliver(number)?;
+        assert_eq!(signal_command(quit, &message), Command::Quit);
+        assert!(elapsed <= Duration::from_millis(10), "{elapsed:?}");
+    }
+    drop(guard);
+    Ok(())
+}
+
+#[test]
+fn panic_hook_removes_only_an_owned_pid_file() -> Result<(), Box<dyn Error>> {
+    let dir = tempfile::tempdir()?;
+    let owned = dir.path().join("owned.pid");
+    let other = dir.path().join("other.pid");
+    std::fs::write(&owned, "42\n")?;
+    std::fs::write(&other, "43\n")?;
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    install_pid_panic_hook(owned.clone(), 42);
+    install_pid_panic_hook(other.clone(), 42);
+    let caught = std::panic::catch_unwind(|| std::panic::panic_any("test"));
+    std::panic::set_hook(previous);
+    assert!(caught.is_err());
+    assert!(!owned.exists());
+    assert!(other.exists());
+    Ok(())
+}
+
+#[test]
+fn rescheduling_honours_the_fallback_ceiling_and_hidden_characters() {
+    let deadlines = |fallback| Deadlines {
+        now: 1000.0,
+        engine_wake: Some(1040.0),
+        persist: None,
+        fallback,
+    };
+    assert!((reschedule_at(true, deadlines(true)) - 1040.0).abs() < f64::EPSILON);
+    assert!((reschedule_at(false, deadlines(true)) - 1500.0).abs() < f64::EPSILON);
+    assert!((reschedule_at(false, deadlines(false)) - 3000.0).abs() < f64::EPSILON);
+}
+
+#[test]
+fn animation_frames_do_not_rebuild_the_tray() {
+    let base = serde_json::json!({
+        "framePath":"a","poseLabel":"Idle","quota":{"selection":null,"pools":[],"updatedAt":1},
+    });
+    let mut next = base.clone();
+    next["framePath"] = "b".into();
+    next["quota"]["updatedAt"] = 2.into();
+    assert!(!tray_changed(&base, &next));
+    for (pointer, value) in [("/poseLabel", "Busy"), ("/quota/selection", "pro")] {
+        let mut changed = next.clone();
+        if let Some(slot) = changed.pointer_mut(pointer) {
+            *slot = value.into();
+        }
+        assert!(tray_changed(&base, &changed), "{pointer}");
+    }
+}

@@ -41,7 +41,7 @@ use gc_overlay::{
     menu::build_menu_spec,
     rings::{RingDrawKey, RingKind, RingRenderer},
     shadow,
-    sprite::Sprite,
+    sprite::{CacheKey, CachedImage, RenderCache, Sprite},
     surfaces::{LayoutOptions, SurfaceLayout, Window, layout},
     wayland::{
         CommitCounts, LayerWindow, PointerKind, SpriteFrame, SpriteSurfaces, UiEvent, WaylandClient,
@@ -133,7 +133,8 @@ struct App {
     sprite_surfaces: SpriteSurfaces,
     character: LayerWindow,
     rings: [Ring; 2],
-    frame: Option<(String, Sprite)>,
+    cache: RenderCache,
+    frame: Option<(String, (u32, u32))>,
     frame_generation: u64,
     revealed: bool,
     step: usize,
@@ -156,10 +157,7 @@ impl App {
         let snapshot = self.controller.snapshot().ok_or("missing snapshot")?;
         let scale = device_scale(&self.client, window)?;
         let frame_size = match &self.frame {
-            Some((_, sprite)) => {
-                let (width, height) = sprite.dimensions();
-                Some((i32::try_from(width)?, i32::try_from(height)?))
-            }
+            Some((_, (width, height))) => Some((i32::try_from(*width)?, i32::try_from(*height)?)),
             None => None,
         };
         let options = LayoutOptions {
@@ -185,7 +183,14 @@ impl App {
             .filter(|path| !path.is_empty());
         if path != self.frame.as_ref().map(|(old, _)| old.as_str()) {
             self.frame = match path {
-                Some(path) => Some((path.to_owned(), Sprite::load(path.as_ref())?)),
+                Some(path) => {
+                    let sprite = Sprite::load(path.as_ref())?;
+                    let dimensions = sprite.dimensions();
+                    let owned = path.to_owned();
+                    self.cache
+                        .insert(CacheKey::Sprite(path.into()), CachedImage::Sprite(sprite));
+                    Some((owned, dimensions))
+                }
                 None => None,
             };
             self.frame_generation += 1;
@@ -215,15 +220,14 @@ impl App {
         self.client
             .present(&mut self.character, geometry, pixmap, generation)?;
         match (&self.frame, surfaces.sprite) {
-            (Some((_, sprite)), Some(placement)) if geometry.visible => {
+            (Some((path, _)), Some(placement)) if geometry.visible => {
                 let preset = shadow::preset(
                     snapshot["overlayConfig"]["shadow"]
                         .as_str()
                         .unwrap_or("medium"),
                 );
                 let frame = SpriteFrame {
-                    sprite,
-                    size: sprite.dimensions(),
+                    path: path.as_ref(),
                     generation: self.frame_generation,
                 };
                 self.client.present_sprite(
@@ -232,6 +236,7 @@ impl App {
                     &frame,
                     placement,
                     preset,
+                    &mut self.cache,
                 )?;
             }
             _ => self
@@ -739,6 +744,7 @@ fn open(runtime: &std::path::Path) -> Result<App> {
         sprite_surfaces,
         character,
         rings,
+        cache: RenderCache::new(),
         frame: None,
         frame_generation: 0,
         revealed: false,

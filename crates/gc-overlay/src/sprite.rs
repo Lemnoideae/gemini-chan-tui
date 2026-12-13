@@ -56,10 +56,12 @@ pub fn premultiply(pixels: &mut [u8], order: PixelOrder) {
 
 #[derive(Debug)]
 struct Span {
-    x: u32,
-    y: u32,
-    offset: usize,
-    len: usize,
+    x: u16,
+    y: u16,
+    /// Length in pixels.
+    len: u16,
+    /// Byte offset into the pixel storage.
+    offset: u32,
 }
 
 /// Sparse, premultiplied RGBA rows; fully transparent pixels consume no pixel storage.
@@ -85,8 +87,32 @@ impl Sprite {
             width: frame.width,
             height: frame.height,
             bounds: None,
-            spans: Vec::new(),
-            pixels: Vec::new(),
+            spans: Vec::with_capacity(
+                frame
+                    .rgba
+                    .chunks_exact(width.max(1) * 4)
+                    .map(|row| {
+                        let mut runs = 0;
+                        let mut inside = false;
+                        for pixel in row.as_chunks::<4>().0 {
+                            runs += usize::from(!inside && pixel[3] != 0);
+                            inside = pixel[3] != 0;
+                        }
+                        runs
+                    })
+                    .sum(),
+            ),
+            // Exact sizes: growth would leave freed blocks behind for every frame.
+            pixels: Vec::with_capacity(
+                frame
+                    .rgba
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .filter(|pixel| pixel[3] != 0)
+                    .count()
+                    * 4,
+            ),
         };
         let mut min_x = frame.width;
         let mut min_y = frame.height;
@@ -111,16 +137,17 @@ impl Sprite {
                 let sx = u32::try_from(start).ok()?;
                 let end = u32::try_from(x).ok()?;
                 let sy = u32::try_from(y).ok()?;
+                let span = Span {
+                    x: u16::try_from(start).ok()?,
+                    y: u16::try_from(y).ok()?,
+                    len: u16::try_from(x - start).ok()?,
+                    offset: u32::try_from(offset).ok()?,
+                };
                 min_x = min_x.min(sx);
                 min_y = min_y.min(sy);
                 max_x = max_x.max(end);
                 max_y = max_y.max(sy + 1);
-                result.spans.push(Span {
-                    x: sx,
-                    y: sy,
-                    offset,
-                    len: (x - start) * 4,
-                });
+                result.spans.push(span);
             }
         }
         if !result.spans.is_empty() {
@@ -150,20 +177,35 @@ impl Sprite {
         (self.width, self.height)
     }
 
+    /// Write the full premultiplied image into the start of `dst`, which may be longer.
+    ///
+    /// Returns `false`, leaving `dst` untouched, if it is too short.
+    pub fn write_pixels(&self, dst: &mut [u8], order: PixelOrder) -> bool {
+        let width = self.width as usize;
+        let Some(image) = dst.get_mut(..width * self.height as usize * 4) else {
+            return false;
+        };
+        image.fill(0);
+        for span in &self.spans {
+            let at = (usize::from(span.y) * width + usize::from(span.x)) * 4;
+            let (from, len) = (span.offset as usize, usize::from(span.len) * 4);
+            let target = &mut image[at..at + len];
+            target.copy_from_slice(&self.pixels[from..from + len]);
+            if order == PixelOrder::Bgra {
+                for pixel in target.as_chunks_mut::<4>().0 {
+                    pixel.swap(0, 2);
+                }
+            }
+        }
+        true
+    }
+
     /// Reconstruct a full premultiplied image in the requested memory order.
     #[must_use]
     pub fn pixels(&self, order: PixelOrder) -> Vec<u8> {
         let mut output = vec![0; self.width as usize * self.height as usize * 4];
-        for span in &self.spans {
-            let at = (span.y as usize * self.width as usize + span.x as usize) * 4;
-            output[at..at + span.len]
-                .copy_from_slice(&self.pixels[span.offset..span.offset + span.len]);
-        }
-        if order == PixelOrder::Bgra {
-            for pixel in output.as_chunks_mut::<4>().0 {
-                pixel.swap(0, 2);
-            }
-        }
+        // The buffer has exactly the required length.
+        let _ = self.write_pixels(&mut output, order);
         output
     }
 
@@ -235,16 +277,31 @@ impl Entry {
 }
 
 /// A least-recently-used cache whose accounted heap allocations stay within M1.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct RenderCache {
     entries: VecDeque<Entry>,
     heap: usize,
+    budget: usize,
+}
+impl Default for RenderCache {
+    fn default() -> Self {
+        Self::with_budget(CACHE_BUDGET)
+    }
 }
 impl RenderCache {
     /// Create an empty cache.
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+    /// An empty cache limited to `budget` bytes, never more than [`CACHE_BUDGET`].
+    #[must_use]
+    pub fn with_budget(budget: usize) -> Self {
+        Self {
+            entries: VecDeque::new(),
+            heap: 0,
+            budget: budget.min(CACHE_BUDGET),
+        }
     }
     /// Account allocated entry storage, path allocations, spans, pixels and shadow maps.
     #[must_use]
@@ -278,7 +335,7 @@ impl RenderCache {
             prefetched: false,
         };
         let weight = entry.heap_bytes();
-        if weight.saturating_add(size_of::<Entry>()) > CACHE_BUDGET {
+        if weight.saturating_add(size_of::<Entry>()) > self.budget {
             return false;
         }
         if let Some(index) = self.entries.iter().position(|old| old.key == entry.key)
@@ -288,7 +345,7 @@ impl RenderCache {
         }
         self.heap += weight;
         self.entries.push_back(entry);
-        while self.bytes() > CACHE_BUDGET {
+        while self.bytes() > self.budget {
             if let Some(old) = self.entries.pop_front() {
                 self.heap -= old.heap_bytes();
             } else {
