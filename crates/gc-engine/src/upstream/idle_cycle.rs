@@ -147,6 +147,15 @@ impl IdleCycle {
         }
     }
 
+    /// Next ambient selection or active ambient expiration, if initialized.
+    #[must_use]
+    pub fn next_deadline(&self, now: f64) -> Option<f64> {
+        [self.next_vibe, self.vibe_until]
+            .into_iter()
+            .filter(|time| *time > now)
+            .min_by(f64::total_cmp)
+    }
+
     /// Receipt key for the current matching one-shot or video action.
     #[must_use]
     pub fn clip_key(&self, id: &str) -> Option<u64> {

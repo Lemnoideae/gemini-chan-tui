@@ -28,6 +28,9 @@ impl QuotaSource for QuotaWorker {
     fn take_updates(&mut self) -> usize {
         QuotaWorker::take_updates(self)
     }
+    fn dispose(&mut self) {
+        QuotaWorker::dispose(self);
+    }
 }
 
 /// Host inputs are explicit: constructing a source never discovers HOME or environment implicitly.

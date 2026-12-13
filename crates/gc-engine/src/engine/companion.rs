@@ -6,6 +6,7 @@ use super::{
     docked_idle::{DockedIdleConfig, DockedIdleCycle, FinishKey, quiet_period},
     fast_scheduler::{FastSchedulerConfig, Work},
     files::{self, EngineFilePaths, EngineFiles, FingerprintCache},
+    paths::CompanionPaths,
     persist::ConfigPersistence,
     pure::TokenReward,
     quota::{QuotaOptions, resolve_quota},
@@ -20,6 +21,7 @@ use crate::{
         pet_pokes::{LocalizedPetPokes, LocalizedPokeContext},
         player_name::{format_player_dialogue, sanitize_player_name},
     },
+    snapshot::Snapshot,
     sources::{
         BackgroundTaskSource, GreetingClaim, PresenceSource,
         context::{reader::NoDatabase, source::HostContextSource},
@@ -88,6 +90,8 @@ pub struct Presentation {
 /// Output subset implemented by this provisional engine.
 #[derive(Debug)]
 pub struct Tick {
+    /// Complete snapshot captured at the end of this tick.
+    pub snapshot: Snapshot,
     /// Tick timestamp.
     pub at: f64,
     /// Displayed pose.
@@ -129,6 +133,8 @@ pub trait QuotaSource {
     fn take_updates(&mut self) -> usize {
         0
     }
+    /// Stop background work without waiting for an in-flight request.
+    fn dispose(&mut self) {}
 }
 struct NoQuotaSource;
 impl QuotaSource for NoQuotaSource {
@@ -210,7 +216,13 @@ impl PresentationState {
     }
 }
 
-/// Provisional lifecycle, incomplete outside ordinary idle and work paths.
+#[derive(PartialEq, Eq)]
+enum Lifecycle {
+    Running,
+    Disposed,
+}
+
+/// Companion engine and its owned runtime sources.
 pub struct Engine<R: Rng> {
     /// Resolved configuration.
     pub config: InitialConfig,
@@ -218,6 +230,7 @@ pub struct Engine<R: Rng> {
     action_ids: Vec<String>,
     plugin: PathBuf,
     cache: PathBuf,
+    paths: CompanionPaths,
     skin_packs: Vec<SkinPack>,
     active_skin: String,
     work: WorkPipeline,
@@ -235,10 +248,12 @@ pub struct Engine<R: Rng> {
     pub rng: R,
     pose: String,
     frames: ResolvedFrames,
+    frame_paths: Arc<[PathBuf]>,
     index: usize,
     advanced_at: f64,
     pose_started_at: f64,
     has_ticked: bool,
+    last_tick_at: f64,
     current_source: &'static str,
     current_token: Option<String>,
     latched_error: Option<LatchedHook>,
@@ -279,6 +294,7 @@ pub struct Engine<R: Rng> {
     presence_source: Option<Box<dyn PresenceSource>>,
     background_source: Option<Box<dyn BackgroundTaskSource>>,
     quota_update: Option<Box<dyn FnMut()>>,
+    lifecycle: Lifecycle,
     quota_source: Box<dyn QuotaSource>,
     quota_info: Value,
     context_source: Box<dyn ContextResolver>,
@@ -287,6 +303,53 @@ pub struct Engine<R: Rng> {
 /// Poll interval shared with the companion's scoped context source.
 pub const CONTEXT_POLL_MS: f64 = 1200.0;
 
+fn action_value(action: &ActionDef) -> Value {
+    let mut object = action.extra.clone();
+    object.insert("id".into(), json!(action.id));
+    if let Some(frames) = &action.frames {
+        object.insert("frames".into(), json!(frames));
+    }
+    if let Some(ms) = action.frame_ms {
+        object.insert("frameMs".into(), json!(ms));
+    }
+    if let Some(rate) = action.playback_rate {
+        object.insert("playbackRate".into(), json!(rate));
+    }
+    Value::Object(object)
+}
+fn load_skin_packs(plugin: &Path, user: Option<&Path>) -> Vec<SkinPack> {
+    let bundled = plugin.join("assets/skins");
+    if let Some(user) = user {
+        discover_skin_packs(&[&bundled, user])
+    } else {
+        discover_skin_packs(&[&bundled])
+    }
+}
+fn companion_paths(input: &EngineOptions, user_dir: Option<&Path>) -> CompanionPaths {
+    let runtime = input
+        .files
+        .hook
+        .parent()
+        .unwrap_or(Path::new(""))
+        .to_path_buf();
+    let mut paths = CompanionPaths::new(input.plugin.clone(), runtime, input.cache.clone());
+    paths.hook_state_path.clone_from(&input.files.hook);
+    paths.hook_hint_path.clone_from(&input.files.hint);
+    paths.telemetry_path.clone_from(&input.files.telemetry);
+    if let Some(quota) = &input.files.quota_snapshot {
+        paths.quota_snapshot_path.clone_from(quota);
+    }
+    if let Some(config) = &input.config_output {
+        paths.tui_config_path.clone_from(config);
+    }
+    if let Some(quotes) = &input.custom_quotes {
+        paths.custom_quotes_path.clone_from(quotes);
+    }
+    if let Some(user) = user_dir {
+        paths.skin_packs_dir = user.to_path_buf();
+    }
+    paths
+}
 fn default_context_source(paths: &EngineFilePaths) -> HostContextSource<NoDatabase> {
     // The default is constrained to explicitly supplied runtime paths; hosts may inject their own source.
     let root = paths.hook.parent().unwrap_or(Path::new("")).to_path_buf();
@@ -350,6 +413,12 @@ impl EngineIdle {
         match self {
             Self::Plain(idle) => idle.resolve(context, rng),
             Self::Docked(idle) => idle.resolve(context, docked, rng, &mut quiet_period),
+        }
+    }
+    fn next_deadline(&self, since: f64) -> Option<f64> {
+        match self {
+            Self::Plain(idle) => idle.next_deadline(since),
+            Self::Docked(idle) => idle.next_deadline(since),
         }
     }
     fn clip_key(&self, id: &str) -> Option<u64> {
@@ -485,17 +554,14 @@ impl<R: Rng> Engine<R> {
         rng: R,
         user_dir: Option<&Path>,
     ) -> Result<Self, Box<dyn std::error::Error>> {
+        let paths = companion_paths(&input, user_dir);
         let actions = load_actions(&input.plugin)?;
         let ids: Vec<_> = actions.iter().map(|a| a.id.clone()).collect();
         let config = initial_config(&input.saved, &input.options, &input.environment, &ids);
         let ambient = ambient_actions(&actions);
         let frames = resolve(&actions, "idle", &input.plugin, &input.cache);
-        let bundled = input.plugin.join("assets/skins");
-        let skin_packs = if let Some(user) = user_dir {
-            discover_skin_packs(&[&bundled, user])
-        } else {
-            discover_skin_packs(&[&bundled])
-        };
+        let skin_packs = load_skin_packs(&input.plugin, user_dir);
+        let frame_paths = Arc::from(frames.paths.clone());
         let builtin_quote_bytes = snapshot_builtin_quotes(&input.plugin);
         let greeting_claim = default_greeting(&input.files);
         let file_paths = quota_file_defaults(input.files);
@@ -506,6 +572,7 @@ impl<R: Rng> Engine<R> {
             action_ids: ids,
             plugin: input.plugin,
             cache: input.cache,
+            paths,
             skin_packs,
             active_skin: "default".to_owned(),
             work: WorkPipeline::new(file_paths, input.now, FastSchedulerConfig::default()),
@@ -530,10 +597,12 @@ impl<R: Rng> Engine<R> {
             rng,
             pose: "idle".into(),
             frames,
+            frame_paths,
             index: 0,
             advanced_at: input.now,
             pose_started_at: input.now,
             has_ticked: false,
+            last_tick_at: input.now,
             current_source: "idle",
             current_token: None,
             latched_error: None,
@@ -572,6 +641,7 @@ impl<R: Rng> Engine<R> {
             presence_source: None,
             background_source: None,
             quota_update: None,
+            lifecycle: Lifecycle::Running,
             quota_source: Box::new(NoQuotaSource),
             quota_info: Value::Null,
             context_source: Box::new(context_source),
@@ -585,6 +655,36 @@ impl<R: Rng> Engine<R> {
         }
         Ok(engine)
     }
+    /// Construct using a fully resolved, explicit JS-compatible paths object.
+    /// Runtime-path overrides must be applied before calling this method.
+    ///
+    /// # Errors
+    /// Returns an error when the action catalog is unavailable.
+    pub fn new_with_companion_paths(
+        mut input: EngineOptions,
+        rng: R,
+        paths: CompanionPaths,
+    ) -> Result<Self, Box<dyn std::error::Error>> {
+        input.plugin.clone_from(&paths.plugin_dir);
+        input.cache.clone_from(&paths.frame_cache_dir);
+        input.files.hook.clone_from(&paths.hook_state_path);
+        input.files.hint.clone_from(&paths.hook_hint_path);
+        input.files.telemetry.clone_from(&paths.telemetry_path);
+        input.files.quota_snapshot = Some(paths.quota_snapshot_path.clone());
+        if input.config_output.is_some() {
+            input.config_output = Some(paths.tui_config_path.clone());
+        }
+        if input.custom_quotes.is_some() {
+            input.custom_quotes = Some(paths.custom_quotes_path.clone());
+        }
+        let mut engine = Self::new_with_skin_dir(input, rng, Some(&paths.skin_packs_dir))?;
+        engine.greeting_claim = Box::new(FileGreetingClaim::new(
+            paths.routine_greetings_path.clone(),
+            "desktop",
+        ));
+        engine.paths = paths;
+        Ok(engine)
+    }
     /// Install explicitly constructed host sources, replacing any existing source set.
     #[must_use]
     pub fn with_sources(mut self, sources: super::live_sources::EngineSources) -> Self {
@@ -594,6 +694,36 @@ impl<R: Rng> Engine<R> {
         self.greeting_claim = sources.greeting;
         self.quota_source = sources.quota.unwrap_or_else(|| Box::new(NoQuotaSource));
         self
+    }
+
+    /// Stop background quota work; idempotent and never joins an in-flight fetch.
+    /// Other methods remain callable after disposal; the disposed worker no longer fetches.
+    pub fn dispose(&mut self) {
+        if self.lifecycle == Lifecycle::Running {
+            self.quota_source.dispose();
+            self.lifecycle = Lifecycle::Disposed;
+        }
+    }
+
+    /// Loaded action definitions, in catalog order.
+    #[must_use]
+    pub fn actions(&self) -> Vec<Value> {
+        self.actions.iter().map(action_value).collect()
+    }
+    /// Current configuration.
+    #[must_use]
+    pub fn config(&self) -> &Value {
+        &self.config.config
+    }
+    /// Complete JS-compatible companion path view.
+    #[must_use]
+    pub fn paths(&self) -> &CompanionPaths {
+        &self.paths
+    }
+    /// Runtime source files, including active-conversation state not in the JS getter.
+    #[must_use]
+    pub fn file_paths(&self) -> &EngineFilePaths {
+        self.work.files().paths()
     }
 
     /// Replace the scoped context source with a host or test implementation.
@@ -740,6 +870,7 @@ impl<R: Rng> Engine<R> {
         }
         self.active_skin = next;
         self.frames = self.skin_frames(&self.pose);
+        self.frame_paths = Arc::from(self.frames.paths.clone());
         self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
         if let Some(pose) = self.pending_pose.as_deref() {
             self.pending_frames = Arc::from(self.skin_frames(pose).paths);
@@ -928,6 +1059,173 @@ impl<R: Rng> Engine<R> {
         self.persistence
             .as_ref()
             .and_then(ConfigPersistence::deadline)
+    }
+
+    /// Earliest known visual or persistence deadline, in the caller's millisecond clock.
+    /// `None` means no currently scheduled deadline. External producer changes still need
+    /// their own wake mechanism; tick first after any such change. Overdue deadlines return `now`.
+    #[must_use]
+    pub fn next_wake_at(&self, now: f64) -> Option<f64> {
+        let mut deadline: Option<f64> = None;
+        let mut offer = |time: f64| {
+            if time.is_finite() && time > 0.0 {
+                let time = time.max(now);
+                deadline = Some(deadline.map_or(time, |previous| previous.min(time)));
+            }
+        };
+        let loop_mode = self.config.config["transitionMode"] == "loop-end";
+        self.offer_animation_deadline(loop_mode, &mut offer);
+        if let Some(time) = self.persist_deadline() {
+            offer(time);
+        }
+        if let Some((_, time)) = &self.manual_bubble {
+            offer(*time);
+        }
+        if let Some((_, time)) = &self.event_bubble {
+            offer(*time);
+        }
+        if self.pose_bubble.is_some()
+            && self.manual_bubble.is_none()
+            && self.event_bubble.is_none()
+            && self.config.config["showBubble"] == true
+            && self.manual.hold.is_none()
+        {
+            offer(self.pose_refresh_at);
+        }
+        if let Some((_, time)) = &self.popped_pose {
+            offer(*time);
+        }
+        self.offer_manual_deadlines(loop_mode, &mut offer);
+        if let Some(clip) = self.clips.active() {
+            offer(clip.deadline);
+        }
+        if let Some(latch) = &self.latched_hook
+            && !latch.started
+        {
+            offer(latch.expires_at);
+        }
+        if let Some(latch) = &self.latched_error
+            && !latch.started
+        {
+            offer(latch.expires_at);
+        }
+        if self.immediate_startle_until > self.last_tick_at {
+            offer(self.immediate_startle_until);
+        }
+        if self.rewards.immediate_token_until > self.last_tick_at {
+            offer(self.rewards.immediate_token_until);
+        }
+        if self.rewards.reset_until > self.last_tick_at {
+            offer(self.rewards.reset_until);
+        }
+        for (started, time) in [
+            self.pending_startle,
+            self.rewards.pending_token_reward,
+            self.rewards.pending_quota_reset,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            if !started && time > self.last_tick_at {
+                offer(time);
+            }
+        }
+        self.offer_work_deadlines(&mut offer);
+        if let Some(time) = self.clock.next_routine_boundary(self.last_tick_at) {
+            offer(time);
+        }
+        if self.config.config["autoMode"] == true
+            && self.manual.hold.is_none()
+            && self.manual.shot.is_none()
+        {
+            let sleep_at = self.work.files().last_activity + 300_000.0;
+            if sleep_at > self.last_tick_at {
+                offer(sleep_at);
+            }
+            if self.current_source == "idle"
+                && self.toy.kind().is_none()
+                && let Some(time) = self.idle.next_deadline(self.last_tick_at)
+            {
+                offer(time);
+            }
+        }
+        deadline
+    }
+
+    /// Next visible frame, or the loop boundary that a single-frame clip must reach.
+    fn offer_animation_deadline(&self, loop_mode: bool, offer: &mut impl FnMut(f64)) {
+        if self.frames.paths.len() > 1 && self.frames.frame_ms > 0.0 {
+            offer(self.advanced_at + self.frames.frame_ms);
+        } else if loop_mode
+            && self.has_ticked
+            && ((self.is_loop_special() && self.current_source != "manual-hold")
+                || (self.current_source == "idle" && self.idle.clip_key(&self.pose).is_some())
+                || self.pending_pose.is_some())
+        {
+            offer(if self.frames.paths.is_empty() {
+                self.last_tick_at
+            } else {
+                self.pose_started_at + self.frames.frame_ms.max(450.0)
+            });
+        }
+    }
+
+    /// Manual, poke and toy expiry; the loop boundary owns whichever is playing.
+    fn offer_manual_deadlines(&self, loop_mode: bool, offer: &mut impl FnMut(f64)) {
+        if let Some(shot) = &self.manual.shot
+            && !(loop_mode && self.current_source == "manual-oneshot")
+        {
+            offer(shot.until);
+        }
+        if let Some(poke) = &self.manual_poke
+            && !(loop_mode && self.current_source == "poke")
+        {
+            offer(poke.until);
+        }
+        if let Some(toy) = &self.toy_burst
+            && !(loop_mode && self.current_source == "toy")
+        {
+            offer(toy.until);
+        }
+        if self.toy_burst.is_none() && self.toy_cooldown_until > self.last_tick_at {
+            offer(self.toy_cooldown_until);
+        }
+    }
+
+    fn offer_work_deadlines(&self, offer: &mut impl FnMut(f64)) {
+        if matches!(self.current_source, "hook-work" | "telemetry")
+            && let Some(time) = self.work.next_rotation()
+        {
+            offer(time);
+        }
+        let files = self.work.files();
+        if let Some(hook) = files.hook.as_ref() {
+            for key in ["errorUntil", "recoveryUntil", "until"] {
+                if let Some(time) = hook[key].as_f64().filter(|time| *time > self.last_tick_at) {
+                    offer(time);
+                }
+            }
+            if let Ok(Some(phase)) =
+                crate::upstream::pose_scheduler::leased_work(hook, self.last_tick_at)
+                && let Some(updated) = hook["updatedAt"].as_f64()
+            {
+                offer(
+                    updated
+                        + if phase == "wrench" {
+                            180_000.0
+                        } else {
+                            crate::upstream::pose_scheduler::WORK_LEASE_MS
+                        },
+                );
+            }
+        }
+        if let Some(telemetry) = files.telemetry.as_ref()
+            && super::selection::active_telemetry_state(Some(telemetry), self.last_tick_at)
+                .is_some()
+            && let Some(updated) = telemetry["updatedAt"].as_f64()
+        {
+            offer(updated + 15_000.0);
+        }
     }
 
     /// Service a due save using the same millisecond clock passed to `handle_action`.
@@ -1895,11 +2193,18 @@ impl<R: Rng> Engine<R> {
         json!({"id":id,"text":text,"style":style})
     }
     fn refresh_bubble(&mut self, pose: &str, now: f64, ambient: bool, work_done: bool) {
-        self.pose_bubble = Some(self.bubble(pose, ambient, now, work_done));
+        let mut bubble = self.bubble(pose, ambient, now, work_done);
         self.pose_bubble_sleep_variant =
             (pose == "sleeping").then(|| l10n::sleep_variant(now, &self.clock));
         self.pose_bubble_work_done = work_done;
         self.pose_refresh_at = now + 12_000.0 + (self.rng.next_f64() * 6001.0).floor();
+        bubble["workDone"] = json!(work_done);
+        bubble["updatedAt"] = json!(now);
+        bubble["nextRefreshAt"] = json!(self.pose_refresh_at);
+        if let Some(variant) = self.pose_bubble_sleep_variant {
+            bubble["sleepVariant"] = json!(variant);
+        }
+        self.pose_bubble = Some(bubble);
     }
     /// Tick with an explicitly injected presence observation; no host probing is performed.
     ///
@@ -2020,7 +2325,17 @@ impl<R: Rng> Engine<R> {
         let bubble = self.update_bubbles(now, &observation)?;
         // JS clamps the stored cursor after loop-end skin changes and before projection.
         self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
+        self.last_tick_at = now;
+        let snapshot = self.make_snapshot(
+            now,
+            &observation,
+            bubble.clone(),
+            context.context.clone(),
+            context.model_name.clone(),
+        );
+        let bubble = self.legacy_bubble(bubble);
         Ok(Tick {
+            snapshot,
             at: now,
             pose: self.pose.clone(),
             working: observation.working,
@@ -2036,6 +2351,103 @@ impl<R: Rng> Engine<R> {
             context: context.context,
             model_name: context.model_name,
         })
+    }
+    fn legacy_bubble(&self, mut bubble: Option<Value>) -> Option<Value> {
+        if let Some(value) = bubble.as_mut().and_then(Value::as_object_mut) {
+            for key in ["workDone", "sleepVariant", "updatedAt", "nextRefreshAt"] {
+                value.remove(key);
+            }
+            if self.manual_bubble.is_none()
+                && self.event_bubble.as_ref().is_some_and(|(v, _)| {
+                    !matches!(v["id"].as_str(), Some("eat_tokens" | "sleep-startle"))
+                })
+            {
+                value.remove("expiresAt");
+            }
+        }
+        bubble
+    }
+    fn make_snapshot(
+        &self,
+        now: f64,
+        observation: &WorkObservation,
+        bubble: Option<Value>,
+        context: Option<Value>,
+        model_name: String,
+    ) -> Snapshot {
+        let action = self.actions.iter().find(|action| action.id == self.pose);
+        let label = action
+            .and_then(|a| a.extra.get("label"))
+            .and_then(Value::as_str);
+        let language = self.config.config["language"].as_str().unwrap_or("en");
+        let pose_label = if self.current_source == "sleep-startle" && language == "ko" {
+            "화들짝 기상!"
+        } else {
+            l10n::action_label(language, &self.pose, label, now, &self.clock)
+        };
+        let presentation = self.presentation();
+        let hook = self.work.files().hook.as_ref();
+        let telemetry = self.work.files().telemetry.as_ref();
+        let cancelled = observation.hook_work.is_none()
+            && super::pure::is_telemetry_cancelling_hook_work(
+                hook.unwrap_or(&Value::Null),
+                telemetry.unwrap_or(&Value::Null),
+            );
+        let tool = (!cancelled)
+            .then(|| {
+                hook.and_then(|h| h.get("tool"))
+                    .and_then(Value::as_str)
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_owned)
+            })
+            .flatten();
+        let edge = self.pose == "edge_peek";
+        let clip = if edge {
+            if self.frames.crop_kind == gc_frames::resolve::CropKind::Wide {
+                0.25
+            } else {
+                0.20
+            }
+        } else {
+            0.0
+        };
+        Snapshot {
+            active_skin_id: self.active_skin.clone(),
+            available_skins: self.available_skins(),
+            antigravity_running: presentation.antigravity_running,
+            visibility_override: presentation.visibility_override.into(),
+            character_visible: presentation.character_visible,
+            background_tasks_active: observation.background_active,
+            active_work_category: observation
+                .category
+                .as_ref()
+                .and_then(Value::as_str)
+                .map(str::to_owned),
+            is_agent_working: observation.working,
+            pose: self.pose.clone(),
+            pending_pose: self.pending_pose.clone(),
+            pending_frame_paths: Arc::clone(&self.pending_frames),
+            pose_layout: json!({"align":if edge {"right"} else {"center"},"clipRightRatio":clip,"srcWidth":self.frames.width,"srcHeight":self.frames.height,"scale":self.config.config["scale"]}),
+            action: action.map(action_value),
+            pose_label: pose_label.into(),
+            frame_path: self
+                .frames
+                .paths
+                .get(self.index)
+                .or_else(|| self.frames.paths.first())
+                .cloned(),
+            frame_paths: Arc::clone(&self.frame_paths),
+            frame_index: self.index,
+            frame_count: self.frames.paths.len(),
+            bubble,
+            context,
+            quota: self.quota_info.clone(),
+            toy: self.toy_status(now),
+            model_name,
+            tool,
+            config: self.config.config.clone(),
+            show_help: presentation.show_help,
+        }
     }
     fn advance_immediate(&mut self, now: f64, observation: &WorkObservation) {
         self.clips.expire(now, &mut |_, _| {});
@@ -2465,6 +2877,7 @@ impl<R: Rng> Engine<R> {
         self.pose = next;
         self.current_source = source;
         self.frames = self.skin_frames(&self.pose);
+        self.frame_paths = Arc::from(self.frames.paths.clone());
         self.index = 0;
         self.advanced_at = now;
         self.pose_started_at = now;
@@ -3066,7 +3479,8 @@ impl<R: Rng> Engine<R> {
             })
             && let Some(id) = event.get("id").and_then(Value::as_str)
         {
-            let bubble = self.resolve_event_bubble(&event, id, now);
+            let mut bubble = self.resolve_event_bubble(&event, id, now);
+            bubble["expiresAt"] = json!(now + 6200.0);
             self.event_bubble = Some((bubble, now + 6200.0));
         }
         Ok(self.finish_bubbles(now, work_done))
@@ -3184,6 +3598,10 @@ impl<R: Rng> Engine<R> {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "wake_tests.rs"]
+mod wake_tests;
 
 #[cfg(all(test, feature = "oracle"))]
 mod skin_priority_tests {

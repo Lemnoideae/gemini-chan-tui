@@ -150,6 +150,33 @@ impl LocalClock {
             weekday: z.weekday().to_sunday_zero_offset() as u8,
         }
     }
+    /// First future local routine boundary or timezone transition, in epoch milliseconds.
+    ///
+    /// A zone transition is offered even if it does not alter the routine; the caller
+    /// must then recalculate using the new offset. This also handles skipped and repeated
+    /// local times without constructing an ambiguous civil timestamp.
+    #[must_use]
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "JavaScript timestamps use f64 milliseconds"
+    )]
+    pub fn next_routine_boundary(&self, milliseconds: f64) -> Option<f64> {
+        let ms = clip(milliseconds)?;
+        let c = self.at(milliseconds);
+        let minute = u32::from(c.hour) * 60 + u32::from(c.minute);
+        let next = [240_u32, 360, 660, 690, 841, 1020, 1320, 1440]
+            .into_iter()
+            .find(|boundary| *boundary > minute)?;
+        let elapsed = i64::from(c.second) * 1000 + i64::from(c.millisecond);
+        let candidate = ms.checked_add(i64::from(next - minute) * 60_000 - elapsed)?;
+        let transition = jiff::Timestamp::from_millisecond(ms).ok().and_then(|ts| {
+            self.zone
+                .following(ts)
+                .next()
+                .map(|t| t.timestamp().as_millisecond())
+        });
+        Some(transition.map_or(candidate, |at| at.min(candidate)) as f64)
+    }
     /// The clock's time zone.
     #[must_use]
     pub const fn zone(&self) -> &jiff::tz::TimeZone {

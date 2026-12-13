@@ -90,6 +90,13 @@ impl FastPoseScheduler {
         }
         self.pose = next.into();
     }
+    /// Earliest pending work rotation, including the scheduler's 50ms lookahead.
+    #[must_use]
+    pub fn next_rotation(&self) -> Option<f64> {
+        self.phase.as_ref()?;
+        self.rotate_at
+            .map(|at| (at - 50.0).max(self.shown_at + self.config.min_pose_dwell_ms))
+    }
     /// Predict the next pose without changing timers or the current pose.
     #[must_use]
     pub fn peek<'a>(&'a self, next: &'a str, now: f64, options: ScheduleOptions<'a>) -> &'a str {

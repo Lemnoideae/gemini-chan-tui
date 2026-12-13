@@ -59,6 +59,8 @@ mod basic_controls;
 mod completion_quote_cases;
 #[path = "support/dock_idle.rs"]
 mod dock_idle;
+#[path = "support/full_snapshot.rs"]
+mod full_snapshot;
 #[path = "support/grab_controls.rs"]
 mod grab_controls;
 #[path = "support/language_controls.rs"]
@@ -83,6 +85,8 @@ mod sleep_edges;
 mod sleep_wake;
 #[path = "support/toy_play.rs"]
 mod toy_play;
+#[path = "support/wake_lifecycle.rs"]
+mod wake_lifecycle;
 
 fn make_cache(
     cache: &Path,

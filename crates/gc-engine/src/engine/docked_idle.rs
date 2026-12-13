@@ -182,6 +182,14 @@ impl DockedIdleCycle {
             .filter(|v| v.id == id && (v.video || v.one_shot))
             .map(|_| self.sequence)
     }
+    /// Next ambient selection or active ambient expiration, if initialized.
+    #[must_use]
+    pub fn next_deadline(&self, now: f64) -> Option<f64> {
+        [self.next_vibe, self.vibe_until]
+            .into_iter()
+            .filter(|time| *time > now)
+            .min_by(f64::total_cmp)
+    }
     /// Whether the current matching action is video-backed.
     #[must_use]
     pub fn is_video(&self, id: &str) -> bool {

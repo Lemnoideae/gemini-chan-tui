@@ -110,6 +110,11 @@ pub struct EngineFiles {
     last_stop_event: Option<String>,
 }
 impl EngineFiles {
+    /// Explicit configured runtime file paths.
+    #[must_use]
+    pub fn paths(&self) -> &EngineFilePaths {
+        &self.paths
+    }
     /// Start with no loaded files and an initial activity timestamp.
     #[must_use]
     pub fn new(paths: EngineFilePaths, now: f64) -> Self {

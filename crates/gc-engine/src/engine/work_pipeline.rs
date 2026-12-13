@@ -127,6 +127,12 @@ impl WorkPipeline {
         })
     }
 
+    /// Next work rotation deadline, when a work phase is active.
+    #[must_use]
+    pub fn next_rotation(&self) -> Option<f64> {
+        self.scheduler.next_rotation()
+    }
+
     /// Predict a pose without advancing the scheduler.
     #[must_use]
     pub fn peek<'a>(
