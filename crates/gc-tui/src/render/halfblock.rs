@@ -14,7 +14,7 @@ use gc_frames::{
     prefetch::FrameStore,
 };
 
-use super::{js_round, kitty::PoseLayout};
+use super::{cell_diff::CellBuffer, js_round, kitty::PoseLayout};
 use crate::sprite_geometry::{SpriteAlign, SpritePlacementRequest, compute_sprite_placement};
 
 /// Pixels below this alpha are transparent.
@@ -65,8 +65,27 @@ impl Weighed for HalfblockGrid {
     }
 }
 
-fn rgb([red, green, blue]: [u8; 3]) -> String {
-    format!("{red};{green};{blue}")
+/// One row of cells as an ANSI line.
+fn ansi_line(cells: impl Iterator<Item = HalfblockCell>) -> String {
+    let mut out = String::new();
+    for cell in cells {
+        let _ = match cell {
+            HalfblockCell::Space => write!(out, "\x1b[0m "),
+            HalfblockCell::Top { fg: [r, g, b] } => {
+                write!(out, "\x1b[49m\x1b[38;2;{r};{g};{b}m▀")
+            }
+            HalfblockCell::Bottom { fg: [r, g, b] } => {
+                write!(out, "\x1b[49m\x1b[38;2;{r};{g};{b}m▄")
+            }
+            HalfblockCell::Both { fg, bg } => write!(
+                out,
+                "\x1b[38;2;{};{};{};48;2;{};{};{}m▀",
+                fg[0], fg[1], fg[2], bg[0], bg[1], bg[2]
+            ),
+        };
+    }
+    out.push_str("\x1b[0m");
+    out
 }
 
 impl HalfblockGrid {
@@ -78,25 +97,7 @@ impl HalfblockGrid {
         }
         self.cells
             .chunks(self.cols)
-            .map(|row| {
-                let mut out = String::new();
-                for cell in row {
-                    let _ = match *cell {
-                        HalfblockCell::Space => write!(out, "\x1b[0m "),
-                        HalfblockCell::Top { fg } => {
-                            write!(out, "\x1b[49m\x1b[38;2;{}m▀", rgb(fg))
-                        }
-                        HalfblockCell::Bottom { fg } => {
-                            write!(out, "\x1b[49m\x1b[38;2;{}m▄", rgb(fg))
-                        }
-                        HalfblockCell::Both { fg, bg } => {
-                            write!(out, "\x1b[38;2;{};48;2;{}m▀", rgb(fg), rgb(bg))
-                        }
-                    };
-                }
-                out.push_str("\x1b[0m");
-                out
-            })
+            .map(|row| ansi_line(row.iter().copied()))
             .collect()
     }
 }
@@ -153,6 +154,125 @@ fn size(value: usize) -> i32 {
     i32::try_from(value).unwrap_or(i32::MAX)
 }
 
+/// The placement of a frame in a pane and the sampling of its cells.
+struct Sampler<'a> {
+    frame: &'a DecodedFrame,
+    cols: usize,
+    rows: usize,
+    offset_x: i64,
+    offset_y: i64,
+    visible_w: i64,
+    visible_h: i64,
+    sample_x: (f64, f64),
+    sample_y: (f64, f64),
+}
+
+impl<'a> Sampler<'a> {
+    fn new(frame: &'a DecodedFrame, cols: usize, rows: usize, layout: Option<&PoseLayout>) -> Self {
+        let (cols, rows) = (cols.max(1), rows.max(1));
+        let layout = layout.copied().unwrap_or_default();
+        let width = i32::try_from(frame.width).unwrap_or(i32::MAX);
+        let height = i32::try_from(frame.height).unwrap_or(i32::MAX);
+        let src_width = layout.src_width.filter(|v| *v > 0).unwrap_or(width).max(1);
+        let src_height = layout
+            .src_height
+            .filter(|v| *v > 0)
+            .unwrap_or(height)
+            .max(1);
+        let placement = compute_sprite_placement(&SpritePlacementRequest {
+            row: 0,
+            col: 0,
+            avail_cols: size(cols),
+            avail_rows: size(rows),
+            src_width,
+            src_height,
+            clip_right_ratio: layout.clip(),
+            align: if layout.align == SpriteAlign::Right {
+                SpriteAlign::Right
+            } else {
+                SpriteAlign::Center
+            },
+            scale: layout.scale,
+            anchor: layout.anchor,
+        });
+        let scaled = |extent: u32, part: i32, whole: i32| {
+            f64::from(extent) * f64::from(part) / f64::from(whole)
+        };
+        Self {
+            frame,
+            cols,
+            rows,
+            offset_x: i64::from(placement.left_col),
+            offset_y: i64::from(placement.top_row) * 2,
+            visible_w: i64::from(placement.img_cols),
+            visible_h: i64::from(placement.img_rows) * 2,
+            sample_x: (
+                scaled(frame.width, placement.src_x, src_width),
+                scaled(frame.width, placement.src_w, src_width),
+            ),
+            sample_y: (
+                scaled(frame.height, placement.src_y, src_height),
+                scaled(frame.height, placement.src_h, src_height),
+            ),
+        }
+    }
+
+    /// Whether nothing of the sprite is visible at any size.
+    const fn is_blank(&self) -> bool {
+        self.visible_w <= 0 || self.visible_h <= 0
+    }
+
+    /// Columns and rows of the pane the sprite covers, as `[min, max)`.
+    fn bounds(&self) -> ((usize, usize), (usize, usize)) {
+        let clamp = |at: i64, limit: usize| {
+            usize::try_from(at.clamp(0, i64::from(size(limit)))).unwrap_or_default()
+        };
+        let top = self.offset_y / 2;
+        (
+            (
+                clamp(self.offset_x, self.cols),
+                clamp(self.offset_x + self.visible_w, self.cols),
+            ),
+            (
+                clamp(top, self.rows),
+                clamp(top + self.visible_h / 2, self.rows),
+            ),
+        )
+    }
+
+    fn pixel(&self, col: usize, py: usize) -> Option<[u8; 3]> {
+        let gx = i64::from(size(col)) - self.offset_x;
+        let gy = i64::from(size(py)) - self.offset_y;
+        if gx < 0 || gx >= self.visible_w || gy < 0 || gy >= self.visible_h {
+            return None;
+        }
+        #[expect(
+            clippy::cast_precision_loss,
+            reason = "cell coordinates are far below 2^52"
+        )]
+        let range = |(start, extent): (f64, f64), at: i64, count: i64| {
+            (
+                start + (at as f64 / count as f64) * extent,
+                start + ((at + 1) as f64 / count as f64) * extent,
+            )
+        };
+        sample(
+            self.frame,
+            range(self.sample_x, gx, self.visible_w),
+            range(self.sample_y, gy, self.visible_h),
+        )
+    }
+
+    fn cell(&self, col: usize, row: usize) -> HalfblockCell {
+        match (self.pixel(col, row * 2), self.pixel(col, row * 2 + 1)) {
+            (None, None) => HalfblockCell::Space,
+            (Some(fg), None) => HalfblockCell::Top { fg },
+            (None, Some(fg)) => HalfblockCell::Bottom { fg },
+            (Some(fg), Some(bg)) => HalfblockCell::Both { fg, bg },
+        }
+    }
+}
+
 /// Sample `frame` into `cols` x `rows` cells.
 #[must_use]
 pub fn render_halfblock_grid(
@@ -161,80 +281,13 @@ pub fn render_halfblock_grid(
     rows: usize,
     layout: Option<&PoseLayout>,
 ) -> HalfblockGrid {
-    let (cols, rows) = (cols.max(1), rows.max(1));
-    let layout = layout.copied().unwrap_or_default();
-    let width = i32::try_from(frame.width).unwrap_or(i32::MAX);
-    let height = i32::try_from(frame.height).unwrap_or(i32::MAX);
-    let src_width = layout.src_width.filter(|v| *v > 0).unwrap_or(width).max(1);
-    let src_height = layout
-        .src_height
-        .filter(|v| *v > 0)
-        .unwrap_or(height)
-        .max(1);
-    let placement = compute_sprite_placement(&SpritePlacementRequest {
-        row: 0,
-        col: 0,
-        avail_cols: size(cols),
-        avail_rows: size(rows),
-        src_width,
-        src_height,
-        clip_right_ratio: layout.clip(),
-        align: if layout.align == SpriteAlign::Right {
-            SpriteAlign::Right
-        } else {
-            SpriteAlign::Center
-        },
-        scale: layout.scale,
-        anchor: layout.anchor,
-    });
-    let offset_x = i64::from(placement.left_col);
-    let offset_y = i64::from(placement.top_row) * 2;
-    let visible_w = i64::from(placement.img_cols);
-    let visible_h = i64::from(placement.img_rows) * 2;
-    if visible_w <= 0 || visible_h <= 0 {
-        return HalfblockGrid {
-            cols,
-            rows,
-            cells: Vec::new(),
-        };
-    }
-    let scaled =
-        |extent: u32, part: i32, whole: i32| f64::from(extent) * f64::from(part) / f64::from(whole);
-    let sample_x = scaled(frame.width, placement.src_x, src_width);
-    let sample_w = scaled(frame.width, placement.src_w, src_width);
-    let sample_y = scaled(frame.height, placement.src_y, src_height);
-    let sample_h = scaled(frame.height, placement.src_h, src_height);
-    #[expect(
-        clippy::cast_precision_loss,
-        reason = "cell coordinates are far below 2^52"
-    )]
-    let range = |start: f64, extent: f64, at: i64, count: i64| {
-        (
-            start + (at as f64 / count as f64) * extent,
-            start + ((at + 1) as f64 / count as f64) * extent,
-        )
-    };
-    let pixel = |col: usize, py: usize| {
-        let gx = i64::from(size(col)) - offset_x;
-        let gy = i64::from(size(py)) - offset_y;
-        if gx < 0 || gx >= visible_w || gy < 0 || gy >= visible_h {
-            return None;
-        }
-        sample(
-            frame,
-            range(sample_x, sample_w, gx, visible_w),
-            range(sample_y, sample_h, gy, visible_h),
-        )
-    };
-    let mut cells = Vec::with_capacity(cols * rows);
-    for row in 0..rows {
-        for col in 0..cols {
-            cells.push(match (pixel(col, row * 2), pixel(col, row * 2 + 1)) {
-                (None, None) => HalfblockCell::Space,
-                (Some(fg), None) => HalfblockCell::Top { fg },
-                (None, Some(fg)) => HalfblockCell::Bottom { fg },
-                (Some(fg), Some(bg)) => HalfblockCell::Both { fg, bg },
-            });
+    let sampler = Sampler::new(frame, cols, rows, layout);
+    let (cols, rows) = (sampler.cols, sampler.rows);
+    let mut cells = Vec::new();
+    if !sampler.is_blank() {
+        cells.reserve_exact(cols * rows);
+        for row in 0..rows {
+            cells.extend((0..cols).map(|col| sampler.cell(col, row)));
         }
     }
     HalfblockGrid { cols, rows, cells }
@@ -263,17 +316,101 @@ struct HalfblockCacheKey {
     anchor: Option<(u64, u64)>,
 }
 
+/// The part of a [`HalfblockGrid`] the sprite covers; every other cell is a space.
 #[derive(Debug)]
-struct CachedHalfblockFrame {
-    grid: HalfblockGrid,
-    lines: Vec<String>,
+struct CompactHalfblockGrid {
+    pane_cols: usize,
+    pane_rows: usize,
+    min_col: usize,
+    min_row: usize,
+    box_cols: usize,
+    box_rows: usize,
+    /// Nothing is visible, so the full grid has no cells (not even spaces).
+    blank: bool,
+    cells: Vec<HalfblockCell>,
 }
 
-impl Weighed for CachedHalfblockFrame {
+impl Weighed for CompactHalfblockGrid {
     fn weight(&self) -> usize {
-        self.grid.weight()
-            + self.lines.capacity() * size_of::<String>()
-            + self.lines.iter().map(String::capacity).sum::<usize>()
+        size_of::<Self>() + self.cells.capacity() * size_of::<HalfblockCell>()
+    }
+}
+
+impl CompactHalfblockGrid {
+    fn render(frame: &DecodedFrame, cols: usize, rows: usize, layout: Option<&PoseLayout>) -> Self {
+        let sampler = Sampler::new(frame, cols, rows, layout);
+        let blank = sampler.is_blank();
+        let ((mut min_col, max_col), (mut min_row, max_row)) = sampler.bounds();
+        let mut box_cols = max_col.saturating_sub(min_col);
+        let mut box_rows = max_row.saturating_sub(min_row);
+        if blank || box_cols == 0 || box_rows == 0 {
+            (min_col, min_row, box_cols, box_rows) = (0, 0, 0, 0);
+        }
+        let mut cells = Vec::with_capacity(box_cols * box_rows);
+        for row in min_row..min_row + box_rows {
+            cells.extend((min_col..min_col + box_cols).map(|col| sampler.cell(col, row)));
+        }
+        Self {
+            pane_cols: sampler.cols,
+            pane_rows: sampler.rows,
+            min_col,
+            min_row,
+            box_cols,
+            box_rows,
+            blank,
+            cells,
+        }
+    }
+
+    fn get(&self, col: usize, row: usize) -> HalfblockCell {
+        let inside = col
+            .checked_sub(self.min_col)
+            .zip(row.checked_sub(self.min_row));
+        inside
+            .filter(|&(c, r)| c < self.box_cols && r < self.box_rows)
+            .and_then(|(c, r)| self.cells.get(r * self.box_cols + c))
+            .copied()
+            .unwrap_or(HalfblockCell::Space)
+    }
+
+    fn to_grid(&self) -> HalfblockGrid {
+        let (cols, rows) = (self.pane_cols, self.pane_rows);
+        let mut cells = Vec::new();
+        if !self.blank {
+            cells.reserve_exact(cols * rows);
+            for row in 0..rows {
+                cells.extend((0..cols).map(|col| self.get(col, row)));
+            }
+        }
+        HalfblockGrid { cols, rows, cells }
+    }
+
+    fn to_ansi_lines(&self) -> Vec<String> {
+        if self.blank {
+            return vec![" ".repeat(self.pane_cols); self.pane_rows];
+        }
+        (0..self.pane_rows)
+            .map(|row| ansi_line((0..self.pane_cols).map(|col| self.get(col, row))))
+            .collect()
+    }
+}
+
+fn cache_key(
+    path: &Path,
+    cols: usize,
+    rows: usize,
+    layout: Option<&PoseLayout>,
+) -> HalfblockCacheKey {
+    let hints = layout.copied().unwrap_or_default();
+    HalfblockCacheKey {
+        path: path.to_path_buf(),
+        cols,
+        rows,
+        right: hints.align == SpriteAlign::Right,
+        clip: hints.clip().to_bits(),
+        scale: hints.scale.as_str(),
+        source: (hints.src_width, hints.src_height),
+        anchor: hints.anchor.map(|a| (a.row.to_bits(), a.col.to_bits())),
     }
 }
 
@@ -285,7 +422,7 @@ pub struct HalfblockRenderer {
     png_budget: usize,
     rendered_budget: usize,
     frames: FrameStore<DecodedFrame>,
-    rendered: ByteLru<HalfblockCacheKey, CachedHalfblockFrame>,
+    rendered: ByteLru<HalfblockCacheKey, CompactHalfblockGrid>,
     current: Vec<PathBuf>,
     next: Vec<PathBuf>,
 }
@@ -303,14 +440,14 @@ impl HalfblockRenderer {
         Self::with_budget_and_loader(DEFAULT_CACHE_BYTES, load_png)
     }
 
-    /// A renderer holding at most `max_bytes`: a quarter for grids, the rest for frames.
+    /// A renderer holding at most `max_bytes`: half for grids, the rest for frames.
     #[must_use]
     pub fn with_budget_and_loader(
         max_bytes: usize,
         loader: impl FnMut(&Path) -> Result<DecodedFrame, DecodeError> + Send + 'static,
     ) -> Self {
-        let rendered_budget = max_bytes / 4;
-        let png_budget = max_bytes - rendered_budget;
+        let png_budget = max_bytes / 2;
+        let rendered_budget = max_bytes - png_budget;
         Self {
             loader: Box::new(loader),
             png_budget,
@@ -371,7 +508,7 @@ impl HalfblockRenderer {
         cols: usize,
         rows: usize,
         layout: Option<&PoseLayout>,
-    ) -> Result<CachedHalfblockFrame, DecodeError> {
+    ) -> Result<CompactHalfblockGrid, DecodeError> {
         self.focus(path);
         let mut failure = None;
         let mut oversized = None;
@@ -388,20 +525,18 @@ impl HalfblockRenderer {
                 None
             }
         });
-        let render = |frame: &DecodedFrame| render_halfblock_grid(frame, cols, rows, layout);
-        let grid = match resident
+        let render = |frame: &DecodedFrame| CompactHalfblockGrid::render(frame, cols, rows, layout);
+        match resident
             .map(render)
             .or_else(|| oversized.as_ref().map(render))
         {
-            Some(grid) => grid,
+            Some(grid) => Ok(grid),
             None => match failure {
-                Some(error) => return Err(error),
+                Some(error) => Err(error),
                 // The store could not keep the frame; decode it just for this call.
-                None => render(&(self.loader)(path)?),
+                None => Ok(render(&(self.loader)(path)?)),
             },
-        };
-        let lines = grid.to_ansi_lines();
-        Ok(CachedHalfblockFrame { grid, lines })
+        }
     }
 
     fn lookup<T>(
@@ -410,26 +545,16 @@ impl HalfblockRenderer {
         cols: usize,
         rows: usize,
         layout: Option<&PoseLayout>,
-        read: impl Fn(&CachedHalfblockFrame) -> T,
+        read: impl FnOnce(&CompactHalfblockGrid) -> T,
     ) -> Result<T, DecodeError> {
-        let hints = layout.copied().unwrap_or_default();
-        let key = HalfblockCacheKey {
-            path: path.to_path_buf(),
-            cols,
-            rows,
-            right: hints.align == SpriteAlign::Right,
-            clip: hints.clip().to_bits(),
-            scale: hints.scale.as_str(),
-            source: (hints.src_width, hints.src_height),
-            anchor: hints.anchor.map(|a| (a.row.to_bits(), a.col.to_bits())),
-        };
+        let key = cache_key(path, cols, rows, layout);
         if let Some(cached) = self.rendered.get(&key) {
             return Ok(read(cached));
         }
-        let frame = self.render_uncached(path, cols, rows, layout)?;
-        let out = read(&frame);
+        let grid = self.render_uncached(path, cols, rows, layout)?;
+        let out = read(&grid);
         // A grid heavier than its budget is returned without being kept.
-        self.rendered.insert(key, frame);
+        self.rendered.insert(key, grid);
         Ok(out)
     }
 
@@ -444,7 +569,13 @@ impl HalfblockRenderer {
         rows: usize,
         layout: Option<&PoseLayout>,
     ) -> Result<Vec<String>, DecodeError> {
-        self.lookup(path, cols, rows, layout, |frame| frame.lines.clone())
+        self.lookup(
+            path,
+            cols,
+            rows,
+            layout,
+            CompactHalfblockGrid::to_ansi_lines,
+        )
     }
 
     /// The cells of a frame.
@@ -458,7 +589,56 @@ impl HalfblockRenderer {
         rows: usize,
         layout: Option<&PoseLayout>,
     ) -> Result<HalfblockGrid, DecodeError> {
-        self.lookup(path, cols, rows, layout, |frame| frame.grid.clone())
+        self.lookup(path, cols, rows, layout, CompactHalfblockGrid::to_grid)
+    }
+
+    /// Put the sprite of a frame into `cells`, with the pane starting at `start_row`.
+    ///
+    /// Only the cells the sprite covers are written; the pane must be blank beforehand.
+    ///
+    /// # Errors
+    /// Returns the loader's error.
+    pub fn write_frame_to_cells(
+        &mut self,
+        path: &Path,
+        cols: usize,
+        rows: usize,
+        layout: Option<&PoseLayout>,
+        start_row: usize,
+        cells: &mut CellBuffer,
+    ) -> Result<(), DecodeError> {
+        self.lookup(path, cols, rows, layout, |grid| {
+            cells.write_halfblock_rect(
+                start_row,
+                grid.min_col,
+                grid.min_row,
+                grid.box_cols,
+                grid.box_rows,
+                &grid.cells,
+            );
+        })
+    }
+
+    /// Like [`Self::prefetch_one`], but decodes nothing while every frame of the window is
+    /// already rendered for this pane and layout.
+    ///
+    /// # Errors
+    /// Returns the loader's error.
+    pub fn prefetch_one_for_layout(
+        &mut self,
+        cols: usize,
+        rows: usize,
+        layout: Option<&PoseLayout>,
+    ) -> Result<bool, DecodeError> {
+        let rendered = self
+            .frames
+            .window()
+            .iter()
+            .all(|path| self.rendered.contains(&cache_key(path, cols, rows, layout)));
+        if rendered {
+            return Ok(false);
+        }
+        self.prefetch_one()
     }
 
     /// Drop everything.

@@ -6,7 +6,10 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     rc::Rc,
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 use gc_engine::{
@@ -21,7 +24,7 @@ use gc_engine::{
 use gc_tui::{
     debug_log::{BubbleDebugLogger, CappedJsonlWriter, InputDebugLogger},
     input::TuiAction,
-    render::kitty::{DEFAULT_MAX_IMAGES, KittyRenderer},
+    render::kitty::{DEFAULT_MAX_IMAGES, KittyBox, KittyRenderOptions, KittyRenderer},
     runner::{AppSettings, ClipboardSink, ClockSource, TuiApp, TuiOutput, WakeEvent},
     signals::SignalEvent,
 };
@@ -66,6 +69,8 @@ struct Harness {
     time: Rc<Cell<f64>>,
     copied: Rc<RefCell<Vec<String>>>,
     root: PathBuf,
+    /// The image budget before the test renderer replaced the built one.
+    default_budget: usize,
 }
 
 impl Drop for Harness {
@@ -196,6 +201,7 @@ fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Er
         Box::new(Clipboard(Rc::clone(&copied))),
         settings,
     );
+    let default_budget = app.kitty_max_images();
     app.set_kitty_renderer(KittyRenderer::with_options(
         DEFAULT_MAX_IMAGES,
         |path: &Path| fs::read(path),
@@ -206,6 +212,7 @@ fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Er
         time,
         copied,
         root,
+        default_budget,
     })
 }
 
@@ -415,6 +422,37 @@ fn graphics_errors_upload_and_place_again() -> Result {
     assert!(h.sleep_for() <= 120.0);
     let settled = h.advance(120.0)?;
     assert!(settled.starts_with("\x1b[2J"), "{settled:?}");
+    Ok(())
+}
+
+#[test]
+fn default_image_budget_keeps_a_looping_clip_uploaded() -> Result {
+    let h = harness(&STILL)?;
+    assert!(h.default_budget >= 192, "{}", h.default_budget);
+    let reads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&reads);
+    let mut kitty = KittyRenderer::with_options(h.default_budget, move |_| {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Ok(vec![0; 16])
+    });
+    for pose in 0..39 {
+        kitty.preload_frame(Path::new(&format!("first/{pose}.png")), true)?;
+    }
+    let area = KittyBox {
+        row: 1,
+        col: 1,
+        cols: 40,
+        rows: 20,
+    };
+    for pass in 0..2 {
+        let before = reads.load(Ordering::SeqCst);
+        for frame in 0..120 {
+            let path = PathBuf::from(format!("idle/{frame}.png"));
+            kitty.render_frame(&path, area, KittyRenderOptions::default())?;
+        }
+        let uploads = reads.load(Ordering::SeqCst) - before;
+        assert_eq!(uploads, if pass == 0 { 120 } else { 0 });
+    }
     Ok(())
 }
 

@@ -2,7 +2,7 @@
 use gc_frames::decode::DecodedFrame;
 use gc_tui::render::{
     cell_diff::{CellBuffer, CellStyle},
-    halfblock::render_halfblock_grid,
+    halfblock::{HalfblockCell, HalfblockGrid, render_halfblock_grid},
 };
 
 fn drawn(cols: usize, rows: usize, lines: &[&str]) -> CellBuffer {
@@ -111,4 +111,61 @@ fn halfblock_grid_should_equal_its_ansi_lines() {
     let output = direct.flush_diff();
     assert!(output.contains('▀') && output.contains('▄'));
     assert_eq!(output, parsed.flush_diff());
+}
+
+#[test]
+fn halfblock_rect_should_equal_the_padded_grid() {
+    let fg = [1, 2, 3];
+    let part = [
+        HalfblockCell::Top { fg },
+        HalfblockCell::Space,
+        HalfblockCell::Bottom { fg },
+        HalfblockCell::Both { fg, bg: [4, 5, 6] },
+    ];
+    // The same 2x2 rectangle at column 3, row 1 of a 6x4 grid.
+    let mut cells = vec![HalfblockCell::Space; 24];
+    cells[9..11].copy_from_slice(&part[..2]);
+    cells[15..17].copy_from_slice(&part[2..]);
+    let grid = HalfblockGrid {
+        cols: 6,
+        rows: 4,
+        cells,
+    };
+    let mut full = CellBuffer::new(6, 5);
+    let mut rect = full.clone();
+    full.write_halfblock_grid(1, &grid);
+    rect.write_halfblock_rect(1, 3, 1, 2, 2, &part);
+    assert_eq!(full.flush_diff(), rect.flush_diff());
+
+    // Cut at the right and bottom edges.
+    let mut cut = CellBuffer::new(4, 2);
+    let _ = cut.flush_diff();
+    cut.write_halfblock_rect(0, 3, 1, 2, 2, &part);
+    assert_eq!(cut.flush_diff(), "\x1b[2;4H\x1b[0;38;2;1;2;3m▀\x1b[0m");
+    cut.write_halfblock_rect(0, 9, 9, 2, 2, &part);
+    cut.write_halfblock_rect(0, 0, 0, 0, 0, &[]);
+    assert_eq!(cut.flush_diff(), "");
+}
+
+#[test]
+fn wide_glyph_tails_should_stay_in_sync() {
+    let long = "👨‍👩‍👧‍👦";
+    let mut buffer = drawn(6, 1, &["abcdef"]);
+    for (line, diff) in [
+        ("한글ef", "\x1b[1;1H한글"),
+        ("abcdef", "\x1b[1;1Habcd"),
+        ("한글ef", "\x1b[1;1H한글"),
+    ] {
+        for expected in [diff, ""] {
+            buffer.clear_next();
+            buffer.write_ansi_line(0, line);
+            assert_eq!(buffer.flush_diff(), expected, "{line}");
+        }
+    }
+    // A grapheme too long to be stored inline.
+    let style = CellStyle::default();
+    buffer.set_cell(0, 0, long, 2, style);
+    assert_eq!(buffer.flush_diff(), format!("\x1b[1;1H{long}"));
+    buffer.set_cell(0, 0, long, 2, style);
+    assert_eq!(buffer.flush_diff(), "");
 }

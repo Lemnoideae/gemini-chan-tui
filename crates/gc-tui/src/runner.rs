@@ -79,6 +79,9 @@ pub const ANIMATION_TICK_MS: f64 = 42.0;
 pub const IDLE_CEILING_MS: f64 = 2000.0;
 /// Shortest sleep for an overdue engine deadline, so that the loop cannot spin.
 const MIN_WAIT_MS: f64 = 10.0;
+/// Smallest Kitty image budget of the application: the pinned first frames plus a whole clip
+/// must fit, or a looping clip evicts every frame just before it is shown again.
+const KITTY_RUNTIME_MIN_IMAGES: usize = 192;
 /// Bytes of undecoded input kept for the input log.
 const DEBUG_RAW_BYTES: usize = 8192;
 const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1006h";
@@ -170,7 +173,8 @@ enum Life {
 #[derive(Debug, Default)]
 struct Pane {
     graphics: String,
-    halfblock: bool,
+    /// Columns, rows and pose of the drawn halfblock frame.
+    halfblock: Option<(usize, usize, PoseLayout)>,
 }
 
 /// Construction settings of a [`TuiApp`].
@@ -281,14 +285,15 @@ impl<O: TuiOutput> TuiApp<O> {
         clipboard: Box<dyn ClipboardSink>,
         settings: AppSettings,
     ) -> Self {
-        let pinned = engine.get_first_frame_paths().into();
+        let pinned: VecDeque<_> = engine.get_first_frame_paths().into();
+        let kitty_budget = KITTY_RUNTIME_MIN_IMAGES.max(pinned.len() + 144);
         Self {
             engine,
             out,
             clock,
             clipboard,
             settings,
-            kitty: KittyRenderer::new(),
+            kitty: KittyRenderer::with_options(kitty_budget, |path| std::fs::read(path)),
             halfblock: HalfblockRenderer::new(),
             cells: CellBuffer::new(0, 0),
             size: (0, 0),
@@ -317,6 +322,12 @@ impl<O: TuiOutput> TuiApp<O> {
     /// Replace the graphics renderer, for example with one reading virtual files.
     pub fn set_kitty_renderer(&mut self, kitty: KittyRenderer) {
         self.kitty = kitty;
+    }
+
+    /// The image budget of the graphics renderer.
+    #[must_use]
+    pub const fn kitty_max_images(&self) -> usize {
+        self.kitty.max_images()
     }
 
     /// The engine.
@@ -946,7 +957,11 @@ impl<O: TuiOutput> TuiApp<O> {
             self.out.write(frame.as_bytes())?;
         }
         // A frame that fails to decode is reported when it is rendered.
-        let decoding = pane.halfblock && self.halfblock.prefetch_one().unwrap_or(false);
+        let decoding = pane.halfblock.as_ref().is_some_and(|(cols, rows, pose)| {
+            self.halfblock
+                .prefetch_one_for_layout(*cols, *rows, Some(pose))
+                .unwrap_or(false)
+        });
         let preload = self.preload(&snap, view, kitty);
         if !preload.is_empty() {
             self.out.write(preload.as_bytes())?;
@@ -1113,13 +1128,17 @@ impl<O: TuiOutput> TuiApp<O> {
                         .then_some(&*snap.pending_frame_paths);
                     self.halfblock
                         .advance_pose(&snap.frame_paths, snap.frame_index, pending);
-                    match self
-                        .halfblock
-                        .render_frame_grid(path, cols, rows, Some(&pose))
-                    {
-                        Ok(grid) => {
-                            self.cells.write_halfblock_grid(top - 1, &grid);
-                            pane.halfblock = true;
+                    let drawn = self.halfblock.write_frame_to_cells(
+                        path,
+                        cols,
+                        rows,
+                        Some(&pose),
+                        top - 1,
+                        &mut self.cells,
+                    );
+                    match drawn {
+                        Ok(()) => {
+                            pane.halfblock = Some((cols, rows, pose));
                             Vec::new()
                         }
                         Err(_) => missing(),

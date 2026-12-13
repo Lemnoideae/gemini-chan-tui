@@ -32,11 +32,71 @@ pub struct CellStyle {
     pub reverse: bool,
 }
 
+/// Longest grapheme kept inside a [`CellChar`], in bytes.
+const INLINE_BYTES: usize = 15;
+
+/// One constructor, [`From<&str>`], keeps this canonical: short text is always inline and
+/// zero-padded, so the derived equality is string equality.
+#[derive(Clone, PartialEq, Eq)]
+enum Repr {
+    Inline { len: u8, bytes: [u8; INLINE_BYTES] },
+    Heap(Box<str>),
+}
+
+/// The grapheme of a cell, allocating only when longer than 15 bytes.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CellChar(Repr);
+
+impl CellChar {
+    /// The grapheme.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        match &self.0 {
+            Repr::Inline { len, bytes } => bytes
+                .get(..usize::from(*len))
+                .and_then(|text| std::str::from_utf8(text).ok())
+                .unwrap_or_default(),
+            Repr::Heap(text) => text,
+        }
+    }
+}
+
+impl From<&str> for CellChar {
+    fn from(text: &str) -> Self {
+        let mut bytes = [0; INLINE_BYTES];
+        match (u8::try_from(text.len()), bytes.get_mut(..text.len())) {
+            (Ok(len), Some(head)) => {
+                head.copy_from_slice(text.as_bytes());
+                Self(Repr::Inline { len, bytes })
+            }
+            _ => Self(Repr::Heap(text.into())),
+        }
+    }
+}
+
+impl Default for CellChar {
+    fn default() -> Self {
+        Self::from(" ")
+    }
+}
+
+impl PartialEq<str> for CellChar {
+    fn eq(&self, other: &str) -> bool {
+        self.as_str() == other
+    }
+}
+
+impl std::fmt::Debug for CellChar {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.as_str().fmt(f)
+    }
+}
+
 /// One column. The second column of a wide glyph has `width == 0` and empty `ch`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Cell {
     /// Grapheme.
-    pub ch: String,
+    pub ch: CellChar,
     /// Columns covered.
     pub width: u8,
     /// Attributes.
@@ -46,7 +106,7 @@ pub struct Cell {
 impl Default for Cell {
     fn default() -> Self {
         Self {
-            ch: " ".to_owned(),
+            ch: CellChar::default(),
             width: 1,
             style: CellStyle::default(),
         }
@@ -68,6 +128,23 @@ fn blank(cell: &mut Cell) {
     *cell = Cell {
         style,
         ..Cell::default()
+    };
+}
+
+/// Draw a half-block cell over a blank one.
+fn put_half(cell: &mut Cell, half: HalfblockCell) {
+    let rgb = |[r, g, b]: [u8; 3]| CellColor::Rgb(r, g, b);
+    let (ch, fg, bg) = match half {
+        HalfblockCell::Space => return,
+        HalfblockCell::Top { fg } => ("▀", rgb(fg), CellColor::Default),
+        HalfblockCell::Bottom { fg } => ("▄", rgb(fg), CellColor::Default),
+        HalfblockCell::Both { fg, bg } => ("▀", rgb(fg), rgb(bg)),
+    };
+    cell.ch = ch.into();
+    cell.style = CellStyle {
+        fg,
+        bg,
+        ..CellStyle::default()
     };
 }
 
@@ -211,13 +288,13 @@ impl CellBuffer {
         }
         let text = if width == 2 && !wide { " " } else { ch };
         cells[col] = Cell {
-            ch: text.to_owned(),
+            ch: text.into(),
             width: if wide { 2 } else { 1 },
             style,
         };
         if wide {
             cells[col + 1] = Cell {
-                ch: String::new(),
+                ch: "".into(),
                 width: 0,
                 style,
             };
@@ -257,25 +334,42 @@ impl CellBuffer {
 
     /// Put half-block cells starting at `start_row`, replacing those rows.
     pub fn write_halfblock_grid(&mut self, start_row: usize, grid: &HalfblockGrid) {
-        let rgb = |[r, g, b]: [u8; 3]| CellColor::Rgb(r, g, b);
         for row in 0..grid.rows {
             let Some(cells) = self.row_mut(start_row + row) else {
                 return;
             };
             cells.fill(Cell::default());
             for (col, cell) in cells.iter_mut().enumerate().take(grid.cols) {
-                let (ch, fg, bg) = match grid.cells.get(row * grid.cols + col) {
-                    None | Some(HalfblockCell::Space) => continue,
-                    Some(&HalfblockCell::Top { fg }) => ("▀", rgb(fg), CellColor::Default),
-                    Some(&HalfblockCell::Bottom { fg }) => ("▄", rgb(fg), CellColor::Default),
-                    Some(&HalfblockCell::Both { fg, bg }) => ("▀", rgb(fg), rgb(bg)),
-                };
-                ch.clone_into(&mut cell.ch);
-                cell.style = CellStyle {
-                    fg,
-                    bg,
-                    ..CellStyle::default()
-                };
+                if let Some(&half) = grid.cells.get(row * grid.cols + col) {
+                    put_half(cell, half);
+                }
+            }
+        }
+    }
+
+    /// Put a `box_cols` x `box_rows` rectangle of row-major half-block cells at
+    /// (`start_row + min_row`, `min_col`).
+    ///
+    /// Spaces and everything outside the rectangle are left alone, so the caller must have
+    /// blanked the area with [`Self::clear_next`].
+    pub fn write_halfblock_rect(
+        &mut self,
+        start_row: usize,
+        min_col: usize,
+        min_row: usize,
+        box_cols: usize,
+        box_rows: usize,
+        grid_cells: &[HalfblockCell],
+    ) {
+        if box_cols == 0 {
+            return;
+        }
+        for (row, halves) in grid_cells.chunks(box_cols).take(box_rows).enumerate() {
+            let Some(cells) = self.row_mut(start_row + min_row + row) else {
+                return;
+            };
+            for (cell, &half) in cells.iter_mut().skip(min_col).zip(halves) {
+                put_half(cell, half);
             }
         }
     }
@@ -288,8 +382,13 @@ impl CellBuffer {
         }
         let mut cursor = None;
         let mut active = CellStyle::default();
-        for (index, cell) in self.next.iter().enumerate() {
-            if cell.width == 0 || (!self.dirty_all && self.prev[index] == *cell) {
+        for (index, (cell, shown)) in self.next.iter().zip(&mut self.prev).enumerate() {
+            let changed = shown != cell;
+            // Trailing columns of wide glyphs are synced too, though they draw nothing.
+            if changed {
+                shown.clone_from(cell);
+            }
+            if cell.width == 0 || !(self.dirty_all || changed) {
                 continue;
             }
             let (row, col) = (index / self.cols, index % self.cols);
@@ -300,13 +399,12 @@ impl CellBuffer {
                 push_style(&mut out, cell.style);
                 active = cell.style;
             }
-            out.push_str(&cell.ch);
+            out.push_str(cell.ch.as_str());
             cursor = Some((row, col + usize::from(cell.width)));
         }
         if active != CellStyle::default() {
             out.push_str("\x1b[0m");
         }
-        self.prev.clone_from(&self.next);
         self.dirty_all = false;
         out
     }

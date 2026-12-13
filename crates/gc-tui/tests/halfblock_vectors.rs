@@ -12,12 +12,14 @@ use std::{
 use common::{int, list};
 use gc_frames::decode::{DecodeError, DecodedFrame};
 use gc_tui::render::{
+    cell_diff::CellBuffer,
     halfblock::{
         DEFAULT_CACHE_BYTES, HalfblockRenderer, PREFETCH_WINDOW, render_halfblock,
         render_halfblock_grid,
     },
     kitty::PoseLayout,
 };
+use gc_tui::sprite_geometry::{ScaleMode, SpriteAlign, SpriteAnchor};
 use serde_json::{Value, json};
 
 #[test]
@@ -155,5 +157,116 @@ fn grid_lines_should_equal_the_line_renderer() -> anyhow::Result<()> {
     );
     renderer.clear_cache();
     assert_eq!(renderer.cached_bytes(), 0);
+    Ok(())
+}
+
+/// A frame with distinct colors and transparent holes.
+fn textured() -> DecodedFrame {
+    let (width, height) = (39_u32, 25_u32);
+    let rgba = (0..height)
+        .flat_map(|y| (0..width).map(move |x| (x, y)))
+        .flat_map(|(x, y)| {
+            let channel = |v: u32| u8::try_from(v % 256).unwrap_or_default();
+            let alpha = if (x / 5 + y / 3) % 4 == 0 { 0 } else { 255 };
+            [channel(x * 6), channel(y * 9), channel(x + y), alpha]
+        })
+        .collect();
+    DecodedFrame {
+        width,
+        height,
+        rgba,
+    }
+}
+
+#[test]
+fn cells_written_from_the_cache_should_equal_the_full_grid() -> anyhow::Result<()> {
+    let anchored = |row: f64, col: f64, scale| PoseLayout {
+        scale,
+        anchor: Some(SpriteAnchor { row, col }),
+        ..PoseLayout::default()
+    };
+    let right = PoseLayout {
+        align: SpriteAlign::Right,
+        ..PoseLayout::default()
+    };
+    let clipped = PoseLayout {
+        clip_right_ratio: 0.3,
+        ..right
+    };
+    let scaled = |scale| PoseLayout {
+        scale,
+        ..PoseLayout::default()
+    };
+    let layouts = [
+        None,
+        Some(PoseLayout::default()),
+        Some(right),
+        Some(clipped),
+        Some(scaled(ScaleMode::X4)),
+        Some(scaled(ScaleMode::Auto)),
+        Some(scaled(ScaleMode::X6)),
+        Some(anchored(-5.0, -9.0, ScaleMode::X4)),
+        Some(anchored(40.0, 90.0, ScaleMode::X4)),
+        Some(anchored(-100.0, -100.0, ScaleMode::X2)),
+        Some(anchored(100.0, 200.0, ScaleMode::Auto)),
+    ];
+    let mut renderer = HalfblockRenderer::with_budget_and_loader(1 << 22, |_| Ok(textured()));
+    let path = PathBuf::from("a.png");
+    for (cols, rows) in [(60, 20), (7, 3), (1, 1)] {
+        for layout in &layouts {
+            let grid = render_halfblock_grid(&textured(), cols, rows, layout.as_ref());
+            let mut full = CellBuffer::new(cols + 2, rows + 2);
+            let mut rect = full.clone();
+            full.write_halfblock_grid(1, &grid);
+            renderer.write_frame_to_cells(&path, cols, rows, layout.as_ref(), 1, &mut rect)?;
+            assert_eq!(
+                full.flush_diff(),
+                rect.flush_diff(),
+                "{cols}x{rows} {layout:?}"
+            );
+            assert_eq!(
+                renderer.render_frame_grid(&path, cols, rows, layout.as_ref())?,
+                grid
+            );
+            assert_eq!(
+                renderer.render_frame(&path, cols, rows, layout.as_ref())?,
+                grid.to_ansi_lines()
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn a_looping_clip_should_decode_nothing_on_its_second_pass() -> anyhow::Result<()> {
+    let loads = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&loads);
+    let mut renderer = HalfblockRenderer::with_budget_and_loader(DEFAULT_CACHE_BYTES, move |_| {
+        counted.fetch_add(1, Ordering::SeqCst);
+        Ok(DecodedFrame {
+            width: 392,
+            height: 252,
+            rgba: vec![200; 392 * 252 * 4],
+        })
+    });
+    let layout = PoseLayout {
+        scale: ScaleMode::X4,
+        ..PoseLayout::default()
+    };
+    let current = clip(0, 120);
+    let mut cells = CellBuffer::new(200, 56);
+    for pass in 0..2 {
+        let before = loads.load(Ordering::SeqCst);
+        for (position, path) in current.iter().enumerate() {
+            renderer.advance_pose(&current, position, None);
+            cells.clear_next();
+            renderer.write_frame_to_cells(path, 200, 56, Some(&layout), 0, &mut cells)?;
+            renderer.prefetch_one_for_layout(200, 56, Some(&layout))?;
+            assert!(renderer.cached_bytes() <= DEFAULT_CACHE_BYTES);
+            assert!(renderer.prefetch_window_len() <= PREFETCH_WINDOW);
+        }
+        let decoded = loads.load(Ordering::SeqCst) - before;
+        assert_eq!(decoded == 0, pass == 1, "pass {pass}: {decoded} decodes");
+    }
     Ok(())
 }
