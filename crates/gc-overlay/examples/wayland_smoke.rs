@@ -5,6 +5,11 @@
 //! Uses the installed plugin assets with a temporary runtime directory, so saved
 //! overlay settings are never modified. A fixed script cycles poses, skins, ring
 //! modes, the layer and character visibility, then stays idle. Commit counts and RSS go to stderr.
+//!
+//! The windows react to the pointer. `--menu-demo` replaces the script with a
+//! programmatic walk through the context menu, and `--menu-mode
+//! <catcher|focus-grab>` selects how menus are dismissed. `--interactive` runs
+//! without any script, for manual pointer checks.
 
 use std::{
     error::Error,
@@ -28,13 +33,19 @@ use gc_engine::{
     sources::PresenceSource,
 };
 use gc_overlay::{
+    cli::MenuMode,
     controller::{Command, Controller},
+    geometry::ring_visible_rect,
     hud::HudRenderer,
+    input::{Button, ButtonPress, Cursor, DragContext, Effect, Input, Target, hover_cursor},
+    menu::build_menu_spec,
     rings::{RingDrawKey, RingKind, RingRenderer},
     shadow,
     sprite::Sprite,
     surfaces::{LayoutOptions, SurfaceLayout, Window, layout},
-    wayland::{CommitCounts, LayerWindow, SpriteFrame, SpriteSurfaces, WaylandClient},
+    wayland::{
+        CommitCounts, LayerWindow, PointerKind, SpriteFrame, SpriteSurfaces, UiEvent, WaylandClient,
+    },
 };
 use serde_json::{Value, json};
 
@@ -108,6 +119,12 @@ struct Ring {
     card_open: bool,
 }
 
+/// Work waiting for the next loop iteration.
+struct Due {
+    tick: bool,
+    redraw: bool,
+}
+
 struct App {
     client: WaylandClient,
     controller: Controller<Mulberry32>,
@@ -120,7 +137,12 @@ struct App {
     frame_generation: u64,
     revealed: bool,
     step: usize,
-    tick_due: bool,
+    input: Input,
+    drag_margins: [Option<(i32, i32)>; 3],
+    menu_mode: MenuMode,
+    demo_step: usize,
+    quit: bool,
+    due: Due,
     error: Option<String>,
 }
 
@@ -147,6 +169,7 @@ impl App {
             rings_revealed: self.revealed,
             context_card: self.rings[0].card_open,
             quota_card: self.rings[1].card_open,
+            drag_margins: self.drag_margins,
         };
         Ok((
             layout(snapshot, options).ok_or("invalid surface layout")?,
@@ -234,6 +257,196 @@ impl App {
                 .ok_or("ring allocation failed")?;
             self.client
                 .present(&mut ring.window, geometry, pixmap, ring.generation)?;
+        }
+        Ok(())
+    }
+
+    fn window(&self, target: Target) -> &LayerWindow {
+        match target {
+            Target::Character => &self.character,
+            Target::Context => &self.rings[0].window,
+            Target::Quota => &self.rings[1].window,
+        }
+    }
+
+    fn target_of<T: PartialEq>(&self, id: &T, of: impl Fn(&LayerWindow) -> T) -> Option<Target> {
+        [Target::Character, Target::Context, Target::Quota]
+            .into_iter()
+            .find(|target| of(self.window(*target)) == *id)
+    }
+
+    fn config(&self) -> Value {
+        self.controller
+            .snapshot()
+            .map_or(Value::Null, |snapshot| snapshot["overlayConfig"].clone())
+    }
+
+    fn drag_context(&self, target: Target, config: &Value) -> DragContext {
+        let window = self.window(target);
+        let geometry = window.geometry();
+        let visible_rect = geometry.input.first().map_or((0, 0, 0, 0), |ring| {
+            ring_visible_rect(*ring, geometry.input.get(1).copied())
+        });
+        DragContext {
+            anchor: config["anchor"]
+                .as_str()
+                .unwrap_or("bottom-right")
+                .to_owned(),
+            margins: geometry.margins,
+            size: geometry.size,
+            output: self.client.window_output_size(window),
+            visible_rect,
+        }
+    }
+
+    fn open_menu(&mut self, target: Target, at: (i32, i32), serial: Option<u32>) -> Result<()> {
+        let items = build_menu_spec(self.controller.snapshot().ok_or("missing snapshot")?);
+        let window = match target {
+            Target::Character => &self.character,
+            Target::Context => &self.rings[0].window,
+            Target::Quota => &self.rings[1].window,
+        };
+        self.client
+            .open_menu(window, items, at, serial, self.menu_mode)
+    }
+
+    /// Run a bridge command from input or the menu; failures are reported, not fatal.
+    fn bridge(&mut self, value: &Value) {
+        let Some(command) = Command::from_json(value) else {
+            eprintln!("ignored command: {value}");
+            return;
+        };
+        eprintln!("command: {value}");
+        self.quit |= command == Command::Quit;
+        if let Err(error) = self.command(command) {
+            eprintln!("command failed: {error}");
+        }
+    }
+
+    fn apply(&mut self, effects: Vec<Effect>) -> Result<()> {
+        for effect in effects {
+            self.due.redraw = true;
+            match effect {
+                Effect::DismissMenus => self.client.close_menu(),
+                Effect::Command(value) => self.bridge(&value),
+                Effect::ToggleRingReveal => self.revealed = !self.revealed,
+                Effect::ToggleCard(target) => {
+                    if let Some(ring) = target.index().checked_sub(1) {
+                        self.rings[ring].card_open = !self.rings[ring].card_open;
+                    }
+                }
+                Effect::OpenMenu { target, at, serial } => {
+                    self.open_menu(target, at, Some(serial))?;
+                }
+                Effect::Move { target, margins } => {
+                    self.drag_margins[target.index()] = Some(margins);
+                    self.client.request_frame(self.window(target));
+                    // One commit per frame: present before reading more motion.
+                    self.render()?;
+                }
+                Effect::DragFinished(target) => self.drag_margins[target.index()] = None,
+            }
+        }
+        Ok(())
+    }
+
+    fn pointer(&mut self, target: Target, at: (f64, f64), kind: PointerKind) -> Result<()> {
+        let config = self.config();
+        let (surfaces, _) = self.layout_for(self.window(target))?;
+        let hits = surfaces.hits;
+        let effects = match kind {
+            PointerKind::Press { button, serial } => match Button::from_code(button) {
+                Some(button) => {
+                    let context = self.drag_context(target, &config);
+                    let menu_open = self.client.menu_is_open();
+                    let press = ButtonPress {
+                        target,
+                        button,
+                        at,
+                        serial,
+                        hits,
+                        context,
+                    };
+                    self.input.press(press, &config, menu_open)
+                }
+                None => Vec::new(),
+            },
+            PointerKind::Release { button } if Button::from_code(button) == Some(Button::Left) => {
+                self.input.release(&config)
+            }
+            PointerKind::Enter | PointerKind::Motion => self.input.motion(at, Instant::now()),
+            PointerKind::Scroll { value120, distance } => self
+                .input
+                .scroll(target, at, &hits, value120, distance, &config),
+            PointerKind::Release { .. } | PointerKind::Leave => Vec::new(),
+        };
+        self.apply(effects)?;
+        self.client.set_cursor(if self.input.is_dragging() {
+            Cursor::Grabbing
+        } else {
+            hover_cursor(target, &hits, at)
+        });
+        Ok(())
+    }
+
+    fn events(&mut self) -> Result<()> {
+        for event in self.client.take_events() {
+            match event {
+                UiEvent::Pointer { window, at, kind } => {
+                    if let Some(target) = self.target_of(&window, LayerWindow::id) {
+                        self.pointer(target, at, kind)?;
+                    }
+                }
+                UiEvent::Frame(_) => {
+                    let effects = self.input.frame_done(Instant::now());
+                    self.apply(effects)?;
+                }
+                UiEvent::Menu(value) => {
+                    self.bridge(&value);
+                    self.due.redraw = true;
+                }
+            }
+        }
+        let effects = self.input.frame_timeout(Instant::now());
+        self.apply(effects)?;
+        if let Some(error) = self.client.take_menu_error() {
+            return Err(format!("menu: {error}").into());
+        }
+        Ok(())
+    }
+
+    /// Programmatic walk through the context menu, one level per step.
+    fn demo(&mut self, elapsed: f64) -> Result<()> {
+        const TIMES: [f64; 9] = [2.0, 3.0, 3.5, 5.5, 8.0, 8.5, 9.0, 9.5, 11.0];
+        while TIMES.get(self.demo_step).is_some_and(|at| elapsed >= *at) {
+            let step = self.demo_step;
+            self.demo_step += 1;
+            let (label, ok) = match step {
+                0 => {
+                    self.open_menu(Target::Character, (142, 196), None)?;
+                    ("open character menu", true)
+                }
+                1 => ("hover poses", self.client.menu_hover(0, "poses")),
+                2 => (
+                    "hover work poses",
+                    self.client.menu_hover(1, "poseGroup.work"),
+                ),
+                3 => ("hover language", self.client.menu_hover(0, "language")),
+                4 | 8 => {
+                    self.client.close_menu();
+                    ("close menu", true)
+                }
+                5 => {
+                    self.open_menu(Target::Quota, (46, 46), None)?;
+                    ("open quota menu", true)
+                }
+                6 => ("hover widgets", self.client.menu_hover(0, "widgets")),
+                _ => ("hover ctx", self.client.menu_hover(1, "ctx")),
+            };
+            eprintln!("t={elapsed:5.2} demo: {label}");
+            if !ok {
+                return Err(format!("demo step '{label}' found no drawn entry").into());
+            }
         }
         Ok(())
     }
@@ -391,13 +604,96 @@ fn total(counts: CommitCounts) -> u64 {
     counts.character + counts.sprite + counts.shadow + counts.context + counts.quota
 }
 
-fn seconds_argument() -> Result<u64> {
-    let mut args = std::env::args().skip(1);
-    match args.next().as_deref() {
-        None => Ok(30),
-        Some("--seconds") => Ok(args.next().ok_or("--seconds needs a value")?.parse()?),
-        Some(other) => Err(format!("unknown argument: {other}").into()),
+/// Once-a-second commit and memory report.
+#[derive(Default)]
+struct Report {
+    reported: u32,
+    previous: CommitCounts,
+    idle_from: f64,
+    /// Commits and seconds after the last scripted change.
+    idle: (u64, u32),
+    unmapped: Vec<&'static str>,
+}
+
+impl Report {
+    fn update(&mut self, app: &App, elapsed: Duration) -> Result<()> {
+        if elapsed < Duration::from_secs(u64::from(self.reported) + 1) {
+            return Ok(());
+        }
+        self.reported += 1;
+        let now = app.client.commit_counts();
+        let previous = self.previous;
+        let delta = CommitCounts {
+            character: now.character - previous.character,
+            sprite: now.sprite - previous.sprite,
+            shadow: now.shadow - previous.shadow,
+            context: now.context - previous.context,
+            quota: now.quota - previous.quota,
+        };
+        self.previous = now;
+        eprintln!(
+            "t={:5.2} commits/s total={} character={} sprite={} shadow={} ctx={} quota={} rss_mib={:.1}",
+            elapsed.as_secs_f64(),
+            total(delta),
+            delta.character,
+            delta.sprite,
+            delta.shadow,
+            delta.context,
+            delta.quota,
+            rss_mib()?
+        );
+        if f64::from(self.reported) > self.idle_from {
+            self.idle.0 += total(delta);
+            self.idle.1 += 1;
+        }
+        // A configure may be in flight once, never for two reports in a row.
+        let missing = app.unmapped()?;
+        if let Some(name) = missing.iter().find(|name| self.unmapped.contains(*name)) {
+            return Err(format!("{name} window was never configured").into());
+        }
+        self.unmapped = missing;
+        if self.reported == 2 {
+            eprintln!("{}", app.describe_windows());
+        }
+        Ok(())
     }
+}
+
+struct Arguments {
+    seconds: u64,
+    demo: bool,
+    interactive: bool,
+    menu_mode: MenuMode,
+}
+
+fn arguments() -> Result<Arguments> {
+    let mut args = std::env::args().skip(1);
+    let mut seconds = None;
+    let mut demo = false;
+    let mut interactive = false;
+    let mut menu_mode = MenuMode::default();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--seconds" => {
+                seconds = Some(args.next().ok_or("--seconds needs a value")?.parse()?);
+            }
+            "--menu-demo" => demo = true,
+            "--interactive" => interactive = true,
+            "--menu-mode" => {
+                menu_mode = args
+                    .next()
+                    .and_then(|value| MenuMode::parse(&value))
+                    .ok_or("--menu-mode needs catcher or focus-grab")?;
+            }
+            other => return Err(format!("unknown argument: {other}").into()),
+        }
+    }
+    Ok(Arguments {
+        seconds: seconds.unwrap_or(if demo { 14 } else { 30 }),
+        demo,
+        interactive,
+        menu_mode,
+    })
 }
 
 fn open(runtime: &std::path::Path) -> Result<App> {
@@ -411,6 +707,7 @@ fn open(runtime: &std::path::Path) -> Result<App> {
         client.first_output_size()
     );
     let snapshot = controller.snapshot().ok_or("missing snapshot")?;
+    client.set_preferred_output(snapshot["overlayConfig"]["monitor"].as_str());
     let initial = layout(
         snapshot,
         LayoutOptions {
@@ -446,19 +743,33 @@ fn open(runtime: &std::path::Path) -> Result<App> {
         frame_generation: 0,
         revealed: false,
         step: 0,
-        tick_due: true,
+        input: Input::default(),
+        drag_margins: [None; 3],
+        menu_mode: MenuMode::default(),
+        demo_step: 0,
+        quit: false,
+        due: Due {
+            tick: true,
+            redraw: false,
+        },
         error: None,
     })
 }
 
 fn main() -> Result<()> {
-    let seconds = seconds_argument()?;
+    let Arguments {
+        seconds,
+        demo,
+        interactive,
+        menu_mode,
+    } = arguments()?;
     let interrupted = Arc::new(AtomicBool::new(false));
     for signal in [signal_hook::consts::SIGINT, signal_hook::consts::SIGTERM] {
         signal_hook::flag::register(signal, Arc::clone(&interrupted))?;
     }
     let runtime = tempfile::tempdir()?;
     let mut app = open(runtime.path())?;
+    app.menu_mode = menu_mode;
 
     let mut event_loop: EventLoop<App> = EventLoop::try_new()?;
     let handle = event_loop.handle();
@@ -472,76 +783,49 @@ fn main() -> Result<()> {
         },
     )?;
     handle.insert_source(Timer::immediate(), |_, (), app: &mut App| {
-        app.tick_due = true;
+        app.due.tick = true;
         TimeoutAction::ToDuration(TICK)
     })?;
 
     let start = Instant::now();
     let end = Duration::from_secs(seconds);
-    let mut reported = 0_u32;
-    let mut previous = CommitCounts::default();
-    let mut idle = (0_u64, 0_u32);
-    let mut unmapped = Vec::new();
-    while start.elapsed() < end && !interrupted.load(Ordering::Relaxed) {
+    let mut report = Report {
+        idle_from: if demo { 12.0 } else { IDLE_FROM + 1.0 },
+        ..Report::default()
+    };
+    while start.elapsed() < end && !app.quit && !interrupted.load(Ordering::Relaxed) {
         app.client.dispatch_pending()?;
         app.client.flush()?;
-        event_loop.dispatch(TICK, &mut app)?;
+        let timeout = app.input.frame_deadline().map_or(TICK, |deadline| {
+            deadline.saturating_duration_since(Instant::now()).min(TICK)
+        });
+        event_loop.dispatch(timeout, &mut app)?;
         if let Some(error) = app.error.take() {
             return Err(error.into());
         }
-        let changed = app.client.take_layout_change();
-        if app.tick_due {
-            app.tick_due = false;
-            app.script(start.elapsed().as_secs_f64())?;
+        app.events()?;
+        let changed = app.client.take_layout_change() | std::mem::take(&mut app.due.redraw);
+        if app.due.tick {
+            app.due.tick = false;
+            let elapsed = start.elapsed().as_secs_f64();
+            if demo {
+                app.demo(elapsed)?;
+            } else if !interactive {
+                app.script(elapsed)?;
+            }
             app.controller.tick(now_ms())?;
             app.render()?;
         } else if changed {
             app.render()?;
         }
-        let elapsed = start.elapsed();
-        if elapsed >= Duration::from_secs(u64::from(reported) + 1) {
-            reported += 1;
-            let now = app.client.commit_counts();
-            let delta = CommitCounts {
-                character: now.character - previous.character,
-                sprite: now.sprite - previous.sprite,
-                shadow: now.shadow - previous.shadow,
-                context: now.context - previous.context,
-                quota: now.quota - previous.quota,
-            };
-            previous = now;
-            eprintln!(
-                "t={:5.2} commits/s total={} character={} sprite={} shadow={} ctx={} quota={} rss_mib={:.1}",
-                elapsed.as_secs_f64(),
-                total(delta),
-                delta.character,
-                delta.sprite,
-                delta.shadow,
-                delta.context,
-                delta.quota,
-                rss_mib()?
-            );
-            if f64::from(reported) > IDLE_FROM + 1.0 {
-                idle.0 += total(delta);
-                idle.1 += 1;
-            }
-            // A configure may be in flight once, never for two reports in a row.
-            let missing = app.unmapped()?;
-            if let Some(name) = missing.iter().find(|name| unmapped.contains(*name)) {
-                return Err(format!("{name} window was never configured").into());
-            }
-            unmapped = missing;
-            if reported == 2 {
-                eprintln!("{}", app.describe_windows());
-            }
-        }
+        report.update(&app, start.elapsed())?;
     }
     eprintln!("{}", app.describe_windows());
-    if idle.1 > 0 {
+    if report.idle.1 > 0 {
         eprintln!(
             "idle commits: {} over {} s; final rss_mib={:.1}",
-            idle.0,
-            idle.1,
+            report.idle.0,
+            report.idle.1,
             rss_mib()?
         );
     }

@@ -157,6 +157,8 @@ fn scale_and_outputs_are_tracked_per_surface() {
     assert_eq!(tracking.output_size(&10, [1, 2], sizes), Some((1920, 1080)));
     assert!(tracking.enter(&10, 2));
     assert!(!tracking.enter(&10, 2));
+    assert_eq!(tracking.entered(&10), [2]);
+    assert_eq!(tracking.entered(&11), [] as [u8; 0]);
     assert_eq!(tracking.output_size(&10, [1, 2], sizes), Some((1707, 1067)));
     assert_eq!(tracking.output_size(&11, [1, 2], sizes), Some((1920, 1080)));
     assert!(tracking.enter(&11, 2));
@@ -168,4 +170,21 @@ fn scale_and_outputs_are_tracked_per_surface() {
     assert_eq!(tracking.scale120(&10), DEFAULT_SCALE120);
     assert!(!tracking.set_scale(&10, 150));
     assert!(!tracking.enter(&10, 1));
+}
+
+#[test]
+fn drag_margins_override_a_window_and_rings_follow_the_character()
+-> Result<(), Box<dyn std::error::Error>> {
+    let snap = snapshot();
+    let still = layout(&snap, options()).ok_or("still")?;
+    let mut opts = options();
+    opts.drag_margins[0] = Some((124, 24));
+    let moved = layout(&snap, opts).ok_or("moved")?;
+    assert_eq!(moved.character.margins, (124, 24));
+    assert_eq!(moved.context.margins.0, still.context.margins.0 + 100);
+    opts.drag_margins[2] = Some((5, 6));
+    let moved = layout(&snap, opts).ok_or("moved")?;
+    assert_eq!(moved.quota.margins, (5, 6));
+    assert_eq!(moved.hits.regions(), moved.character.input);
+    Ok(())
 }

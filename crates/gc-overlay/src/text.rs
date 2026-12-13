@@ -40,6 +40,16 @@ pub struct TextLayout {
     pub missing: usize,
 }
 
+impl TextLayout {
+    /// Widest visual line in device pixels.
+    #[must_use]
+    pub fn width(&self) -> f32 {
+        self.buffer
+            .layout_runs()
+            .fold(0.0, |widest, run| run.line_w.max(widest))
+    }
+}
+
 /// A shared font database and raster cache. Startup loads only the system sans family.
 pub struct TextRenderer {
     fonts: FontSystem,

@@ -3,7 +3,7 @@
 use serde_json::{Map, Value, json};
 
 /// Text displayed by the legacy overlay launcher.
-pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
+pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --menu-mode <catcher|focus-grab>  Context menu dismissal (default: catcher)\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
 
 /// Remote operation requested by the caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +31,28 @@ impl Remote {
     }
 }
 
+/// How the context menu detects outside clicks.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum MenuMode {
+    /// A transparent full-screen surface under the popups (safe on COSMIC).
+    #[default]
+    Catcher,
+    /// `xdg_popup.grab` plus keyboard focus tracking.
+    FocusGrab,
+}
+
+impl MenuMode {
+    /// Parse a `--menu-mode` value.
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "catcher" => Some(Self::Catcher),
+            "focus-grab" => Some(Self::FocusGrab),
+            _ => None,
+        }
+    }
+}
+
 /// Parsed command line.
 #[derive(Debug, Default)]
 pub struct Options {
@@ -42,6 +64,8 @@ pub struct Options {
     pub overrides: Map<String, Value>,
     /// Session-only skin selection.
     pub skin: Option<String>,
+    /// Context-menu dismissal strategy.
+    pub menu_mode: MenuMode,
 }
 
 /// Parse arguments with an injectable discovered-skin predicate.
@@ -109,6 +133,7 @@ pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Opti
             "--skin",
             "--ctx-ring",
             "--quota-ring",
+            "--menu-mode",
         ]
         .contains(&arg)
             || i + 1 >= args.len()
@@ -182,6 +207,10 @@ pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Opti
                 result.overrides.insert(mode.into(), json!(v));
                 result.overrides.insert(show.into(), json!(v != "hidden"));
             }
+            "--menu-mode" => {
+                result.menu_mode =
+                    MenuMode::parse(v).ok_or_else(|| format!("Invalid option: {arg}"))?;
+            }
             "--skin" => {
                 let mut chars = v.bytes();
                 let valid = v.len() <= 40
@@ -212,5 +241,24 @@ pub fn error_exit_code(message: &str) -> i32 {
         2
     } else {
         1
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MenuMode, parse};
+
+    fn run(args: &[&str]) -> Result<MenuMode, String> {
+        let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+        parse(&args, |_| false).map(|options| options.menu_mode)
+    }
+
+    #[test]
+    fn menu_mode_defaults_to_catcher_and_rejects_unknown_values() {
+        assert_eq!(run(&[]), Ok(MenuMode::Catcher));
+        assert_eq!(run(&["--menu-mode", "focus-grab"]), Ok(MenuMode::FocusGrab));
+        assert_eq!(run(&["--menu-mode", "catcher"]), Ok(MenuMode::Catcher));
+        assert!(run(&["--menu-mode", "grab"]).is_err());
+        assert!(run(&["--menu-mode"]).is_err());
     }
 }

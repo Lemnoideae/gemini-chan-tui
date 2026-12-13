@@ -69,11 +69,35 @@ pub struct SpritePlacement {
     pub shadow: Option<Rect>,
 }
 
+/// Named interactive rectangles of the character window.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Hits {
+    /// Visible sprite.
+    pub sprite: Option<Rect>,
+    /// Speech bubble including its tail.
+    pub bubble: Option<Rect>,
+    /// Toy label.
+    pub toy: Option<Rect>,
+}
+
+impl Hits {
+    /// The rectangles that form the input region.
+    #[must_use]
+    pub fn regions(&self) -> Vec<Rect> {
+        [self.sprite, self.bubble, self.toy]
+            .into_iter()
+            .flatten()
+            .collect()
+    }
+}
+
 /// Geometry for all three independently mapped windows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SurfaceLayout {
     /// HUD layer surface.
     pub character: Window,
+    /// Named character hit boxes.
+    pub hits: Hits,
     /// Context ring layer surface.
     pub context: Window,
     /// Quota ring layer surface.
@@ -101,6 +125,8 @@ pub struct LayoutOptions {
     pub context_card: bool,
     /// Whether the quota card is open.
     pub quota_card: bool,
+    /// Live margins of a dragged window, ordered character, context, quota.
+    pub drag_margins: [Option<(i32, i32)>; 3],
 }
 
 impl Default for LayoutOptions {
@@ -112,6 +138,7 @@ impl Default for LayoutOptions {
             rings_revealed: false,
             context_card: false,
             quota_card: false,
+            drag_margins: [None; 3],
         }
     }
 }
@@ -207,7 +234,8 @@ pub fn layout(snapshot: &Value, options: LayoutOptions) -> Option<SurfaceLayout>
         (width, height),
         options.output,
     );
-    let margins = (rounded(margins.0), rounded(margins.1));
+    let margins =
+        options.drag_margins[0].unwrap_or_else(|| (rounded(margins.0), rounded(margins.1)));
     let (docked, edge) = geometry::right_edge_metrics(
         margins.0,
         anchor_str,
@@ -228,7 +256,8 @@ pub fn layout(snapshot: &Value, options: LayoutOptions) -> Option<SurfaceLayout>
                 .is_some_and(|p| !p.is_empty())
         })
         .map(|frame| sprite_placement(frame, size, width, pose, cfg, docked, edge));
-    let input = character_input(snapshot, (width, size), sprite, visible);
+    let hits = character_hits(snapshot, (width, size), sprite, visible);
+    let input = hits.regions();
     let character = Window {
         namespace: "gemini-chan-overlay",
         size: (width, height),
@@ -259,6 +288,7 @@ pub fn layout(snapshot: &Value, options: LayoutOptions) -> Option<SurfaceLayout>
     )?;
     Some(SurfaceLayout {
         character,
+        hits,
         context,
         quota,
         sprite,
@@ -267,35 +297,33 @@ pub fn layout(snapshot: &Value, options: LayoutOptions) -> Option<SurfaceLayout>
     })
 }
 
-fn character_input(
+fn character_hits(
     snapshot: &Value,
     dimensions: (i32, i32),
     sprite: Option<SpritePlacement>,
     visible: bool,
-) -> Vec<Rect> {
-    let mut input = Vec::new();
+) -> Hits {
+    let mut hits = Hits::default();
     if !visible {
-        return input;
+        return hits;
     }
     let (width, size) = dimensions;
-    if let Some(sprite) = sprite {
-        input.push(sprite.visible);
-    }
+    hits.sprite = sprite.map(|sprite| sprite.visible);
     if boolean(&snapshot["overlayConfig"], "showBubble", true)
         && snapshot["bubble"]["text"]
             .as_str()
             .is_some_and(|s| !s.is_empty())
     {
         let (x, y, w, h) = geometry::bubble_rect(width);
-        input.push((x, y, w, h + 10));
+        hits.bubble = Some((x, y, w, h + 10));
     }
     if snapshot["toy"]["kind"]
         .as_str()
         .is_some_and(|s| !s.is_empty())
     {
-        input.push(((width - 92).div_euclid(2), SPRITE_TOP + size + 2, 92, 16));
+        hits.toy = Some(((width - 92).div_euclid(2), SPRITE_TOP + size + 2, 92, 16));
     }
-    input
+    hits
 }
 
 fn sprite_placement(
@@ -425,6 +453,8 @@ fn ring_window(
         visible_rect,
         options.output,
     );
+    let margins = options.drag_margins[if kind == RingKind::Context { 1 } else { 2 }]
+        .map_or(margins, |(x, y)| (f64::from(x), f64::from(y)));
     let visible = overall_visible
         && match mode(cfg, kind) {
             "always" => true,
@@ -521,6 +551,14 @@ impl<I: Eq + Hash, O: Clone + PartialEq> SurfaceTracking<I, O> {
         self.surfaces
             .get(id)
             .map_or(DEFAULT_SCALE120, |(scale, _)| *scale)
+    }
+
+    /// Outputs a surface is currently on, in the order it entered them.
+    #[must_use]
+    pub fn entered(&self, id: &I) -> &[O] {
+        self.surfaces
+            .get(id)
+            .map_or(&[], |(_, outputs)| outputs.as_slice())
     }
 
     /// Record that a surface entered an output; returns whether it is new.

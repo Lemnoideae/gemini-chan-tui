@@ -8,10 +8,13 @@ use std::error::Error;
 use std::io;
 use std::os::fd::{AsFd, OwnedFd};
 
-use smithay_client_toolkit::compositor::{CompositorHandler, CompositorState, Region};
+use smithay_client_toolkit::compositor::{
+    CompositorHandler, CompositorState, FrameCallbackData, Region,
+};
 use smithay_client_toolkit::dispatch2::Dispatch2;
 use smithay_client_toolkit::output::{OutputHandler, OutputState};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
+use smithay_client_toolkit::seat::SeatState;
 use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
 use smithay_client_toolkit::shell::WaylandSurface;
 use smithay_client_toolkit::shell::wlr_layer::{
@@ -25,16 +28,27 @@ use smithay_client_toolkit::{delegate_dispatch2, delegate_registry, registry_han
 use wayland_client::backend::ObjectId;
 use wayland_client::backend::WaylandError;
 use wayland_client::globals::registry_queue_init;
-use wayland_client::protocol::{wl_output, wl_shm, wl_subsurface, wl_surface};
+use wayland_client::protocol::{
+    wl_keyboard, wl_output, wl_pointer, wl_seat, wl_shm, wl_subsurface, wl_surface,
+};
 use wayland_client::{Connection, EventQueue, Proxy, QueueHandle};
+use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::{
+    Shape, WpCursorShapeDeviceV1,
+};
 use wayland_protocols::wp::fractional_scale::v1::client::{
     wp_fractional_scale_manager_v1, wp_fractional_scale_v1,
 };
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
 
+mod popup;
+
+pub use popup::{PointerKind, UiEvent};
+
+use crate::input::Cursor;
 use crate::shadow::{self, ShadowMap};
 use crate::sprite::{PixelOrder, Sprite};
 use crate::surfaces::{self, RegionTracker, SurfaceTracking};
+use crate::text::TextRenderer;
 
 /// Prefer ABGR byte order when advertised, falling back to ARGB.
 #[must_use]
@@ -65,6 +79,38 @@ struct State {
     changed: bool,
     configured: HashSet<ObjectId>,
     closed: HashSet<ObjectId>,
+    seats: SeatState,
+    seat: Option<wl_seat::WlSeat>,
+    pointer: Option<wl_pointer::WlPointer>,
+    keyboard: Option<wl_keyboard::WlKeyboard>,
+    cursor_device: Option<WpCursorShapeDeviceV1>,
+    /// Cursor last requested since the pointer entered.
+    cursor: Option<Cursor>,
+    enter_serial: u32,
+    wm_base: Option<popup::WmBase>,
+    menu: Option<popup::Menu>,
+    menu_text: Option<TextRenderer>,
+    menu_error: Option<String>,
+    events: Vec<UiEvent>,
+    preferred_output: Option<String>,
+}
+
+impl State {
+    fn set_cursor(&mut self, cursor: Cursor) {
+        let Some(device) = &self.cursor_device else {
+            return;
+        };
+        if self.cursor != Some(cursor) {
+            let shape = match cursor {
+                Cursor::Default => Shape::Default,
+                Cursor::Pointer => Shape::Pointer,
+                Cursor::Grab => Shape::Grab,
+                Cursor::Grabbing => Shape::Grabbing,
+            };
+            device.set_shape(self.enter_serial, shape);
+            self.cursor = Some(cursor);
+        }
+    }
 }
 
 /// A layer surface and its reusable shared-memory pool.
@@ -83,6 +129,20 @@ struct ChildSurface {
     sub: wl_subsurface::WlSubsurface,
     viewport: wp_viewport::WpViewport,
     pool: SlotPool,
+}
+
+impl LayerWindow {
+    /// Identifier of the current surface, matching pointer and frame events.
+    #[must_use]
+    pub fn id(&self) -> ObjectId {
+        self.surface.wl_surface().id()
+    }
+
+    /// Geometry last applied to this window.
+    #[must_use]
+    pub const fn geometry(&self) -> &surfaces::Window {
+        &self.geometry
+    }
 }
 
 /// Sprite subsurface with a synchronized shadow child.
@@ -180,6 +240,19 @@ impl WaylandClient {
             changed: true,
             configured: HashSet::new(),
             closed: HashSet::new(),
+            seats: SeatState::new(&globals, &qh),
+            seat: None,
+            pointer: None,
+            keyboard: None,
+            cursor_device: None,
+            cursor: None,
+            enter_serial: 0,
+            wm_base: popup::WmBase::bind(&globals, &qh),
+            menu: None,
+            menu_text: None,
+            menu_error: None,
+            events: Vec::new(),
+            preferred_output: None,
         };
         queue.roundtrip(&mut state)?;
         if choose_shm_format(state.shm.formats()).is_none() {
@@ -238,12 +311,20 @@ impl WaylandClient {
             .fractional
             .as_ref()
             .map(|manager| manager.get_fractional_scale(&surface, &qh, Fractional(id)));
+        let output = self.state.preferred_output.as_deref().and_then(|name| {
+            self.state.outputs.outputs().find(|output| {
+                self.state
+                    .outputs
+                    .info(output)
+                    .is_some_and(|info| info.name.as_deref() == Some(name))
+            })
+        });
         let layer = self.state.layer_shell.create_layer_surface(
             &qh,
             surface,
             protocol_layer(geometry.layer),
             Some(geometry.namespace),
-            None,
+            output.as_ref(),
         );
         configure_layer(&layer, geometry);
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
@@ -257,6 +338,7 @@ impl WaylandClient {
     /// a null-buffer unmap, so showing it again starts from a new surface.
     fn replace_layer(&mut self, window: &mut LayerWindow, geometry: &surfaces::Window) {
         let id = window.surface.wl_surface().id();
+        self.state.close_menu_of(&id);
         self.state.tracking.remove_surface(&id);
         self.state.configured.remove(&id);
         let (layer, viewport, fractional) = self.new_layer(geometry);
@@ -275,6 +357,7 @@ impl WaylandClient {
     /// its tracking entries until the client is dropped.
     pub fn destroy_window(&mut self, window: LayerWindow) {
         let id = window.surface.wl_surface().id();
+        self.state.close_menu_of(&id);
         self.state.tracking.remove_surface(&id);
         self.state.configured.remove(&id);
         self.state.closed.remove(&id);
@@ -509,6 +592,21 @@ impl WaylandClient {
         Ok(true)
     }
 
+    /// Pin windows created from now on to the output with this connector name.
+    ///
+    /// Unknown or unset names leave the choice to the compositor.
+    pub fn set_preferred_output(&mut self, name: Option<&str>) {
+        self.state.preferred_output = name.map(str::to_owned);
+    }
+    /// Ask for a [`UiEvent::Frame`] after the next commit of this window.
+    pub fn request_frame(&self, window: &LayerWindow) {
+        let surface = window.surface.wl_surface();
+        surface.frame(&self.queue.handle(), FrameCallbackData(surface.clone()));
+    }
+    /// Request a pointer cursor shape; ignored without `wp_cursor_shape_v1`.
+    pub fn set_cursor(&mut self, cursor: Cursor) {
+        self.state.set_cursor(cursor);
+    }
     /// Round-trip the Wayland queue and dispatch all received events.
     ///
     /// # Errors
@@ -522,7 +620,9 @@ impl WaylandClient {
     /// # Errors
     /// Returns the Wayland dispatch error.
     pub fn dispatch_pending(&mut self) -> Result<usize, Box<dyn Error>> {
-        Ok(self.queue.dispatch_pending(&mut self.state)?)
+        let count = self.queue.dispatch_pending(&mut self.state)?;
+        self.state.menu_after_dispatch();
+        Ok(count)
     }
     /// Duplicate the connection socket for readiness polling by an event loop.
     ///
@@ -778,7 +878,15 @@ impl CompositorHandler for State {
         _: wl_output::Transform,
     ) {
     }
-    fn frame(&mut self, _: &Connection, _: &QueueHandle<Self>, _: &wl_surface::WlSurface, _: u32) {}
+    fn frame(
+        &mut self,
+        _: &Connection,
+        _: &QueueHandle<Self>,
+        surface: &wl_surface::WlSurface,
+        _: u32,
+    ) {
+        self.events.push(UiEvent::Frame(surface.id()));
+    }
     fn surface_enter(
         &mut self,
         _: &Connection,
@@ -820,17 +928,23 @@ impl OutputHandler for State {
 }
 impl LayerShellHandler for State {
     fn closed(&mut self, _: &Connection, _: &QueueHandle<Self>, layer: &LayerSurface) {
+        if self.catcher_closed(layer) {
+            return;
+        }
         self.closed.insert(layer.wl_surface().id());
         self.changed = true;
     }
     fn configure(
         &mut self,
         _: &Connection,
-        _: &QueueHandle<Self>,
+        qh: &QueueHandle<Self>,
         layer: &LayerSurface,
-        _: LayerSurfaceConfigure,
+        configure: LayerSurfaceConfigure,
         _: u32,
     ) {
+        if self.catcher_configured(qh, layer, configure.new_size) {
+            return;
+        }
         self.configured.insert(layer.wl_surface().id());
         self.changed = true;
     }
@@ -844,7 +958,7 @@ impl ProvidesRegistryState for State {
     fn registry(&mut self) -> &mut RegistryState {
         &mut self.registry
     }
-    registry_handlers![OutputState];
+    registry_handlers![OutputState, SeatState];
 }
 impl Dispatch2<wp_viewporter::WpViewporter, State> for NoEvents {
     fn event(
