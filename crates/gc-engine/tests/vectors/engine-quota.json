@@ -1,0 +1,2826 @@
+[
+  {
+    "kind": "telemetry",
+    "input": null,
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": null,
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": null,
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": null,
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": null,
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": null,
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {},
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {},
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {},
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {},
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {},
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {},
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": [],
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": [],
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": [],
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": [],
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": [],
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": [],
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {}
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {}
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {}
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {}
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {}
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {}
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "gemini-weekly": {
+        "remaining_fraction": 0.249,
+        "reset_in_seconds": 3600
+      },
+      "3p-5h": {
+        "remaining_fraction": 0.9,
+        "reset_in_seconds": -5
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.249,
+        "percent": 25,
+        "resetTime": "2023-11-14T23:13:20.000Z",
+        "countdown": "Resets in 1h 0m"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.249,
+          "percent": 25,
+          "resetTime": "2023-11-14T23:13:20.000Z",
+          "countdown": "Resets in 1h 0m"
+        },
+        {
+          "id": "claude:5h",
+          "fraction": 0.9,
+          "percent": 90,
+          "resetTime": "2023-11-14T22:13:15.000Z",
+          "countdown": "Reset due"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "gemini-weekly": {
+        "remaining_fraction": 0.249,
+        "reset_in_seconds": 3600
+      },
+      "3p-5h": {
+        "remaining_fraction": 0.9,
+        "reset_in_seconds": -5
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.249,
+        "percent": 25,
+        "resetTime": "2023-11-14T23:13:20.000Z",
+        "countdown": "Resets in 1h 0m"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.249,
+          "percent": 25,
+          "resetTime": "2023-11-14T23:13:20.000Z",
+          "countdown": "Resets in 1h 0m"
+        },
+        {
+          "id": "claude:5h",
+          "fraction": 0.9,
+          "percent": 90,
+          "resetTime": "2023-11-14T22:13:15.000Z",
+          "countdown": "Reset due"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "gemini-weekly": {
+        "remaining_fraction": 0.249,
+        "reset_in_seconds": 3600
+      },
+      "3p-5h": {
+        "remaining_fraction": 0.9,
+        "reset_in_seconds": -5
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.249,
+        "percent": 25,
+        "resetTime": "2023-11-14T23:13:20.000Z",
+        "countdown": "Resets in 1h 0m"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.249,
+          "percent": 25,
+          "resetTime": "2023-11-14T23:13:20.000Z",
+          "countdown": "Resets in 1h 0m"
+        },
+        {
+          "id": "claude:5h",
+          "fraction": 0.9,
+          "percent": 90,
+          "resetTime": "2023-11-14T22:13:15.000Z",
+          "countdown": "Reset due"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "gemini-weekly": {
+        "remaining_fraction": 0.249,
+        "reset_in_seconds": 3600
+      },
+      "3p-5h": {
+        "remaining_fraction": 0.9,
+        "reset_in_seconds": -5
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.249,
+        "percent": 25,
+        "resetTime": "2023-11-14T23:13:20.000Z",
+        "countdown": "1시간 0분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.249,
+          "percent": 25,
+          "resetTime": "2023-11-14T23:13:20.000Z",
+          "countdown": "1시간 0분 후 초기화"
+        },
+        {
+          "id": "claude:5h",
+          "fraction": 0.9,
+          "percent": 90,
+          "resetTime": "2023-11-14T22:13:15.000Z",
+          "countdown": "초기화 대기 중"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "gemini-weekly": {
+        "remaining_fraction": 0.249,
+        "reset_in_seconds": 3600
+      },
+      "3p-5h": {
+        "remaining_fraction": 0.9,
+        "reset_in_seconds": -5
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.249,
+        "percent": 25,
+        "resetTime": "2023-11-14T23:13:20.000Z",
+        "countdown": "1시간 0분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.249,
+          "percent": 25,
+          "resetTime": "2023-11-14T23:13:20.000Z",
+          "countdown": "1시간 0분 후 초기화"
+        },
+        {
+          "id": "claude:5h",
+          "fraction": 0.9,
+          "percent": 90,
+          "resetTime": "2023-11-14T22:13:15.000Z",
+          "countdown": "초기화 대기 중"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "gemini-weekly": {
+        "remaining_fraction": 0.249,
+        "reset_in_seconds": 3600
+      },
+      "3p-5h": {
+        "remaining_fraction": 0.9,
+        "reset_in_seconds": -5
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.249,
+        "percent": 25,
+        "resetTime": "2023-11-14T23:13:20.000Z",
+        "countdown": "1시간 0분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.249,
+          "percent": 25,
+          "resetTime": "2023-11-14T23:13:20.000Z",
+          "countdown": "1시간 0분 후 초기화"
+        },
+        {
+          "id": "claude:5h",
+          "fraction": 0.9,
+          "percent": 90,
+          "resetTime": "2023-11-14T22:13:15.000Z",
+          "countdown": "초기화 대기 중"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "3p-weekly": {
+        "remaining_fraction": 1.5,
+        "reset_time": "2023-11-14T23:13:20Z"
+      },
+      "gemini-5h": {
+        "remaining_fraction": -0.1,
+        "reset_time": "2023-11-14T22:13:20Z"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0,
+        "percent": 0,
+        "resetTime": "2023-11-14T22:13:20Z",
+        "countdown": "Reset due"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0,
+          "percent": 0,
+          "resetTime": "2023-11-14T22:13:20Z",
+          "countdown": "Reset due"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 1,
+          "percent": 100,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "Resets in 1h 0m"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "3p-weekly": {
+        "remaining_fraction": 1.5,
+        "reset_time": "2023-11-14T23:13:20Z"
+      },
+      "gemini-5h": {
+        "remaining_fraction": -0.1,
+        "reset_time": "2023-11-14T22:13:20Z"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0,
+        "percent": 0,
+        "resetTime": "2023-11-14T22:13:20Z",
+        "countdown": "Reset due"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0,
+          "percent": 0,
+          "resetTime": "2023-11-14T22:13:20Z",
+          "countdown": "Reset due"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 1,
+          "percent": 100,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "Resets in 1h 0m"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "3p-weekly": {
+        "remaining_fraction": 1.5,
+        "reset_time": "2023-11-14T23:13:20Z"
+      },
+      "gemini-5h": {
+        "remaining_fraction": -0.1,
+        "reset_time": "2023-11-14T22:13:20Z"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0,
+        "percent": 0,
+        "resetTime": "2023-11-14T22:13:20Z",
+        "countdown": "Reset due"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0,
+          "percent": 0,
+          "resetTime": "2023-11-14T22:13:20Z",
+          "countdown": "Reset due"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 1,
+          "percent": 100,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "Resets in 1h 0m"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "3p-weekly": {
+        "remaining_fraction": 1.5,
+        "reset_time": "2023-11-14T23:13:20Z"
+      },
+      "gemini-5h": {
+        "remaining_fraction": -0.1,
+        "reset_time": "2023-11-14T22:13:20Z"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0,
+        "percent": 0,
+        "resetTime": "2023-11-14T22:13:20Z",
+        "countdown": "초기화 대기 중"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0,
+          "percent": 0,
+          "resetTime": "2023-11-14T22:13:20Z",
+          "countdown": "초기화 대기 중"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 1,
+          "percent": 100,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "1시간 0분 후 초기화"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "3p-weekly": {
+        "remaining_fraction": 1.5,
+        "reset_time": "2023-11-14T23:13:20Z"
+      },
+      "gemini-5h": {
+        "remaining_fraction": -0.1,
+        "reset_time": "2023-11-14T22:13:20Z"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0,
+        "percent": 0,
+        "resetTime": "2023-11-14T22:13:20Z",
+        "countdown": "초기화 대기 중"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0,
+          "percent": 0,
+          "resetTime": "2023-11-14T22:13:20Z",
+          "countdown": "초기화 대기 중"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 1,
+          "percent": 100,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "1시간 0분 후 초기화"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "3p-weekly": {
+        "remaining_fraction": 1.5,
+        "reset_time": "2023-11-14T23:13:20Z"
+      },
+      "gemini-5h": {
+        "remaining_fraction": -0.1,
+        "reset_time": "2023-11-14T22:13:20Z"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0,
+        "percent": 0,
+        "resetTime": "2023-11-14T22:13:20Z",
+        "countdown": "초기화 대기 중"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0,
+          "percent": 0,
+          "resetTime": "2023-11-14T22:13:20Z",
+          "countdown": "초기화 대기 중"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 1,
+          "percent": 100,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "1시간 0분 후 초기화"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "a": {
+        "remaining_fraction": 0.5
+      },
+      "b": {
+        "remaining_fraction": 0.5
+      },
+      "c": {
+        "remaining_fraction": 0.49,
+        "disabled": true
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "a",
+        "fraction": 0.5,
+        "percent": 50,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "a",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        },
+        {
+          "id": "b",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "a": {
+        "remaining_fraction": 0.5
+      },
+      "b": {
+        "remaining_fraction": 0.5
+      },
+      "c": {
+        "remaining_fraction": 0.49,
+        "disabled": true
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "a",
+        "fraction": 0.5,
+        "percent": 50,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "a",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        },
+        {
+          "id": "b",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "a": {
+        "remaining_fraction": 0.5
+      },
+      "b": {
+        "remaining_fraction": 0.5
+      },
+      "c": {
+        "remaining_fraction": 0.49,
+        "disabled": true
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "a",
+        "fraction": 0.5,
+        "percent": 50,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "a",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        },
+        {
+          "id": "b",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "a": {
+        "remaining_fraction": 0.5
+      },
+      "b": {
+        "remaining_fraction": 0.5
+      },
+      "c": {
+        "remaining_fraction": 0.49,
+        "disabled": true
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "a",
+        "fraction": 0.5,
+        "percent": 50,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "a",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        },
+        {
+          "id": "b",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "a": {
+        "remaining_fraction": 0.5
+      },
+      "b": {
+        "remaining_fraction": 0.5
+      },
+      "c": {
+        "remaining_fraction": 0.49,
+        "disabled": true
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "a",
+        "fraction": 0.5,
+        "percent": 50,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "a",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        },
+        {
+          "id": "b",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "a": {
+        "remaining_fraction": 0.5
+      },
+      "b": {
+        "remaining_fraction": 0.5
+      },
+      "c": {
+        "remaining_fraction": 0.49,
+        "disabled": true
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "a",
+        "fraction": 0.5,
+        "percent": 50,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "a",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        },
+        {
+          "id": "b",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.25,
+        "reset_time": "",
+        "reset_in_seconds": 60
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.25,
+        "reset_time": "",
+        "reset_in_seconds": 60
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.25,
+        "reset_time": "",
+        "reset_in_seconds": 60
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.25,
+        "reset_time": "",
+        "reset_in_seconds": 60
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "1분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "1분 후 초기화"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.25,
+        "reset_time": "",
+        "reset_in_seconds": 60
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "1분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "1분 후 초기화"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.25,
+        "reset_time": "",
+        "reset_in_seconds": 60
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "1분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "1분 후 초기화"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_time": "invalid"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "invalid",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "invalid",
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_time": "invalid"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "invalid",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "invalid",
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_time": "invalid"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "invalid",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "invalid",
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_time": "invalid"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "invalid",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "invalid",
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_time": "invalid"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "invalid",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "invalid",
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_time": "invalid"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "invalid",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "invalid",
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": "0.2"
+      },
+      "y": null
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": "0.2"
+      },
+      "y": null
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": "0.2"
+      },
+      "y": null
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": "0.2"
+      },
+      "y": null
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": "0.2"
+      },
+      "y": null
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": "0.2"
+      },
+      "y": null
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "a"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_in_seconds": 100000000000000000000
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "error": "RangeError"
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_in_seconds": 100000000000000000000
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "error": "RangeError"
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_in_seconds": 100000000000000000000
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "a",
+    "updatedAt": 1234,
+    "error": "RangeError"
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_in_seconds": 100000000000000000000
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "error": "RangeError"
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_in_seconds": 100000000000000000000
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "gemini:weekly",
+    "updatedAt": 1234,
+    "error": "RangeError"
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.1,
+        "reset_in_seconds": 100000000000000000000
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "a",
+    "updatedAt": 1234,
+    "error": "RangeError"
+  },
+  {
+    "kind": "plugin",
+    "input": null,
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": null,
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": null,
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": null,
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {},
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {},
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {},
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {},
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": false,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.2
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": false,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.2
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": false,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.2
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": false,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.2
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": null
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T23:13:20Z"
+        },
+        "gemini5h": {
+          "fraction": 0.5,
+          "resetTime": null
+        },
+        "claudeWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T22:14:20Z"
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "2023-11-14T23:13:20Z",
+        "countdown": "Resets in 1h 0m"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "Resets in 1h 0m"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T22:14:20Z",
+          "countdown": "Resets in 1m"
+        },
+        {
+          "id": "gemini:5h",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": null
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T23:13:20Z"
+        },
+        "gemini5h": {
+          "fraction": 0.5,
+          "resetTime": null
+        },
+        "claudeWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T22:14:20Z"
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:weekly",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "2023-11-14T22:14:20Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "Resets in 1h 0m"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T22:14:20Z",
+          "countdown": "Resets in 1m"
+        },
+        {
+          "id": "gemini:5h",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": "claude:weekly"
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T23:13:20Z"
+        },
+        "gemini5h": {
+          "fraction": 0.5,
+          "resetTime": null
+        },
+        "claudeWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T22:14:20Z"
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "2023-11-14T23:13:20Z",
+        "countdown": "1시간 0분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "1시간 0분 후 초기화"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T22:14:20Z",
+          "countdown": "1분 후 초기화"
+        },
+        {
+          "id": "gemini:5h",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": null
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T23:13:20Z"
+        },
+        "gemini5h": {
+          "fraction": 0.5,
+          "resetTime": null
+        },
+        "claudeWeekly": {
+          "fraction": 0.1,
+          "resetTime": "2023-11-14T22:14:20Z"
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:weekly",
+        "fraction": 0.1,
+        "percent": 10,
+        "resetTime": "2023-11-14T22:14:20Z",
+        "countdown": "1분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T23:13:20Z",
+          "countdown": "1시간 0분 후 초기화"
+        },
+        {
+          "id": "claude:weekly",
+          "fraction": 0.1,
+          "percent": 10,
+          "resetTime": "2023-11-14T22:14:20Z",
+          "countdown": "1분 후 초기화"
+        },
+        {
+          "id": "gemini:5h",
+          "fraction": 0.5,
+          "percent": 50,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": "claude:weekly"
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": -0.1
+        },
+        "gemini5h": {
+          "fraction": 1.1
+        },
+        "claude5h": {
+          "fraction": 0.25,
+          "resetTime": ""
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "",
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": null
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": -0.1
+        },
+        "gemini5h": {
+          "fraction": 1.1
+        },
+        "claude5h": {
+          "fraction": 0.25,
+          "resetTime": ""
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "",
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": "claude:weekly"
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": -0.1
+        },
+        "gemini5h": {
+          "fraction": 1.1
+        },
+        "claude5h": {
+          "fraction": 0.25,
+          "resetTime": ""
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "",
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": null
+    }
+  },
+  {
+    "kind": "plugin",
+    "input": {
+      "available": true,
+      "windows": {
+        "geminiWeekly": {
+          "fraction": -0.1
+        },
+        "gemini5h": {
+          "fraction": 1.1
+        },
+        "claude5h": {
+          "fraction": 0.25,
+          "resetTime": ""
+        }
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": "claude:weekly",
+    "updatedAt": 1234,
+    "stale": true,
+    "source": "snapshot",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.25,
+        "percent": 25,
+        "resetTime": "",
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.25,
+          "percent": 25,
+          "resetTime": "",
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1234,
+      "stale": true,
+      "selection": "claude:weekly"
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.2,
+        "reset_time": "2023-11-14T19:13:20"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "tz": "America/New_York",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.2,
+        "percent": 20,
+        "resetTime": "2023-11-14T19:13:20",
+        "countdown": "Resets in 2h 0m"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.2,
+          "percent": 20,
+          "resetTime": "2023-11-14T19:13:20",
+          "countdown": "Resets in 2h 0m"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.2,
+        "reset_time": "2023-11-14T19:13:20"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "tz": "America/New_York",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.2,
+        "percent": 20,
+        "resetTime": "2023-11-14T19:13:20",
+        "countdown": "2시간 0분 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.2,
+          "percent": 20,
+          "resetTime": "2023-11-14T19:13:20",
+          "countdown": "2시간 0분 후 초기화"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.2,
+        "reset_time": "2024-03-10T02:30:00"
+      }
+    },
+    "now": 1700000000000,
+    "language": "en",
+    "selection": null,
+    "updatedAt": 1234,
+    "tz": "America/New_York",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.2,
+        "percent": 20,
+        "resetTime": "2024-03-10T02:30:00",
+        "countdown": "Resets in 116d 9h"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.2,
+          "percent": 20,
+          "resetTime": "2024-03-10T02:30:00",
+          "countdown": "Resets in 116d 9h"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "kind": "telemetry",
+    "input": {
+      "x": {
+        "remaining_fraction": 0.2,
+        "reset_time": "2024-03-10T02:30:00"
+      }
+    },
+    "now": 1700000000000,
+    "language": "ko",
+    "selection": null,
+    "updatedAt": 1234,
+    "tz": "America/New_York",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "x",
+        "fraction": 0.2,
+        "percent": 20,
+        "resetTime": "2024-03-10T02:30:00",
+        "countdown": "116일 9시간 후 초기화"
+      },
+      "pools": [
+        {
+          "id": "x",
+          "fraction": 0.2,
+          "percent": 20,
+          "resetTime": "2024-03-10T02:30:00",
+          "countdown": "116일 9시간 후 초기화"
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1234,
+      "stale": false,
+      "selection": null
+    }
+  }
+]

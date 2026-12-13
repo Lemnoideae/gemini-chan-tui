@@ -1,0 +1,360 @@
+{
+  "rows": [
+    {
+      "now": -4,
+      "state": "idle",
+      "scene": "morning",
+      "date": "2026-01-01",
+      "eligible": false,
+      "output": null,
+      "calls": 0,
+      "claims": []
+    },
+    {
+      "now": -3,
+      "state": "idle",
+      "scene": "morning",
+      "date": "2026-01-01",
+      "auto": false,
+      "output": null,
+      "calls": 1,
+      "claims": []
+    },
+    {
+      "now": -2,
+      "state": "idle",
+      "scene": "morning",
+      "date": "2026-01-01",
+      "work": true,
+      "output": null,
+      "calls": 1,
+      "claims": []
+    },
+    {
+      "now": -1,
+      "state": "idle",
+      "scene": "morning",
+      "date": "2026-01-01",
+      "recovering": true,
+      "output": null,
+      "calls": 1,
+      "claims": []
+    },
+    {
+      "now": 0,
+      "state": "idle",
+      "scene": "morning",
+      "date": "2026-01-01",
+      "activity": 0,
+      "output": {
+        "id": "greeting_morning"
+      },
+      "calls": 2,
+      "claims": [
+        {
+          "date": "2026-01-01",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "now": 100,
+      "state": "idle",
+      "scene": "morning",
+      "date": "2026-01-01",
+      "activity": 0,
+      "output": null,
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 200,
+      "state": "coding",
+      "turn": "t1",
+      "output": {
+        "id": "coding"
+      },
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 201,
+      "state": "coding",
+      "turn": "t1",
+      "output": null,
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 202,
+      "state": "done",
+      "event": "e1",
+      "output": {
+        "id": "done"
+      },
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 203,
+      "state": "done",
+      "event": "e1",
+      "output": null,
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 204,
+      "state": "done",
+      "event": "e2",
+      "events": [
+        {
+          "id": "done",
+          "eventId": "explicit",
+          "turnId": "t2",
+          "until": 300
+        }
+      ],
+      "output": {
+        "id": "done"
+      },
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 205,
+      "state": "done",
+      "event": "e2",
+      "events": [
+        {
+          "id": "done",
+          "eventId": "explicit",
+          "turnId": "t2",
+          "until": 300
+        }
+      ],
+      "output": null,
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "now": 206,
+      "state": "idle",
+      "low": true,
+      "tier": "normal",
+      "label": "A",
+      "ready": false,
+      "output": null,
+      "calls": 3,
+      "claims": []
+    },
+    {
+      "now": 207,
+      "state": "idle",
+      "low": true,
+      "tier": "half",
+      "label": "B",
+      "half": true,
+      "ready": false,
+      "output": null,
+      "calls": 3,
+      "claims": []
+    },
+    {
+      "now": 208,
+      "state": "idle",
+      "low": true,
+      "tier": "half",
+      "label": "B",
+      "half": true,
+      "output": {
+        "id": "low_quota",
+        "prefix": "A"
+      },
+      "calls": 3,
+      "claims": []
+    },
+    {
+      "now": 209,
+      "state": "idle",
+      "low": true,
+      "tier": "half",
+      "output": {
+        "id": "quota_half",
+        "prefix": "B"
+      },
+      "calls": 3,
+      "claims": []
+    },
+    {
+      "now": 210,
+      "state": "idle",
+      "low": true,
+      "alert": "Warning",
+      "enabled": false,
+      "output": null,
+      "calls": 3,
+      "claims": []
+    },
+    {
+      "now": 211,
+      "state": "idle",
+      "low": true,
+      "alert": "Warning",
+      "output": null,
+      "calls": 4,
+      "claims": []
+    },
+    {
+      "now": 30211,
+      "state": "idle",
+      "low": true,
+      "alert": "Warning",
+      "output": {
+        "text": "Warning",
+        "id": "low_quota"
+      },
+      "calls": 4,
+      "claims": []
+    },
+    {
+      "now": 30212,
+      "state": "idle",
+      "low": false,
+      "scene": "late_night",
+      "date": "2026-01-01",
+      "output": {
+        "id": "greeting_late_night"
+      },
+      "calls": 4,
+      "claims": [
+        {
+          "date": "2026-01-01",
+          "scene": "late_night"
+        }
+      ]
+    },
+    {
+      "now": 30213,
+      "state": "idle",
+      "low": false,
+      "scene": "morning",
+      "date": "2026-01-02",
+      "output": {
+        "id": "greeting_morning"
+      },
+      "calls": 4,
+      "claims": [
+        {
+          "date": "2026-01-02",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "now": 30214,
+      "state": "idle",
+      "low": false,
+      "scene": "morning",
+      "date": "2026-01-03",
+      "deny": true,
+      "output": null,
+      "calls": 4,
+      "claims": [
+        {
+          "date": "2026-01-03",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "now": 30215,
+      "state": "idle",
+      "low": false,
+      "scene": "morning",
+      "date": "2026-01-03",
+      "output": {
+        "id": "greeting_morning"
+      },
+      "calls": 4,
+      "claims": [
+        {
+          "date": "2026-01-03",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "now": 30216,
+      "state": "idle",
+      "low": false,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "output": {
+        "id": "greeting_morning"
+      },
+      "calls": 4,
+      "claims": [
+        {
+          "date": "2026-01-01",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "now": 31000,
+      "state": "idle",
+      "activity": 31000,
+      "quiet": false,
+      "output": null,
+      "calls": 5,
+      "claims": []
+    },
+    {
+      "now": 200000,
+      "state": "idle",
+      "activity": 31000,
+      "quiet": false,
+      "output": {
+        "id": "idle",
+        "ambient": true
+      },
+      "calls": 5,
+      "claims": []
+    },
+    {
+      "now": 200001,
+      "state": "idle",
+      "activity": 31000,
+      "quiet": false,
+      "output": null,
+      "calls": 6,
+      "claims": []
+    },
+    {
+      "now": 200002,
+      "state": "idle",
+      "activity": 31000,
+      "eligible": false,
+      "output": null,
+      "calls": 6,
+      "claims": []
+    },
+    {
+      "now": 200003,
+      "state": "error",
+      "event": "e3",
+      "ready": false,
+      "output": null,
+      "calls": 6,
+      "claims": []
+    },
+    {
+      "now": 212003,
+      "state": "idle",
+      "output": null,
+      "calls": 7,
+      "claims": []
+    }
+  ]
+}

@@ -1,0 +1,541 @@
+[
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.2,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699999999900,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699999999950
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.2,
+        "percent": 20,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.2,
+          "percent": 20,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "agy",
+      "updatedAt": 1699999999900,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
+            "fraction": 0.2,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699999000000,
+      "stale": true
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699999999950
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": "gemini:weekly",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:weekly",
+        "fraction": 0.2,
+        "percent": 20,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "gemini:weekly",
+          "fraction": 0.2,
+          "percent": 20,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": true,
+      "resetTriggered": false,
+      "source": "agy",
+      "updatedAt": 1699999000000,
+      "stale": true,
+      "selection": "gemini:weekly"
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699999100000
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": "claude:5h",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.8,
+        "percent": 80,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.8,
+          "percent": 80,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1699999100000,
+      "stale": true,
+      "selection": "claude:5h"
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699998800000
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0.3,
+        "percent": 30,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0.3,
+          "percent": 30,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1699999999500,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "bad": {
+            "fraction": 0.1
+          }
+        }
+      },
+      "quotaUpdatedAt": 1700000000000,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1699999999999
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.8,
+        "percent": 80,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.8,
+          "percent": 80,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": 1699999999999,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      },
+      "quotaUpdatedAt": 1700000000001
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0.3,
+        "percent": 30,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0.3,
+          "percent": 30,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1699999999500,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      }
+    },
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": null,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0.3,
+        "percent": 30,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0.3,
+          "percent": 30,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1699999999500,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "now": 1000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": {
+      "quota": {
+        "available": true,
+        "windows": {
+          "claude5h": {
+            "fraction": 0.8,
+            "resetTime": null
+          }
+        }
+      }
+    },
+    "telemetry": null,
+    "selection": null,
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "claude:5h",
+        "fraction": 0.8,
+        "percent": 80,
+        "resetTime": null,
+        "countdown": null
+      },
+      "pools": [
+        {
+          "id": "claude:5h",
+          "fraction": 0.8,
+          "percent": 80,
+          "resetTime": null,
+          "countdown": null
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "snapshot",
+      "updatedAt": null,
+      "stale": false,
+      "selection": null
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": null,
+    "telemetry": {
+      "updatedAt": 1699999999500,
+      "quota": {
+        "gemini-5h": {
+          "remaining_fraction": 0.3,
+          "reset_in_seconds": 60
+        }
+      }
+    },
+    "selection": "gemini:5h",
+    "result": {
+      "available": true,
+      "selected": {
+        "id": "gemini:5h",
+        "fraction": 0.3,
+        "percent": 30,
+        "resetTime": "2023-11-14T22:14:20.000Z",
+        "countdown": "Resets in 1m"
+      },
+      "pools": [
+        {
+          "id": "gemini:5h",
+          "fraction": 0.3,
+          "percent": 30,
+          "resetTime": "2023-11-14T22:14:20.000Z",
+          "countdown": "Resets in 1m"
+        }
+      ],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": "telemetry",
+      "updatedAt": 1699999999500,
+      "stale": false,
+      "selection": "gemini:5h"
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": null,
+    "telemetry": null,
+    "selection": "none",
+    "result": {
+      "available": false,
+      "selected": null,
+      "pools": [],
+      "lowQuota": false,
+      "resetTriggered": false,
+      "source": null,
+      "updatedAt": null,
+      "stale": false,
+      "selection": "none"
+    }
+  },
+  {
+    "now": 1700000000000,
+    "agy": {
+      "quota": null,
+      "quotaUpdatedAt": null,
+      "stale": false
+    },
+    "snapshot": null,
+    "telemetry": {
+      "updatedAt": 1700000000000,
+      "quota": {
+        "x": {
+          "remaining_fraction": 0.2,
+          "reset_in_seconds": 100000000000000000000
+        }
+      }
+    },
+    "selection": null,
+    "error": "RangeError"
+  }
+]

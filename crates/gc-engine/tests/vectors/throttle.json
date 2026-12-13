@@ -1,0 +1,175 @@
+{
+  "rows": [
+    {
+      "action": {
+        "op": "offer",
+        "at": 0,
+        "id": "a"
+      },
+      "shown": [
+        "a"
+      ],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 100,
+        "id": "b"
+      },
+      "shown": [],
+      "deadline": 5000
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 200,
+        "id": "c"
+      },
+      "shown": [],
+      "deadline": 5000
+    },
+    {
+      "action": {
+        "op": "advance",
+        "at": 4999
+      },
+      "shown": [],
+      "deadline": 5000
+    },
+    {
+      "action": {
+        "op": "advance",
+        "at": 5000
+      },
+      "shown": [
+        "c"
+      ],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 5100,
+        "id": "d"
+      },
+      "shown": [],
+      "deadline": 10000
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 5200,
+        "id": "e",
+        "interactive": true
+      },
+      "shown": [
+        "e"
+      ],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 5300,
+        "id": "f",
+        "reject": true
+      },
+      "shown": [],
+      "deadline": 10200
+    },
+    {
+      "action": {
+        "op": "advance",
+        "at": 10200
+      },
+      "shown": [
+        "f"
+      ],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "reset",
+        "at": 10300
+      },
+      "shown": [],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 10300,
+        "id": "g",
+        "reject": true
+      },
+      "shown": [
+        "g"
+      ],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 10301,
+        "id": "h"
+      },
+      "shown": [
+        "h"
+      ],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "offer",
+        "at": 10302,
+        "id": "i"
+      },
+      "shown": [],
+      "deadline": 15301
+    },
+    {
+      "action": {
+        "op": "discard",
+        "at": 10400
+      },
+      "shown": [],
+      "deadline": null
+    },
+    {
+      "action": {
+        "op": "advance",
+        "at": 16000
+      },
+      "shown": [],
+      "deadline": null
+    }
+  ],
+  "remaining": [
+    {
+      "expiry": -1,
+      "at": 0,
+      "result": 0
+    },
+    {
+      "expiry": 1,
+      "at": 0,
+      "result": 5000
+    },
+    {
+      "expiry": 5000,
+      "at": 0,
+      "result": 5000
+    },
+    {
+      "expiry": 5001,
+      "at": 0,
+      "result": 5001
+    },
+    {
+      "expiry": 10000,
+      "at": 6000,
+      "result": 5000
+    }
+  ]
+}

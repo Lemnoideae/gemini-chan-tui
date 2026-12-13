@@ -1,0 +1,218 @@
+{
+  "saved": {
+    "unknown": "keep",
+    "transitionMode": "immediate",
+    "skin": "old",
+    "scale": "2x"
+  },
+  "initial": {
+    "configVersion": 2,
+    "skin": "temp",
+    "scale": "6x",
+    "transitionMode": "loop-end",
+    "petCount": 1,
+    "language": "ko"
+  },
+  "steps": [
+    {
+      "op": "schedule",
+      "result": {
+        "contents": null,
+        "pending": true,
+        "calls": 0
+      }
+    },
+    {
+      "op": "advance",
+      "now": 499,
+      "result": {
+        "contents": null,
+        "pending": true,
+        "calls": 0
+      }
+    },
+    {
+      "op": "set",
+      "key": "petCount",
+      "value": 2,
+      "result": {
+        "contents": null,
+        "pending": true,
+        "calls": 0
+      }
+    },
+    {
+      "op": "schedule",
+      "result": {
+        "contents": null,
+        "pending": true,
+        "calls": 0
+      }
+    },
+    {
+      "op": "advance",
+      "now": 998,
+      "result": {
+        "contents": null,
+        "pending": true,
+        "calls": 0
+      }
+    },
+    {
+      "op": "advance",
+      "now": 999,
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"old\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 1
+      }
+    },
+    {
+      "op": "set",
+      "key": "skin",
+      "value": "new",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"old\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 1
+      }
+    },
+    {
+      "op": "skin",
+      "value": "new",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"old\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 1
+      }
+    },
+    {
+      "op": "schedule",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"old\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": true,
+        "calls": 1
+      }
+    },
+    {
+      "op": "persist",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 2
+      }
+    },
+    {
+      "op": "advance",
+      "now": 2000,
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 2
+      }
+    },
+    {
+      "op": "set",
+      "key": "scale",
+      "value": "3x",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 2
+      }
+    },
+    {
+      "op": "scale",
+      "value": "3x",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 2
+      }
+    },
+    {
+      "op": "schedule",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"2x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": true,
+        "calls": 2
+      }
+    },
+    {
+      "op": "flush",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 3
+      }
+    },
+    {
+      "op": "flush",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 3
+      }
+    },
+    {
+      "op": "path",
+      "value": "block/file",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 3
+      }
+    },
+    {
+      "op": "persist",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 3
+      }
+    },
+    {
+      "op": "path",
+      "value": "target-dir",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 3
+      }
+    },
+    {
+      "op": "persist",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 4
+      }
+    },
+    {
+      "op": "path",
+      "value": "nested/config.json",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 4
+      }
+    },
+    {
+      "op": "schedule",
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": true,
+        "calls": 4
+      }
+    },
+    {
+      "op": "advance",
+      "now": 2500,
+      "result": {
+        "contents": "{\"unknown\":\"keep\",\"transitionMode\":\"immediate\",\"skin\":\"new\",\"scale\":\"3x\",\"configVersion\":2,\"petCount\":2,\"language\":\"ko\"}\n",
+        "pending": false,
+        "calls": 5
+      }
+    }
+  ]
+}

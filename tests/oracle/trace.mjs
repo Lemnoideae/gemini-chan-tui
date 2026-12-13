@@ -5,15 +5,15 @@ import { pathToFileURL } from 'node:url';
 import childProcess from 'node:child_process';
 import { syncBuiltinESMExports } from 'node:module';
 import { mulberry32 } from './prng.mjs';
-import { normalize } from './normalize.mjs';
+import { normalize, normalizeFull, normalizeFramePath } from './normalize.mjs';
 
-/** @typedef {{at: number, type: string, value?: any}} Event */
+/** @typedef {{at: number, type: string, value?: any, method?: string, args?: any[]}} Event */
 /** @typedef {{transitionMode?: 'immediate'|'loop-end', events: Event[]}} Scenario */
 let used = false;
 
 /** Run one scenario per fresh process: upstream modules cache runtime paths at import.
- * @param {Scenario} scenario @param {number} seed @returns {Promise<string>} */
-export async function runTrace(scenario, seed) {
+ * @param {Scenario} scenario @param {number} seed @param {boolean} [full] @returns {Promise<string>} */
+export async function runTrace(scenario, seed, full = false) {
   if (used) throw new Error('runTrace requires a fresh process per trace');
   used = true;
   if (!Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) throw new Error('seed must be a u32');
@@ -54,8 +54,17 @@ export async function runTrace(scenario, seed) {
       writeFileSync(join(dir, '.manifest.json'), JSON.stringify({ version: 1, fps: 10, frames }));
       for (const frame of frames) writeFileSync(join(dir, frame), '');
     }
+    // Full-mode skin clips are synthetic too; legacy traces retain their original fixtures.
+    if (full) for (const id of ['idle', 'sleeping']) {
+      const dir = join(cache, '_skins', 'pajamas', id);
+      mkdirSync(dir, { recursive: true });
+      const frames = Array.from({ length: 50 }, (_, i) => `${i}.png`);
+      writeFileSync(join(dir, '.manifest.json'), JSON.stringify({ version: 1, fps: 10, frames }));
+      for (const frame of frames) writeFileSync(join(dir, frame), '');
+    }
     const next = mulberry32(seed);
-    Math.random = () => next() / 0x100000000;
+    let randomCalls = 0;
+    Math.random = () => { randomCalls++; return next() / 0x100000000; };
     Date.now = () => now;
     for (const name of methods) {
       Object.defineProperty(childProcess, name, { value: () => { childAttempts++; throw new Error('child process forbidden in oracle'); }, configurable: true, writable: true });
@@ -71,11 +80,47 @@ export async function runTrace(scenario, seed) {
     };
     /** @type {string[]} */
     const lines = [];
+    if (full) lines.push(JSON.stringify({ at: now, call: 'createCompanionEngine', randomCalls }));
     for (const event of scenario.events) {
       now = event.at;
+      const randomBefore = randomCalls;
       switch (event.type) {
-        case 'tick': lines.push(JSON.stringify({ at: now, ...normalize(engine.tick(now), { plugin, cache }) })); break;
-        case 'action': engine.handleAction(event.value, now); break;
+        case 'tick': {
+          const snapshot = engine.tick(now);
+          lines.push(JSON.stringify({ at: now, ...(full ? { randomCalls: randomCalls - randomBefore, ...normalizeFull(snapshot, { plugin, cache }) } : normalize(snapshot, { plugin, cache })) }));
+          break;
+        }
+        case 'call': {
+          const args = event.args || [];
+          let result;
+          switch (event.method) {
+            case 'beginGrab': result = engine.beginGrab(now); break;
+            case 'endGrab': result = engine.endGrab(now); break;
+            case 'refreshGrabBubble': result = engine.refreshGrabBubble(now); break;
+            case 'showNotice': result = engine.showNotice(args[0], args[1], now, args[2]); break;
+            case 'setPlayerName': result = engine.setPlayerName(args[0], now); break;
+            case 'setLanguage': result = engine.setLanguage(args[0], now); break;
+            case 'setSkin': result = engine.setSkin(args[0], now); break;
+            case 'setQuotaSelection': result = engine.setQuotaSelection(args[0], now); break;
+            case 'cycleQuotaPool': result = engine.cycleQuotaPool(args[0], now); break;
+            case 'setToy': result = engine.setToy(args[0], now); break;
+            case 'setAlwaysShow': result = engine.setAlwaysShow(args[0], now); break;
+            case 'setEdgeDocked': result = engine.setEdgeDocked(args[0], now); break;
+            case 'popBubble': result = engine.popBubble(now); break;
+            case 'getFirstFramePaths': result = engine.getFirstFramePaths().map(path => normalizeFramePath(path, { plugin, cache })); break;
+            case 'selectPose': result = engine.selectPose(args[0], args[1], now); break;
+            case 'flushPersist': result = engine.flushPersist?.(); break;
+            case 'dispose': result = engine.dispose?.(); break;
+            default: throw new Error(`Unknown engine method ${event.method}`);
+          }
+          if (full) lines.push(JSON.stringify({ at: now, call: event.method, result: result ?? null, randomCalls: randomCalls - randomBefore }));
+          break;
+        }
+        case 'action': {
+          const result = engine.handleAction(event.value, now);
+          if (full) lines.push(JSON.stringify({ at: now, call: 'handleAction', result, randomCalls: randomCalls - randomBefore }));
+          break;
+        }
         case 'hook': put('state.json', { latestConversationId: 'conv', sessions: { conv: { conversationId: 'conv', bubbleEvents: [], updatedAt: now, ...event.value } } }); break;
         case 'quota': put('quota-snapshot.json', { quotaUpdatedAt: now, quota: event.value }); break;
         case 'telemetry': put('cli-telemetry.json', { updatedAt: now, ...event.value }); break;
@@ -104,12 +149,14 @@ export async function runTrace(scenario, seed) {
 async function cli(args) {
   /** @type {Record<string,string>} */
   const flags = {};
-  for (let i = 0; i < args.length; i += 2) {
-    if (!['--scenario', '--seed', '--out'].includes(args[i]) || !args[i + 1] || flags[args[i]]) throw new Error('Usage: --scenario PATH --seed U32 [--out PATH]');
-    flags[args[i]] = args[i + 1];
+  let full = false;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--full' && !full) { full = true; continue; }
+    if (!['--scenario', '--seed', '--out'].includes(args[i]) || !args[i + 1] || flags[args[i]]) throw new Error('Usage: --scenario PATH --seed U32 [--out PATH] [--full]');
+    flags[args[i]] = args[++i];
   }
   if (!flags['--scenario'] || !/^(0|[1-9]\d*)$/.test(flags['--seed'] || '')) throw new Error('Usage: --scenario PATH --seed U32 [--out PATH]');
-  const result = await runTrace(JSON.parse(readFileSync(flags['--scenario'], 'utf8')), Number(flags['--seed']));
+  const result = await runTrace(JSON.parse(readFileSync(flags['--scenario'], 'utf8')), Number(flags['--seed']), full);
   if (flags['--out']) writeFileSync(flags['--out'], result);
   else process.stdout.write(result);
 }

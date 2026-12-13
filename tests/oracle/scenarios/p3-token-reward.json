@@ -1,0 +1,14 @@
+{
+  "transitionMode":"loop-end",
+  "events":[
+    {"at":1780315200000,"type":"telemetry","value":{"conversation_id":"conv","context_window":{"context_window_size":200000,"current_usage":{"input_tokens":10000}}}},
+    {"at":1780315200000,"type":"hook","value":{"event":"PreToolUse","state":"coding","eventId":"w1","turnId":"turn-a"}},
+    {"at":1780315200000,"type":"tick"},
+    {"at":1780315204800,"type":"telemetry","value":{"conversation_id":"conv","context_window":{"context_window_size":200000,"current_usage":{"input_tokens":26000}}}},
+    {"at":1780315204800,"type":"hook","value":{"event":"Stop","state":"done","until":1780315220000,"eventId":"s1","turnId":null,"completedTurnId":"turn-a"}},
+    {"at":1780315204800,"type":"tick"},
+    {"at":1780315205000,"type":"tick"},
+    {"at":1780315210000,"type":"tick"},
+    {"at":1780315215000,"type":"tick"}
+  ]
+}

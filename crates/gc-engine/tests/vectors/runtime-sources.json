@@ -1,0 +1,339 @@
+{
+  "conversations": [
+    {
+      "active": {
+        "conversationId": "b",
+        "activatedAt": 1,
+        "updatedAt": 10000,
+        "appDataDir": "/tmp/host"
+      },
+      "hook": {
+        "conversationId": "fallback"
+      },
+      "now": 12000,
+      "selected": {
+        "kind": "id",
+        "id": "b"
+      },
+      "appData": "/tmp/host"
+    },
+    {
+      "active": {
+        "conversationId": null,
+        "explicitEmpty": true,
+        "activatedAt": 1,
+        "updatedAt": 10000,
+        "appDataDir": "relative"
+      },
+      "hook": {
+        "conversationId": "fallback"
+      },
+      "now": 12000,
+      "selected": {
+        "kind": "empty"
+      },
+      "appData": null
+    },
+    {
+      "active": {
+        "conversationId": "b",
+        "activatedAt": 1,
+        "updatedAt": 10000
+      },
+      "hook": {
+        "conversationId": "fallback"
+      },
+      "now": 15000,
+      "selected": {
+        "kind": "id",
+        "id": "fallback"
+      },
+      "appData": null
+    },
+    {
+      "active": {
+        "conversationId": "bad id",
+        "activatedAt": 1,
+        "updatedAt": 10000
+      },
+      "hook": {
+        "conversationId": "fallback"
+      },
+      "now": 12000,
+      "selected": {
+        "kind": "id",
+        "id": "fallback"
+      },
+      "appData": null
+    },
+    {
+      "active": {
+        "conversationId": "b",
+        "activatedAt": 1,
+        "updatedAt": 13000
+      },
+      "hook": {
+        "conversationId": "bad!"
+      },
+      "now": 12000,
+      "selected": {
+        "kind": "unspecified"
+      },
+      "appData": null
+    },
+    {
+      "active": null,
+      "hook": null,
+      "now": 12000,
+      "selected": {
+        "kind": "unspecified"
+      },
+      "appData": null
+    }
+  ],
+  "sessions": [
+    {
+      "stored": {
+        "latestConversationId": "a",
+        "sessions": {
+          "a": {
+            "conversationId": "a",
+            "state": "coding",
+            "turnId": "t1",
+            "updatedAt": 10000
+          },
+          "b": {
+            "conversationId": "b",
+            "state": "idle",
+            "updatedAt": 11000
+          }
+        }
+      },
+      "now": 10000,
+      "count": 1,
+      "selections": [
+        {
+          "kind": "unspecified",
+          "output": {
+            "conversationId": "a",
+            "state": "coding",
+            "turnId": "t1",
+            "updatedAt": 10000
+          }
+        },
+        {
+          "kind": "empty",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "a",
+          "output": {
+            "conversationId": "a",
+            "state": "coding",
+            "turnId": "t1",
+            "updatedAt": 10000
+          }
+        },
+        {
+          "kind": "id",
+          "id": "missing",
+          "output": null
+        }
+      ]
+    },
+    {
+      "stored": {
+        "latestConversationId": "missing",
+        "sessions": {
+          "2": {
+            "state": "coding",
+            "updatedAt": 10000
+          },
+          "11": {
+            "state": "idle",
+            "updatedAt": 10000
+          },
+          "bad id": {
+            "state": "coding",
+            "updatedAt": 10001
+          }
+        }
+      },
+      "now": 10000,
+      "count": 1,
+      "selections": [
+        {
+          "kind": "unspecified",
+          "output": {
+            "state": "coding",
+            "updatedAt": 10000
+          }
+        },
+        {
+          "kind": "empty",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "a",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "missing",
+          "output": null
+        }
+      ]
+    },
+    {
+      "stored": {
+        "latestConversationId": null,
+        "conversationId": null,
+        "sessions": {
+          "": {
+            "state": "idle",
+            "updatedAt": 10000
+          },
+          "x": {
+            "state": "coding",
+            "updatedAt": 11000
+          }
+        }
+      },
+      "now": 10000,
+      "count": 0,
+      "selections": [
+        {
+          "kind": "unspecified",
+          "output": {
+            "state": "idle",
+            "updatedAt": 10000
+          }
+        },
+        {
+          "kind": "empty",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "a",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "missing",
+          "output": null
+        }
+      ]
+    },
+    {
+      "stored": {
+        "conversationId": "legacy",
+        "state": "coding",
+        "turnId": "t1",
+        "updatedAt": 10000
+      },
+      "now": 10000,
+      "count": 1,
+      "selections": [
+        {
+          "kind": "unspecified",
+          "output": {
+            "conversationId": "legacy",
+            "state": "coding",
+            "turnId": "t1",
+            "updatedAt": 10000
+          }
+        },
+        {
+          "kind": "empty",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "a",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "missing",
+          "output": null
+        }
+      ]
+    },
+    {
+      "stored": {
+        "sessions": {
+          "old": {
+            "state": "coding",
+            "updatedAt": -1790000
+          },
+          "future": {
+            "state": "coding",
+            "updatedAt": 20000
+          },
+          "recent": {
+            "state": "wrench",
+            "updatedAt": 9999
+          },
+          "stopped": {
+            "state": "coding",
+            "event": "Stop",
+            "updatedAt": 10000
+          }
+        }
+      },
+      "now": 10000,
+      "count": 1,
+      "selections": [
+        {
+          "kind": "unspecified",
+          "output": {
+            "state": "coding",
+            "updatedAt": 20000
+          }
+        },
+        {
+          "kind": "empty",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "a",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "missing",
+          "output": null
+        }
+      ]
+    },
+    {
+      "stored": null,
+      "now": 10000,
+      "count": 0,
+      "selections": [
+        {
+          "kind": "unspecified",
+          "output": null
+        },
+        {
+          "kind": "empty",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "a",
+          "output": null
+        },
+        {
+          "kind": "id",
+          "id": "missing",
+          "output": null
+        }
+      ]
+    }
+  ]
+}

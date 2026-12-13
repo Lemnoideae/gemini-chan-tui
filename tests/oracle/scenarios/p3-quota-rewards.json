@@ -1,0 +1,22 @@
+{
+  "transitionMode":"loop-end",
+  "events":[
+    {"at":1780315200000,"type":"quota","value":{"available":true,"windows":{"gemini5h":{"fraction":0.12,"resetTime":"2026-06-01T13:00:00.000Z"},"geminiWeekly":{"fraction":0.6,"resetTime":"2026-06-07T12:00:00.000Z"}}}},
+    {"at":1780315200000,"type":"tick"},
+    {"at":1780315200100,"type":"call","method":"cycleQuotaPool","args":[1]},
+    {"at":1780315200200,"type":"tick"},
+    {"at":1780315200300,"type":"call","method":"setQuotaSelection","args":["gemini:5h"]},
+    {"at":1780315200400,"type":"telemetry","value":{"context_window":{"used_percentage":40,"total_input_tokens":50000,"total_output_tokens":5000,"context_window_size":128000}}},
+    {"at":1780315200500,"type":"tick"},
+    {"at":1780315201000,"type":"telemetry","value":{"context_window":{"used_percentage":90,"total_input_tokens":200000,"total_output_tokens":100000,"context_window_size":128000}}},
+    {"at":1780315201100,"type":"tick"},
+    {"at":1780315202000,"type":"quota","value":{"available":true,"windows":{"gemini5h":{"fraction":0.4,"resetTime":"2026-06-01T13:00:00.000Z"}}}},
+    {"at":1780315202000,"type":"tick"},
+    {"at":1780315203000,"type":"quota","value":{"available":true,"windows":{"gemini5h":{"fraction":0.95,"resetTime":"2026-06-01T18:00:00.000Z"}}}},
+    {"at":1780315203000,"type":"tick"},
+    {"at":1780315210000,"type":"tick"},
+    {"at":1780315210100,"type":"call","method":"setQuotaSelection","args":[null]},
+    {"at":1780315210200,"type":"call","method":"cycleQuotaPool","args":[-1]},
+    {"at":1780315210300,"type":"tick"}
+  ]
+}

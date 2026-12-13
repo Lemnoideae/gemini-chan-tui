@@ -1,0 +1,256 @@
+{
+  "rows": [
+    {
+      "id": "0",
+      "now": 0,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 0,
+      "output": {
+        "id": "greeting_morning"
+      },
+      "calls": 1,
+      "claims": [
+        {
+          "date": "2026-01-01",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "id": "1",
+      "now": 1,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 1,
+      "output": null,
+      "calls": 2,
+      "claims": []
+    },
+    {
+      "id": "2",
+      "now": 2,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 2,
+      "output": null,
+      "calls": 3,
+      "claims": []
+    },
+    {
+      "id": "3",
+      "now": 3,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 3,
+      "output": null,
+      "calls": 4,
+      "claims": []
+    },
+    {
+      "id": "4",
+      "now": 4,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 4,
+      "output": null,
+      "calls": 5,
+      "claims": []
+    },
+    {
+      "id": "5",
+      "now": 5,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 5,
+      "output": null,
+      "calls": 6,
+      "claims": []
+    },
+    {
+      "id": "6",
+      "now": 6,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 6,
+      "output": null,
+      "calls": 7,
+      "claims": []
+    },
+    {
+      "id": "7",
+      "now": 7,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 7,
+      "output": null,
+      "calls": 8,
+      "claims": []
+    },
+    {
+      "id": "8",
+      "now": 8,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 8,
+      "output": null,
+      "calls": 9,
+      "claims": []
+    },
+    {
+      "id": "9",
+      "now": 9,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 9,
+      "output": null,
+      "calls": 10,
+      "claims": []
+    },
+    {
+      "id": "10",
+      "now": 10,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 10,
+      "output": null,
+      "calls": 11,
+      "claims": []
+    },
+    {
+      "id": "11",
+      "now": 11,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 11,
+      "output": null,
+      "calls": 12,
+      "claims": []
+    },
+    {
+      "id": "12",
+      "now": 12,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 12,
+      "output": null,
+      "calls": 13,
+      "claims": []
+    },
+    {
+      "id": "13",
+      "now": 13,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 13,
+      "output": null,
+      "calls": 14,
+      "claims": []
+    },
+    {
+      "id": "14",
+      "now": 14,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 14,
+      "output": null,
+      "calls": 15,
+      "claims": []
+    },
+    {
+      "id": "15",
+      "now": 15,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 15,
+      "output": null,
+      "calls": 16,
+      "claims": []
+    },
+    {
+      "id": "0",
+      "now": 17,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": false,
+      "readyAt": 0,
+      "output": null,
+      "calls": 16,
+      "claims": []
+    },
+    {
+      "id": "new",
+      "now": 18,
+      "scene": "morning",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 18,
+      "output": null,
+      "calls": 17,
+      "claims": []
+    },
+    {
+      "id": "1",
+      "now": 19,
+      "scene": "late_night",
+      "date": "2026-01-01",
+      "wasNew": true,
+      "readyAt": 19,
+      "output": {
+        "id": "greeting_late_night"
+      },
+      "calls": 18,
+      "claims": [
+        {
+          "date": "2026-01-01",
+          "scene": "late_night"
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "now": 20,
+      "scene": "morning",
+      "date": "2026-01-02",
+      "wasNew": true,
+      "readyAt": 20,
+      "output": {
+        "id": "greeting_morning"
+      },
+      "calls": 19,
+      "claims": [
+        {
+          "date": "2026-01-02",
+          "scene": "morning"
+        }
+      ]
+    },
+    {
+      "id": "0",
+      "now": 21,
+      "scene": "late_night",
+      "date": "2026-01-01",
+      "wasNew": false,
+      "readyAt": 0,
+      "output": null,
+      "calls": 19,
+      "claims": []
+    }
+  ]
+}

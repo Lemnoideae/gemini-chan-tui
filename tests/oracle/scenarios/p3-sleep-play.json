@@ -1,0 +1,21 @@
+{
+  "transitionMode":"loop-end",
+  "events":[
+    {"at":1704151800000,"type":"tick"},
+    {"at":1704151800100,"type":"call","method":"setSkin","args":["auto"]},
+    {"at":1704151800200,"type":"tick"},
+    {"at":1704151801000,"type":"tick"},
+    {"at":1704151810000,"type":"tick"},
+    {"at":1704151810100,"type":"action","value":"pet"},
+    {"at":1704151810200,"type":"tick"},
+    {"at":1704151810300,"type":"action","value":"poke"},
+    {"at":1704151810400,"type":"action","value":"pet"},
+    {"at":1704151810500,"type":"action","value":"poke"},
+    {"at":1704151810600,"type":"tick"},
+    {"at":1704151810700,"type":"call","method":"setToy","args":["feather"]},
+    {"at":1704151810800,"type":"tick"},
+    {"at":1704151810900,"type":"action","value":"feed"},
+    {"at":1704151811000,"type":"tick"},
+    {"at":1704151820000,"type":"tick"}
+  ]
+}

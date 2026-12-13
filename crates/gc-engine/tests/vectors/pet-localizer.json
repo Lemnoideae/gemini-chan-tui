@@ -1,0 +1,912 @@
+{
+  "koQuotes": {
+    "pout": {
+      "idle": [
+        "{name:아/야} idle 1",
+        "{name:아/야} idle 2"
+      ],
+      "work": [
+        "work"
+      ],
+      "other": [
+        "same",
+        "same"
+      ]
+    },
+    "workPoke": {
+      "coding": [
+        "{name} code 1",
+        "{name} code 2"
+      ],
+      "thinking": "think",
+      "default": [
+        "fallback 1",
+        "fallback 2"
+      ]
+    }
+  },
+  "scripts": [
+    {
+      "seed": 1,
+      "rows": [
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": null,
+          "innerLang": "en",
+          "calls": 0,
+          "output": null
+        },
+        {
+          "state": "idle",
+          "language": "en",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "work"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "pout_turn",
+            "reason": "work",
+            "text": "work"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "unknown"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "unknown",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 1"
+          }
+        },
+        {
+          "state": "thinking",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "sweat",
+            "text": "think"
+          }
+        },
+        {
+          "state": "other",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "fallback 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "sweat"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ja",
+          "result": {
+            "id": "wave",
+            "text": "original"
+          },
+          "innerLang": "ja",
+          "calls": 0,
+          "output": {
+            "id": "wave",
+            "text": "original"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 42,
+      "rows": [
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": null,
+          "innerLang": "en",
+          "calls": 0,
+          "output": null
+        },
+        {
+          "state": "idle",
+          "language": "en",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "work"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "pout_turn",
+            "reason": "work",
+            "text": "work"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "unknown"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "unknown",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 2"
+          }
+        },
+        {
+          "state": "thinking",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "sweat",
+            "text": "think"
+          }
+        },
+        {
+          "state": "other",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "fallback 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "sweat"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ja",
+          "result": {
+            "id": "wave",
+            "text": "original"
+          },
+          "innerLang": "ja",
+          "calls": 0,
+          "output": {
+            "id": "wave",
+            "text": "original"
+          }
+        }
+      ]
+    },
+    {
+      "seed": 123456,
+      "rows": [
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": null,
+          "innerLang": "en",
+          "calls": 0,
+          "output": null
+        },
+        {
+          "state": "idle",
+          "language": "en",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 2"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "idle",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "work"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "pout_turn",
+            "reason": "work",
+            "text": "work"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "other"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "other",
+            "text": "same"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ko",
+          "result": {
+            "id": "pout_turn",
+            "reason": "unknown"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "pout_turn",
+            "reason": "unknown",
+            "text": "민수야 idle 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 1"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "민수 code 1"
+          }
+        },
+        {
+          "state": "thinking",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "sweat",
+            "text": "think"
+          }
+        },
+        {
+          "state": "other",
+          "language": "ko",
+          "result": {
+            "id": "sweat",
+            "text": "original"
+          },
+          "innerLang": "en",
+          "calls": 1,
+          "output": {
+            "id": "sweat",
+            "text": "fallback 2"
+          }
+        },
+        {
+          "state": "coding",
+          "language": "ko",
+          "result": {
+            "id": "sweat"
+          },
+          "innerLang": "en",
+          "calls": 0,
+          "output": {
+            "id": "sweat"
+          }
+        },
+        {
+          "state": "idle",
+          "language": "ja",
+          "result": {
+            "id": "wave",
+            "text": "original"
+          },
+          "innerLang": "ja",
+          "calls": 0,
+          "output": {
+            "id": "wave",
+            "text": "original"
+          }
+        }
+      ]
+    }
+  ]
+}

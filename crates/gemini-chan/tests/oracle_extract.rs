@@ -25,7 +25,29 @@ mod tests {
     }
     fn put(path: &Path, bytes: impl AsRef<[u8]>) {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
+        // `fs::copy` preserves source mode: the pinned upstream snapshot is read-only.
+        // Replace only the temporary fixture, never chmod or write the upstream source.
+        if path.exists() {
+            fs::remove_file(path).unwrap();
+        }
         fs::write(path, bytes).unwrap();
+    }
+    #[test]
+    fn fixture_should_replace_read_only_copy_without_changing_source() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("source");
+        let copy = temp.path().join("copy");
+        fs::write(&source, b"original").unwrap();
+        fs::set_permissions(&source, fs::Permissions::from_mode(0o444)).unwrap();
+        fs::copy(&source, &copy).unwrap();
+        put(&copy, b"replacement");
+        assert_eq!(fs::read(&source).unwrap(), b"original");
+        assert_eq!(fs::read(&copy).unwrap(), b"replacement");
+        assert_eq!(
+            fs::metadata(&source).unwrap().permissions().mode() & 0o777,
+            0o444
+        );
     }
     fn run(
         node: bool,
@@ -154,7 +176,7 @@ mod tests {
         for (path, (bytes, _)) in &rust_before {
             assert_eq!(bytes, &after[path].0, "{}", path.display());
         }
-        fs::write(plugin.join("assets/videos/idle.webm"), b"corrupt").unwrap();
+        put(&plugin.join("assets/videos/idle.webm"), b"corrupt");
         let badjs = run(true, &repo, &plugin, &data, &root.join("bad-js"), true);
         let badrust = run(false, &repo, &plugin, &data, &root.join("bad-rust"), true);
         assert!(!badjs.status.success());

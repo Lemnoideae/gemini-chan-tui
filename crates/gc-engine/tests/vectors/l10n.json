@@ -1,0 +1,580 @@
+{
+  "languages": [
+    {
+      "input": "",
+      "output": "ko"
+    },
+    {
+      "input": "ko",
+      "output": "ko"
+    },
+    {
+      "input": "ko-KR",
+      "output": "ko"
+    },
+    {
+      "input": "en_US",
+      "output": "en"
+    },
+    {
+      "input": " EN-us ",
+      "output": "en"
+    },
+    {
+      "input": "ja-JP",
+      "output": "ja"
+    },
+    {
+      "input": "zh",
+      "output": "zh"
+    },
+    {
+      "input": "zh-TW",
+      "output": "zh-TW"
+    },
+    {
+      "input": "zh-HK",
+      "output": "zh-TW"
+    },
+    {
+      "input": "zh-MO",
+      "output": "zh-TW"
+    },
+    {
+      "input": "zh-Hant-TW",
+      "output": "zh-TW"
+    },
+    {
+      "input": "zh-Hans",
+      "output": "zh"
+    },
+    {
+      "input": "fr",
+      "output": "ko"
+    },
+    {
+      "input": "﻿JA﻿",
+      "output": "ja"
+    }
+  ],
+  "times": [
+    {
+      "zone": "UTC",
+      "now": 1704067200000,
+      "sleep": "doze",
+      "slot": "midnight"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704070740000,
+      "sleep": "doze",
+      "slot": "midnight"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704070800000,
+      "sleep": "doze",
+      "slot": "dawn"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704088800000,
+      "sleep": "nap",
+      "slot": "morning"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704099600000,
+      "sleep": "nap",
+      "slot": "forenoon"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704110400000,
+      "sleep": "nap",
+      "slot": "noon"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704112200000,
+      "sleep": "nap",
+      "slot": "lunch"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704117600000,
+      "sleep": "nap",
+      "slot": "afternoon"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704132000000,
+      "sleep": "doze",
+      "slot": "evening"
+    },
+    {
+      "zone": "UTC",
+      "now": 1704142800000,
+      "sleep": "doze",
+      "slot": "night"
+    },
+    {
+      "zone": "UTC",
+      "now": 1710054000000,
+      "sleep": "nap",
+      "slot": "morning"
+    },
+    {
+      "zone": "UTC",
+      "now": 1730613600000,
+      "sleep": "nap",
+      "slot": "morning"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704067200000,
+      "sleep": "doze",
+      "slot": "evening"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704070740000,
+      "sleep": "doze",
+      "slot": "evening"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704070800000,
+      "sleep": "doze",
+      "slot": "evening"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704088800000,
+      "sleep": "doze",
+      "slot": "dawn"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704099600000,
+      "sleep": "doze",
+      "slot": "dawn"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704110400000,
+      "sleep": "nap",
+      "slot": "morning"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704112200000,
+      "sleep": "nap",
+      "slot": "morning"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704117600000,
+      "sleep": "nap",
+      "slot": "forenoon"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704132000000,
+      "sleep": "nap",
+      "slot": "lunch"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1704142800000,
+      "sleep": "nap",
+      "slot": "afternoon"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1710054000000,
+      "sleep": "doze",
+      "slot": "dawn"
+    },
+    {
+      "zone": "America/New_York",
+      "now": 1730613600000,
+      "sleep": "doze",
+      "slot": "dawn"
+    }
+  ],
+  "countdown": [
+    {
+      "language": "ko",
+      "input": "2023-11-14T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "초기화 대기 중"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-14T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "초기화 대기 중"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-14T22:13:20.001Z",
+      "now": 1700000000000,
+      "output": "1분 미만 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-14T22:14:19.999Z",
+      "now": 1700000000000,
+      "output": "1분 미만 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-14T22:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1분 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-14T23:13:19.999Z",
+      "now": 1700000000000,
+      "output": "59분 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-14T23:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1시간 0분 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-15T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "23시간 59분 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-15T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1일 0시간 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "2023-11-15T23:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1일 1시간 후 초기화"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "Reset due"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "Reset due"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T22:13:20.001Z",
+      "now": 1700000000000,
+      "output": "Resets in <1m"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T22:14:19.999Z",
+      "now": 1700000000000,
+      "output": "Resets in <1m"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T22:14:20.000Z",
+      "now": 1700000000000,
+      "output": "Resets in 1m"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T23:13:19.999Z",
+      "now": 1700000000000,
+      "output": "Resets in 59m"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-14T23:13:20.000Z",
+      "now": 1700000000000,
+      "output": "Resets in 1h 0m"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-15T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "Resets in 23h 59m"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-15T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "Resets in 1d 0h"
+    },
+    {
+      "language": "en",
+      "input": "2023-11-15T23:14:20.000Z",
+      "now": 1700000000000,
+      "output": "Resets in 1d 1h"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "リセット待ち"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "リセット待ち"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T22:13:20.001Z",
+      "now": 1700000000000,
+      "output": "あと 1分未満 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T22:14:19.999Z",
+      "now": 1700000000000,
+      "output": "あと 1分未満 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T22:14:20.000Z",
+      "now": 1700000000000,
+      "output": "あと 1分 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T23:13:19.999Z",
+      "now": 1700000000000,
+      "output": "あと 59分 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-14T23:13:20.000Z",
+      "now": 1700000000000,
+      "output": "あと 1時間0分 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-15T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "あと 23時間59分 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-15T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "あと 1日0時間 でリセット"
+    },
+    {
+      "language": "ja",
+      "input": "2023-11-15T23:14:20.000Z",
+      "now": 1700000000000,
+      "output": "あと 1日1時間 でリセット"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "等待重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "等待重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T22:13:20.001Z",
+      "now": 1700000000000,
+      "output": "不到 1 分钟后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T22:14:19.999Z",
+      "now": 1700000000000,
+      "output": "不到 1 分钟后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T22:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1 分钟后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T23:13:19.999Z",
+      "now": 1700000000000,
+      "output": "59 分钟后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-14T23:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1 小时 0 分钟后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-15T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "23 小时 59 分钟后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-15T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1 天 0 小时后重置"
+    },
+    {
+      "language": "zh",
+      "input": "2023-11-15T23:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1 天 1 小时后重置"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "等待重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "等待重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T22:13:20.001Z",
+      "now": 1700000000000,
+      "output": "不到 1 分鐘後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T22:14:19.999Z",
+      "now": 1700000000000,
+      "output": "不到 1 分鐘後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T22:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1 分鐘後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T23:13:19.999Z",
+      "now": 1700000000000,
+      "output": "59 分鐘後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-14T23:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1 小時 0 分鐘後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-15T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "23 小時 59 分鐘後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-15T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1 天 0 小時後重設"
+    },
+    {
+      "language": "zh-TW",
+      "input": "2023-11-15T23:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1 天 1 小時後重設"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "초기화 대기 중"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "초기화 대기 중"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T22:13:20.001Z",
+      "now": 1700000000000,
+      "output": "1분 미만 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T22:14:19.999Z",
+      "now": 1700000000000,
+      "output": "1분 미만 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T22:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1분 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T23:13:19.999Z",
+      "now": 1700000000000,
+      "output": "59분 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-14T23:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1시간 0분 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-15T22:13:19.999Z",
+      "now": 1700000000000,
+      "output": "23시간 59분 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-15T22:13:20.000Z",
+      "now": 1700000000000,
+      "output": "1일 0시간 후 초기화"
+    },
+    {
+      "language": "fr",
+      "input": "2023-11-15T23:14:20.000Z",
+      "now": 1700000000000,
+      "output": "1일 1시간 후 초기화"
+    },
+    {
+      "language": "ko",
+      "input": "garbage",
+      "now": 1700000000000,
+      "output": null
+    },
+    {
+      "language": "ko",
+      "input": "2024-01-01T00:00:00Z",
+      "now": 1700000000000,
+      "output": "47일 1시간 후 초기화"
+    }
+  ]
+}

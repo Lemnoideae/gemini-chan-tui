@@ -47,7 +47,20 @@ All intermediate arithmetic wraps to 32 bits. `Math.random()` returns unsigned `
 | 1 | 2693262067, 11749833, 2265367787, 4213581821, 4159151403, 1207330352, 2632122864, 3095568220 |
 | 0xDEADBEEF | 4043151706, 1147597007, 3315858022, 1538288752, 2042435954, 3600176436, 484360372, 1362401224 |
 
-## Normalization contract
+## P3 full trace mode
+
+`--full` extends the legacy trace without changing its output. It adds all snapshot fields except the translation function, normalizes both frame path arrays, and preserves full bubble/context/quota objects. The full stream includes an initialization row with the number of random draws, one row for each tick, and return-value rows for `action` and `call`; every row records `randomCalls` consumed by that operation. It also synthesizes skin-cache frames for the bundled pajamas skin. Legacy mode retains its original fixtures and tick-only rows.
+
+A `call` event uses `method` and an `args` array that omits the virtual `now` argument; the harness supplies the event timestamp. For `showNotice`, arguments are `[text, style, durationMs]`. `getFirstFramePaths` results are normalized. Supported method names are the engine's setters, `selectPose`, grab methods, `showNotice`, `popBubble`, `getFirstFramePaths`, `flushPersist`, and `dispose`; unknown methods fail rather than being silently skipped. Put `dispose` last.
+
+```sh
+GEMINI_CHAN_PLUGIN_DIR=/path/to/pinned-plugin node tests/oracle/trace.mjs --scenario tests/oracle/scenarios/p3-controls.json --seed 42 --full
+GEMINI_CHAN_PLUGIN_DIR=/path/to/pinned-plugin node tests/oracle/p3/gen-trace.mjs --check
+```
+
+The generator requires plugin version 1.2.0 and runs each scenario in a fresh process for seeds 1, 42, and 0xDEADBEEF. It writes `crates/gc-engine/tests/vectors/trace.json`; `--output PATH` selects another output. Its `--check` regenerates and compares bytes. The committed traces are JS reference outputs, not evidence of Rust engine parity: the Rust engine and differential runner arrive in later work packages. All paths used by these scenarios are synthetic and the plugin is read-only.
+
+## Legacy normalization contract
 
 `at`, `pose`, `frameIndex`, `frameCount`, relative `frame` (`cache/` or `plugin/`), `pendingPose`, `bubble` (`id`, `text`, `style`), context displayed usage/limit/percent/text/cache hit, quota display pools/selected/low/tier/source/reset/stale, transition `mode`, active `skin`, and `working` are compared. Nulls are explicit. Unexpected frame paths fail instead of leaking absolute paths.
 

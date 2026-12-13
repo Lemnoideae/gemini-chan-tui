@@ -1,0 +1,419 @@
+[
+  {
+    "input": null,
+    "result": null
+  },
+  {
+    "input": {},
+    "result": null
+  },
+  {
+    "input": [],
+    "result": null
+  },
+  {
+    "input": {
+      "context_window": null
+    },
+    "result": null
+  },
+  {
+    "input": {
+      "context_window": []
+    },
+    "result": {
+      "available": false,
+      "used": 0,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {}
+    },
+    "result": {
+      "available": false,
+      "used": 0,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "conversation_id": "c",
+      "session_id": "s",
+      "context_window": {
+        "context_window_size": 1000,
+        "current_usage": {
+          "input_tokens": 100,
+          "cache_read_input_tokens": 200,
+          "cache_creation_input_tokens": 10,
+          "output_tokens": 30
+        }
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 340,
+      "limit": 1000,
+      "percent": 34,
+      "usedText": "340",
+      "limitText": "1.0k",
+      "cacheHitPct": 67,
+      "conversationId": "c"
+    }
+  },
+  {
+    "input": {
+      "conversation_id": "",
+      "session_id": "s",
+      "context_window": {
+        "context_window_size": 200000,
+        "total_input_tokens": 12345,
+        "total_output_tokens": 11,
+        "used_percentage": 99.5
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 12356,
+      "limit": 200000,
+      "percent": 100,
+      "usedText": "12.4k",
+      "limitText": "200k",
+      "cacheHitPct": null,
+      "conversationId": "s"
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 1000,
+        "used_percentage": 12.55
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 126,
+      "limit": 1000,
+      "percent": 13,
+      "usedText": "126",
+      "limitText": "1.0k",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 1000,
+        "used_percentage": -15
+      }
+    },
+    "result": {
+      "available": true,
+      "used": -150,
+      "limit": 1000,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "1.0k",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 1000,
+        "used_percentage": 130
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 1300,
+      "limit": 1000,
+      "percent": 100,
+      "usedText": "1.3k",
+      "limitText": "1.0k",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "current_usage": {
+          "input_tokens": -10,
+          "cache_read_input_tokens": 5
+        }
+      }
+    },
+    "result": {
+      "available": false,
+      "used": -5,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "?",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 0,
+        "current_usage": {
+          "input_tokens": 1500000,
+          "cache_read_input_tokens": 0,
+          "cache_creation_input_tokens": 0,
+          "output_tokens": 0
+        }
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 1500000,
+      "limit": 0,
+      "percent": 0,
+      "usedText": "1.5M",
+      "limitText": "?",
+      "cacheHitPct": 0,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 0
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 0,
+      "limit": 20000000,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 1
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 1,
+      "limit": 20000000,
+      "percent": 0,
+      "usedText": "1",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 999.5
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 999.5,
+      "limit": 20000000,
+      "percent": 0,
+      "usedText": "1000",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 1000
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 1000,
+      "limit": 20000000,
+      "percent": 0,
+      "usedText": "1.0k",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 99500
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 99500,
+      "limit": 20000000,
+      "percent": 0,
+      "usedText": "99.5k",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 99950
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 99950,
+      "limit": 20000000,
+      "percent": 0,
+      "usedText": "100.0k",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 100000
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 100000,
+      "limit": 20000000,
+      "percent": 1,
+      "usedText": "100k",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 999999
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 999999,
+      "limit": 20000000,
+      "percent": 5,
+      "usedText": "1000k",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 1000000
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 1000000,
+      "limit": 20000000,
+      "percent": 5,
+      "usedText": "1.0M",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 20000000,
+        "total_input_tokens": 9999999
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 9999999,
+      "limit": 20000000,
+      "percent": 50,
+      "usedText": "10.0M",
+      "limitText": "20.0M",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 100,
+        "current_usage": {
+          "input_tokens": 0,
+          "cache_read_input_tokens": 0
+        },
+        "total_input_tokens": 75
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 0,
+      "limit": 100,
+      "percent": 0,
+      "usedText": "0",
+      "limitText": "100",
+      "cacheHitPct": null,
+      "conversationId": null
+    }
+  },
+  {
+    "input": {
+      "context_window": {
+        "context_window_size": 100,
+        "current_usage": {
+          "input_tokens": null,
+          "cache_read_input_tokens": 20
+        },
+        "total_input_tokens": 70,
+        "used_percentage": 75
+      }
+    },
+    "result": {
+      "available": true,
+      "used": 70,
+      "limit": 100,
+      "percent": 75,
+      "usedText": "70",
+      "limitText": "100",
+      "cacheHitPct": 100,
+      "conversationId": null
+    }
+  }
+]
