@@ -19,13 +19,11 @@ use crossterm::terminal::{disable_raw_mode, enable_raw_mode};
 const SCREEN_SEQUENCES: &[u8] = b"\x1b[?1049h\x1b[?25l\x1b[2J";
 /// Button, drag and SGR-coordinate mouse reporting (`MOUSE_ENABLE_SEQ` in `src/tui.mjs`).
 const MOUSE_SEQUENCES: &[u8] = b"\x1b[?1000h\x1b[?1002h\x1b[?1006h";
-/// Bracketed paste mode.
-const PASTE_SEQUENCES: &[u8] = b"\x1b[?2004h";
 
 /// Undoes everything [`CrosstermBackend`] enables, except raw mode.
 ///
-/// Shows the cursor, disables mouse tracking (SGR, any-event, drag, button) and bracketed
-/// paste, resets SGR and leaves the alternate screen.
+/// Shows the cursor, disables mouse tracking (SGR, any-event, drag, button) and, defensively,
+/// bracketed paste, resets SGR and leaves the alternate screen.
 pub const RESTORE_SEQUENCES: &[u8] = b"\x1b[?25h\
 \x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l\
 \x1b[?2004l\
@@ -49,6 +47,13 @@ pub trait TerminalBackend {
     fn leave(&mut self) -> anyhow::Result<()>;
 }
 
+/// The bytes [`CrosstermBackend::enter`] writes, matching `src/tui.mjs` startup.
+#[must_use]
+pub fn startup_sequences(mouse: bool) -> Vec<u8> {
+    let mouse_sequences = if mouse { MOUSE_SEQUENCES } else { &[] };
+    [SCREEN_SEQUENCES, mouse_sequences].concat()
+}
+
 /// The real terminal on standard output.
 #[derive(Debug)]
 pub struct CrosstermBackend {
@@ -69,11 +74,7 @@ impl TerminalBackend for CrosstermBackend {
         ACTIVE.store(true, Ordering::SeqCst);
         enable_raw_mode()?;
         let mut out = io::stdout().lock();
-        out.write_all(SCREEN_SEQUENCES)?;
-        if self.mouse {
-            out.write_all(MOUSE_SEQUENCES)?;
-        }
-        out.write_all(PASTE_SEQUENCES)?;
+        out.write_all(&startup_sequences(self.mouse))?;
         out.flush()?;
         Ok(())
     }

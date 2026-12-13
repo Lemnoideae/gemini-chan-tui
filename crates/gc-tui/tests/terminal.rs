@@ -12,7 +12,7 @@ use std::{
 
 use gc_tui::terminal::{
     RESTORE_SEQUENCES, TerminalBackend, TerminalGuard, install_panic_restore_hook,
-    run_panic_restore_with_writer,
+    run_panic_restore_with_writer, startup_sequences,
 };
 
 #[derive(Default)]
@@ -129,4 +129,13 @@ fn panic_hook_should_chain_the_previous_hook_once() {
         .map(thread::JoinHandle::join);
     assert!(matches!(joined, Ok(Err(_))));
     assert_eq!(calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn startup_should_match_the_js_frontend() {
+    assert_eq!(startup_sequences(false), b"\x1b[?1049h\x1b[?25l\x1b[2J");
+    assert_eq!(
+        startup_sequences(true),
+        b"\x1b[?1049h\x1b[?25l\x1b[2J\x1b[?1000h\x1b[?1002h\x1b[?1006h"
+    );
 }

@@ -1,4 +1,9 @@
 //! Terminal frontend of the companion.
 
+pub mod input;
+pub mod pose_picker;
+pub mod selection;
 pub mod signals;
+pub mod sprite_geometry;
 pub mod terminal;
+pub mod text;
