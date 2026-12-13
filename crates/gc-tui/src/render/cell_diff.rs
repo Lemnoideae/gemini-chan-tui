@@ -120,6 +120,10 @@ pub struct CellBuffer {
     rows: usize,
     prev: Vec<Cell>,
     next: Vec<Cell>,
+    /// Per row of `next`: `false` guarantees that every cell is the default one.
+    next_non_blank: Vec<bool>,
+    /// The same for `prev`.
+    prev_non_blank: Vec<bool>,
     dirty_all: bool,
 }
 
@@ -131,11 +135,11 @@ fn blank(cell: &mut Cell) {
     };
 }
 
-/// Draw a half-block cell over a blank one.
-fn put_half(cell: &mut Cell, half: HalfblockCell) {
+/// Draw a half-block cell over a blank one. Returns whether the cell was written.
+fn put_half(cell: &mut Cell, half: HalfblockCell) -> bool {
     let rgb = |[r, g, b]: [u8; 3]| CellColor::Rgb(r, g, b);
     let (ch, fg, bg) = match half {
-        HalfblockCell::Space => return,
+        HalfblockCell::Space => return false,
         HalfblockCell::Top { fg } => ("▀", rgb(fg), CellColor::Default),
         HalfblockCell::Bottom { fg } => ("▄", rgb(fg), CellColor::Default),
         HalfblockCell::Both { fg, bg } => ("▀", rgb(fg), rgb(bg)),
@@ -146,6 +150,7 @@ fn put_half(cell: &mut Cell, half: HalfblockCell) {
         bg,
         ..CellStyle::default()
     };
+    true
 }
 
 fn color_params(out: &mut String, base: u8, color: CellColor) {
@@ -246,6 +251,8 @@ impl CellBuffer {
             rows,
             prev: cells.clone(),
             next: cells,
+            next_non_blank: vec![false; rows],
+            prev_non_blank: vec![false; rows],
             dirty_all: true,
         }
     }
@@ -260,9 +267,28 @@ impl CellBuffer {
         self.dirty_all = true;
     }
 
+    /// Whether the next flush redraws every cell.
+    #[must_use]
+    pub const fn is_dirty_all(&self) -> bool {
+        self.dirty_all
+    }
+
     /// Blank the frame being composed.
     pub fn clear_next(&mut self) {
-        self.next.fill(Cell::default());
+        for row in 0..self.rows {
+            self.clear_row(row);
+        }
+    }
+
+    /// Blank one composed row, doing nothing if it is blank already or out of range.
+    fn clear_row(&mut self, row: usize) {
+        if self.next_non_blank.get(row) != Some(&true) {
+            return;
+        }
+        if let Some(cells) = self.row_mut(row) {
+            cells.fill(Cell::default());
+            self.next_non_blank[row] = false;
+        }
     }
 
     fn row_mut(&mut self, row: usize) -> Option<&mut [Cell]> {
@@ -299,14 +325,15 @@ impl CellBuffer {
                 style,
             };
         }
+        self.next_non_blank[row] = true;
     }
 
     /// Replace a row with the text and SGR styles of an ANSI line.
     pub fn write_ansi_line(&mut self, row: usize, line: &str) {
-        let Some(cells) = self.row_mut(row) else {
+        if row >= self.rows {
             return;
-        };
-        cells.fill(Cell::default());
+        }
+        self.clear_row(row);
         let mut style = CellStyle::default();
         let mut col = 0;
         let mut rest = line;
@@ -335,15 +362,18 @@ impl CellBuffer {
     /// Put half-block cells starting at `start_row`, replacing those rows.
     pub fn write_halfblock_grid(&mut self, start_row: usize, grid: &HalfblockGrid) {
         for row in 0..grid.rows {
-            let Some(cells) = self.row_mut(start_row + row) else {
+            let target = start_row + row;
+            self.clear_row(target);
+            let Some(cells) = self.row_mut(target) else {
                 return;
             };
-            cells.fill(Cell::default());
+            let mut written = false;
             for (col, cell) in cells.iter_mut().enumerate().take(grid.cols) {
                 if let Some(&half) = grid.cells.get(row * grid.cols + col) {
-                    put_half(cell, half);
+                    written |= put_half(cell, half);
                 }
             }
+            self.next_non_blank[target] = written;
         }
     }
 
@@ -365,42 +395,57 @@ impl CellBuffer {
             return;
         }
         for (row, halves) in grid_cells.chunks(box_cols).take(box_rows).enumerate() {
-            let Some(cells) = self.row_mut(start_row + min_row + row) else {
+            let target = start_row + min_row + row;
+            let Some(cells) = self.row_mut(target) else {
                 return;
             };
+            let mut written = false;
             for (cell, &half) in cells.iter_mut().skip(min_col).zip(halves) {
-                put_half(cell, half);
+                written |= put_half(cell, half);
             }
+            self.next_non_blank[target] |= written;
         }
     }
 
     /// The bytes that turn the shown cells into the composed ones; empty if they are equal.
     pub fn flush_diff(&mut self) -> String {
         let mut out = String::new();
-        if !self.dirty_all && self.prev == self.next {
-            return out;
-        }
         let mut cursor = None;
         let mut active = CellStyle::default();
-        for (index, (cell, shown)) in self.next.iter().zip(&mut self.prev).enumerate() {
-            let changed = shown != cell;
-            // Trailing columns of wide glyphs are synced too, though they draw nothing.
-            if changed {
-                shown.clone_from(cell);
+        for row in 0..self.rows {
+            let range = row * self.cols..(row + 1) * self.cols;
+            let next = &self.next[range.clone()];
+            let prev = &mut self.prev[range];
+            let non_blank = self.next_non_blank[row];
+            if !self.dirty_all {
+                if !non_blank && !self.prev_non_blank[row] {
+                    continue;
+                }
+                if next == &*prev {
+                    self.prev_non_blank[row] = non_blank;
+                    continue;
+                }
             }
-            if cell.width == 0 || !(self.dirty_all || changed) {
-                continue;
+            for (col, (cell, shown)) in next.iter().zip(prev).enumerate() {
+                let changed = shown != cell;
+                // Trailing columns of wide glyphs are synced too, though they draw nothing.
+                if changed {
+                    shown.clone_from(cell);
+                }
+                if cell.width == 0 || !(self.dirty_all || changed) {
+                    continue;
+                }
+                if cursor != Some((row, col)) {
+                    let _ = write!(out, "\x1b[{};{}H", row + 1, col + 1);
+                }
+                if cell.style != active {
+                    push_style(&mut out, cell.style);
+                    active = cell.style;
+                }
+                out.push_str(cell.ch.as_str());
+                cursor = Some((row, col + usize::from(cell.width)));
             }
-            let (row, col) = (index / self.cols, index % self.cols);
-            if cursor != Some((row, col)) {
-                let _ = write!(out, "\x1b[{};{}H", row + 1, col + 1);
-            }
-            if cell.style != active {
-                push_style(&mut out, cell.style);
-                active = cell.style;
-            }
-            out.push_str(cell.ch.as_str());
-            cursor = Some((row, col + usize::from(cell.width)));
+            self.prev_non_blank[row] = non_blank;
         }
         if active != CellStyle::default() {
             out.push_str("\x1b[0m");

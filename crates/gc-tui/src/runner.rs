@@ -40,9 +40,9 @@ use crate::{
     },
     pose_picker::{
         PosePickerActionRef, PosePickerEntry, PosePickerEvent, PosePickerEventOutcome,
-        PosePickerFormatOptions, PosePickerKind, PosePickerState, apply_pose_picker_event,
-        build_pose_picker_items, close_pose_picker, create_pose_picker_state,
-        format_pose_picker_lines, get_picker_list_rows, open_pose_picker,
+        PosePickerFormatOptions, PosePickerKind, PosePickerMode, PosePickerState,
+        apply_pose_picker_event, build_pose_picker_items, close_pose_picker,
+        create_pose_picker_state, format_pose_picker_lines, get_picker_list_rows, open_pose_picker,
     },
     render::{
         cell_diff::CellBuffer,
@@ -80,8 +80,9 @@ pub const IDLE_CEILING_MS: f64 = 2000.0;
 /// Shortest sleep for an overdue engine deadline, so that the loop cannot spin.
 const MIN_WAIT_MS: f64 = 10.0;
 /// Smallest Kitty image budget of the application: the pinned first frames plus a whole clip
-/// must fit, or a looping clip evicts every frame just before it is shown again.
-const KITTY_RUNTIME_MIN_IMAGES: usize = 192;
+/// and two whole clips (`wave` followed by `idle`) must fit, or a looping clip evicts every
+/// frame just before it is shown again.
+const KITTY_RUNTIME_MIN_IMAGES: usize = 288;
 /// Bytes of undecoded input kept for the input log.
 const DEBUG_RAW_BYTES: usize = 8192;
 const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1006h";
@@ -170,11 +171,51 @@ enum Life {
     Closed,
 }
 
+/// What the pane cells hold on screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PaneCells {
+    /// Possibly text or halfblocks, which the next graphics frame has to blank.
+    Drawn,
+    /// Nothing, under a graphics frame.
+    Blank,
+}
+
 #[derive(Debug, Default)]
 struct Pane {
     graphics: String,
     /// Columns, rows and pose of the drawn halfblock frame.
     halfblock: Option<(usize, usize, PoseLayout)>,
+    /// Text rows of the pane; empty when the pane is only graphics or halfblock cells.
+    lines: Vec<String>,
+}
+
+/// Everything outside the snapshot that the header, bubble, metrics and footer depend on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ChromeKey {
+    layout: TuiLayout,
+    standby: bool,
+    selection: Option<SelectionRange>,
+    picker_active: bool,
+    picker_mode: PosePickerMode,
+    mouse_enabled: bool,
+    name_edit: NameEditState,
+}
+
+/// Whether every snapshot member that the chrome reads is unchanged.
+fn chrome_snapshot_unchanged(prev: &Snapshot, next: &Snapshot) -> bool {
+    let icon = |snap: &Snapshot| snap.action.as_ref().map(|action| action["icon"].clone());
+    prev.active_skin_id == next.active_skin_id
+        && prev.pose == next.pose
+        && prev.pose_label == next.pose_label
+        && prev.is_agent_working == next.is_agent_working
+        && prev.bubble == next.bubble
+        && prev.context == next.context
+        && prev.quota == next.quota
+        && prev.toy == next.toy
+        && prev.model_name == next.model_name
+        && prev.tool == next.tool
+        && prev.config == next.config
+        && icon(prev) == icon(next)
 }
 
 /// Construction settings of a [`TuiApp`].
@@ -209,6 +250,9 @@ pub struct TuiApp<O: TuiOutput> {
     grab: Option<(usize, usize)>,
     selection: Option<SelectionRange>,
     chrome: BTreeMap<usize, String>,
+    last_chrome_key: Option<ChromeKey>,
+    pane_cells: PaneCells,
+    frame_buf: String,
     snapshot: Option<Snapshot>,
     view_key: Option<ViewKey>,
     force_place: bool,
@@ -286,7 +330,7 @@ impl<O: TuiOutput> TuiApp<O> {
         settings: AppSettings,
     ) -> Self {
         let pinned: VecDeque<_> = engine.get_first_frame_paths().into();
-        let kitty_budget = KITTY_RUNTIME_MIN_IMAGES.max(pinned.len() + 144);
+        let kitty_budget = KITTY_RUNTIME_MIN_IMAGES.max(pinned.len() + 256);
         Self {
             engine,
             out,
@@ -305,6 +349,9 @@ impl<O: TuiOutput> TuiApp<O> {
             grab: None,
             selection: None,
             chrome: BTreeMap::new(),
+            last_chrome_key: None,
+            pane_cells: PaneCells::Drawn,
+            frame_buf: String::new(),
             snapshot: None,
             view_key: None,
             force_place: true,
@@ -948,13 +995,62 @@ impl<O: TuiOutput> TuiApp<O> {
             && !self.name_edit.active;
         let view = self.view(&snap, &layout, standby);
         pre += &self.apply_view(&snap, kitty, view);
-        self.compose_chrome(&snap, &layout, standby, now);
-        let pane = self.compose_pane(&snap, &layout, view, kitty, now);
+        // The bubble border moves with time while the agent works.
+        let sweep_active = snap.is_agent_working
+            && snap.pose != "error"
+            && layout.show_bubble
+            && snap.config["showBubble"] == true
+            && !standby
+            && !self.name_edit.active;
+        let chrome_key = ChromeKey {
+            layout,
+            standby,
+            selection: self.selection,
+            picker_active: self.picker.active,
+            picker_mode: self.picker.mode,
+            mouse_enabled: self.settings.mouse_enabled,
+            name_edit: self.name_edit.clone(),
+        };
+        let chrome_same = !sweep_active
+            && self.last_chrome_key.as_ref() == Some(&chrome_key)
+            && self
+                .snapshot
+                .as_ref()
+                .is_some_and(|prev| chrome_snapshot_unchanged(prev, &snap));
+        let graphics_only = kitty && view == View::Sprite && snap.frame_path.is_some();
 
-        let diff = self.cells.flush_diff();
+        // When only the graphics can have changed, the cells are left as they are shown.
+        let untouched = chrome_same
+            && graphics_only
+            && self.pane_cells == PaneCells::Blank
+            && !self.cells.is_dirty_all();
+        if !untouched {
+            self.compose_chrome(&snap, &layout, standby, now, !chrome_same);
+        }
+        let pane = self.compose_pane(&snap, &layout, view, kitty, now);
+        // An unreadable frame turns the pane into text after all.
+        let diff = if untouched && pane.lines.is_empty() {
+            String::new()
+        } else {
+            if untouched {
+                self.compose_chrome(&snap, &layout, standby, now, false);
+            }
+            self.write_pane_lines(&layout, &pane.lines);
+            self.cells.flush_diff()
+        };
+        self.pane_cells = if graphics_only && pane.lines.is_empty() {
+            PaneCells::Blank
+        } else {
+            PaneCells::Drawn
+        };
+        self.last_chrome_key = Some(chrome_key);
+
         if !(pre.is_empty() && diff.is_empty() && pane.graphics.is_empty()) {
-            let frame = format!("\x1b[?2026h{pre}{diff}{}\x1b[?2026l", pane.graphics);
-            self.out.write(frame.as_bytes())?;
+            self.frame_buf.clear();
+            for part in ["\x1b[?2026h", &pre, &diff, &pane.graphics, "\x1b[?2026l"] {
+                self.frame_buf.push_str(part);
+            }
+            self.out.write(self.frame_buf.as_bytes())?;
         }
         // A frame that fails to decode is reported when it is rendered.
         let decoding = pane.halfblock.as_ref().is_some_and(|(cols, rows, pose)| {
@@ -1026,10 +1122,18 @@ impl<O: TuiOutput> TuiApp<O> {
         self.kitty.clear_placements()
     }
 
-    /// Put the header, bubble, metrics, footer and selection highlight into the cell buffer.
-    fn compose_chrome(&mut self, snap: &Snapshot, layout: &TuiLayout, standby: bool, now: f64) {
+    /// Put the header, bubble, metrics, footer and selection highlight into the cell buffer,
+    /// formatting the lines again if `reformat` is set.
+    fn compose_chrome(
+        &mut self,
+        snap: &Snapshot,
+        layout: &TuiLayout,
+        standby: bool,
+        now: f64,
+        reformat: bool,
+    ) {
         // Selected text must not change under the pointer.
-        if self.selection.is_none() {
+        if reformat && self.selection.is_none() {
             self.chrome = self.chrome_lines(snap, layout, standby, now);
         }
         self.cells.clear_next();
@@ -1054,7 +1158,14 @@ impl<O: TuiOutput> TuiApp<O> {
         }
     }
 
-    /// Put the sprite pane into the cell buffer and collect its graphics sequences.
+    fn write_pane_lines(&mut self, layout: &TuiLayout, lines: &[String]) {
+        for (index, line) in lines.iter().take(layout.sprite_rows).enumerate() {
+            self.cells
+                .write_ansi_line(layout.sprite_start_row - 1 + index, line);
+        }
+    }
+
+    /// Draw halfblock cells and collect the graphics sequences and text rows of the sprite pane.
     fn compose_pane(
         &mut self,
         snap: &Snapshot,
@@ -1073,7 +1184,7 @@ impl<O: TuiOutput> TuiApp<O> {
             }
             lines
         };
-        let lines: Vec<String> = match view {
+        pane.lines = match view {
             View::Picker => {
                 let items = self.picker_items(now);
                 format_pose_picker_lines(
@@ -1146,9 +1257,6 @@ impl<O: TuiOutput> TuiApp<O> {
                 }
             },
         };
-        for (index, line) in lines.iter().take(rows).enumerate() {
-            self.cells.write_ansi_line(top - 1 + index, line);
-        }
         pane
     }
 

@@ -27,6 +27,7 @@ use gc_tui::{
     render::kitty::{DEFAULT_MAX_IMAGES, KittyBox, KittyRenderOptions, KittyRenderer},
     runner::{AppSettings, ClipboardSink, ClockSource, TuiApp, TuiOutput, WakeEvent},
     signals::SignalEvent,
+    text::{grapheme_width, split_graphemes},
 };
 use serde_json::{Value, json};
 
@@ -428,7 +429,7 @@ fn graphics_errors_upload_and_place_again() -> Result {
 #[test]
 fn default_image_budget_keeps_a_looping_clip_uploaded() -> Result {
     let h = harness(&STILL)?;
-    assert!(h.default_budget >= 192, "{}", h.default_budget);
+    assert!(h.default_budget >= 288, "{}", h.default_budget);
     let reads = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&reads);
     let mut kitty = KittyRenderer::with_options(h.default_budget, move |_| {
@@ -444,15 +445,17 @@ fn default_image_budget_keeps_a_looping_clip_uploaded() -> Result {
         cols: 40,
         rows: 20,
     };
-    for pass in 0..2 {
+    // `wave` once, then `idle` looping.
+    for (clip, uploads) in [("wave", 120), ("idle", 120), ("idle", 0), ("wave", 0)] {
         let before = reads.load(Ordering::SeqCst);
         for frame in 0..120 {
-            let path = PathBuf::from(format!("idle/{frame}.png"));
-            kitty.render_frame(&path, area, KittyRenderOptions::default())?;
+            let path = PathBuf::from(format!("{clip}/{frame}.png"));
+            let shown = kitty.render_frame(&path, area, KittyRenderOptions::default())?;
+            assert!(!shown.sequence.contains("d=I"), "{clip}/{frame}");
         }
-        let uploads = reads.load(Ordering::SeqCst) - before;
-        assert_eq!(uploads, if pass == 0 { 120 } else { 0 });
+        assert_eq!(reads.load(Ordering::SeqCst) - before, uploads, "{clip}");
     }
+    assert_eq!(kitty.cached_count(), 279);
     Ok(())
 }
 
@@ -490,5 +493,197 @@ fn debug_log_stops_at_its_cap() -> Result {
     CappedJsonlWriter::new(dir.join("off"), false, 20).write(&json!(1));
     assert!(!dir.join("off").exists());
     fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+/// The text a terminal shows: cursor moves and printed graphemes, ignoring styles and images.
+struct Terminal(Vec<Vec<String>>);
+
+impl Terminal {
+    fn new() -> Self {
+        Self(vec![vec![" ".to_owned(); 60]; 30])
+    }
+
+    fn feed(&mut self, bytes: &str) {
+        let (mut row, mut col) = (0, 0);
+        let mut rest = bytes;
+        while !rest.is_empty() {
+            if let Some(apc) = rest.strip_prefix("\x1b_") {
+                rest = apc.split_once("\x1b\\").map_or("", |(_, tail)| tail);
+            } else if let Some(csi) = rest.strip_prefix("\x1b[") {
+                let Some(end) = csi.find(|c: char| ('@'..='~').contains(&c)) else {
+                    break;
+                };
+                if csi[end..].starts_with('H') {
+                    let mut at = csi[..end]
+                        .split(';')
+                        .map(|n| n.parse::<usize>().unwrap_or(1) - 1);
+                    (row, col) = (at.next().unwrap_or(0), at.next().unwrap_or(0));
+                }
+                rest = &csi[end + 1..];
+            } else {
+                let (text, tail) = rest.split_at(rest.find('\x1b').unwrap_or(rest.len()));
+                rest = tail;
+                for grapheme in split_graphemes(text) {
+                    let width = grapheme_width(grapheme);
+                    for offset in 0..width {
+                        if let Some(cell) =
+                            self.0.get_mut(row).and_then(|r| r.get_mut(col + offset))
+                        {
+                            if offset == 0 { grapheme } else { "" }.clone_into(cell);
+                        }
+                    }
+                    col += width;
+                }
+            }
+        }
+    }
+
+    fn row(&self, row: usize) -> String {
+        self.0.get(row).map_or_default(|r| r.concat())
+    }
+
+    fn text(&self) -> String {
+        (0..self.0.len()).map(|row| self.row(row) + "\n").collect()
+    }
+}
+
+/// A settled graphics application and the screen it has drawn.
+fn graphics(frames: usize) -> std::result::Result<(Harness, Terminal), Box<dyn std::error::Error>> {
+    let mut h = harness(&Setup {
+        frames,
+        renderer: "kitty",
+        ..STILL
+    })?;
+    let mut terminal = Terminal::new();
+    for _ in 0..8 {
+        terminal.feed(&h.advance(42.0)?);
+    }
+    Ok((h, terminal))
+}
+
+#[test]
+fn frame_advances_emit_only_graphics() -> Result {
+    let (mut h, mut terminal) = graphics(3)?;
+    let shown = terminal.text();
+    assert!(shown.contains("Gemini-chan"), "{shown}");
+    let mut placed = 0;
+    for _ in 0..12 {
+        let out = h.advance(42.0)?;
+        assert!(!out.contains("\x1b[0"), "text was redrawn: {out:?}");
+        placed += usize::from(out.contains("a=p"));
+        terminal.feed(&out);
+    }
+    assert!(placed > 0);
+    assert_eq!(terminal.text(), shown);
+    Ok(())
+}
+
+#[test]
+fn chrome_changes_reach_a_graphics_screen() -> Result {
+    use TuiAction as A;
+    let (mut h, mut terminal) = graphics(3)?;
+    let step = |h: &mut Harness, terminal: &mut Terminal, keys: &str| -> io::Result<String> {
+        let out = h.send(keys)?;
+        terminal.feed(&out);
+        Ok(out)
+    };
+    let act = |h: &mut Harness, terminal: &mut Terminal, action: A| -> io::Result<()> {
+        h.app.action(action, h.time.get())?;
+        terminal.feed(&h.take());
+        terminal.feed(&h.advance(1.0)?);
+        Ok(())
+    };
+
+    // Name editor.
+    step(&mut h, &mut terminal, "n")?;
+    step(&mut h, &mut terminal, "\x15zed")?;
+    assert!(terminal.text().contains("> zed"), "{}", terminal.text());
+    step(&mut h, &mut terminal, "\r")?;
+    assert!(!terminal.text().contains("> zed"), "{}", terminal.text());
+
+    // Picker: the footer hint follows the editing mode.
+    let footer = terminal.row(29);
+    step(&mut h, &mut terminal, "m")?;
+    let normal = terminal.row(29);
+    assert_ne!(normal, footer);
+    step(&mut h, &mut terminal, "i")?;
+    assert_ne!(terminal.row(29), normal);
+    step(&mut h, &mut terminal, "\x1b")?;
+    terminal.feed(&h.advance(30.0)?);
+    step(&mut h, &mut terminal, "\x1b")?;
+    terminal.feed(&h.advance(30.0)?);
+    assert!(!h.app.picker().active);
+    assert_eq!(terminal.row(29), footer);
+
+    // Configuration, bubble and pose.
+    for action in [A::ToggleMouse, A::Pet, A::ToggleBubbles, A::CycleScale] {
+        let before = terminal.text();
+        act(&mut h, &mut terminal, action)?;
+        assert_ne!(terminal.text(), before, "{}", action.as_str());
+    }
+
+    // Selection highlight and its removal, with mouse reporting back on.
+    act(&mut h, &mut terminal, A::ToggleMouse)?;
+    step(&mut h, &mut terminal, "\x1b[<0;1;1M")?;
+    assert!(step(&mut h, &mut terminal, "\x1b[<32;20;1M")?.contains("\x1b[0;7m"));
+    let out = step(&mut h, &mut terminal, "\x1b[<0;20;1m")?;
+    assert!(
+        !out.contains("\x1b[0;7m") && out.contains("\x1b[1;1H"),
+        "{out:?}"
+    );
+
+    // Standby replaces the pane, and the graphics frame blanks its text again.
+    let visible = terminal.row(14);
+    act(&mut h, &mut terminal, A::ToggleVisibility)?;
+    assert!(h.app.snapshot().is_some_and(|s| !s.character_visible));
+    let standby = terminal.text();
+    act(&mut h, &mut terminal, A::ToggleVisibility)?;
+    assert_ne!(terminal.text(), standby);
+    assert_eq!(terminal.row(14), visible);
+    Ok(())
+}
+
+#[test]
+fn the_working_sweep_keeps_moving() -> Result {
+    let (mut h, _) = graphics(3)?;
+    let now = h.time.get();
+    let hook = json!({"event":"PreToolUse","state":"coding","eventId":"w","turnId":"t",
+        "timestamp":now,"updatedAt":now});
+    fs::write(h.root.join("run/state.json"), hook.to_string())?;
+    h.advance(10.0)?;
+    h.advance(10.0)?;
+    assert!(h.app.snapshot().is_some_and(|s| s.is_agent_working));
+    for _ in 0..4 {
+        let out = h.advance(66.0)?;
+        assert!(out.contains("\x1b[0;38;"), "{out:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn unreadable_and_recovered_frames_replace_the_pane() -> Result {
+    let (mut h, mut terminal) = graphics(3)?;
+    h.app
+        .set_kitty_renderer(KittyRenderer::with_options(DEFAULT_MAX_IMAGES, |_| {
+            Err(io::Error::from(io::ErrorKind::NotFound))
+        }));
+    terminal.feed(&h.advance(42.0)?);
+    assert!(
+        terminal.text().contains("(missing frame asset)"),
+        "{}",
+        terminal.text()
+    );
+    assert!(terminal.text().contains("Gemini-chan"));
+    h.app.set_kitty_renderer(KittyRenderer::new());
+    terminal.feed(&h.advance(42.0)?);
+    assert!(!terminal.text().contains("(missing"), "{}", terminal.text());
+
+    // Halfblock cells are blanked when graphics take over again.
+    for halfblock in [true, false] {
+        h.app.action(TuiAction::ToggleRenderer, h.time.get())?;
+        terminal.feed(&h.advance(42.0)?);
+        assert_eq!(terminal.text().contains(['▀', '▄']), halfblock);
+    }
     Ok(())
 }

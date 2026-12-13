@@ -169,3 +169,75 @@ fn wide_glyph_tails_should_stay_in_sync() {
     buffer.set_cell(0, 0, long, 2, style);
     assert_eq!(buffer.flush_diff(), "");
 }
+
+#[test]
+fn sparse_rows_should_diff_like_full_comparisons() {
+    let mut buffer = drawn(5, 4, &["ab", "", "", "cd"]);
+    // A row left unwritten after the clear is blanked on screen; blank rows stay silent.
+    buffer.clear_next();
+    buffer.write_ansi_line(0, "ab");
+    assert_eq!(buffer.flush_diff(), "\x1b[4;1H  ");
+    assert_eq!(buffer.flush_diff(), "");
+    // Spaces written over blank rows change nothing.
+    buffer.write_ansi_line(1, "     ");
+    assert_eq!(buffer.flush_diff(), "");
+    // Rewriting a row in place with a shorter line blanks the remainder.
+    buffer.write_ansi_line(0, "a");
+    assert_eq!(buffer.flush_diff(), "\x1b[1;2H ");
+    buffer.write_ansi_line(0, "");
+    assert_eq!(buffer.flush_diff(), "\x1b[1;1H ");
+    // A styled space is visible, and so is its removal.
+    buffer.set_cell(
+        2,
+        4,
+        " ",
+        1,
+        CellStyle {
+            reverse: true,
+            ..CellStyle::default()
+        },
+    );
+    assert_eq!(buffer.flush_diff(), "\x1b[3;5H\x1b[0;7m \x1b[0m");
+    buffer.clear_next();
+    assert_eq!(buffer.flush_diff(), "\x1b[3;5H ");
+}
+
+#[test]
+fn halfblock_rows_should_be_replaced_and_cleared() {
+    let fg = [1, 2, 3];
+    let grid = |cells: Vec<HalfblockCell>| HalfblockGrid {
+        cols: 2,
+        rows: 2,
+        cells,
+    };
+    let mut full = vec![HalfblockCell::Top { fg }; 4];
+    let mut buffer = drawn(2, 3, &["hi"]);
+    buffer.write_halfblock_grid(1, &grid(full.clone()));
+    let _ = buffer.flush_diff();
+    full[1] = HalfblockCell::Space;
+    full[2..].fill(HalfblockCell::Space);
+    buffer.write_halfblock_grid(1, &grid(full));
+    assert_eq!(buffer.flush_diff(), "\x1b[2;2H \x1b[3;1H  ");
+    buffer.clear_next();
+    assert_eq!(buffer.flush_diff(), "\x1b[1;1H  \x1b[2;1H ");
+    // A rectangle of spaces leaves what a previous writer put in the row.
+    buffer.write_ansi_line(0, "hi");
+    buffer.write_halfblock_rect(0, 0, 0, 2, 1, &[HalfblockCell::Space; 2]);
+    assert_eq!(buffer.flush_diff(), "\x1b[1;1Hhi");
+    buffer.clear_next();
+    assert_eq!(buffer.flush_diff(), "\x1b[1;1H  ");
+}
+
+#[test]
+fn invalidation_and_resize_should_draw_blank_rows_too() {
+    let mut buffer = drawn(2, 3, &["", "한"]);
+    assert!(!buffer.is_dirty_all());
+    buffer.invalidate_all();
+    assert!(buffer.is_dirty_all());
+    assert_eq!(buffer.flush_diff(), "\x1b[1;1H  \x1b[2;1H한\x1b[3;1H  ");
+    buffer.resize(1, 2);
+    assert!(buffer.is_dirty_all());
+    assert_eq!(buffer.flush_diff(), "\x1b[1;1H \x1b[2;1H ");
+    buffer.clear_next();
+    assert_eq!(buffer.flush_diff(), "");
+}

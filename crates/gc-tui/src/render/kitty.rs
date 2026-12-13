@@ -1,7 +1,8 @@
 //! Kitty graphics protocol renderer (`src/render-kitty.mjs`).
 
 use std::{
-    collections::HashSet,
+    borrow::Cow,
+    collections::{HashMap, HashSet},
     fmt::Write as _,
     io,
     path::{Path, PathBuf},
@@ -121,13 +122,17 @@ pub struct KittyRenderResult {
 /// Split a base64 PNG into APC upload chunks.
 #[must_use]
 pub fn encode_chunks(base64: &str, image_id: u64) -> String {
-    let mut out = String::new();
     let chunks = base64.as_bytes().chunks(CHUNK_SIZE);
     let count = chunks.len();
+    // Each chunk adds under 16 bytes of APC framing; the first one a longer header.
+    let mut out = String::with_capacity(base64.len() + count * 16 + 48);
     for (index, chunk) in chunks.enumerate() {
         let more = u8::from(index + 1 < count);
-        // Base64 is ASCII, so every chunk is valid UTF-8.
-        let chunk = String::from_utf8_lossy(chunk);
+        // Base64 is ASCII, so the chunk is borrowed; anything else is converted as before.
+        let start = index * CHUNK_SIZE;
+        let chunk = base64
+            .get(start..start + chunk.len())
+            .map_or_else(|| String::from_utf8_lossy(chunk), Cow::Borrowed);
         let _ = if index == 0 {
             write!(
                 out,
@@ -142,13 +147,29 @@ pub fn encode_chunks(base64: &str, image_id: u64) -> String {
 
 type Reader = Box<dyn FnMut(&Path) -> io::Result<Vec<u8>> + Send>;
 
-/// Uploaded images in least recently used order, and the active placement.
+/// What a placement looks like; a change means the image has to be placed again.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct BoxKey {
+    scale: ScaleMode,
+    top_row: i32,
+    left_col: i32,
+    img_cols: i32,
+    img_rows: i32,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+}
+
+/// Uploaded images with their last use, and the active placement.
 pub struct KittyRenderer {
     reader: Reader,
-    images: Vec<(PathBuf, u64)>,
+    /// Path to `(image id, LRU stamp)`.
+    images: HashMap<PathBuf, (u64, u64)>,
+    lru_clock: u64,
     pinned_paths: HashSet<PathBuf>,
     active_id: Option<u64>,
-    last_box_key: Option<String>,
+    last_box_key: Option<BoxKey>,
     next_id: u64,
     budget: usize,
 }
@@ -179,7 +200,8 @@ impl KittyRenderer {
         };
         Self {
             reader: Box::new(reader),
-            images: Vec::new(),
+            images: HashMap::new(),
+            lru_clock: 0,
             pinned_paths: HashSet::new(),
             active_id: None,
             last_box_key: None,
@@ -189,10 +211,15 @@ impl KittyRenderer {
     }
 
     fn evict_one(&mut self, allow_pinned: bool) -> Option<String> {
-        let index = self.images.iter().position(|(path, id)| {
-            Some(*id) != self.active_id && (allow_pinned || !self.pinned_paths.contains(path))
-        })?;
-        let (_, id) = self.images.remove(index);
+        let (path, id) = self
+            .images
+            .iter()
+            .filter(|(path, (id, _))| {
+                Some(*id) != self.active_id && (allow_pinned || !self.pinned_paths.contains(*path))
+            })
+            .min_by_key(|(_, (_, stamp))| *stamp)
+            .map(|(path, &(id, _))| (path.clone(), id))?;
+        self.images.remove(&path);
         Some(format!("\x1b_Ga=d,d=I,i={id},q=2\x1b\\"))
     }
 
@@ -207,6 +234,11 @@ impl KittyRenderer {
         sequence
     }
 
+    fn tick(&mut self) -> u64 {
+        self.lru_clock += 1;
+        self.lru_clock
+    }
+
     fn upload(&mut self, path: &Path) -> io::Result<(u64, String)> {
         let id = self.next_id;
         self.next_id += 1;
@@ -214,7 +246,8 @@ impl KittyRenderer {
         let bytes = (self.reader)(path)?;
         let mut sequence = self.evict_if_needed();
         sequence.push_str(&encode_chunks(&encode_base64(&bytes), id));
-        self.images.push((path.to_path_buf(), id));
+        let stamp = self.tick();
+        self.images.insert(path.to_path_buf(), (id, stamp));
         Ok((id, sequence))
     }
 
@@ -235,7 +268,7 @@ impl KittyRenderer {
     /// Whether the frame is in the terminal.
     #[must_use]
     pub fn is_cached(&self, path: &Path) -> bool {
-        self.images.iter().any(|(cached, _)| cached == path)
+        self.images.contains_key(path)
     }
 
     /// Show a frame inside `area`.
@@ -289,28 +322,30 @@ impl KittyRenderer {
         } else {
             String::new()
         };
-        let box_key = format!(
-            "{}:{}:{}:{}:{}:{x}:{y}:{w}:{h}",
-            layout.scale.as_str(),
-            result.top_row,
-            result.left_col,
-            result.img_cols,
-            result.img_rows,
-        );
+        let box_key = BoxKey {
+            scale: layout.scale,
+            top_row: result.top_row,
+            left_col: result.left_col,
+            img_cols: result.img_cols,
+            img_rows: result.img_rows,
+            x,
+            y,
+            w,
+            h,
+        };
 
         let mut sequence = String::new();
-        let id = if let Some(index) = self.images.iter().position(|(cached, _)| cached == path) {
-            let entry = self.images.remove(index);
-            let id = entry.1;
-            self.images.push(entry);
-            id
+        let stamp = self.tick();
+        let id = if let Some((id, used)) = self.images.get_mut(path) {
+            *used = stamp;
+            *id
         } else {
             let (id, upload) = self.upload(path)?;
             sequence = upload;
             id
         };
 
-        let moved = self.last_box_key.as_deref() != Some(box_key.as_str());
+        let moved = self.last_box_key != Some(box_key);
         if self.active_id != Some(id) || moved || opts.force_place {
             let previous = self.active_id;
             if previous == Some(id) && self.last_box_key.is_some() && moved {
@@ -350,7 +385,7 @@ impl KittyRenderer {
     /// Forget an image the terminal rejected. Returns whether it was cached.
     pub fn invalidate_image_id(&mut self, target_id: u64) -> bool {
         let before = self.images.len();
-        self.images.retain(|(_, id)| *id != target_id);
+        self.images.retain(|_, (id, _)| *id != target_id);
         if self.active_id == Some(target_id) {
             self.active_id = None;
             self.last_box_key = None;

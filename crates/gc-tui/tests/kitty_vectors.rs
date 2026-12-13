@@ -144,3 +144,82 @@ fn lookahead_should_match_node() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+fn small(max_images: usize) -> KittyRenderer {
+    KittyRenderer::with_options(max_images, |_| Ok(vec![0; 3]))
+}
+
+fn deleted(id: u64) -> String {
+    format!("\x1b_Ga=d,d=I,i={id},q=2\x1b\\")
+}
+
+const AREA: KittyBox = KittyBox {
+    row: 1,
+    col: 1,
+    cols: 20,
+    rows: 10,
+};
+
+#[test]
+fn eviction_should_follow_the_least_recent_use() -> anyhow::Result<()> {
+    let mut kitty = small(3);
+    for name in ["a", "b", "c"] {
+        kitty.preload_frame(Path::new(name), false)?;
+    }
+    // Showing `a` makes `b` the oldest; preloading it again does not refresh it.
+    kitty.render_frame(Path::new("a"), AREA, KittyRenderOptions::default())?;
+    assert_eq!(kitty.preload_frame(Path::new("b"), false)?, "");
+    assert!(
+        kitty
+            .preload_frame(Path::new("d"), false)?
+            .starts_with(&deleted(2))
+    );
+    assert!(
+        kitty
+            .preload_frame(Path::new("e"), false)?
+            .starts_with(&deleted(3))
+    );
+    // `a` is now the oldest but active, so `d` goes.
+    assert!(
+        kitty
+            .preload_frame(Path::new("f"), false)?
+            .starts_with(&deleted(4))
+    );
+    assert!(kitty.is_cached(Path::new("a")));
+    Ok(())
+}
+
+#[test]
+fn pinned_images_should_go_last() -> anyhow::Result<()> {
+    let mut kitty = small(3);
+    kitty.preload_frame(Path::new("pin1"), true)?;
+    kitty.preload_frame(Path::new("pin2"), true)?;
+    kitty.preload_frame(Path::new("loose"), false)?;
+    assert!(
+        kitty
+            .preload_frame(Path::new("pin3"), true)?
+            .starts_with(&deleted(3))
+    );
+    assert!(
+        kitty
+            .preload_frame(Path::new("pin4"), true)?
+            .starts_with(&deleted(1))
+    );
+    assert!(kitty.invalidate_image_id(2));
+    assert!(!kitty.invalidate_image_id(2));
+    assert_eq!(kitty.cached_count(), 2);
+    Ok(())
+}
+
+#[test]
+fn shrinking_should_free_the_oldest_images_first() -> anyhow::Result<()> {
+    let mut kitty = small(64);
+    for index in 0..60 {
+        kitty.preload_frame(&PathBuf::from(format!("{index}")), false)?;
+    }
+    // The budget becomes 48, leaving room for one more upload.
+    let expected: String = (1..=13).map(deleted).collect();
+    assert_eq!(kitty.shrink_budget(), expected);
+    assert_eq!(kitty.cached_count(), 47);
+    Ok(())
+}
