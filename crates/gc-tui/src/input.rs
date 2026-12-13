@@ -83,6 +83,10 @@ actions! {
     Quit => "quit",
     /// Switch the renderer (Alt+A).
     ToggleRenderer => "toggle_renderer",
+    /// Larger sprite (mouse wheel only).
+    ScaleUp => "scale_up",
+    /// Smaller sprite (mouse wheel only).
+    ScaleDown => "scale_down",
 }
 
 const fn single_key(ch: char) -> Option<TuiAction> {

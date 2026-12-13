@@ -24,3 +24,6 @@ pub fn int<T: TryFrom<i64>>(value: &Value) -> anyhow::Result<T> {
         .and_then(|number| T::try_from(number).ok())
         .with_context(|| format!("not an integer in range: {value}"))
 }
+
+// Not every test binary reads strings.
+const _: fn(&Value) -> anyhow::Result<&str> = string;
