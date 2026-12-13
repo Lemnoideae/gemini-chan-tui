@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use gc_frames::decode::DecodedFrame;
 use gc_overlay::sprite::{
-    CACHE_BUDGET, CachedImage, PREFETCH_LIMIT, PixelOrder, RenderCache, Sprite, premultiply,
-    sprite_dimensions,
+    CACHE_BUDGET, CacheKey, CachedImage, PREFETCH_LIMIT, PixelOrder, RenderCache, Sprite,
+    premultiply, sprite_dimensions,
 };
 
 #[test]
@@ -68,7 +68,12 @@ fn cache_budget_and_prefetch_hold_across_skin_switches() {
         assert_eq!(cache.prefetched(), PREFETCH_LIMIT);
         for n in 0..5 {
             cache.insert(
-                PathBuf::from(format!("shadow-{skin}-{n}")),
+                CacheKey::Shadow {
+                    path: PathBuf::from(format!("shadow-{skin}-{n}")),
+                    preset: "medium".into(),
+                    draw_size: (512, 512),
+                    scale_milli: (1000, 1000),
+                },
                 CachedImage::Shadow {
                     width: 2048,
                     height: 2048,
@@ -78,4 +83,77 @@ fn cache_budget_and_prefetch_hold_across_skin_switches() {
             assert!(cache.bytes() <= CACHE_BUDGET);
         }
     }
+}
+
+#[test]
+fn typed_keys_and_lru_do_not_collide() {
+    let mut cache = RenderCache::new();
+    let path = PathBuf::from("frame.png");
+    let frame = DecodedFrame {
+        width: 1,
+        height: 1,
+        rgba: vec![10, 20, 30, 255],
+    };
+    let Some(sprite) = Sprite::from_frame(&frame) else {
+        panic!("sprite")
+    };
+    let sprite_key = CacheKey::Sprite(path.clone());
+    let shadow_key = CacheKey::Shadow {
+        path,
+        preset: "soft".into(),
+        draw_size: (1, 1),
+        scale_milli: (1000, 1000),
+    };
+    assert!(cache.insert(sprite_key.clone(), CachedImage::Sprite(sprite)));
+    assert!(cache.insert(
+        shadow_key.clone(),
+        CachedImage::Shadow {
+            width: 1,
+            height: 1,
+            alpha: vec![77]
+        }
+    ));
+    assert!(matches!(
+        cache.get(&sprite_key),
+        Some(CachedImage::Sprite(_))
+    ));
+    assert!(
+        matches!(cache.get(&shadow_key), Some(CachedImage::Shadow { alpha, .. }) if alpha == &[77])
+    );
+    let before = cache.bytes();
+    assert!(!cache.insert(
+        shadow_key.clone(),
+        CachedImage::Shadow {
+            width: 1,
+            height: 1,
+            alpha: vec![0; CACHE_BUDGET + 1]
+        }
+    ));
+    assert_eq!(cache.bytes(), before);
+    assert!(cache.get(&sprite_key).is_some());
+    assert!(cache.get(&shadow_key).is_some());
+}
+
+#[test]
+fn lru_access_changes_eviction_order() {
+    let mut cache = RenderCache::new();
+    let key = |name: &str| CacheKey::Shadow {
+        path: name.into(),
+        preset: "soft".into(),
+        draw_size: (1, 1),
+        scale_milli: (1000, 1000),
+    };
+    let shadow = || CachedImage::Shadow {
+        width: 1,
+        height: 1,
+        alpha: vec![0; 7 * 1024 * 1024],
+    };
+    assert!(cache.insert(key("a"), shadow()));
+    assert!(cache.insert(key("b"), shadow()));
+    assert!(cache.get(&key("a")).is_some());
+    assert!(cache.insert(key("c"), shadow()));
+    assert!(cache.get(&key("b")).is_none());
+    assert!(cache.get(&key("a")).is_some());
+    assert!(cache.get(&key("c")).is_some());
+    assert!(cache.bytes() <= CACHE_BUDGET);
 }

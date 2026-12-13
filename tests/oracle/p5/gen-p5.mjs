@@ -27,13 +27,16 @@ const configPath = join(root, 'crates/gc-overlay/tests/vectors/config.json');
 const configOutput = JSON.stringify(configCases) + '\n';
 const realPath = join(root, 'crates/gc-overlay/tests/vectors/real.json');
 const realOutput = JSON.stringify(await realCases()) + '\n';
+const textPath = join(root, 'crates/gc-overlay/tests/vectors/text.json');
+const textOutput = execFileSync('python3', ['-B', join(root, 'tests/oracle/p5/text-reference.py')], {encoding:'utf8', maxBuffer: 8 * 1024 * 1024});
 if (process.argv.includes('--check')) {
-  if (readFileSync(path, 'utf8') !== output || readFileSync(configPath, 'utf8') !== configOutput || readFileSync(realPath, 'utf8') !== realOutput) throw new Error('P5 vectors differ');
+  if (readFileSync(path, 'utf8') !== output || readFileSync(configPath, 'utf8') !== configOutput || readFileSync(realPath, 'utf8') !== realOutput || readFileSync(textPath, 'utf8') !== textOutput) throw new Error('P5 vectors differ');
   console.log('P5 reference vectors OK');
 } else {
   mkdirSync(dirname(path), {recursive:true});
   writeFileSync(path, output);
   writeFileSync(configPath, configOutput);
   writeFileSync(realPath, realOutput);
+  writeFileSync(textPath, textOutput);
   console.log('wrote P5 reference vectors');
 }

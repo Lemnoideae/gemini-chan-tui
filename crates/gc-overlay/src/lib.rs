@@ -1,4 +1,4 @@
-//! Domain and process support for the native overlay.
+//! Domain, rendering, and process support for the native overlay.
 
 pub mod cli;
 pub mod config;
@@ -9,3 +9,4 @@ pub mod pid;
 pub mod shadow;
 pub mod signals;
 pub mod sprite;
+pub mod text;

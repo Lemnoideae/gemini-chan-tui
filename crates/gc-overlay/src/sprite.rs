@@ -1,5 +1,6 @@
 //! Premultiplied sprite pixels, sparse row spans, and a shared byte-budget cache.
 
+use std::collections::VecDeque;
 use std::mem::size_of;
 use std::path::{Path, PathBuf};
 
@@ -189,17 +190,49 @@ impl CachedImage {
     }
 }
 
+/// Distinguishes a frame from shadows derived from the same path.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CacheKey {
+    /// A decoded sprite frame.
+    Sprite(PathBuf),
+    /// A silhouette for a specific geometry, preset, and device scale.
+    Shadow {
+        /// Source frame path.
+        path: PathBuf,
+        /// Preset name.
+        preset: String,
+        /// Scaled sprite dimensions in logical pixels.
+        draw_size: (u32, u32),
+        /// Device scale on each axis, in thousandths.
+        scale_milli: (u32, u32),
+    },
+}
+impl CacheKey {
+    fn heap_bytes(&self) -> usize {
+        match self {
+            Self::Sprite(path) => path.capacity(),
+            Self::Shadow { path, preset, .. } => path.capacity() + preset.capacity(),
+        }
+    }
+}
+
 #[derive(Debug)]
 struct Entry {
-    key: Box<Path>,
+    key: CacheKey,
     image: CachedImage,
     prefetched: bool,
+}
+impl Entry {
+    fn heap_bytes(&self) -> usize {
+        self.key.heap_bytes() + self.image.heap_bytes()
+    }
 }
 
 /// A least-recently-used cache whose accounted heap allocations stay within M1.
 #[derive(Debug, Default)]
 pub struct RenderCache {
-    entries: Vec<Entry>,
+    entries: VecDeque<Entry>,
+    heap: usize,
 }
 impl RenderCache {
     /// Create an empty cache.
@@ -210,12 +243,7 @@ impl RenderCache {
     /// Account allocated entry storage, path allocations, spans, pixels and shadow maps.
     #[must_use]
     pub fn bytes(&self) -> usize {
-        self.entries.capacity() * size_of::<Entry>()
-            + self
-                .entries
-                .iter()
-                .map(|e| e.key.as_os_str().len() + e.image.heap_bytes())
-                .sum::<usize>()
+        self.entries.capacity() * size_of::<Entry>() + self.heap
     }
     /// Number of currently resident prefetched frames.
     #[must_use]
@@ -223,40 +251,52 @@ impl RenderCache {
         self.entries.iter().filter(|entry| entry.prefetched).count()
     }
     /// Get and mark a cache entry as most recently used.
-    pub fn get(&mut self, key: &Path) -> Option<&CachedImage> {
-        let index = self
-            .entries
-            .iter()
-            .position(|entry| entry.key.as_ref() == key)?;
-        let entry = self.entries.remove(index);
-        self.entries.push(entry);
-        self.entries.last().map(|entry| &entry.image)
+    pub fn get(&mut self, key: &CacheKey) -> Option<&CachedImage> {
+        let index = self.entries.iter().position(|entry| &entry.key == key)?;
+        let entry = self.entries.remove(index)?;
+        self.entries.push_back(entry);
+        self.entries.back().map(|entry| &entry.image)
     }
-    /// Insert a sprite or shadow, evicting least-recently-used entries. Oversized values are rejected.
-    pub fn insert(&mut self, key: PathBuf, image: CachedImage) -> bool {
-        self.entries
-            .retain(|entry| entry.key.as_ref() != key.as_path());
-        self.entries.push(Entry {
-            key: key.into_boxed_path(),
-            image,
-            prefetched: false,
-        });
-        self.entries.shrink_to_fit();
-        while self.bytes() > CACHE_BUDGET && self.entries.len() > 1 {
-            self.entries.remove(0);
-            self.entries.shrink_to_fit();
-        }
-        if self.bytes() > CACHE_BUDGET {
-            self.entries.clear();
-            self.entries.shrink_to_fit();
+    /// Insert an entry, evicting least-recently-used entries. Oversized or mismatched values are rejected.
+    pub fn insert(&mut self, key: CacheKey, image: CachedImage) -> bool {
+        if !matches!(
+            (&key, &image),
+            (CacheKey::Sprite(_), CachedImage::Sprite(_))
+                | (CacheKey::Shadow { .. }, CachedImage::Shadow { .. })
+        ) {
             return false;
         }
-        true
+        let entry = Entry {
+            key,
+            image,
+            prefetched: false,
+        };
+        let weight = entry.heap_bytes();
+        if weight.saturating_add(size_of::<Entry>()) > CACHE_BUDGET {
+            return false;
+        }
+        if let Some(index) = self.entries.iter().position(|old| old.key == entry.key)
+            && let Some(old) = self.entries.remove(index)
+        {
+            self.heap -= old.heap_bytes();
+        }
+        self.heap += weight;
+        self.entries.push_back(entry);
+        while self.bytes() > CACHE_BUDGET {
+            if let Some(old) = self.entries.pop_front() {
+                self.heap -= old.heap_bytes();
+            } else {
+                self.entries.shrink_to_fit();
+                break;
+            }
+        }
+        self.entries
+            .back()
+            .is_some_and(|entry| entry.heap_bytes() == weight)
     }
     /// Replace the prefetch window with up to eight distinct pose-ahead paths.
     ///
-    /// Already cached entries are reused; failed loads are omitted. A skin change naturally drops
-    /// old prefetched entries when the supplied paths change.
+    /// Already cached entries are reused; failed loads are omitted.
     pub fn prefetch(&mut self, paths: &[PathBuf], mut load: impl FnMut(&Path) -> Option<Sprite>) {
         let mut window = Vec::new();
         for path in paths {
@@ -268,25 +308,21 @@ impl RenderCache {
             }
         }
         self.entries.retain(|entry| {
-            !entry.prefetched
-                || window
-                    .iter()
-                    .any(|path| path.as_path() == entry.key.as_ref())
+            let keep = !entry.prefetched
+                || matches!(&entry.key, CacheKey::Sprite(path) if window.contains(path));
+            if !keep {
+                self.heap -= entry.heap_bytes();
+            }
+            keep
         });
-        self.entries.shrink_to_fit();
         for path in window {
-            if !self
-                .entries
-                .iter()
-                .any(|entry| entry.key.as_ref() == path.as_path())
+            let key = CacheKey::Sprite(path.clone());
+            if !self.entries.iter().any(|entry| entry.key == key)
                 && let Some(sprite) = load(&path)
             {
-                self.insert(path.clone(), CachedImage::Sprite(sprite));
+                self.insert(key.clone(), CachedImage::Sprite(sprite));
             }
-            if let Some(entry) = self.entries.iter_mut().find(|entry| {
-                entry.key.as_ref() == path.as_path()
-                    && matches!(entry.image, CachedImage::Sprite(_))
-            }) {
+            if let Some(entry) = self.entries.iter_mut().find(|entry| entry.key == key) {
                 entry.prefetched = true;
             }
         }
