@@ -49,6 +49,7 @@
 git clone https://github.com/Lemnoideae/gemini-chan-tui.git && cd gemini-chan-tui
 ./scripts/install.sh                # 빌드, ~/.local/bin 설치, 사용자 훅 등록
 gemini-chan extract-frames          # 선택: 24fps 애니메이션 프레임 추출
+gemini-chan extract-frames --hq     # 선택: 오버레이용 560×360 고화질 프레임 미리 추출
 gemini-chan tui                     # 터미널에서 실행 (gemini-chan-tui와 같음)
 gemini-chan-overlay --always-show   # 또는 Wayland 데스크톱에 띄우기
 ```

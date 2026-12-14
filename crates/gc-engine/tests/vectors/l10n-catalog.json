@@ -329,6 +329,55 @@
       "zh": "较强",
       "zh-TW": "較強"
     },
+    "overlay.frameQuality": {
+      "ko": "화질",
+      "en": "Quality",
+      "ja": "画質",
+      "zh": "画质",
+      "zh-TW": "畫質"
+    },
+    "overlay.frameQuality.standard": {
+      "ko": "표준 (392×252)",
+      "en": "Standard (392×252)",
+      "ja": "標準 (392×252)",
+      "zh": "标准 (392×252)",
+      "zh-TW": "標準 (392×252)"
+    },
+    "overlay.frameQuality.hq": {
+      "ko": "고화질 (560×360)",
+      "en": "High (560×360)",
+      "ja": "高画質 (560×360)",
+      "zh": "高画质 (560×360)",
+      "zh-TW": "高畫質 (560×360)"
+    },
+    "overlay.frameQuality.extracting": {
+      "ko": "고화질 (추출 중 {done}/{total})",
+      "en": "High (extracting {done}/{total})",
+      "ja": "高画質 (抽出中 {done}/{total})",
+      "zh": "高画质 (提取中 {done}/{total})",
+      "zh-TW": "高畫質 (擷取中 {done}/{total})"
+    },
+    "overlay.frameQuality.started": {
+      "ko": "고화질 프레임을 준비하고 있어 ({done}/{total})",
+      "en": "Preparing high-quality frames ({done}/{total})",
+      "ja": "高画質フレームを準備中だよ ({done}/{total})",
+      "zh": "正在准备高画质帧 ({done}/{total})",
+      "zh-TW": "正在準備高畫質影格 ({done}/{total})"
+    },
+    "overlay.frameQuality.completed": {
+      "ko": "고화질 모드로 전환했어!",
+      "en": "Switched to high-quality mode!",
+      "ja": "高画質モードに切り替えたよ！",
+      "zh": "已切换到高画质模式！",
+      "zh-TW": "已切換至高畫質模式！"
+    },
+    "overlay.frameQuality.failed": {
+      "ko": "고화질 프레임 추출에 실패해서 표준 화질로 유지할게",
+      "en": "Failed to extract high-quality frames; staying on standard",
+      "ja": "高画質フレームの抽出に失敗したため標準画質を続けるよ",
+      "zh": "高画质帧提取失败，将继续使用标准画质",
+      "zh-TW": "高畫質影格擷取失敗，將維持標準畫質"
+    },
     "overlay.anchor": {
       "ko": "기준 모서리",
       "en": "Anchor",
@@ -865,6 +914,13 @@
     "overlay.shadow.soft": true,
     "overlay.shadow.medium": true,
     "overlay.shadow.strong": true,
+    "overlay.frameQuality": true,
+    "overlay.frameQuality.standard": true,
+    "overlay.frameQuality.hq": true,
+    "overlay.frameQuality.extracting": true,
+    "overlay.frameQuality.started": true,
+    "overlay.frameQuality.completed": true,
+    "overlay.frameQuality.failed": true,
     "overlay.anchor": true,
     "overlay.anchor.bottom-right": true,
     "overlay.anchor.bottom-left": true,

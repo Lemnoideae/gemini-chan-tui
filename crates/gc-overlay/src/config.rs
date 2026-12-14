@@ -53,6 +53,18 @@ impl OverlaySession {
         self.persist()
     }
 
+    /// Whether `key` currently comes from a session override.
+    #[must_use]
+    pub fn is_overridden(&self, key: &str) -> bool {
+        self.overrides.contains_key(key)
+    }
+
+    /// Validate and apply a session-only patch; the saved settings and file stay untouched.
+    pub fn set_override(&mut self, raw: &Value) {
+        let patch = validate_overlay_patch(raw, &self.effective());
+        self.overrides = apply_overlay_patch(&self.overrides, &patch);
+    }
+
     /// Persist the always-show setting.
     ///
     /// # Errors
@@ -99,6 +111,24 @@ mod tests {
         assert_eq!(
             read_json(&path).and_then(|v| v.get("futureSetting").cloned()),
             Some(json!(7))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn session_overrides_never_reach_the_file() -> io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("settings.json");
+        std::fs::write(&path, r#"{"frameQuality":"hq"}"#)?;
+        let mut session = OverlaySession::load(&path, &json!({}));
+        assert!(!session.is_overridden("frameQuality"));
+        session.set_override(&json!({"frameQuality":"standard", "size": "bad"}));
+        assert!(session.is_overridden("frameQuality"));
+        assert!(!session.is_overridden("size"));
+        assert_eq!(session.effective()["frameQuality"], "standard");
+        assert_eq!(
+            read_json(&path).and_then(|v| v.get("frameQuality").cloned()),
+            Some(json!("hq"))
         );
         Ok(())
     }

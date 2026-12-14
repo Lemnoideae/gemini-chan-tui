@@ -98,6 +98,14 @@ mod tests {
         assert_eq!(o.size(), None);
         assert_eq!(o.shadow(), None);
         assert_eq!(o.show_ctx(), None);
+        for quality in ["standard", "hq"] {
+            let raw = json!({ "frameQuality": quality });
+            assert_eq!(OverlayConfigView::new(&raw).frame_quality(), Some(quality));
+        }
+        for quality in [json!("ultra"), json!(1), json!(null), json!(["hq"])] {
+            let raw = json!({ "frameQuality": quality });
+            assert_eq!(OverlayConfigView::new(&raw).frame_quality(), None);
+        }
         let good = json!({"version":1,"activeConversationId":"id","updatedAt":2,"conversations":{},"conversation_id":"id","model":{},"latestConversationId":"id","sessions":{},"quota":{},"quotaUpdatedAt":null,"states":{},"ambient":["hi"],"languages":{},"desktop":{},"sidecar":{}});
         assert_eq!(HookHintView::new(&good).version(), Some(1.0));
         assert!(HookHintView::new(&good).conversations().is_some());
@@ -114,5 +122,29 @@ mod tests {
         assert_eq!(QuotaSnapshotView::new(&wrong).quota(), None);
         assert_eq!(CustomQuotesView::new(&wrong).ambient(), None);
         assert_eq!(RoutineGreetingsView::new(&wrong).desktop(), None);
+    }
+    #[test]
+    fn overlay_frame_quality_defaults_to_standard_and_accepts_known_values() {
+        let defaults = overlay_defaults();
+        assert_eq!(defaults["frameQuality"], json!("standard"));
+        for quality in ["standard", "hq"] {
+            let patch = validate_overlay_patch(&json!({ "frameQuality": quality }), &defaults);
+            assert_eq!(patch.get("frameQuality"), Some(&json!(quality)));
+        }
+        for quality in [
+            json!("ultra"),
+            json!("HQ"),
+            json!(123),
+            json!(true),
+            json!(null),
+        ] {
+            let patch = validate_overlay_patch(&json!({ "frameQuality": quality }), &defaults);
+            assert!(patch.is_empty(), "accepted {quality}: {patch:?}");
+        }
+        assert_eq!(
+            overlay_saved(Some(&json!({ "frameQuality": "hq" })))["frameQuality"],
+            json!("hq")
+        );
+        assert_eq!(overlay_saved(None)["frameQuality"], json!("standard"));
     }
 }

@@ -86,6 +86,17 @@ impl Paths {
     }
 }
 
+/// High-quality frame cache next to `frame_cache_dir` (`<parent>/frames-hq`).
+///
+/// Deriving it from the standard cache keeps a custom [`CACHE_DIR_ENV`] isolated.
+#[must_use]
+pub fn hq_frame_cache_dir(frame_cache_dir: &Path) -> PathBuf {
+    frame_cache_dir.parent().map_or_else(
+        || PathBuf::from("frames-hq"),
+        |parent| parent.join("frames-hq"),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -145,6 +156,31 @@ mod tests {
                 PathBuf::from("/d/overlay-config.json"),
                 PathBuf::from("/c")
             )
+        );
+    }
+
+    #[test]
+    fn hq_frame_cache_should_be_a_sibling_of_the_frame_cache() {
+        let paths = Paths::resolve(Path::new("/h"), env_of(&[]));
+        assert_eq!(
+            hq_frame_cache_dir(&paths.frame_cache_dir),
+            PathBuf::from("/h/.cache/gemini-chan-tui/frames-hq")
+        );
+        let custom = Paths::resolve(
+            Path::new("/h"),
+            env_of(&[(CACHE_DIR_ENV, "/tmp/test/frames")]),
+        );
+        assert_eq!(
+            hq_frame_cache_dir(&custom.frame_cache_dir),
+            PathBuf::from("/tmp/test/frames-hq")
+        );
+        assert_eq!(
+            hq_frame_cache_dir(Path::new("/")),
+            PathBuf::from("frames-hq")
+        );
+        assert_eq!(
+            hq_frame_cache_dir(Path::new("frames")),
+            PathBuf::from("frames-hq")
         );
     }
 

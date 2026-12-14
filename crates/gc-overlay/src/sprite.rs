@@ -22,6 +22,10 @@ pub const CACHE_BUDGET: usize = 16 * 1024 * 1024;
 pub const PREFETCH_LIMIT: usize = 8;
 /// Default byte budget for the on-disk decoded sprite cache (`overlay-sprites-v1`).
 pub const DISK_CACHE_BUDGET: u64 = 512 * 1024 * 1024;
+/// Disk sprite cache directory of the standard (392×252) frames.
+pub const STANDARD_SPRITE_DIR: &str = "overlay-sprites-v1";
+/// Disk sprite cache directory of the high-quality (560×360) frames.
+pub const HQ_SPRITE_DIR: &str = "overlay-sprites-hq-v1";
 
 /// The two supported native-endian `wl_shm` byte orders on little-endian hosts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -521,9 +525,16 @@ impl DiskSpriteCache {
     /// The cache next to the extracted frames, never inside them.
     #[must_use]
     pub fn from_frame_cache_dir(frame_cache_dir: &Path) -> Option<Self> {
+        Self::from_frame_cache_dir_named(frame_cache_dir, STANDARD_SPRITE_DIR)
+    }
+
+    /// The cache named `dir_name` next to the extracted frames, so that each frame
+    /// quality keeps its own entries and budget.
+    #[must_use]
+    pub fn from_frame_cache_dir_named(frame_cache_dir: &Path, dir_name: &str) -> Option<Self> {
         Some(Self::new(
             frame_cache_dir.to_path_buf(),
-            frame_cache_dir.parent()?.join("overlay-sprites-v1"),
+            frame_cache_dir.parent()?.join(dir_name),
         ))
     }
 

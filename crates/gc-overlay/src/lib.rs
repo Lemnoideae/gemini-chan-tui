@@ -10,6 +10,7 @@ pub mod input;
 pub mod menu;
 pub mod menu_ui;
 pub mod pid;
+pub mod quality;
 mod render;
 pub mod rings;
 pub mod shadow;

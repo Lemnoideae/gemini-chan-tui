@@ -5,9 +5,10 @@ mod overlay;
 mod statusline;
 mod tui;
 
-use gc_core::paths::Paths;
+use gc_core::paths::{Paths, hq_frame_cache_dir};
 use gc_frames::extract::{
-    DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, ExtractStatus, extract_webm_frames,
+    DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, ExtractStatus, HQ_HEIGHT, HQ_WIDTH,
+    extract_webm_frames,
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -15,6 +16,39 @@ struct Options {
     fps: u32,
     width: u32,
     force: bool,
+    /// Extract the overlay's 560×360 frames into `frames-hq`.
+    hq: bool,
+}
+/// Parse a `--quality` value: `true` for `hq`, `false` for `standard`.
+fn quality_value(value: &str) -> Result<bool, String> {
+    match value {
+        "hq" => Ok(true),
+        "standard" => Ok(false),
+        _ => Err(format!(
+            "Invalid value for --quality: {value} (expected standard or hq)"
+        )),
+    }
+}
+/// Combine the quality options; HQ frames always have their fixed size.
+fn resolve_quality(
+    mut result: Options,
+    hq_flag: bool,
+    quality: Option<bool>,
+    size_given: bool,
+) -> Result<Options, String> {
+    if hq_flag && quality == Some(false) {
+        return Err("--hq conflicts with --quality standard".into());
+    }
+    result.hq = hq_flag || quality == Some(true);
+    if result.hq {
+        if size_given {
+            return Err(format!(
+                "--size cannot be combined with HQ extraction (always {HQ_WIDTH}x{HQ_HEIGHT})"
+            ));
+        }
+        result.width = HQ_WIDTH;
+    }
+    Ok(result)
 }
 fn positive_int(value: &str) -> Option<u32> {
     let rest = value.trim_start_matches(gc_core::js::is_whitespace);
@@ -34,13 +68,33 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         fps: DEFAULT_FPS,
         width: DEFAULT_WIDTH,
         force: false,
+        hq: false,
     };
+    let (mut hq_flag, mut quality, mut size_given) = (false, None, false);
     let mut i = 0;
     while i < args.len() {
         let arg = &args[i];
-        if arg == "--force" {
-            result.force = true;
+        if arg == "--force" || arg == "--hq" {
+            if arg == "--force" {
+                result.force = true;
+            } else {
+                hq_flag = true;
+            }
             i += 1;
+            continue;
+        }
+        if let Some(value) = arg.strip_prefix("--quality=") {
+            quality = Some(quality_value(value)?);
+            i += 1;
+            continue;
+        }
+        if arg == "--quality" {
+            let value = args
+                .get(i + 1)
+                .filter(|v| !v.is_empty())
+                .ok_or("Missing value for --quality (expected standard or hq)")?;
+            quality = Some(quality_value(value)?);
+            i += 2;
             continue;
         }
         let (flag, value) = if let Some(v) = arg.strip_prefix("--fps=") {
@@ -60,10 +114,11 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             result.fps = n;
         } else {
             result.width = n;
+            size_given = true;
         }
         i += 1;
     }
-    Ok(result)
+    resolve_quality(result, hq_flag, quality, size_given)
 }
 fn run(args: &[String]) -> i32 {
     let opts = match parse_args(args) {
@@ -77,13 +132,18 @@ fn run(args: &[String]) -> i32 {
         eprintln!("Could not determine home directory");
         return 1;
     };
+    let cache_dir = if opts.hq {
+        hq_frame_cache_dir(&paths.frame_cache_dir)
+    } else {
+        paths.frame_cache_dir.clone()
+    };
     let options = ExtractOptions {
         plugin_dir: &paths.plugin_dir,
-        cache_dir: &paths.frame_cache_dir,
+        cache_dir: &cache_dir,
         skin_packs_dir: &paths.skin_packs_dir,
         fps: opts.fps,
         width: opts.width,
-        height: None,
+        height: opts.hq.then_some(HQ_HEIGHT),
         force: opts.force,
     };
     let fps = gc_core::json::to_js_string(&serde_json::json!(opts.fps));
@@ -104,7 +164,7 @@ fn run(args: &[String]) -> i32 {
         count(ExtractStatus::Extracted),
         count(ExtractStatus::Cached),
         count(ExtractStatus::MissingWebm),
-        paths.frame_cache_dir.display()
+        cache_dir.display()
     );
     0
 }
@@ -120,7 +180,7 @@ Commands:
   statusline      Bridge CLI telemetry for the status line
   install-hook    Register the user hook
   uninstall-hook  Remove the user hook
-  extract-frames  Extract WebM frames into the cache
+  extract-frames  Extract WebM frames into the cache (--hq: 560x360 overlay frames)
 
 Options:
   -h, --help      Show this help
@@ -205,8 +265,67 @@ mod tests {
             Ok(Options {
                 fps: 12,
                 width: 3,
-                force: true
+                force: true,
+                hq: false
             })
         );
+    }
+    fn parsed(values: &[&str]) -> Result<(u32, bool), String> {
+        parse_args(&args(values)).map(|options| (options.width, options.hq))
+    }
+    #[test]
+    fn quality_selects_the_hq_preset() {
+        assert_eq!(parsed(&[]), Ok((DEFAULT_WIDTH, false)));
+        for hq in [
+            &["--hq"][..],
+            &["--quality", "hq"],
+            &["--quality=hq"],
+            &["--hq", "--quality", "hq"],
+            &["--force", "--hq", "--fps", "12"],
+        ] {
+            assert_eq!(parsed(hq), Ok((HQ_WIDTH, true)), "{hq:?}");
+        }
+        for standard in [&["--quality", "standard"][..], &["--quality=standard"]] {
+            assert_eq!(parsed(standard), Ok((DEFAULT_WIDTH, false)), "{standard:?}");
+        }
+        assert_eq!(
+            parsed(&["--quality", "standard", "--size", "400"]),
+            Ok((400, false))
+        );
+        assert_eq!(
+            parsed(&["--size=400", "--quality=standard"]),
+            Ok((400, false))
+        );
+    }
+    #[test]
+    fn quality_rejects_missing_invalid_and_conflicting_values() {
+        let missing = Err("Missing value for --quality (expected standard or hq)".into());
+        assert_eq!(parsed(&["--quality"]), missing);
+        assert_eq!(parsed(&["--quality", ""]), missing);
+        for (values, value) in [
+            (&["--quality=ultra"][..], "ultra"),
+            (&["--quality="], ""),
+            (&["--quality", "HQ"], "HQ"),
+            (&["--quality", "--force"], "--force"),
+        ] {
+            assert_eq!(
+                parsed(values),
+                Err(format!(
+                    "Invalid value for --quality: {value} (expected standard or hq)"
+                )),
+                "{values:?}"
+            );
+        }
+        let conflict = Err("--hq conflicts with --quality standard".into());
+        assert_eq!(parsed(&["--hq", "--quality", "standard"]), conflict);
+        assert_eq!(parsed(&["--quality=standard", "--hq"]), conflict);
+        let sized = Err("--size cannot be combined with HQ extraction (always 560x360)".into());
+        for values in [
+            &["--hq", "--size", "400"][..],
+            &["--size=560", "--hq"],
+            &["--quality", "hq", "--size=400"],
+        ] {
+            assert_eq!(parsed(values), sized, "{values:?}");
+        }
     }
 }

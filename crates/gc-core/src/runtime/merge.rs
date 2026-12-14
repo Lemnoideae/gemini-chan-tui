@@ -72,6 +72,7 @@ pub fn overlay_defaults() -> Map<String, Value> {
         ("quotaPos", Value::Null),
         ("ctxReadout", json!("percent")),
         ("shadow", json!("medium")),
+        ("frameQuality", json!("standard")),
     ] {
         m.insert(k.into(), v);
     }
@@ -106,6 +107,7 @@ pub fn validate_overlay_patch(raw: &Value, current: &Map<String, Value>) -> Map<
         ("layer", &["top", "overlay"]),
         ("shadow", &["off", "soft", "medium", "strong"]),
         ("ctxReadout", &["percent", "tokens"]),
+        ("frameQuality", &["standard", "hq"]),
     ] {
         if let Some(v) = obj
             .get(k)

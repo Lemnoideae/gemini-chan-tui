@@ -4,8 +4,9 @@ use std::path::PathBuf;
 
 use gc_frames::decode::DecodedFrame;
 use gc_overlay::sprite::{
-    CACHE_BUDGET, CacheKey, CachedImage, DISK_CACHE_BUDGET, DiskSpriteCache, PREFETCH_LIMIT,
-    PixelOrder, RenderCache, Sprite, premultiply, sprite_dimensions,
+    CACHE_BUDGET, CacheKey, CachedImage, DISK_CACHE_BUDGET, DiskSpriteCache, HQ_SPRITE_DIR,
+    PREFETCH_LIMIT, PixelOrder, RenderCache, STANDARD_SPRITE_DIR, Sprite, premultiply,
+    sprite_dimensions,
 };
 
 #[test]
@@ -398,6 +399,45 @@ fn disk_fixture()
     let cache = DiskSpriteCache::from_frame_cache_dir(&source).ok_or("cache")?;
     let entry = dir.path().join("overlay-sprites-v1/idle/000.gcspr");
     Ok((dir, png, entry, cache))
+}
+
+#[test]
+fn each_frame_quality_has_its_own_disk_cache() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let mut caches = Vec::new();
+    for (frames, name) in [
+        ("frames", STANDARD_SPRITE_DIR),
+        ("frames-hq", HQ_SPRITE_DIR),
+    ] {
+        let source = dir.path().join(frames);
+        std::fs::create_dir_all(source.join("idle"))?;
+        let png = source.join("idle/000.png");
+        std::fs::write(&png, encode(png::ColorType::Rgba, 61, 23, None)?)?;
+        let cache = DiskSpriteCache::from_frame_cache_dir_named(&source, name).ok_or("cache")?;
+        assert_eq!(cache.budget(), DISK_CACHE_BUDGET);
+        cache.load(&png)?;
+        caches.push((source, cache, dir.path().join(name).join("idle/000.gcspr")));
+    }
+    assert_eq!(STANDARD_SPRITE_DIR, "overlay-sprites-v1");
+    assert_eq!(HQ_SPRITE_DIR, "overlay-sprites-hq-v1");
+    let [
+        (standard_source, standard, standard_entry),
+        (_, hq, hq_entry),
+    ] = <[_; 2]>::try_from(caches).map_err(|_| "two caches")?;
+    assert!(standard_entry.is_file() && hq_entry.is_file());
+    // The unnamed constructor is the standard cache.
+    let default = DiskSpriteCache::from_frame_cache_dir(&standard_source).ok_or("cache")?;
+    default.load(&standard_source.join("idle/000.png"))?;
+    assert!(standard_entry.is_file());
+    // Pruning orphans of one quality leaves the other untouched.
+    std::fs::remove_dir_all(&standard_source)?;
+    std::fs::create_dir_all(&standard_source)?;
+    standard.prune()?;
+    assert!(!standard_entry.exists());
+    assert!(hq_entry.is_file());
+    hq.prune()?;
+    assert!(hq_entry.is_file());
+    Ok(())
 }
 
 #[test]
