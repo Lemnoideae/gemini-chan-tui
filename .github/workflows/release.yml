@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # create the GitHub release and upload its assets
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Rust stable
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-gnu && rustup default stable
+          rustc --version && cargo --version
+
+      - name: Build
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu -p gemini-chan
+
+      - name: Package
+        run: |
+          name="gemini-chan-${GITHUB_REF_NAME}-x86_64-unknown-linux-gnu"
+          install -D -m 0755 target/x86_64-unknown-linux-gnu/release/gemini-chan "dist/$name/gemini-chan"
+          install -D -m 0755 scripts/install.sh "dist/$name/scripts/install.sh"
+          install -D -m 0644 README.md "dist/$name/README.md"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+          (cd dist && sha256sum "$name.tar.gz" > SHA256SUMS)
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$GITHUB_REF_NAME
+          archive="gemini-chan-${tag}-x86_64-unknown-linux-gnu.tar.gz"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "dist/${archive}" "dist/SHA256SUMS" --clobber
+          else
+            gh release create "$tag" "dist/${archive}" "dist/SHA256SUMS" --title "$tag" --generate-notes
+          fi
