@@ -7,7 +7,9 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{BufReader, Read as _};
 use std::mem::size_of;
 use std::path::{Component, Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use gc_frames::decode::{DecodeError, DecodedFrame};
 use png::{BitDepth, ColorType, DecodeOptions, Decoder, Transformations};
@@ -18,6 +20,8 @@ use crate::shadow::Preset;
 pub const CACHE_BUDGET: usize = 16 * 1024 * 1024;
 /// Maximum number of frames in a prefetch window (M2).
 pub const PREFETCH_LIMIT: usize = 8;
+/// Default byte budget for the on-disk decoded sprite cache (`overlay-sprites-v1`).
+pub const DISK_CACHE_BUDGET: u64 = 512 * 1024 * 1024;
 
 /// The two supported native-endian `wl_shm` byte orders on little-endian hosts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -485,16 +489,33 @@ fn to_disk(sprite: &Sprite, stamp: Stamp, out: &mut Vec<u8>) -> bool {
 pub struct DiskSpriteCache {
     source_root: PathBuf,
     cache_root: PathBuf,
+    budget: u64,
+    written_since_prune: Arc<AtomicU64>,
 }
 
 impl DiskSpriteCache {
-    /// Cache the PNGs below `source_root` as files below `cache_root`.
+    /// Cache the PNGs below `source_root` as files below `cache_root` with the
+    /// default [`DISK_CACHE_BUDGET`].
     #[must_use]
     pub fn new(source_root: PathBuf, cache_root: PathBuf) -> Self {
+        Self::with_budget(source_root, cache_root, DISK_CACHE_BUDGET)
+    }
+
+    /// Cache the PNGs below `source_root` as files below `cache_root` up to `budget` bytes.
+    #[must_use]
+    pub fn with_budget(source_root: PathBuf, cache_root: PathBuf, budget: u64) -> Self {
         Self {
             source_root,
             cache_root,
+            budget,
+            written_since_prune: Arc::new(AtomicU64::new(0)),
         }
+    }
+
+    /// The maximum number of bytes retained on disk for cached sprites.
+    #[must_use]
+    pub fn budget(&self) -> u64 {
+        self.budget
     }
 
     /// The cache next to the extracted frames, never inside them.
@@ -539,29 +560,131 @@ impl DiskSpriteCache {
             }
             let sprite = Sprite::load(path)?;
             if to_disk(&sprite, stamp, scratch) {
-                store(&entry, scratch);
+                let written = u64::try_from(scratch.len()).unwrap_or(u64::MAX);
+                if written <= self.budget && store(&entry, scratch) {
+                    let since_prune = self
+                        .written_since_prune
+                        .fetch_add(written, Ordering::Relaxed)
+                        .saturating_add(written);
+                    let threshold = (self.budget / 16).max(1);
+                    if since_prune >= threshold {
+                        self.written_since_prune.store(0, Ordering::Relaxed);
+                        let _ = self.prune_keeping(Some(&entry));
+                    }
+                }
             }
             Ok(sprite)
         })
+    }
+
+    /// Remove orphaned cache entries, enforce [`Self::budget`] by deleting the
+    /// oldest `.gcspr` files, and remove any empty subdirectories left behind.
+    ///
+    /// Returns the total number of bytes freed from disk.
+    ///
+    /// # Errors
+    /// Returns an error if reading the cache root directory fails.
+    pub fn prune(&self) -> std::io::Result<u64> {
+        self.prune_keeping(None)
+    }
+
+    fn prune_keeping(&self, keep: Option<&Path>) -> std::io::Result<u64> {
+        if !self.cache_root.is_dir() {
+            return Ok(0);
+        }
+        // Only remove orphans when source_root exists, so an unmounted cache source
+        // never wipes valid sprites.
+        let source_available = self.source_root.is_dir();
+        let mut dirs = vec![self.cache_root.clone()];
+        let mut postorder_dirs = Vec::new();
+        let mut entries: Vec<(SystemTime, u64, PathBuf)> = Vec::new();
+        let mut total_bytes: u64 = 0;
+        let mut removed_bytes: u64 = 0;
+
+        while let Some(dir) = dirs.pop() {
+            let read_dir = match std::fs::read_dir(&dir) {
+                Ok(iter) => iter,
+                Err(err) if dir == self.cache_root => return Err(err),
+                Err(_) => continue,
+            };
+            for item in read_dir {
+                let Ok(item) = item else { continue };
+                let Ok(file_type) = item.file_type() else {
+                    continue;
+                };
+                if file_type.is_symlink() {
+                    continue;
+                }
+                let path = item.path();
+                if file_type.is_dir() {
+                    postorder_dirs.push(path.clone());
+                    dirs.push(path);
+                    continue;
+                }
+                if !file_type.is_file()
+                    || path.extension().and_then(|ext| ext.to_str()) != Some("gcspr")
+                {
+                    continue;
+                }
+                let Ok(meta) = item.metadata() else { continue };
+                let len = meta.len();
+                let kept = keep.is_some_and(|candidate| candidate == path);
+                if !kept
+                    && source_available
+                    && let Ok(rel) = path.strip_prefix(&self.cache_root)
+                    && !self.source_root.join(rel).with_extension("png").is_file()
+                {
+                    if std::fs::remove_file(&path).is_ok() {
+                        removed_bytes = removed_bytes.saturating_add(len);
+                    }
+                    continue;
+                }
+                total_bytes = total_bytes.saturating_add(len);
+                if !kept {
+                    let modified = meta.modified().unwrap_or(UNIX_EPOCH);
+                    entries.push((modified, len, path));
+                }
+            }
+        }
+
+        if total_bytes > self.budget {
+            entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.2.cmp(&b.2)));
+            for (_modified, len, path) in entries {
+                if total_bytes <= self.budget {
+                    break;
+                }
+                if std::fs::remove_file(&path).is_ok() {
+                    total_bytes = total_bytes.saturating_sub(len);
+                    removed_bytes = removed_bytes.saturating_add(len);
+                }
+            }
+        }
+
+        for dir in postorder_dirs.into_iter().rev() {
+            let _ = std::fs::remove_dir(dir);
+        }
+        Ok(removed_bytes)
     }
 }
 
 /// Replace a disk entry atomically. A read-only or full file system only costs
 /// the decode next time.
-fn store(entry: &Path, bytes: &[u8]) {
+fn store(entry: &Path, bytes: &[u8]) -> bool {
     let Some(parent) = entry.parent() else {
-        return;
+        return false;
     };
     let mut temporary = entry.as_os_str().to_owned();
     temporary.push(format!(".tmp.{}", std::process::id()));
     if std::fs::create_dir_all(parent).is_ok()
         && std::fs::write(&temporary, bytes)
             .and_then(|()| std::fs::rename(&temporary, entry))
-            .is_err()
+            .is_ok()
     {
-        // Nothing to clean up if the write never created the file.
-        let _ = std::fs::remove_file(&temporary);
+        return true;
     }
+    // Nothing to clean up if the write never created the file.
+    let _ = std::fs::remove_file(&temporary);
+    false
 }
 
 /// A cached allocation; shadow data shares the same budget as sprites.

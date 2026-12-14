@@ -393,7 +393,9 @@ impl Scene {
         // One font system for the HUD, the rings and the menus.
         let text = Rc::new(RefCell::new(TextRenderer::new()?));
         client.set_text_renderer(Rc::clone(&text));
-        let sprites = DiskSpriteCache::from_frame_cache_dir(frame_cache_dir);
+        let sprites = DiskSpriteCache::from_frame_cache_dir(frame_cache_dir).inspect(|cache| {
+            let _ = cache.prune();
+        });
         let budget = if sprites.is_some() {
             DISK_BACKED_CACHE_BUDGET
         } else {

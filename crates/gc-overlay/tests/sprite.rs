@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use gc_frames::decode::DecodedFrame;
 use gc_overlay::sprite::{
-    CACHE_BUDGET, CacheKey, CachedImage, DiskSpriteCache, PREFETCH_LIMIT, PixelOrder, RenderCache,
-    Sprite, premultiply, sprite_dimensions,
+    CACHE_BUDGET, CacheKey, CachedImage, DISK_CACHE_BUDGET, DiskSpriteCache, PREFETCH_LIMIT,
+    PixelOrder, RenderCache, Sprite, premultiply, sprite_dimensions,
 };
 
 #[test]
@@ -495,5 +495,95 @@ fn an_unwritable_disk_cache_still_loads() -> TestResult {
     for _ in 0..2 {
         assert_same_sprite(&cache.load(&png)?, &Sprite::load(&png)?, "blocked");
     }
+    Ok(())
+}
+
+#[test]
+fn disk_cache_evicts_oldest_entries_when_over_budget() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let source = dir.path().join("frames");
+    let cache_dir = dir.path().join("overlay-sprites-v1");
+    std::fs::create_dir_all(source.join("idle"))?;
+
+    let mut pngs = Vec::new();
+    let mut entries = Vec::new();
+    for idx in 0..3 {
+        let png = source.join(format!("idle/{idx:03}.png"));
+        std::fs::write(&png, encode(png::ColorType::Rgba, 61, 23, None)?)?;
+        pngs.push(png);
+        entries.push(cache_dir.join(format!("idle/{idx:03}.gcspr")));
+    }
+
+    // Measure one `.gcspr` entry size first with the default 512 MiB budget.
+    let probe = DiskSpriteCache::new(source.clone(), cache_dir.clone());
+    assert_eq!(probe.budget(), DISK_CACHE_BUDGET);
+    probe.load(&pngs[0])?;
+    let single_size = std::fs::metadata(&entries[0])?.len();
+    assert!(single_size > 0);
+    std::fs::remove_dir_all(&cache_dir)?;
+
+    // Allow at most 2 entries on disk (`2 * single_size`).
+    let cache = DiskSpriteCache::with_budget(source, cache_dir, single_size * 2);
+    let base = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(10_000);
+    for (idx, (png, entry)) in pngs.iter().zip(&entries).enumerate() {
+        cache.load(png)?;
+        let mtime = base + std::time::Duration::from_secs(u64::try_from(idx)? * 100);
+        std::fs::File::options()
+            .write(true)
+            .open(entry)?
+            .set_modified(mtime)?;
+    }
+
+    // Oldest entry (`000.gcspr`) must have been evicted while the newest two remain.
+    assert!(!entries[0].exists());
+    assert!(entries[1].exists());
+    assert!(entries[2].exists());
+    Ok(())
+}
+
+#[test]
+fn disk_cache_prune_removes_orphans_and_empty_dirs() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let source = dir.path().join("frames");
+    let cache_dir = dir.path().join("overlay-sprites-v1");
+    std::fs::create_dir_all(source.join("idle"))?;
+    let png = source.join("idle/000.png");
+    std::fs::write(&png, encode(png::ColorType::Rgba, 61, 23, None)?)?;
+
+    let cache = DiskSpriteCache::new(source, cache_dir.clone());
+    cache.load(&png)?;
+    let live_entry = cache_dir.join("idle/000.gcspr");
+    assert!(live_entry.exists());
+
+    // Add an orphaned cache file in an unused action directory plus a staging temp file.
+    let orphan_dir = cache_dir.join("removed_action");
+    std::fs::create_dir_all(&orphan_dir)?;
+    let orphan_entry = orphan_dir.join("000.gcspr");
+    std::fs::write(&orphan_entry, b"orphan-gcspr-bytes")?;
+    let temp_staging = cache_dir.join("idle/000.gcspr.tmp.99999");
+    std::fs::write(&temp_staging, b"staging")?;
+
+    let freed = cache.prune()?;
+    assert_eq!(freed, u64::try_from(b"orphan-gcspr-bytes".len())?);
+    assert!(!orphan_entry.exists());
+    assert!(!orphan_dir.exists());
+    assert!(live_entry.exists());
+    assert!(temp_staging.exists());
+    assert!(cache_dir.exists());
+    Ok(())
+}
+
+#[test]
+fn disk_cache_zero_budget_skips_storing() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let source = dir.path().join("frames");
+    let cache_dir = dir.path().join("overlay-sprites-v1");
+    std::fs::create_dir_all(source.join("idle"))?;
+    let png = source.join("idle/000.png");
+    std::fs::write(&png, encode(png::ColorType::Rgba, 61, 23, None)?)?;
+
+    let cache = DiskSpriteCache::with_budget(source, cache_dir.clone(), 0);
+    assert_same_sprite(&cache.load(&png)?, &Sprite::load(&png)?, "zero budget");
+    assert!(!cache_dir.exists());
     Ok(())
 }

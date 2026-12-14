@@ -1,6 +1,6 @@
 # Gemini-chan 한국어(`ko`) 페르소나 및 대사 작성 가이드
 
-Last updated: 2026-12-14 12:32 +0900
+Last updated: 2026-12-14 13:51 +0900
 
 이 문서는 `gemini-chan-tui`의 한국어(`ko`) 대사와 호칭을 추가·수정할 때 캐릭터의 일관성을 유지하기 위한 상시 기준서입니다.
 
@@ -12,7 +12,7 @@ Last updated: 2026-12-14 12:32 +0900
   - 한국어 UI 문구와 대사 병합: [l10n.rs](../crates/gc-engine/src/l10n.rs)
   - 포즈 말풍선 상태 관리: [companion.rs](../crates/gc-engine/src/engine/companion.rs)
   - 터미널 표시 폭 계산: [text.rs](../crates/gc-tui/src/text.rs)
-  - 회귀 테스트: [quotes_vectors.rs](../crates/gc-engine/tests/quotes_vectors.rs), [player_name_vectors.rs](../crates/gc-engine/tests/player_name_vectors.rs)
+  - 회귀 테스트: [quotes_vectors.rs](../crates/gc-engine/tests/quotes_vectors.rs), [player_name_vectors.rs](../crates/gc-engine/tests/player_name_vectors.rs), [persona_quotes.rs](../crates/gc-tui/tests/persona_quotes.rs)
 
 ---
 
@@ -135,16 +135,15 @@ Last updated: 2026-12-14 12:32 +0900
 
 ### 5.3 대사 추가 · 수정 후 필수 검증 항목
 
-아래 조건은 대사를 고칠 때 지켜야 하는 기준입니다. 현재 Rust 테스트는 대사 수와 표시 폭을 검사하지 않으므로 직접 확인하세요.
+아래 조건은 대사를 고칠 때 지켜야 하는 기준입니다. [persona_quotes.rs](../crates/gc-tui/tests/persona_quotes.rs)에서 자동으로 검사합니다.
 
-
-- **최소 개수**: 37개 모든 동작 각 **10개 이상** 고유 문장, `ambient` ≥ 12, `pout.work` / `pout.idle` ≥ 6, `workPoke.default` ≥ 4, `system.autoResume` / `system.nameSet` ≥ 4, `system.nameCleared` ≥ 3
+- **최소 개수**: 37개 모든 동작 각 **10개 이상** 고유 문장, `ambient` ≥ 12, `pout.work` / `pout.idle` ≥ 6, `workPoke.default` ≥ 4, `system.autoResume` / `system.nameSet` ≥ 4, `system.nameCleared` ≥ 3 (`drag.grabbed.{idle,work}` · `drag.dropped` ≥ 6, 시간대별·수면 풀 개수 포함)
 - **작업 종료 대사**: `workDone.proud` / `workDone.spin` 각 **5개 이상**; 대사에 `수염` / `whisker` 언급 0건.
 - **표시 폭 수용**: 말풍선 내부 폭 `innerW = 36` 기준 **최대 2줄** 안에 말줄임(`…`)이나 문자 잘림 없이 모두 들어갈 것 (테스트 기본 이름 `''`, `'지훈'`, `'알렉스'` 외에 14~16컬럼 긴 이름도 깨지지 않도록 길이 여유 권장)
 - **템플릿 무결성**: 치환 후 `{` 또는 `}` 잔존 0건, 빈 문자열 0건, 동작 라벨과 동일한 문장 0건
 
-수정 후 아래 명령을 실행하세요. 대사 병합과 조사 치환을 검사합니다.
+수정 후 아래 명령을 실행하세요. 대사 병합, 조사 치환, 페르소나 불변식과 표시 폭을 함께 검사합니다.
 
 ```bash
-cargo test -p gc-engine
+cargo test -p gc-engine && cargo test -p gc-tui --test persona_quotes
 ```
