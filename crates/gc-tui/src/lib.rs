@@ -11,4 +11,3 @@ pub mod signals;
 pub mod sprite_geometry;
 pub mod terminal;
 pub mod text;
-pub mod watch;

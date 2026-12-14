@@ -16,7 +16,6 @@ gc-core.workspace = true
 gc-engine = { path = "../gc-engine" }
 gc-frames.workspace = true
 jiff.workspace = true
-notify.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 signal-hook.workspace = true

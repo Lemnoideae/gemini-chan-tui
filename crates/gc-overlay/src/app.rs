@@ -16,6 +16,7 @@ use std::{
 
 use calloop::{EventLoop, Interest, LoopHandle, Mode, PostAction, channel, generic::Generic, ping};
 use gc_core::json::read_json;
+use gc_core::watch::{DEBOUNCE, FALLBACK_POLL, RuntimeWatcher};
 use gc_engine::{
     clock::LocalClock,
     engine::{
@@ -45,7 +46,6 @@ use crate::{
     surfaces::{LayoutOptions, SpritePlacement, SurfaceLayout, layout},
     text::TextRenderer,
     tray::{TrayEvent, TrayHandle},
-    watch::{DEBOUNCE, FALLBACK_POLL, RuntimeWatcher},
     wayland::{LayerWindow, PointerKind, SpriteFrame, SpriteSurfaces, UiEvent, WaylandClient},
 };
 
