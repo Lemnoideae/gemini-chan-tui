@@ -250,19 +250,19 @@ fn four_full_scenarios_match_committed_js() -> Result<(), Error> {
     for (name, data) in [
         (
             "interactions.json",
-            include_str!("../../../../tests/oracle/scenarios/interactions.json"),
+            include_str!("../scenarios/interactions.json"),
         ),
         (
             "p3-controls.json",
-            include_str!("../../../../tests/oracle/scenarios/p3-controls.json"),
+            include_str!("../scenarios/p3-controls.json"),
         ),
         (
             "transition-immediate.json",
-            include_str!("../../../../tests/oracle/scenarios/transition-immediate.json"),
+            include_str!("../scenarios/transition-immediate.json"),
         ),
         (
             "transition-loop.json",
-            include_str!("../../../../tests/oracle/scenarios/transition-loop.json"),
+            include_str!("../scenarios/transition-loop.json"),
         ),
     ] {
         let traces: Vec<_> = vectors["traces"]

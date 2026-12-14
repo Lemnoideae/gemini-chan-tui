@@ -93,8 +93,8 @@ pub fn to_number(value: &Value) -> Result<f64, TypeError> {
 }
 
 /// Own property names of the built-in prototypes in Node v26 (`Object.getOwnPropertyNames`), used
-/// to decide whether a property read on a JSON value finds an inherited built-in. The oracle
-/// vectors record the same lists, so a Node upgrade that changes them fails the oracle test.
+/// to decide whether a property read on a JSON value finds an inherited built-in. The committed
+/// vectors record the same lists.
 pub const OBJECT_PROTOTYPE: &[&str] = &[
     "constructor",
     "__defineGetter__",

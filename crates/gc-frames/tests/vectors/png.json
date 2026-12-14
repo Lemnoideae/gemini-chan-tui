@@ -1,5 +1,5 @@
 {
-  "generator": "tests/oracle/p1/gen-png.mjs",
+  "generator": "gen-png.mjs (removed)",
   "cases": [
     {
       "name": "type 0 filter 0",

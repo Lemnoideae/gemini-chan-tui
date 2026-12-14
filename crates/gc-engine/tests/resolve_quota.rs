@@ -42,16 +42,3 @@ fn quota_resolution_should_match_node_precedence_and_freshness() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn quota_resolver_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-resolve-quota.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

@@ -80,40 +80,8 @@ fn host_probe_should_find_open_stale_task_log_in_proc() {
         * 1000.0
         + 61_000.0;
     let hint = tasks.to_str().unwrap();
-    #[cfg(feature = "oracle")]
-    let node_probe = || {
-        let script = "import {probeBackgroundTasks} from './src/background-tasks.mjs'; console.log(probeBackgroundTasks({tasksDirHint: process.argv[1], now: Number(process.argv[2])}))";
-        let output = std::process::Command::new("node")
-            .current_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))
-            .args(["--input-type=module", "-e", script, hint, &now.to_string()])
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        String::from_utf8(output.stdout).unwrap().trim() == "true"
-    };
     assert!(probe_background_tasks(Some(hint), now));
-    #[cfg(feature = "oracle")]
-    assert!(node_probe());
     drop(log);
     assert!(!probe_background_tasks(Some(hint), now));
-    #[cfg(feature = "oracle")]
-    assert!(!node_probe());
     std::fs::remove_dir_all(root).unwrap();
-}
-#[cfg(feature = "oracle")]
-#[test]
-fn background_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-background.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
 }

@@ -1,5 +1,5 @@
 //! End-to-end tests of `gemini-chan hook` against the Node script's recorded behavior
-//! (`cli` in `crates/gc-core/tests/vectors/hook.json`, from `tests/oracle/p2/gen-hook.mjs`).
+//! (`cli` in `crates/gc-core/tests/vectors/hook.json`, recorded from the Node hook).
 #[cfg(test)]
 mod tests {
     use serde_json::Value;

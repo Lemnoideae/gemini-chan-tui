@@ -1,4 +1,4 @@
-//! Byte-for-byte parity with every committed full-mode JS trace (`tests/oracle/trace.mjs`).
+//! Byte-for-byte parity with every committed full-mode JS trace (recorded by the Node engine harness).
 #![cfg(feature = "oracle")]
 use gc_engine::{
     clock::LocalClock,
@@ -19,52 +19,43 @@ type Error = Box<dyn std::error::Error>;
 const SCENARIOS: [(&str, &str); 12] = [
     (
         "interactions.json",
-        include_str!("../../../tests/oracle/scenarios/interactions.json"),
+        include_str!("scenarios/interactions.json"),
     ),
     (
         "p3-controls.json",
-        include_str!("../../../tests/oracle/scenarios/p3-controls.json"),
+        include_str!("scenarios/p3-controls.json"),
     ),
     (
         "p3-quota-rewards.json",
-        include_str!("../../../tests/oracle/scenarios/p3-quota-rewards.json"),
+        include_str!("scenarios/p3-quota-rewards.json"),
     ),
     (
         "p3-routine-day.json",
-        include_str!("../../../tests/oracle/scenarios/p3-routine-day.json"),
+        include_str!("scenarios/p3-routine-day.json"),
     ),
     (
         "p3-sleep-play.json",
-        include_str!("../../../tests/oracle/scenarios/p3-sleep-play.json"),
+        include_str!("scenarios/p3-sleep-play.json"),
     ),
     (
         "p3-sleep-taps.json",
-        include_str!("../../../tests/oracle/scenarios/p3-sleep-taps.json"),
+        include_str!("scenarios/p3-sleep-taps.json"),
     ),
     (
         "p3-token-reward.json",
-        include_str!("../../../tests/oracle/scenarios/p3-token-reward.json"),
+        include_str!("scenarios/p3-token-reward.json"),
     ),
-    (
-        "quota.json",
-        include_str!("../../../tests/oracle/scenarios/quota.json"),
-    ),
-    (
-        "routine.json",
-        include_str!("../../../tests/oracle/scenarios/routine.json"),
-    ),
+    ("quota.json", include_str!("scenarios/quota.json")),
+    ("routine.json", include_str!("scenarios/routine.json")),
     (
         "transition-immediate.json",
-        include_str!("../../../tests/oracle/scenarios/transition-immediate.json"),
+        include_str!("scenarios/transition-immediate.json"),
     ),
     (
         "transition-loop.json",
-        include_str!("../../../tests/oracle/scenarios/transition-loop.json"),
+        include_str!("scenarios/transition-loop.json"),
     ),
-    (
-        "work.json",
-        include_str!("../../../tests/oracle/scenarios/work.json"),
-    ),
+    ("work.json", include_str!("scenarios/work.json")),
 ];
 const SEEDS: [u32; 3] = [1, 42, 0xDEAD_BEEF];
 
@@ -96,7 +87,7 @@ fn clip(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Same write-then-rename sequence as `put` in `trace.mjs`.
+/// Same write-then-rename sequence as the JS harness used.
 fn put(runtime: &Path, name: &str, value: &Value) -> std::io::Result<()> {
     let temporary = runtime.join(format!("{name}.new"));
     std::fs::write(&temporary, value.to_string())?;
@@ -163,7 +154,7 @@ fn pick(source: &Value, keys: &[&str]) -> Value {
     Value::Object(out)
 }
 
-/// Mirror of `normalizeFull` in `tests/oracle/normalize.mjs`, in its key order.
+/// The JS harness's full-snapshot normalization, in its key order.
 fn normalize_full(full: &Value, roots: &Roots) -> Result<Map<String, Value>, Error> {
     let frame = match full["framePath"].as_str() {
         Some(_) => frame_path(&full["framePath"], roots)?,
@@ -323,7 +314,7 @@ fn millis(at: i64) -> f64 {
     at as f64
 }
 
-/// Synthetic clips and a fresh engine under `root`, configured as `trace.mjs` does.
+/// Synthetic clips and a fresh engine under `root`, configured as the JS harness did.
 fn setup(
     root: &Path,
     scenario: &Value,
@@ -371,7 +362,7 @@ fn setup(
     Ok((engine, roots))
 }
 
-/// File events, written the way `trace.mjs` writes them.
+/// File events, written the way the JS harness wrote them.
 fn write_input(runtime: &Path, kind: &str, at: i64, value: &Value) -> Result<(), Error> {
     let (name, document) = match kind {
         "hook" => {

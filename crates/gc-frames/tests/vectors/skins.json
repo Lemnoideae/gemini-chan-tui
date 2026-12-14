@@ -1,5 +1,5 @@
 {
-  "generator": "tests/oracle/p1/gen-skins.mjs",
+  "generator": "gen-skins.mjs (removed)",
   "upstreamVersion": "1.2.0",
   "cases": [
     {

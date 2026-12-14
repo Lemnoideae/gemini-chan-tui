@@ -29,16 +29,3 @@ fn initial_config_should_match_node_startup_and_persistence() {
         );
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn engine_config_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-engine-config.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

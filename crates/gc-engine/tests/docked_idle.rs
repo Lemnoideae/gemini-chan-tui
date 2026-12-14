@@ -90,16 +90,3 @@ fn docked_idle_should_match_node_states_receipts_and_rng() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn docked_idle_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-docked-idle.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

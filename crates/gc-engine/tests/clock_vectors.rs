@@ -38,7 +38,7 @@ fn clock_should_match_node_boundaries_and_dst() {
 fn clock_vectors_should_match_fresh_node_output_when_oracle_enabled() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let status = std::process::Command::new("node")
-        .arg(root.join("tests/oracle/p3/gen-clock.mjs"))
+        .arg(root.join("tests/oracle/upstream/gen-clock.mjs"))
         .arg("--check")
         .status()
         .unwrap();

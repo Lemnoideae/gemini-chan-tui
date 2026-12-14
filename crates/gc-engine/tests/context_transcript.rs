@@ -38,7 +38,7 @@ fn transcript_vectors_match_node() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(
         std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-context-transcript.mjs"))
+            .arg(root.join("tests/oracle/upstream/gen-context-transcript.mjs"))
             .arg("--check")
             .status()
             .unwrap()

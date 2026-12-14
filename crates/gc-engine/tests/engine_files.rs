@@ -46,16 +46,3 @@ fn engine_files_should_match_node_refresh_and_hint_sequences() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn engine_files_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-engine-files.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

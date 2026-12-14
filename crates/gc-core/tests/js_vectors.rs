@@ -1,4 +1,4 @@
-//! Differential tests of `gc_core::js` against committed Node output (`tests/oracle/p2/gen-js.mjs`).
+//! Differential tests of `gc_core::js` against committed Node output.
 #[cfg(test)]
 mod tests {
     use gc_core::js::{self, Prop};

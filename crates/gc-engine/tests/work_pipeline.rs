@@ -8,10 +8,8 @@ use serde_json::{Value, json};
 
 #[test]
 fn work_pipeline_follows_transition_trace() {
-    let fixture: Value = serde_json::from_str(include_str!(
-        "../../../tests/oracle/scenarios/transition-immediate.json"
-    ))
-    .unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("scenarios/transition-immediate.json")).unwrap();
     let vectors: Value = serde_json::from_str(include_str!("vectors/trace.json")).unwrap();
     for trace in vectors["traces"]
         .as_array()

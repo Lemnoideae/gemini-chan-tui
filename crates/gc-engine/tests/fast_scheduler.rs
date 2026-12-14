@@ -38,16 +38,3 @@ fn fast_scheduler_should_match_node_scripts() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn fast_scheduler_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-fast-scheduler.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

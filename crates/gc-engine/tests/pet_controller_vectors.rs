@@ -54,16 +54,3 @@ fn localized_pet_controller_should_match_node_state_and_shared_rng() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn pet_controller_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-pet-controller.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

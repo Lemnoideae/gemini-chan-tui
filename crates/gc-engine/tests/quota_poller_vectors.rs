@@ -57,16 +57,3 @@ fn quota_poll_state_should_match_deferred_node_refreshes() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn quota_poller_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-quota-poller.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

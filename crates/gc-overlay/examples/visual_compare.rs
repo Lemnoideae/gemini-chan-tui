@@ -1,4 +1,4 @@
-//! Render offscreen fixtures for `tests/oracle/p5/visual_compare.py`.
+//! Render offscreen fixtures for visual comparison.
 
 use gc_overlay::{
     hud::HudRenderer,
