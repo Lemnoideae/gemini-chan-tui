@@ -69,6 +69,7 @@ impl<'a> OverlayConfigView<'a> {
     getter!(show_quota, "showQuota", bool);
     getter!(always_show, "alwaysShow", bool);
     getter!(shadow,"shadow",enum ["off","soft","medium","strong"]);
+    getter!(frame_quality,"frameQuality",enum ["standard","hq"]);
 }
 view!(HookHintView, "Typed view of the hook-hint file.");
 impl<'a> HookHintView<'a> {

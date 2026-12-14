@@ -882,12 +882,29 @@ impl<R: Rng> Engine<R> {
             return;
         }
         self.active_skin = next;
+        self.refresh_frames();
+    }
+
+    /// Re-resolve the current and pending pose frames, keeping the frame index in range.
+    fn refresh_frames(&mut self) {
         self.frames = self.skin_frames(&self.pose);
         self.frame_paths = Arc::from(self.frames.paths.clone());
         self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
         if let Some(pose) = self.pending_pose.as_deref() {
             self.pending_frames = Arc::from(self.skin_frames(pose).paths);
         }
+    }
+
+    /// Switch the extracted frame cache, re-resolving the current and pending pose frames.
+    ///
+    /// Returns `false` without any change when `dir` is already the cache.
+    pub fn set_frame_cache_dir(&mut self, dir: PathBuf) -> bool {
+        if self.cache == dir {
+            return false;
+        }
+        self.cache = dir;
+        self.refresh_frames();
+        true
     }
 
     /// Current resolved skin, distinct from the configured selection.
@@ -959,6 +976,13 @@ impl<R: Rng> Engine<R> {
         if let Some(persistence) = self.persistence.as_mut() {
             let _ = persistence.persist(&self.config, &mut self.rng);
         }
+    }
+
+    /// Show a status message in an idle-styled bubble for `duration_ms`.
+    ///
+    /// Like other manual bubbles, nothing is shown while `showBubble` is off.
+    pub fn show_status_bubble(&mut self, text: String, now: f64, duration_ms: f64) {
+        self.show_manual_bubble("idle", Some(text), now, duration_ms);
     }
 
     fn show_manual_bubble(&mut self, id: &str, text: Option<String>, now: f64, duration: f64) {
