@@ -32,6 +32,7 @@ gemini-chan-overlay --quit     # 종료
 | `--margin-x <px>` / `--margin-y <px>` | 기준 모서리에서의 거리, 음수 허용 | `24` / `24` |
 | `--layer <top\|overlay>` | Wayland 레이어 | `top` |
 | `--shadow <off\|soft\|medium\|strong>` | 그림자 세기 | `medium` |
+| `--quality <standard\|hq>` | 프레임 화질: `standard`(392×252), `hq`(560×360) | `standard` |
 | `--no-bubble` / `--no-ctx` / `--no-quota` | 말풍선·CTX 링·Quota 링 숨김 | 모두 표시 |
 | `--ctx-ring <always\|click\|hidden>` / `--quota-ring <always\|click\|hidden>` | 링 표시 방식 | `always` |
 | `--always-show` | Antigravity가 없어도 표시 | 꺼짐 |
@@ -59,6 +60,8 @@ CLI 옵션은 이번 세션에만 적용됩니다. 메뉴에서 바꾼 설정은
 ## 우클릭 메뉴와 트레이
 
 캐릭터나 링을 우클릭하면 설정 메뉴가 열립니다. 시스템 트레이 아이콘을 클릭하면 표시를 전환하고 트레이 메뉴에서도 설정을 바꿀 수 있습니다. 트레이는 StatusNotifierItem을 지원하는 패널에서만 보입니다. 세션 버스가 없어도 오버레이는 동작합니다.
+
+`화질` 메뉴에서 `표준 (392×252)`과 `고화질 (560×360)`을 고릅니다. `frames-hq/`가 아직 준비되지 않은 상태에서 `고화질`을 고르면 표준 화질 재생은 그대로 두고 뒤에서 프레임을 추출합니다. 그동안 메뉴 항목에는 진행률(`추출 중 12/37`)이 나타납니다. 추출이 끝나는 즉시 고화질로 바뀝니다. 도중에 `표준`으로 되돌리거나 오버레이를 끄면 추출은 취소됩니다. `ffmpeg`가 없는 등 추출에 실패하면 말풍선으로 알리고 표준 화질로 돌아갑니다. 캐시 위치와 용량은 [Configuration](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Configuration)을 보세요.
 
 ## 전역 단축키
 
