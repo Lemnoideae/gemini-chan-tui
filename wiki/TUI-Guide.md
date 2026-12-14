@@ -3,7 +3,8 @@
 ## 실행
 
 ```bash
-gemini-chan-tui [options]
+gemini-chan tui [options]
+gemini-chan-tui [options]   # 같은 명령
 ```
 
 | 옵션 | 설명 |
@@ -26,7 +27,7 @@ gemini-chan-tui [options]
 | `kitty` | Kitty Graphics 프로토콜로 PNG를 그대로 표시 | Kitty, Ghostty, WezTerm, herdr 등 |
 | `halfblock` | Truecolor 반블록 문자(`▀`/`▄`)로 그림 | 그래픽 프로토콜이 없는 터미널 |
 
-`auto`는 저장된 설정을 먼저 쓰고, 없으면 `HERDR_ENV=1`, `KITTY_WINDOW_ID`, 또는 `TERM_PROGRAM`(ghostty·herdr·kitty·wezterm)을 보고 `kitty`를, 그 밖에는 `halfblock`을 고릅니다. 실행 중에는 `Alt+A`로 바꿉니다.
+`auto`는 저장된 설정을 먼저 쓰고 없으면 `HERDR_ENV=1`, `KITTY_WINDOW_ID`, 또는 `TERM_PROGRAM`(ghostty·herdr·kitty·wezterm)을 보고 `kitty`를, 그 밖에는 `halfblock`을 고릅니다. 실행 중에는 `Alt+A`로 바꿉니다.
 
 ## 배율과 레이아웃
 
@@ -37,7 +38,7 @@ gemini-chan-tui [options]
 
 ## 대기 화면
 
-Antigravity가 실행 중이 아니면 캐릭터 대신 `Antigravity 대기 중` 화면을 보여 줍니다. `h`로 캐릭터를 꺼내거나 숨길 수 있고, `--always-show`로 시작하면 처음부터 표시합니다.
+Antigravity가 실행 중이 아니면 캐릭터 대신 `Antigravity 대기 중` 화면을 보여 줍니다. `h`로 캐릭터를 꺼내거나 숨길 수 있고 `--always-show`로 시작하면 처음부터 표시합니다.
 
 ## 단축키
 

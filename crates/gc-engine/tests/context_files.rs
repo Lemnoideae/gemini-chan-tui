@@ -33,7 +33,7 @@ fn transcript_files_should_match_node() {
     ] {
         let input = json!({"brain":brain,"id":"conv","appData":dir,"fullTime":full_time,"compactTime":compact_time});
         let output = std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/context-files-probe.mjs"))
+            .arg(root.join("tests/oracle/upstream/context-files-probe.mjs"))
             .arg(input.to_string())
             .output()
             .unwrap();

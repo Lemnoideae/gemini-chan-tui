@@ -35,8 +35,8 @@ pub fn trim(s: &str) -> &str {
 }
 
 /// Capital letters whose lowercase mapping Unicode 18 added. Rust 1.100 maps them; Node v26
-/// (ICU 78, Unicode 17) leaves them unchanged, so [`to_lower_case`] does too. The oracle compares
-/// every code point, so a Node upgrade that maps them fails it and this list goes.
+/// (ICU 78, Unicode 17) leaves them unchanged, so [`to_lower_case`] does too. Drop this list if
+/// Node compatibility is no longer needed.
 const UNMAPPED_IN_NODE: &[char] = &[
     '\u{a7dd}',
     '\u{a7e2}',

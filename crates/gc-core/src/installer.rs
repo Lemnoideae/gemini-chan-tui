@@ -109,7 +109,48 @@ pub fn install_user_hook(
     if !executable.is_absolute() {
         return Err(InstallError::NotAbsolute);
     }
-    let mut value = read_hooks(hooks_path)?;
+    write_hook(hooks_path, read_hooks(hooks_path)?, command)
+}
+
+/// Replaces the Node TUI's `tui-hook.mjs` registration under [`HOOK_KEY`] with `command`, returning
+/// whether the file was rewritten. A missing file, a missing key or any other command is left alone.
+///
+/// # Errors
+///
+/// [`InstallError`]; the file is unchanged unless the final rename succeeded.
+pub fn migrate_legacy_user_hook(
+    hooks_path: &Path,
+    executable: &Path,
+    command: &str,
+) -> Result<bool, InstallError> {
+    if !executable.is_absolute() {
+        return Err(InstallError::NotAbsolute);
+    }
+    if !hooks_path.try_exists().unwrap_or(false) {
+        return Ok(false);
+    }
+    let value = read_hooks(hooks_path)?;
+    if !value.get(HOOK_KEY).is_some_and(runs_node_hook) {
+        return Ok(false);
+    }
+    write_hook(hooks_path, value, command)?;
+    Ok(true)
+}
+
+/// Whether any `command` string inside `value` names the Node TUI's hook script.
+fn runs_node_hook(value: &Value) -> bool {
+    match value {
+        Value::Object(map) => map.iter().any(|(key, item)| {
+            (key == "command" && item.as_str().is_some_and(|s| s.contains("tui-hook.mjs")))
+                || runs_node_hook(item)
+        }),
+        Value::Array(items) => items.iter().any(runs_node_hook),
+        _ => false,
+    }
+}
+
+/// The value stored under [`HOOK_KEY`]: each of [`EVENTS`] running `command`.
+fn hook_events(command: &str) -> Value {
     let hook = json!({"type": "command", "command": command, "timeout": 5});
     let events: Map<String, Value> = EVENTS
         .iter()
@@ -122,8 +163,16 @@ pub fn install_user_hook(
             (event.to_owned(), entry)
         })
         .collect();
+    Value::Object(events)
+}
+
+fn write_hook(
+    hooks_path: &Path,
+    mut value: Map<String, Value>,
+    command: &str,
+) -> Result<(), InstallError> {
     // An existing key keeps its position, as a JavaScript assignment does.
-    value.insert(HOOK_KEY.to_owned(), Value::Object(events));
+    value.insert(HOOK_KEY.to_owned(), hook_events(command));
     write_json_atomic(hooks_path, &Value::Object(value), WriteStyle::Tui)
         .map_err(InstallError::Write)
 }
@@ -163,5 +212,79 @@ mod tests {
         let result = install_user_hook(&path, Path::new("bin/x"), "x");
         assert!(matches!(result, Err(InstallError::NotAbsolute)));
         assert!(!path.exists());
+    }
+
+    const LEGACY: &str = r#"{"b":1,"gemini-chan-tui":{"Stop":[{"type":"command","command":"'/usr/bin/node' '/x/bin/tui-hook.mjs'","timeout":5}]},"a":{"command":"keep"}}"#;
+
+    fn migrate(bytes: &str) -> (tempfile::TempDir, Result<bool, InstallError>) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = hooks_path(dir.path());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, bytes).unwrap();
+        let result = migrate_legacy_user_hook(&path, Path::new("/bin/x"), "'/bin/x' 'hook'");
+        (dir, result)
+    }
+
+    fn contents(dir: &tempfile::TempDir) -> String {
+        std::fs::read_to_string(hooks_path(dir.path())).unwrap()
+    }
+
+    #[test]
+    fn migrate_should_replace_a_node_hook_and_keep_other_keys_in_order() {
+        let (dir, result) = migrate(LEGACY);
+        assert!(matches!(result, Ok(true)));
+        let value = read_hooks(&hooks_path(dir.path())).unwrap();
+        assert_eq!(value.keys().collect::<Vec<_>>(), ["b", HOOK_KEY, "a"]);
+        assert_eq!(value["b"], json!(1));
+        assert_eq!(value["a"], json!({"command": "keep"}));
+        assert_eq!(value[HOOK_KEY], hook_events("'/bin/x' 'hook'"));
+    }
+
+    #[test]
+    fn migrate_should_find_a_node_hook_behind_a_matcher() {
+        let (_dir, result) = migrate(
+            r#"{"gemini-chan-tui":{"PreToolUse":[{"matcher":"*","hooks":[{"command":"node tui-hook.mjs"}]}]}}"#,
+        );
+        assert!(matches!(result, Ok(true)));
+    }
+
+    #[test]
+    fn migrate_should_leave_other_files_byte_identical() {
+        for bytes in [
+            r#"{"gemini-chan-tui":{"Stop":[{"command":"'/bin/x' 'hook'"}]}}"#,
+            r#"{"gemini-chan-tui":{"Stop":[{"command":"my-script","note":"tui-hook.mjs"}]}}"#,
+            r#"{"other":{"Stop":[{"command":"node tui-hook.mjs"}]}}"#,
+        ] {
+            let (dir, result) = migrate(bytes);
+            assert!(matches!(result, Ok(false)), "{bytes}");
+            assert_eq!(contents(&dir), bytes);
+        }
+    }
+
+    #[test]
+    fn migrate_should_not_create_a_missing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = hooks_path(dir.path());
+        let result = migrate_legacy_user_hook(&path, Path::new("/bin/x"), "x");
+        assert!(matches!(result, Ok(false)));
+        assert!(!dir.path().join(".gemini").exists());
+    }
+
+    #[test]
+    fn migrate_should_report_invalid_json_without_writing() {
+        let (dir, result) = migrate("{");
+        assert!(matches!(result, Err(InstallError::Unreadable)));
+        assert_eq!(contents(&dir), "{");
+    }
+
+    #[test]
+    fn migrate_should_reject_relative_executable_without_writing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = hooks_path(dir.path());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, LEGACY).unwrap();
+        let result = migrate_legacy_user_hook(&path, Path::new("bin/x"), "x");
+        assert!(matches!(result, Err(InstallError::NotAbsolute)));
+        assert_eq!(contents(&dir), LEGACY);
     }
 }

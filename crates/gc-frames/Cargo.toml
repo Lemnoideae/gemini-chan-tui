@@ -9,10 +9,6 @@ publish.workspace = true
 [lints]
 workspace = true
 
-[features]
-# Re-runs the Node generators against the installed upstream plugin; needs `node` on PATH.
-oracle = []
-
 [dependencies]
 gc-core.workspace = true
 libc.workspace = true

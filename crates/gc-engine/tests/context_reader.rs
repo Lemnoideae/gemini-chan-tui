@@ -38,7 +38,7 @@ fn context_reader_should_match_node_poll_and_activity_behavior() {
     assert_ne!(ledger(&parse(changed)), ledger(&parse(&altered)));
     let input = json!({"home":home,"appData":app,"initial":initial,"changed":changed});
     let node = std::process::Command::new("node")
-        .arg(root.join("tests/oracle/p3/context-reader-probe.mjs"))
+        .arg(root.join("tests/oracle/upstream/context-reader-probe.mjs"))
         .arg(input.to_string())
         .output()
         .unwrap();
@@ -97,7 +97,7 @@ fn context_selector_should_match_node_cached_scan() {
     let app = dir.join("app");
     let brain = app.join("brain");
     let node = std::process::Command::new("node")
-        .arg(root.join("tests/oracle/p3/context-selector-probe.mjs"))
+        .arg(root.join("tests/oracle/upstream/context-selector-probe.mjs"))
         .arg(json!({"home":home,"appData":app}).to_string())
         .output()
         .unwrap();

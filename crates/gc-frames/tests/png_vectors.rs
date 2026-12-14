@@ -1,5 +1,5 @@
-//! PNG decoding against vectors from `decodePng` (`src/png.mjs`). Regenerate with:
-//! `node tests/oracle/p1/gen-png.mjs > crates/gc-frames/tests/vectors/png.json`
+//! PNG decoding against vectors from `decodePng` (`src/png.mjs`). The vectors are
+//! static; their Node generator was removed with the JavaScript sources.
 #![expect(
     clippy::unwrap_used,
     reason = "test helpers outside #[test] functions; a malformed vector should fail the test"

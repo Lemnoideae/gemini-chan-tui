@@ -1,4 +1,4 @@
-//! Differential tests against committed Node vectors; Node runs only with the oracle feature.
+//! Differential tests against committed Node vectors.
 #[cfg(test)]
 mod tests {
     use gc_frames::{
@@ -10,13 +10,11 @@ mod tests {
     use serde_json::{Value, json};
     use std::collections::BTreeMap;
     use std::path::Path;
-    #[cfg(feature = "oracle")]
-    use std::path::PathBuf;
 
-    const SPEC: &str = include_str!("../../../tests/oracle/p1/fixture-spec.json");
-    const ACTIONS: &str = include_str!("../../../tests/oracle/p1/actions.json");
-    const RESOLVE: &str = include_str!("../../../tests/oracle/p1/resolve-vectors.json");
-    const MTIME: &str = include_str!("../../../tests/oracle/p1/mtime-vectors.json");
+    const SPEC: &str = include_str!("vectors/fixture-spec.json");
+    const ACTIONS: &str = include_str!("vectors/actions.json");
+    const RESOLVE: &str = include_str!("vectors/resolve-vectors.json");
+    const MTIME: &str = include_str!("vectors/mtime-vectors.json");
 
     fn put(path: &Path, bytes: &[u8]) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -179,27 +177,6 @@ mod tests {
                 mtime_ms(sec, ns).to_bits(),
                 case["mtimeMs"].as_f64().unwrap().to_bits(),
                 "sec={sec} ns={ns}"
-            );
-        }
-    }
-    #[cfg(feature = "oracle")]
-    #[test]
-    fn generators_should_reproduce_committed_vectors() {
-        let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let temp = tempfile::tempdir().unwrap();
-        for (generator, expected) in [("gen-resolve.mjs", RESOLVE), ("gen-mtime.mjs", MTIME)] {
-            let output = temp.path().join(format!("{generator}.json"));
-            let status = std::process::Command::new("node")
-                .arg(repo.join("tests/oracle/p1").join(generator))
-                .arg("--output")
-                .arg(&output)
-                .status()
-                .unwrap();
-            assert!(status.success(), "{generator} failed");
-            assert_eq!(
-                std::fs::read_to_string(output).unwrap(),
-                expected,
-                "{generator} drift"
             );
         }
     }

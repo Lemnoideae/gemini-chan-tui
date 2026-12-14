@@ -109,7 +109,7 @@ fn idle_vectors_should_match_fresh_node_output_when_oracle_enabled() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(
         std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-idle.mjs"))
+            .arg(root.join("tests/oracle/upstream/gen-idle.mjs"))
             .arg("--check")
             .status()
             .unwrap()

@@ -51,7 +51,7 @@ fn host_customization_and_model_fallback_match_node() {
             .collect();
         let input = json!({"home":home,"appData":app,"models":models});
         let result = std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/context-host-probe.mjs"))
+            .arg(root.join("tests/oracle/upstream/context-host-probe.mjs"))
             .arg(input.to_string())
             .output()
             .unwrap();

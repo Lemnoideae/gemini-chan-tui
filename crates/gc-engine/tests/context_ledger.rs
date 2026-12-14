@@ -20,7 +20,7 @@ fn ledger_vectors_should_match_node() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(
         std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-context-ledger.mjs"))
+            .arg(root.join("tests/oracle/upstream/gen-context-ledger.mjs"))
             .arg("--check")
             .status()
             .unwrap()

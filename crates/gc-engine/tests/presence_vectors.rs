@@ -49,16 +49,3 @@ fn presence_detector_should_match_node_scans_and_fallback() {
         assert_eq!(calls.get(), row["calls"].as_u64().unwrap(), "{row}");
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn presence_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-presence.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

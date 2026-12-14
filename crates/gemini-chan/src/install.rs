@@ -23,6 +23,22 @@ pub fn uninstall(args: &[String]) -> i32 {
     })
 }
 
+/// Moves a Node `tui-hook.mjs` registration to this binary before `tui` or `overlay` starts.
+/// Silent unless it fails, and never stops the start.
+pub fn migrate_legacy_if_needed() {
+    let Some(home) = std::env::home_dir() else {
+        return;
+    };
+    let Ok(exe) = std::env::current_exe().and_then(std::fs::canonicalize) else {
+        return;
+    };
+    let command = installer::hook_command(&[&exe.to_string_lossy(), "hook"]);
+    let hooks = installer::hooks_path(&home);
+    if let Err(error) = installer::migrate_legacy_user_hook(&hooks, &exe, &command) {
+        eprintln!("gemini-chan: warning: legacy hook migration skipped: {error}");
+    }
+}
+
 /// Shared shape of both commands: no options, `User hook <done>.` on success, exit 1 on failure
 /// (the Node TUI exits 1 through an uncaught exception).
 fn run(args: &[String], done: &str, action: impl FnOnce(&Path) -> Result<(), String>) -> i32 {

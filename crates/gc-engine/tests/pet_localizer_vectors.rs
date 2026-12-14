@@ -40,16 +40,3 @@ fn pet_localizer_should_match_node_results_and_random_draws() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn pet_localizer_vectors_should_match_fresh_node_output_when_oracle_enabled() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-pet-localizer.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

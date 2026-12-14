@@ -62,7 +62,7 @@ fn unix_command_resolution_and_environment_should_match_node() {
         }
         let input = json!({"env":env,"home":home,"executable":command});
         let output = std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/quota-command-probe.mjs"))
+            .arg(root.join("tests/oracle/upstream/quota-command-probe.mjs"))
             .arg(input.to_string())
             .output()
             .unwrap();

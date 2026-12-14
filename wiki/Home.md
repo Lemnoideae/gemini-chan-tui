@@ -1,9 +1,6 @@
-> [!NOTE]
-> 이 Wiki는 저장소의 [`wiki/`](https://github.com/Lemnoideae/gemini-chan-tui/tree/dev/wiki) 폴더에서 생성됩니다. Wiki 화면에서 직접 고친 내용은 다음 동기화 때 덮어써지므로, 수정은 저장소에 PR로 보내 주세요.
-
 # gemini-chan-tui Wiki
 
-`gemini-chan-tui`는 [gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet) 플러그인의 에셋과 상태를 공유하면서, 터미널(TUI)이나 Wayland 데스크톱 오버레이에 Gemini-chan을 띄우는 컴패니언입니다. 프로젝트 소개와 빠른 시작은 [README](https://github.com/Lemnoideae/gemini-chan-tui#readme)를 보세요.
+[gemini-chan-antigravity-pet](https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet) 플러그인의 에셋과 상태를 공유하면서 터미널(TUI)이나 Wayland 데스크톱 오버레이에 Gemini-chan을 띄우는 컴패니언입니다. 실행 파일은 `gemini-chan` 하나입니다. 소개와 빠른 시작은 [README](https://github.com/Lemnoideae/gemini-chan-tui#readme)에 있습니다.
 
 ## 어디서 시작할까요?
 

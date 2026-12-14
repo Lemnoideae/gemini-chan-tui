@@ -1,4 +1,4 @@
-//! Differential tests of `gc_core::hook` against committed Node output (`tests/oracle/p2/gen-hook.mjs`).
+//! Differential tests of `gc_core::hook` against committed Node output.
 #[cfg(test)]
 mod tests {
     use gc_core::hook::{build_hint, tasks_path_from_transcript};

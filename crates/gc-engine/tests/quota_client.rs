@@ -18,7 +18,7 @@ fn quota_client_should_match_node_with_real_child_processes() {
     let host_env = std::env::vars_os()
         .filter_map(|(key, value)| Some((key.into_string().ok()?, value.into_string().ok()?)))
         .collect::<BTreeMap<_, _>>();
-    let probe = root.join("tests/oracle/p3/quota-client-probe.mjs");
+    let probe = root.join("tests/oracle/upstream/quota-client-probe.mjs");
     let env = BTreeMap::from([
         ("PATH".to_owned(), "/usr/bin:/bin".to_owned()),
         ("HOME".into(), dir.display().to_string()),

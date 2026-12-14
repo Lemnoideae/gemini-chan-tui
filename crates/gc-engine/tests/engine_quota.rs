@@ -41,16 +41,3 @@ fn engine_quota_should_match_node_vectors() {
         }
     }
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn engine_quota_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-engine-quota.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

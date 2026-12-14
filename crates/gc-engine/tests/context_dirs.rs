@@ -32,7 +32,7 @@ fn directory_discovery_should_match_node() {
     ] {
         let input = json!({"dataDir":data,"home":home});
         let output = std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/context-dirs-probe.mjs"))
+            .arg(root.join("tests/oracle/upstream/context-dirs-probe.mjs"))
             .arg(input.to_string())
             .output()
             .unwrap();

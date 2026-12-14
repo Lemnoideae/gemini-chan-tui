@@ -57,7 +57,7 @@ fn selection_should_match_node() {
         };
         let input = json!({"directory":directory,"home":home,"appData":app,"id":requested,"hasId":selection!=ConversationSelection::Unspecified});
         let node = std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/context-select-probe.mjs"))
+            .arg(root.join("tests/oracle/upstream/context-select-probe.mjs"))
             .arg(input.to_string())
             .output()
             .unwrap();

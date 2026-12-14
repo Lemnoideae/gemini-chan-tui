@@ -25,7 +25,6 @@ wayland-protocols.workspace = true
 calloop.workspace = true
 jiff.workspace = true
 ksni.workspace = true
-notify.workspace = true
 signal-hook.workspace = true
 
 [dev-dependencies]

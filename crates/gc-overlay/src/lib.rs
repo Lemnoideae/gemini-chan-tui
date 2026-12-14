@@ -19,5 +19,4 @@ pub mod surfaces;
 pub mod text;
 pub mod tray;
 pub mod tray_icon;
-pub mod watch;
 pub mod wayland;

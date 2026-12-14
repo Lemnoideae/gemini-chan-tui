@@ -87,3 +87,66 @@ fn hook_installation_uses_the_given_home() -> io::Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn tui_link_runs_without_the_subcommand() -> io::Result<()> {
+    let home = tempfile::tempdir()?;
+    let link = home.path().join("gemini-chan-tui");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_gemini-chan"), &link)?;
+    let run = |arg: &str| {
+        Command::new(&link)
+            .arg(arg)
+            .env_clear()
+            .env("HOME", home.path())
+            .output()
+    };
+    for arg in ["-h", "--help"] {
+        let output = run(arg)?;
+        assert_eq!(output.status.code(), Some(0), "{arg}");
+        assert!(
+            String::from_utf8_lossy(&output.stdout)
+                .starts_with("gemini-chan-tui — Terminal UI companion")
+        );
+    }
+    let output = run("--bogus")?;
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.stderr, b"Unknown option: --bogus\n");
+    let output = run("--install-hook")?;
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stdout, b"User hook installed.\n");
+    assert!(home.path().join(".gemini/config/hooks.json").exists());
+    Ok(())
+}
+
+#[test]
+fn root_help_and_version() -> io::Result<()> {
+    let root = |arg: &str| {
+        Command::new(env!("CARGO_BIN_EXE_gemini-chan"))
+            .arg(arg)
+            .env_clear()
+            .output()
+    };
+    for arg in ["-h", "--help"] {
+        let output = root(arg)?;
+        assert_eq!(output.status.code(), Some(0), "{arg}");
+        let text = String::from_utf8_lossy(&output.stdout);
+        for name in [
+            "tui",
+            "overlay",
+            "hook",
+            "statusline",
+            "install-hook",
+            "uninstall-hook",
+            "extract-frames",
+        ] {
+            assert!(text.contains(&format!("\n  {name} ")), "{name}");
+        }
+        assert!(text.contains("--version"));
+    }
+    let output = root("--version")?;
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        format!("gemini-chan {}\n", env!("CARGO_PKG_VERSION"))
+    );
+    Ok(())
+}

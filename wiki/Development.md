@@ -3,51 +3,51 @@
 ## 검사 실행
 
 ```bash
-npm install         # 개발 의존성(TypeScript, @types/node)만 설치
-npm run typecheck   # tsc --noEmit (JSDoc 타입 검사)
-npm test            # node --test tests/*.test.mjs
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+RUSTDOCFLAGS='-D warnings' cargo doc --workspace --no-deps
+cargo test --workspace --locked
+cargo test --workspace --all-features --locked   # 업스트림 오라클 포함
 ```
 
-- 런타임 npm 의존성은 없습니다. Node.js 내장 모듈만 씁니다.
-- 일부 테스트는 원본 플러그인의 에셋과 `actions.json`을 읽습니다. 원본 플러그인이 설치되어 있어야 합니다.
-- 오버레이 헤드리스 테스트([`tests/overlay-headless.py`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/tests/overlay-headless.py))는 `npm test` 안에서 실행됩니다. GTK4 layer-shell과 PyGObject Cairo 바인딩이 없으면 건너뜁니다.
-- [`tests/docs-links.test.mjs`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/tests/docs-links.test.mjs)는 README, `docs/`, `wiki/`의 링크와, `--help`에 있는 옵션·단축키가 이 Wiki에 빠짐없이 있는지 검사합니다.
+- `--all-features`는 설치된 원본 플러그인과 Node.js가 있어야 합니다. 설명은 [`tests/oracle/README.md`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/tests/oracle/README.md)에 있습니다.
+- [`repo_checks.rs`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/crates/gemini-chan/tests/repo_checks.rs)는 README, `docs/`, `wiki/`의 링크와 `--help`의 옵션·단축키가 Wiki에 있는지, 커밋된 파일에 개인 홈 경로가 없는지 검사합니다.
+- 메모리와 CPU 측정은 [`bench/README.md`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/bench/README.md)를 보세요.
 
 ## 저장소 구조
 
 | 경로 | 역할 |
 | :--- | :--- |
-| `bin/gemini-chan-tui.mjs` | TUI 진입점 |
-| `bin/gemini-chan-overlay.mjs` | Wayland 오버레이 런처, 원격 제어 |
-| `bin/tui-hook.mjs` | 사용자 훅 (도구 분류, `/tasks` 감지) |
-| `bin/statusline-bridge.mjs` | `statusLine` 텔레메트리 브리지 |
-| `bin/extract-frames.mjs` | WebM → PNG 프레임 추출 |
-| `src/state.mjs` | 상태 엔진: 포즈·말풍선 스케줄링, 설정 저장 |
-| `src/tui.mjs`, `src/input.mjs`, `src/pose-picker.mjs`, `src/selection.mjs` | TUI 렌더 루프, 키·마우스 입력, 포즈 피커, 텍스트 선택 |
-| `src/render-kitty.mjs`, `src/render-halfblock.mjs`, `src/png.mjs`, `src/frames.mjs`, `src/sprite-geometry.mjs` | 렌더러, PNG 디코더, 프레임 캐시, 배율·크롭 계산 |
-| `src/overlay-bridge.mjs` | 오버레이와 상태 엔진 사이의 NDJSON 브리지 |
-| `src/tool-classifier.mjs`, `src/background-tasks.mjs`, `src/hook-installer.mjs`, `src/antigravity-presence.mjs`, `src/quota-poller.mjs` | 에이전트 연동 |
-| `src/i18n-ko.mjs`, `src/player-name.mjs`, `src/quotes-ko.json`, `src/text.mjs` | 한국어 UI·대사, 호칭·조사, 표시 폭 |
-| `overlay/wayland_overlay.py`, `overlay/tray.py` | GTK4 layer-shell 오버레이, 시스템 트레이 |
-| `tests/` | `node --test` 테스트와 오버레이 헤드리스 테스트 |
-| `docs/` | 내부 구조 문서 |
-| `wiki/` | 이 Wiki의 원본 |
+| `crates/gc-core/` | 경로, 런타임 JSON, 훅·상태줄 로직, 설치기, 파일 감시 |
+| `crates/gc-frames/` | 동작 목록, 스킨 팩, 프레임 추출·해석·디코딩·캐시 |
+| `crates/gc-engine/` | 상태 엔진, 대사와 한국어 로컬라이제이션, 호스트 정보 소스 |
+| `crates/gc-tui/` | 터미널 입력, 렌더러, 레이아웃, 실행 루프 |
+| `crates/gc-overlay/` | Wayland 오버레이 |
+| `crates/gemini-chan/` | 실행 파일과 하위 명령 |
+| `scripts/` | 설치 스크립트, Wiki 동기화 |
+| `tests/oracle/` | 업스트림 차분 오라클 스크립트 |
+| `docs/`, `wiki/` | 내부 구조 문서, 이 Wiki의 원본 |
+
+## CI와 릴리스
+
+| Workflow | 하는 일 |
+| :--- | :--- |
+| [`ci.yml`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/.github/workflows/ci.yml) | `dev`·`main`의 push와 PR에서 fmt, clippy, doc, test |
+| [`release.yml`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/.github/workflows/release.yml) | `v*` 태그에서 Linux `x86_64` tarball과 `SHA256SUMS`를 게시 |
+| [`sync-wiki.yml`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/.github/workflows/sync-wiki.yml) | `dev`의 `wiki/` 변경을 GitHub Wiki에 게시 |
 
 ## 내부 구조 문서
 
 | 문서 | 내용 |
 | :--- | :--- |
-| [project_overview](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-project_overview.md) | 개요, CLI, 런타임 파일 계약 |
-| [architecture_and_code_map](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-architecture_and_code_map.md) | 아키텍처, 모듈 코드 맵, 상태 엔진 우선순위 |
-| [rendering_and_i18n_internals](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-rendering_and_i18n_internals.md) | 프레임 추출, 렌더러, 입력 파서, 조사 엔진 |
-| [wayland_overlay_integration](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261209-1717-wayland_overlay_integration.md) | 오버레이 IPC, 시그널, 트레이 |
+| [project_overview](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-project_overview.md) | CLI, 런타임 파일 계약 |
+| [architecture_and_code_map](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-architecture_and_code_map.md) | 아키텍처, 코드 맵, 상태 엔진 |
+| [rendering_and_i18n_internals](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-rendering_and_i18n_internals.md) | 프레임, 렌더러, 입력, 조사 엔진 |
+| [wayland_overlay_integration](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261209-1717-wayland_overlay_integration.md) | 오버레이 구조 |
 | [PERSONA](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/PERSONA.md) | 한국어 페르소나·대사 기준 |
 
 ## Wiki 수정
 
-Wiki는 저장소의 `wiki/` 폴더가 원본입니다.
-
-1. `wiki/*.md`를 고쳐 PR을 보냅니다. 파일명이 페이지 제목이 되고, `_Sidebar.md`는 사이드바입니다.
-2. Wiki 페이지끼리, 그리고 저장소 파일로는 전체 URL(`https://github.com/Lemnoideae/gemini-chan-tui/wiki/...`, `.../blob/dev/...`)로 링크합니다. 상대 경로 링크는 Wiki에서 깨집니다.
-3. `dev`에 병합되면 [`Sync wiki` 워크플로](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/.github/workflows/sync-wiki.yml)가 `scripts/sync-wiki.sh --push`로 자동 게시합니다. Actions 탭에서 수동으로 실행할 수도 있습니다.
-4. 로컬에서 미리 보려면 `scripts/sync-wiki.sh`를 인자 없이 실행하세요. 게시하지 않고 바뀔 내용만 보여 줍니다.
+1. `wiki/*.md`를 고쳐 PR을 보냅니다. 파일명이 페이지 제목이 되고 `_Sidebar.md`는 사이드바입니다.
+2. 링크는 전체 URL로 씁니다. 상대 경로 링크는 Wiki에서 깨집니다.
+3. `dev`에 병합되면 `Sync wiki` workflow가 게시합니다. 로컬에서 `scripts/sync-wiki.sh`를 인자 없이 실행하면 게시하지 않고 바뀔 내용만 보여 줍니다.

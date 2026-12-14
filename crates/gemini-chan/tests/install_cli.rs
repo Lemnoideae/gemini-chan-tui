@@ -1,12 +1,10 @@
 //! End-to-end tests of `gemini-chan install-hook` and `uninstall-hook` in a temporary `HOME`.
-//! With the `oracle` feature they are also compared with the Node TUI's `--install-hook` and
-//! `--uninstall-hook` (which needs the upstream plugin, read only).
 #[cfg(test)]
 mod tests {
     use std::fs;
     use std::os::unix::fs::PermissionsExt as _;
     use std::path::{Path, PathBuf};
-    use std::process::{Command, Output};
+    use std::process::{Command, Output, Stdio};
 
     fn hooks_path(home: &Path) -> PathBuf {
         home.join(".gemini/config/hooks.json")
@@ -88,6 +86,48 @@ mod tests {
         assert_eq!(fs::read(hooks_path(home.path())).unwrap(), b"{");
     }
 
+    /// Starts `tui` without a controlling terminal, so it fails when it reaches the terminal setup
+    /// and cannot switch the developer's terminal to raw mode.
+    fn start_tui(home: &Path) -> Output {
+        Command::new("setsid")
+            .arg("--wait")
+            .arg(env!("CARGO_BIN_EXE_gemini-chan"))
+            .arg("tui")
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", home)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    }
+
+    #[test]
+    fn tui_start_should_migrate_a_node_hook() {
+        let home = tempfile::tempdir().unwrap();
+        put(
+            home.path(),
+            br#"{"b":1,"gemini-chan-tui":{"Stop":[{"type":"command","command":"'node' '/x/tui-hook.mjs'"}]},"a":2}"#,
+        );
+        let output = start_tui(home.path());
+        let installed = installed_file();
+        let hook = installed.trim_end().strip_prefix('{').unwrap();
+        let hook = hook.strip_suffix('}').unwrap();
+        assert_eq!(
+            fs::read_to_string(hooks_path(home.path())).unwrap(),
+            format!("{{\"b\":1,{hook},\"a\":2}}\n")
+        );
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("migration"));
+    }
+
+    #[test]
+    fn tui_start_should_not_touch_other_hooks() {
+        let home = tempfile::tempdir().unwrap();
+        let bytes: &[u8] = br#"{ "gemini-chan-tui": { "Stop": [{ "command": "mine" }] } }"#;
+        put(home.path(), bytes);
+        start_tui(home.path());
+        assert_eq!(fs::read(hooks_path(home.path())).unwrap(), bytes);
+    }
+
     #[test]
     fn unknown_option_should_exit_2_without_writing() {
         let home = tempfile::tempdir().unwrap();
@@ -97,90 +137,5 @@ mod tests {
             assert_eq!(output.stderr, b"Unknown option: --bogus\n");
         }
         assert!(!home.path().join(".gemini").exists());
-    }
-
-    #[cfg(feature = "oracle")]
-    mod oracle {
-        use super::*;
-        use serde_json::Value;
-
-        fn node(home: &Path, flag: &str) -> Output {
-            let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-            let plugin = std::env::var_os("GEMINI_CHAN_PLUGIN_DIR").map_or_else(
-                || {
-                    std::env::home_dir()
-                        .unwrap()
-                        .join(".gemini/config/plugins/gemini-chan")
-                },
-                PathBuf::from,
-            );
-            Command::new("node")
-                .arg(repo.join("bin/gemini-chan-tui.mjs"))
-                .arg(flag)
-                .env("HOME", home)
-                .env("GEMINI_CHAN_PLUGIN_DIR", plugin)
-                .output()
-                .unwrap()
-        }
-
-        /// The file with every hook command replaced, since the two register different programs.
-        fn normalized(home: &Path) -> Option<String> {
-            fn walk(value: &mut Value) {
-                match value {
-                    Value::Object(map) => {
-                        for (key, item) in map.iter_mut() {
-                            if key == "command" && item.is_string() {
-                                *item = Value::from("<command>");
-                            } else {
-                                walk(item);
-                            }
-                        }
-                    }
-                    Value::Array(items) => items.iter_mut().for_each(walk),
-                    _ => {}
-                }
-            }
-            let bytes = fs::read(hooks_path(home)).ok()?;
-            let Some(mut value) = gc_core::json::parse_js_json(&String::from_utf8_lossy(&bytes))
-            else {
-                return Some(String::from_utf8_lossy(&bytes).into_owned());
-            };
-            walk(&mut value);
-            Some(gc_core::json::to_js_string(&value))
-        }
-
-        #[test]
-        fn install_and_uninstall_should_match_the_node_tui() {
-            let starts: [Option<&[u8]>; 6] = [
-                None,
-                Some(b"{}"),
-                Some(br#"{"z":1,"gemini-chan-tui":{"Stop":[]},"2":true,"a":[null]}"#),
-                Some(b"{"),
-                Some(b"[]"),
-                Some(b"\xef\xbb\xbf{}"),
-            ];
-            for start in starts {
-                for (flag, command) in [
-                    ("--install-hook", "install-hook"),
-                    ("--uninstall-hook", "uninstall-hook"),
-                ] {
-                    let (js_home, rs_home) =
-                        (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-                    if let Some(bytes) = start {
-                        put(js_home.path(), bytes);
-                        put(rs_home.path(), bytes);
-                    }
-                    let (js, rs) = (node(js_home.path(), flag), rust(rs_home.path(), &[command]));
-                    let context = format!("{command} on {:?}", start.map(String::from_utf8_lossy));
-                    assert_eq!(rs.status.code(), js.status.code(), "{context}: exit code");
-                    assert_eq!(rs.stdout, js.stdout, "{context}: stdout");
-                    assert_eq!(
-                        normalized(rs_home.path()),
-                        normalized(js_home.path()),
-                        "{context}: file"
-                    );
-                }
-            }
-        }
     }
 }

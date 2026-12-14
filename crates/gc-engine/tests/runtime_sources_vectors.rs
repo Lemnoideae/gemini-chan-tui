@@ -60,7 +60,7 @@ fn runtime_source_vectors_should_match_fresh_node_output() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(
         std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-runtime-sources.mjs"))
+            .arg(root.join("tests/oracle/upstream/gen-runtime-sources.mjs"))
             .arg("--check")
             .status()
             .unwrap()

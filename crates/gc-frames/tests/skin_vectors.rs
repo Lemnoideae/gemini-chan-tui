@@ -1,8 +1,8 @@
 //! Differential test of skin pack discovery against vectors from the upstream `discoverSkinPacks`.
 //!
 //! Each case's file tree is rebuilt in a temporary directory, discovered, and compared with the
-//! upstream result. Regenerate the vectors with:
-//! `node tests/oracle/p1/gen-skins.mjs > crates/gc-frames/tests/vectors/skins.json`
+//! upstream result.
+//! The vectors are static; their Node generator was removed with the JavaScript sources.
 #![expect(
     clippy::unwrap_used,
     reason = "test helpers outside #[test] functions; a malformed vector should fail the test"

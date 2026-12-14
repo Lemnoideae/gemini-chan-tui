@@ -15,7 +15,7 @@ use std::{
 };
 
 // Earlier probe-based suites (skin, grab, sleep, toy, and others) inject
-// claimGreeting: () => false; production and tests/oracle/trace.mjs use the file claim.
+// claimGreeting: () => false; production and the JS harness use the file claim.
 struct RefuseGreeting;
 impl gc_engine::sources::GreetingClaim for RefuseGreeting {
     fn claim(&mut self, _day: &str, _scene: &str) -> bool {
@@ -536,16 +536,13 @@ fn transition_traces_run_through_engine_tick() {
     for (scenario, input) in [
         (
             "transition-immediate.json",
-            include_str!("../../../tests/oracle/scenarios/transition-immediate.json"),
+            include_str!("scenarios/transition-immediate.json"),
         ),
         (
             "transition-loop.json",
-            include_str!("../../../tests/oracle/scenarios/transition-loop.json"),
+            include_str!("scenarios/transition-loop.json"),
         ),
-        (
-            "work.json",
-            include_str!("../../../tests/oracle/scenarios/work.json"),
-        ),
+        ("work.json", include_str!("scenarios/work.json")),
     ] {
         let fixture: Value = serde_json::from_str(input).unwrap();
         let vectors: Value = serde_json::from_str(include_str!("vectors/trace.json")).unwrap();

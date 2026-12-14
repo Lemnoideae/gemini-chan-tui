@@ -41,7 +41,7 @@ fn host_context_source_should_match_upstream_wrapper() {
     }
     let paths = json!({"home":home,"app":app,"other":other,"active":active});
     let output = std::process::Command::new("node")
-        .arg(root.join("tests/oracle/p3/context-source-probe.mjs"))
+        .arg(root.join("tests/oracle/upstream/context-source-probe.mjs"))
         .arg(paths.to_string())
         .output()
         .unwrap();

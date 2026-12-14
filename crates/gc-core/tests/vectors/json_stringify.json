@@ -1,5 +1,5 @@
 {
-  "generator": "tests/oracle/p1/gen-json.mjs",
+  "generator": "gen-json.mjs (removed)",
   "cases": [
     {
       "kind": "number",

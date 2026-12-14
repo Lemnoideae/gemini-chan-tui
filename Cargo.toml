@@ -1,5 +1,4 @@
-# Rust port of the companion (P1 and later). The JavaScript and Python implementations stay the
-# reference until P6; see docs and the private migration roadmap for the phase plan.
+# Rust workspace for the gemini-chan TUI, Wayland overlay, hook, and status line companion.
 [workspace]
 resolver = "3"
 members = ["crates/*"]

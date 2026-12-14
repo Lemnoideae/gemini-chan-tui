@@ -95,16 +95,3 @@ fn side_effects_should_distinguish_valid_language_and_held_bubble() {
     assert!(controls::toggle_bubbles(&mut config, true).refresh_grab_bubble);
     assert!(!controls::toggle_bubbles(&mut config, true).refresh_grab_bubble);
 }
-#[cfg(feature = "oracle")]
-#[test]
-fn config_control_vectors_should_match_fresh_node_output() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    assert!(
-        std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-config-controls.mjs"))
-            .arg("--check")
-            .status()
-            .unwrap()
-            .success()
-    );
-}

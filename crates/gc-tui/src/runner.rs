@@ -17,6 +17,7 @@ use std::{
 };
 
 use gc_core::paths::Paths;
+use gc_core::watch::{FALLBACK_POLL, RuntimeWatcher};
 use gc_engine::{
     clock::LocalClock,
     engine::{
@@ -62,7 +63,6 @@ use crate::{
     sprite_geometry::SpriteAnchor,
     terminal::{CrosstermBackend, TerminalGuard, install_panic_restore_hook},
     text::{split_graphemes, strip_ansi, truncate_display},
-    watch::{FALLBACK_POLL, RuntimeWatcher},
 };
 
 /// How long a lone ESC waits for the rest of a sequence.

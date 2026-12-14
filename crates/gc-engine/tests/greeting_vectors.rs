@@ -45,7 +45,7 @@ fn stale_and_live_locks_should_preserve_exclusion() {
 fn mixed_node_and_rust_claims_should_have_one_winner() {
     use std::process::{Command, Stdio};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let script = root.join("tests/oracle/p3/gen-greeting.mjs");
+    let script = root.join("tests/oracle/upstream/gen-greeting.mjs");
     let dir = std::env::temp_dir().join(format!("gc-p3-greeting-mixed-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("greeting.json");
@@ -94,7 +94,7 @@ fn node_held_lock_should_block_rust_claim_until_release() {
     let marker = dir.join("ready");
     let release = dir.join("release");
     let mut node = std::process::Command::new("node")
-        .arg(root.join("tests/oracle/p3/gen-greeting.mjs"))
+        .arg(root.join("tests/oracle/upstream/gen-greeting.mjs"))
         .arg("--hold")
         .arg(&path)
         .arg(&marker)
@@ -119,7 +119,7 @@ fn greeting_vectors_should_match_fresh_node_output() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(
         std::process::Command::new("node")
-            .arg(root.join("tests/oracle/p3/gen-greeting.mjs"))
+            .arg(root.join("tests/oracle/upstream/gen-greeting.mjs"))
             .arg("--check")
             .status()
             .unwrap()

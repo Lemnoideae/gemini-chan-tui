@@ -453,6 +453,7 @@ dependencies = [
 name = "gc-core"
 version = "0.1.0"
 dependencies = [
+ "notify",
  "serde_json",
  "tempfile",
 ]
@@ -491,7 +492,6 @@ dependencies = [
  "gc-frames",
  "jiff",
  "ksni",
- "notify",
  "png",
  "rustix",
  "serde",
@@ -514,7 +514,6 @@ dependencies = [
  "gc-engine",
  "gc-frames",
  "jiff",
- "notify",
  "serde",
  "serde_json",
  "signal-hook",
