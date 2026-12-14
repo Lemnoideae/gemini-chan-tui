@@ -1,149 +1,99 @@
-# Gemini-chan TUI 프로젝트 개요 · 실행 및 연동 가이드
+# Gemini-chan 프로젝트 개요
 
-Last updated: 2026-12-09 22:36 +0900
+Last updated: 2026-12-14 12:32 +0900
 
-`gemini-chan-tui`는 Antigravity의 `gemini-chan-antigravity-pet` 플러그인을 터미널에서 단독으로 실행할 수 있도록 구현한 **Zero-dependency Node.js(ESM) TUI 컴패니언**입니다([package.json](../package.json#L1-L14)).  
-원본 플러그인 디렉터리(`~/.gemini/config/plugins/gemini-chan/`)를 수정하지 않고 읽기 전용으로 유지한 채 에셋과 코어 스케줄링·컨텍스트 모듈을 재사용하며, Kitty Graphics / Unicode Truecolor 하프블록 듀얼 렌더러, 실시간 상태줄 브리지, 한국어 페르소나 및 호칭/조사 시스템을 제공합니다([state.mjs](../src/state.mjs#L219-L250), [PERSONA.md](PERSONA.md#L7-L8)).
+`gemini-chan`은 `gemini-chan-antigravity-pet` 플러그인의 캐릭터를 터미널과 Wayland 데스크톱에 띄우는 단일 Rust 바이너리입니다. 원본 플러그인 디렉터리는 읽기만 합니다.
 
 ---
 
-## 1. 문서 목차 (Documentation Map)
+## 1. 문서
 
-| 문서 | 용도 및 주요 내용 |
+| 문서 | 내용 |
 | :--- | :--- |
-| [261208-1215-project_overview.md](261208-1215-project_overview.md) | 프로젝트 목적, 실행 환경, CLI 옵션, TUI 단축키, 환경변수·런타임 파일 계약, 테스트 현황 |
-| [261208-1215-architecture_and_code_map.md](261208-1215-architecture_and_code_map.md) | 시스템 아키텍처 다이어그램, `bin/`·`src/`·`tests/` 모듈별 코드 맵, 원본 플러그인 의존 경계, 상태 엔진 우선순위 |
-| [261208-1215-rendering_and_i18n_internals.md](261208-1215-rendering_and_i18n_internals.md) | `ffmpeg` 프레임 추출 파이프라인, Kitty/Halfblock 렌더러 내부, TUI 레이아웃·리사이즈 복구, 입력 파서·폭 계산, 한국어 i18n/호칭 엔진 |
-| [PERSONA.md](PERSONA.md) | 한국어(`ko`) 캐릭터 페르소나, 말투 규칙, 조사 템플릿 문법, 37개 동작 톤 및 대사 검증 기준서 |
+| [architecture_and_code_map](261208-1215-architecture_and_code_map.md) | crate 구성, 코드 맵, 상태 엔진 |
+| [rendering_and_i18n_internals](261208-1215-rendering_and_i18n_internals.md) | 프레임, 렌더러, 입력, 로컬라이제이션 |
+| [wayland_overlay_integration](261209-1717-wayland_overlay_integration.md) | Wayland 오버레이 |
+| [PERSONA](PERSONA.md) | 한국어 페르소나와 대사 기준 |
 
----
+## 2. 하위 명령
 
-## 2. 핵심 특징 (Verified)
-
-- **Zero npm runtime dependency**: [package.json](../package.json#L1-L14)에 외부 `dependencies`가 없으며, Node.js 내장 모듈(`node:fs`, `node:os`, `node:path`, `node:url`, `node:zlib`, `node:child_process`, `node:string_decoder`, `node:test`)만 사용합니다.
-- **듀얼 스프라이트 렌더러**: Kitty Graphics 프로토콜([render-kitty.mjs](../src/render-kitty.mjs#L27-L200))과 순수 JS PNG 디코더 기반 Unicode Truecolor 하프블록(`▀`/`▄`) 렌더러([render-halfblock.mjs](../src/render-halfblock.mjs#L50-L164), [png.mjs](../src/png.mjs#L19-L153))를 모두 지원하며 실행 중 `Alt+A`로 즉시 전환할 수 있습니다.
-- **24fps 애니메이션 + 정적 폴백**: 원본 플러그인의 VP9 WebM 클립(`alpha_mode=1`)을 `ffmpeg`로 24fps 기본 392×252 투명 PNG 시퀀스로 추출·캐싱하며, 캐시가 없으면 플러그인의 2프레임 정적 PNG(`assets/states/`)로 자동 폴백합니다([frames.mjs](../src/frames.mjs#L26-L139)).
-- **실시간 에이전트 연동**: 훅 상태 파일(`state.json`), `agy` `statusLine` 브리지(`cli-telemetry.json`), 트랜스크립트 컨텍스트 폴백을 결합해 37개 포즈·컨텍스트 사용량·모델 할당량(Quota)을 실시간으로 반영합니다([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123), [state.mjs](../src/state.mjs#L390-L626)).
-- **한국어 기본 페르소나 및 호칭**: 기본 언어가 `ko`(`KO → EN → JA → ZH → ZH-TW`)이며, 플레이어 이름 설정(`--name` 또는 `n` 키)과 받침 판별 한국어 조사 자동 치환(`{name:아/야}` 등)을 지원합니다([i18n-ko.mjs](../src/i18n-ko.mjs#L9-L10), [player-name.mjs](../src/player-name.mjs#L43-L149)).
-
----
-
-## 3. 실행 환경 및 외부 의존성 (Verified)
-
-| 항목 | 용도 | 비고 |
-| :--- | :--- | :--- |
-| **Node.js (ESM)** | 런타임 및 테스트 실행 | `"type": "module"`, 내장 `node:test` 사용 ([package.json](../package.json#L5-L13)) |
-| **원본 `gemini-chan` 플러그인** | `actions.json`, 다국어 대사, 코어 `.mjs` 모듈, WebM/PNG 에셋 제공 | 기본 경로 `~/.gemini/config/plugins/gemini-chan` ([paths.mjs](../src/paths.mjs#L10)) |
-| **`ffmpeg` (`libvpx-vp9`)** | VP9 알파 채널 포함 WebM → 24fps RGBA PNG 추출 | `--extract-frames` / `npm run extract-frames` 실행 시에만 필요 ([frames.mjs](../src/frames.mjs#L72-L84)) |
-
----
-
-## 4. CLI 명령어 및 옵션
-
-### 4.1 `gemini-chan-tui` ([bin/gemini-chan-tui.mjs](../bin/gemini-chan-tui.mjs#L1-L83))
-
-`package.json`의 `bin`으로 등록된 메인 실행 파일입니다([package.json](../package.json#L7-L9)).
-
-| 옵션 | 설명 | 기본값 / 동작 |
-| :--- | :--- | :--- |
-| `--renderer <auto\|kitty\|halfblock>` | 스프라이트 렌더러 지정 (`--renderer=...` 형식 지원) | `auto` 지정 시 저장 설정 또는 환경 자동 감지 ([state.mjs](../src/state.mjs#L118-L123), [L253-L255](../src/state.mjs#L253-L255)) |
-| `--lang <ko\|en\|ja\|zh\|zh-TW>` | UI 및 대사 언어 지정 (`--lang=...` 형식 지원) | 기본 `ko` (레거시 `en` 설정은 1회 자동 마이그레이션) ([state.mjs](../src/state.mjs#L256-L260)) |
-| `--skin <auto\|default\|id>` | 이번 세션의 의상 선택 | 자동, 기본 또는 발견된 팩 ID |
-| `--name <name>` | 플레이어 이름 설정 (`""` 전달 시 해제) | `tui-config.json`에 영구 저장 ([state.mjs](../src/state.mjs#L261-L287)) |
-| `--extract-frames` | 24fps WebM 프레임을 강제 추출(`force: true`) 후 종료 | 캐시 디렉터리에 PNG 시퀀스 생성 ([gemini-chan-tui.mjs](../bin/gemini-chan-tui.mjs#L69-L81)) |
-| `-h`, `--help` | CLI 도움말 및 TUI 단축키 안내 출력 | 종료 코드 `0` ([gemini-chan-tui.mjs](../bin/gemini-chan-tui.mjs#L44-L46)) |
-
-### 4.2 Wayland 오버레이 옵션
-
-`gemini-chan-overlay`의 `--skin <auto|default|id>`는 이번 세션의 의상을 선택합니다. `--ctx-ring <always|click|hidden>`과 `--quota-ring <always|click|hidden>`은 각 링의 표시 방식을 정하며 기본은 `always`입니다. 기존 `--no-ctx`, `--no-quota`는 해당 링을 숨깁니다. 전체 옵션은 [Wayland Overlay](../wiki/Wayland-Overlay.md)를 참고하세요.
-
-### 4.3 `extract-frames` ([bin/extract-frames.mjs](../bin/extract-frames.mjs#L1-L56))
-
-`npm run extract-frames`로 실행할 수 있으며, 프레임 추출 파라미터를 세밀하게 제어합니다.
-
-| 옵션 | 설명 | 기본값 |
-| :--- | :--- | :--- |
-| `--force` | 기존 `.manifest.json` 캐시를 무시하고 전체 재추출 | `false` |
-| `--fps <int>` | 추출 초당 프레임 수(양의 정수) | `24` (`DEFAULT_FPS`) |
-| `--size <int>` | 출력 폭 px(양의 정수; 높이는 기본 종횡비 유지) | `392` (`DEFAULT_SIZE`) |
-
-### 4.4 `statusline-bridge` ([bin/statusline-bridge.mjs](../bin/statusline-bridge.mjs#L1-L123))
-
-`agy` 등의 CLI `statusLine` 훅에서 표준 입력(`stdin`)으로 전달하는 JSON 텔레메트리를 수신합니다.
-
-1. 유효한 JSON 객체를 받으면 `updatedAt` 타임스탬프를 추가해 `cli-telemetry.json`에 `0o600` 권한으로 원자적 기록합니다([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L18-L29), [L110-L115](../bin/statusline-bridge.mjs#L110-L115)).
-2. `GEMINI_CHAN_STATUSLINE_SILENT !== '1'`이면 현재 포즈(`state.json` 우선, 30분 만료 후 `agent_state` 폴백), 컨텍스트 사용률(`CTX`), 최저 잔여 할당량(`Quota`)을 한 줄 ANSI 문자열로 `stdout`에 출력합니다(`terminal_width`가 좁으면 축약형 출력)([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L42-L108), [L116-L118](../bin/statusline-bridge.mjs#L116-L118)).
-3. 빈 입력이나 잘못된 JSON이 들어와도 예외를 삼키고 항상 종료 코드 `0`으로 종료해 호스트 CLI가 `statusLine`을 비활성화하지 않도록 설계되어 있습니다([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L121-L123)).
-
----
-
-## 5. TUI 단축키 일람 ([input.mjs](../src/input.mjs#L3-L27), [tui.mjs](../src/tui.mjs#L519-L577))
-
-### 5.1 일반 모드 단축키
-
-| 키 | 동작 | 내부 액션 | 비고 |
-| :--- | :--- | :--- | :--- |
-| `Alt+A` | Kitty / Halfblock 렌더러 전환 | `toggle_renderer` | `\x1ba`, `\x1bA` 및 Kitty CSI-u 변형 매칭; 맨 `r`/`R`은 의도적으로 미할당([input.mjs](../src/input.mjs#L29-L31), [L257-L258](../src/input.mjs#L257-L258)) |
-| `p` / `P` / `Space` | 쓰다듬기 (수면 중 깨우기 포함) | `pet` | `petCount` 증가 및 설정 저장([state.mjs](../src/state.mjs#L637-L655)) |
-| `t` / `T` | 작업 중 콕 찌르기 | `poke` | 작업 중 찌르기 대사 및 반복 시 `pout_turn` 유발([state.mjs](../src/state.mjs#L656-L662)) |
-| `f` / `F` | 토큰 간식 주기 | `feed` | `eat_tokens` 원샷 포즈 및 말풍선 표시([state.mjs](../src/state.mjs#L663-L667)) |
-| `m` / `M` | 포즈 선택 피커 | `open_pose_picker` | 검색 후 포즈 선택 |
-| `]` / `[` | 다음 / 이전 포즈 고정 | `pin_next` / `pin_prev` | 자동 모드를 끄고 포즈 순환 |
-| `a` / `A` | 자동 모드 복귀 | `auto` | `autoMode = true`, `pinned = null` 복원([state.mjs](../src/state.mjs#L680-L690)) |
-| `n` / `N` | 플레이어 이름 인라인 편집 | `edit_name` | 도움말이 열려 있으면 닫고 이름 입력 모드 진입([tui.mjs](../src/tui.mjs#L564-L571)) |
-| `o` / `O` | 다음 의상 순환 | `cycle_skin` | 자동·기본·발견된 스킨 팩 선택 |
-| `l` / `L` | 언어 순환 (`KO → EN → JA → ZH → ZH-TW`) | `cycle_language` | 설정 저장 및 활성 말풍선 즉시 갱신([state.mjs](../src/state.mjs#L691-L707)) |
-| `b` / `B` | 말풍선 켜기 / 끄기 | `toggle_bubbles` | `showBubble` 토글 및 저장([state.mjs](../src/state.mjs#L708-L712)) |
-| `?` | 단축키 도움말 오버레이 토글 | `toggle_help` | 스프라이트 영역에 중앙 박스 오버레이 렌더링([tui.mjs](../src/tui.mjs#L426-L430)) |
-| `q` / `Q` / `Ctrl+C` | 종료 | `quit` | Kitty 이미지 메모리 해제·커서 복구·Alternate Screen 이탈([tui.mjs](../src/tui.mjs#L268-L298)) |
-
-### 5.2 이름 편집 모드(`nameEdit.active`) 단축키 ([input.mjs](../src/input.mjs#L158-L221), [tui.mjs](../src/tui.mjs#L520-L555))
-
-- `Enter`(`\r`/`\n`): 이름 확정 저장 (빈 문자열이면 이름 해제)
-- `Esc`(`\x1b`): 편집 취소 및 복귀 (구조화된 CSI/OSC/APC 시퀀스는 무시하며 Kitty APC 에러는 정상 수집)
-- `Backspace`(`\x7f`/`\x08`): 그래핌 클러스터 단위로 마지막 글자 삭제 (`splitGraphemes`)
-- `Ctrl+U`(`\x15`): 입력 초안 전체 지우기
-- `Ctrl+C`(`\x03`): 즉시 TUI 종료
-
----
-
-## 6. 환경변수 및 런타임 파일 계약 ([paths.mjs](../src/paths.mjs#L8-L23))
-
-### 6.1 환경변수
-
-| 환경변수 | 용도 | 기본값 / 판별 규칙 |
-| :--- | :--- | :--- |
-| `GEMINI_CHAN_PLUGIN_DIR` | 원본 플러그인 루트 경로 재정의 | `~/.gemini/config/plugins/gemini-chan` (`src/i18n-ko.mjs`의 사이드카 import도 이 값을 따름) |
-| `GEMINI_CHAN_DATA_DIR` | 런타임 상태·설정 공유 디렉터리 재정의 | `~/.antigravity-gemini-chan` |
-| `GEMINI_CHAN_CACHE_DIR` | WebM 추출 PNG 프레임 캐시 디렉터리 재정의 | `~/.cache/gemini-chan-tui/frames` |
-| `GEMINI_CHAN_STATUSLINE_SILENT` | `1` 설정 시 `statusline-bridge.mjs` 표준출력 억제 | 미설정(출력 활성) ([statusline-bridge.mjs](../bin/statusline-bridge.mjs#L116)) |
-| `HERDR_ENV`, `KITTY_WINDOW_ID`, `TERM_PROGRAM` | 기본 렌더러 자동 감지 (`--renderer` 및 저장 설정 없을 때) | `HERDR_ENV=1`, `KITTY_WINDOW_ID` 존재, 또는 `TERM_PROGRAM`이 `/ghostty\|herdr\|kitty\|wezterm/i`와 일치하면 `'kitty'`, 그 외 `'halfblock'` ([state.mjs](../src/state.mjs#L118-L123)) |
-
-### 6.2 런타임 데이터 및 캐시 파일
-
-| 파일 경로 | 소유자 / 생성 주체 | 역할 및 계약 |
-| :--- | :--- | :--- |
-| `<runtimeDir>/state.json` | 외부 에이전트 훅 (읽기 전용 감시) | 세션별 에이전트 훅 상태·툴·에러·버블 이벤트 ([state.mjs](../src/state.mjs#L391-L400)) |
-| `<runtimeDir>/active-conversation.json` | 외부 에이전트 훅 (읽기 전용 감시) | 현재 활성 대화 ID 힌트 ([state.mjs](../src/state.mjs#L395), [tui.mjs](../src/tui.mjs#L600)) |
-| `<runtimeDir>/cli-telemetry.json` | `bin/statusline-bridge.mjs` | `model`, `context_window`, `quota`, `agent_state`, `updatedAt` 저장 (`0o600` 원자적 쓰기) |
-| `<runtimeDir>/tui-config.json` | `src/state.mjs` (`persistConfig`) | `configVersion: 2`, `renderer`, `language`, `playerName`, `petCount`, `showBubble`, `quietBubbles`, `autoMode`, `pinned` 저장 ([state.mjs](../src/state.mjs#L265-L283)) |
-| `<runtimeDir>/custom-quotes.json` | 사용자 (핫 리로드 감시) | 사용자 정의 대사 오버라이드(`statFingerprint` 변경 시 자동 재병합) ([state.mjs](../src/state.mjs#L289-L312)) |
-| `<runtimeDir>/packs/skins/` | 사용자 | 사용자 스킨 팩 (`skinPacksDir`) |
-| `<runtimeDir>/routine-greetings.json` | 루틴 인사 공유 | 표면·날짜별 인사 기록 |
-| `<frameCacheDir>/_skins/<packId>/<actionId>/` | `src/frames.mjs` | 스킨별 격리 프레임 캐시 |
-| `<frameCacheDir>/<actionId>/.manifest.json` | `src/frames.mjs` | `version: 2`, `fps`, `width`, `height`, 원본 메타데이터와 정렬된 `frames` PNG 목록 (`001.png`, …) ([frames.mjs](../src/frames.mjs#L94-L99)) |
-
----
-
-## 7. 테스트 현황 (Verified)
-
-`npm test`는 Node 내장 테스트 러너로 동작합니다. 2026-12-09 검증에서 전체 **140개** 테스트가 통과했으며, [tests/tui.test.mjs](../tests/tui.test.mjs)에는 `test(...)` 선언 100개가 있습니다.
-
-| 검증 영역 | 테스트 범위 |
+| 명령 | 역할 |
 | :--- | :--- |
-| **PNG 디코더 & Halfblock** | 번들 `512×512` RGBA 디코딩, 24비트 Truecolor 시퀀스·정확한 행/열 출력, `edge_peek` 우측 정렬·클리핑 |
-| **Kitty 렌더러** | 청크 업로드·배치(`a=p`)·캐시 재사용·`d=i`/`d=a`/`d=A` 삭제, 핀 보호 및 `d=I` LRU 축출, `invalidateImageId`·`shrinkBudget` 복구, `edge_peek` 크롭 |
-| **프레임 타이밍** | 24fps WebM 캐시 매니페스트 및 `playbackRate` 반영(`60ms` 상한 미적용) |
-| **입력 파서 & 폭 계산** | `Alt+A` ESC/CSI-u 변형 및 맨 `r`/`R` 미할당, 분할된 Kitty APC 에러·한글 UTF-8 재조합, `n` 키 및 `feedText`, VS16/ZWJ 이모지·좁은 힌트 폭(`<= 40` cols) |
-| **브리지 & 레이아웃** | `statusline-bridge.mjs` 원자적 파일 쓰기·단일 행 출력·잘못된 입력 시 `0` 종료, `computeLayout`의 모든 터미널 높이 경계 준수 |
-| **상태 엔진 & 한국어 페르소나** | 기본 1루프 경계 전환(최신 상태 병합, 짧은 `hook-error` 래치, 수동 즉시 선점, `pet` 연타 토큰 보존, Kitty 대기 포즈 프리로드), 명시적 `immediate`(`0ms` dwell)·원샷 선점, 37개 동작 × 10개+ 고유 대사·`innerW = 36` 2줄 이내 개행·레거시 `en → ko` 마이그레이션, `player-name.mjs` 받침 조사·조건부 템플릿·`wrapPetPokes` |
+| `gemini-chan tui` | 터미널 UI ([TUI Guide](../wiki/TUI-Guide.md)) |
+| `gemini-chan overlay` | Wayland 오버레이 ([Wayland Overlay](../wiki/Wayland-Overlay.md)) |
+| `gemini-chan hook` | 훅 이벤트를 받아 응답을 쓰고 힌트 파일 갱신. 종료 코드는 항상 `0` |
+| `gemini-chan statusline` | 텔레메트리를 저장하고 상태줄 출력. 종료 코드는 항상 `0` |
+| `gemini-chan install-hook` / `uninstall-hook` | 사용자 훅 등록 / 제거 |
+| `gemini-chan extract-frames` | WebM 프레임 추출 (`--force`, `--fps`, `--size`) |
+
+`-h`/`--help`는 하위 명령 목록을, `--version`은 버전을 출력합니다. 실행 이름이 `gemini-chan-tui`나 `gemini-chan-overlay`이면 각각 `tui`, `overlay`로 동작합니다([main.rs](../crates/gemini-chan/src/main.rs)).
+
+## 3. 실행 환경
+
+| 항목 | 용도 |
+| :--- | :--- |
+| Linux | 지원 플랫폼. 릴리스 tarball은 `x86_64` |
+| 원본 플러그인 | `actions.json`, 대사, WebM/PNG 에셋 |
+| `ffmpeg` (`libvpx-vp9`) | 프레임을 추출할 때만 |
+| `wlr-layer-shell` 컴포지터, `fc-match` | 오버레이 |
+| Rust 1.100 이상 | 소스에서 빌드할 때만 |
+
+## 4. 환경변수
+
+| 환경변수 | 용도 | 기본값 |
+| :--- | :--- | :--- |
+| `GEMINI_CHAN_PLUGIN_DIR` | 원본 플러그인 경로 | `~/.gemini/config/plugins/gemini-chan` |
+| `GEMINI_CHAN_DATA_DIR` | 런타임 디렉터리 | `~/.antigravity-gemini-chan` |
+| `GEMINI_CHAN_CACHE_DIR` | 프레임 캐시 | `~/.cache/gemini-chan-tui/frames` |
+| `GEMINI_CHAN_STATUSLINE_SILENT` | `1`이면 상태줄 출력 끄기 | 미설정 |
+| `GEMINI_CHAN_DEBUG_INPUT` / `GEMINI_CHAN_DEBUG_BUBBLE` | `1`이면 디버그 로그 기록 | 미설정 |
+| `HERDR_ENV`, `KITTY_WINDOW_ID`, `TERM_PROGRAM` | 렌더러 자동 감지 | - |
+
+빈 값은 설정하지 않은 것과 같습니다([paths.rs](../crates/gc-core/src/paths.rs)).
+
+## 5. 런타임 파일 계약
+
+파일 종류와 쓰기 형식은 [runtime.rs](../crates/gc-core/src/runtime.rs)가 정의합니다.
+
+| 파일 (`~/.antigravity-gemini-chan/`) | 쓰는 쪽 | 내용 |
+| :--- | :--- | :--- |
+| `state.json` | 원본 플러그인 | 세션별 에이전트 상태 |
+| `active-conversation.json` | 원본 플러그인 | 활성 대화 |
+| `tui-hook-hint.json` | `gemini-chan hook` | 이벤트, 도구 이름, 분류, `tasks` 경로 |
+| `cli-telemetry.json` | `gemini-chan statusline` | 모델, 컨텍스트, 할당량 |
+| `tui-config.json` | TUI, 오버레이 | 언어, 이름, 렌더러, 말풍선, 자동 모드 |
+| `overlay-config.json` | 오버레이 | 크기, 위치, 레이어, 그림자, 링 |
+| `overlay.pid` | 오버레이 | 실행 중인 PID |
+| `quota-snapshot.json` | 원본 플러그인과 공유 | 할당량 캐시 |
+| `routine-greetings.json` | 원본 플러그인과 공유 | 일일 인사 기록 |
+| `custom-quotes.json` | 사용자 | 사용자 대사 |
+| `packs/skins/` | 사용자 | 스킨 팩 |
+
+## 6. 훅 등록과 이전
+
+`install-hook`은 `~/.gemini/config/hooks.json`의 `gemini-chan-tui` 키에 `'<exe>' 'hook'`을 6개 이벤트로 등록합니다. JSON 객체가 아닌 파일은 바꾸지 않습니다.
+
+`tui`와 `overlay`는 시작할 때 그 키의 명령이 예전 Node 훅 스크립트를 가리키는지 확인하고 가리키면 현재 바이너리로 바꿉니다. 파일이나 키가 없으면 아무것도 만들지 않습니다([installer.rs](../crates/gc-core/src/installer.rs)).
+
+## 7. 측정값
+
+개발 환경에서 잰 값이며 조건에 따라 달라집니다. 측정 도구는 [bench](../bench/README.md)에 있습니다.
+
+| 대상 | 조건 | 최대 RSS | CPU | 이전 Node/Python 구현 |
+| :--- | :--- | :--- | :--- | :--- |
+| `hook` | release, 200회 | 2.97 MiB | 0.69 ms (중앙값) | 약 53 MiB, 23–25 ms |
+| `statusline` | release, 200회 | 3.01 MiB | 0.70 ms (중앙값) | 약 53 MiB, 23–25 ms |
+| `tui` Kitty | tmux 200×60, 4x | 8.0 MiB | 0.95% | 89.5 MiB, 3.42% |
+| `tui` Halfblock | tmux 200×60, 4x | 14.3 MiB | 1.85% | 565.2 MiB, 9.47% |
+| `overlay` | COSMIC, 600초 | 29.0 MiB | 1.37–1.77% | PSS 330.6 MiB, 4.93% |
+
+`overlay`의 60분 연속 실행 최대 RSS는 36.44 MiB, RSS+Swap은 38.28 MiB였습니다.
+
+## 8. 테스트
+
+```bash
+cargo test --workspace --locked
+cargo test --workspace --all-features --locked   # 원본 플러그인과 Node.js 필요
+```
+
+골든 벡터 테스트는 Node 없이 돕니다. [repo_checks.rs](../crates/gemini-chan/tests/repo_checks.rs)는 문서 링크와 명령행 문서화를 검사합니다.
