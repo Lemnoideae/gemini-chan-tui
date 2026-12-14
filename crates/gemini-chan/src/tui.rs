@@ -1,5 +1,7 @@
 //! `gemini-chan tui`: the command line of `bin/gemini-chan-tui.mjs`.
 
+use std::{ffi::OsStr, path::Path};
+
 use gc_core::paths::Paths;
 use gc_frames::{
     extract::{DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, extract_webm_frames},
@@ -176,6 +178,13 @@ fn extract() -> i32 {
     }
 }
 
+/// Whether the program was started through a link named `gemini-chan-tui`.
+pub fn invoked_as_tui(program: Option<&OsStr>) -> bool {
+    program
+        .and_then(|program| Path::new(program).file_name())
+        .is_some_and(|name| name == "gemini-chan-tui")
+}
+
 /// Runs `tui` and returns the process exit code.
 pub fn run(args: &[String]) -> i32 {
     let command = match parse(args, skin_exists) {
@@ -197,11 +206,34 @@ pub fn run(args: &[String]) -> i32 {
     if command.extract {
         return extract();
     }
+    crate::install::migrate_legacy_if_needed();
     match run_tui(command.options) {
         Ok(()) => 0,
         Err(error) => {
             eprintln!("{error:#}");
             1
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invoked_as_tui_should_match_the_link_name_only() {
+        for (program, expected) in [
+            (Some("gemini-chan-tui"), true),
+            (Some("/usr/local/bin/gemini-chan-tui"), true),
+            (Some("gemini-chan"), false),
+            (Some("gemini-chan-overlay"), false),
+            (None, false),
+        ] {
+            assert_eq!(
+                invoked_as_tui(program.map(OsStr::new)),
+                expected,
+                "{program:?}"
+            );
         }
     }
 }

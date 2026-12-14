@@ -24,7 +24,7 @@ fn catalog() -> &'static Value {
 pub fn korean_quotes() -> &'static Value {
     static DATA: OnceLock<Value> = OnceLock::new();
     DATA.get_or_init(|| {
-        serde_json::from_str(include_str!("../../../src/quotes-ko.json")).unwrap_or(Value::Null)
+        serde_json::from_str(include_str!("../data/quotes-ko.json")).unwrap_or(Value::Null)
     })
 }
 

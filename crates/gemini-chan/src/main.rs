@@ -108,14 +108,43 @@ fn run(args: &[String]) -> i32 {
     );
     0
 }
+const HELP: &str = "gemini-chan — companion for the gemini-chan Antigravity pet
+
+Usage:
+  gemini-chan <command> [options]
+
+Commands:
+  tui             Run the terminal UI
+  overlay         Run the Wayland overlay
+  hook            Handle an Antigravity hook event
+  statusline      Bridge CLI telemetry for the status line
+  install-hook    Register the user hook
+  uninstall-hook  Remove the user hook
+  extract-frames  Extract WebM frames into the cache
+
+Options:
+  -h, --help      Show this help
+  --version       Show the version
+
+Links named gemini-chan-tui and gemini-chan-overlay run tui and overlay.
+";
+
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if overlay::invoked_as_overlay(std::env::args_os().next().as_deref()) {
+    let program = std::env::args_os().next();
+    if overlay::invoked_as_overlay(program.as_deref()) {
         std::process::exit(overlay::run(&args));
+    }
+    if tui::invoked_as_tui(program.as_deref()) {
+        std::process::exit(tui::run(&args));
     }
     match args.first().map(String::as_str) {
         None | Some("--version") => {
             println!("gemini-chan {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        Some("-h" | "--help") => {
+            print!("{HELP}");
             Ok(())
         }
         Some("extract-frames") => std::process::exit(run(&args[1..])),

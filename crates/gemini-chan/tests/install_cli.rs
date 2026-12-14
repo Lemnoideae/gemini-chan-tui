@@ -6,7 +6,7 @@ mod tests {
     use std::fs;
     use std::os::unix::fs::PermissionsExt as _;
     use std::path::{Path, PathBuf};
-    use std::process::{Command, Output};
+    use std::process::{Command, Output, Stdio};
 
     fn hooks_path(home: &Path) -> PathBuf {
         home.join(".gemini/config/hooks.json")
@@ -86,6 +86,48 @@ mod tests {
             b"gemini-chan: Cannot read valid hooks JSON\n"
         );
         assert_eq!(fs::read(hooks_path(home.path())).unwrap(), b"{");
+    }
+
+    /// Starts `tui` without a controlling terminal, so it fails when it reaches the terminal setup
+    /// and cannot switch the developer's terminal to raw mode.
+    fn start_tui(home: &Path) -> Output {
+        Command::new("setsid")
+            .arg("--wait")
+            .arg(env!("CARGO_BIN_EXE_gemini-chan"))
+            .arg("tui")
+            .env_clear()
+            .env("PATH", "/usr/bin:/bin")
+            .env("HOME", home)
+            .stdin(Stdio::null())
+            .output()
+            .unwrap()
+    }
+
+    #[test]
+    fn tui_start_should_migrate_a_node_hook() {
+        let home = tempfile::tempdir().unwrap();
+        put(
+            home.path(),
+            br#"{"b":1,"gemini-chan-tui":{"Stop":[{"type":"command","command":"'node' '/x/tui-hook.mjs'"}]},"a":2}"#,
+        );
+        let output = start_tui(home.path());
+        let installed = installed_file();
+        let hook = installed.trim_end().strip_prefix('{').unwrap();
+        let hook = hook.strip_suffix('}').unwrap();
+        assert_eq!(
+            fs::read_to_string(hooks_path(home.path())).unwrap(),
+            format!("{{\"b\":1,{hook},\"a\":2}}\n")
+        );
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("migration"));
+    }
+
+    #[test]
+    fn tui_start_should_not_touch_other_hooks() {
+        let home = tempfile::tempdir().unwrap();
+        let bytes: &[u8] = br#"{ "gemini-chan-tui": { "Stop": [{ "command": "mine" }] } }"#;
+        put(home.path(), bytes);
+        start_tui(home.path());
+        assert_eq!(fs::read(hooks_path(home.path())).unwrap(), bytes);
     }
 
     #[test]

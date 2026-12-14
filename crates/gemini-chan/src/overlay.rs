@@ -73,6 +73,7 @@ pub fn run(args: &[String]) -> i32 {
         eprintln!("Wayland layer shell unavailable: {error}");
         return 1;
     }
+    crate::install::migrate_legacy_if_needed();
     match start(paths, options) {
         Ok(()) => 0,
         Err(error) => {
