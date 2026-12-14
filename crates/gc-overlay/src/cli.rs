@@ -3,7 +3,7 @@
 use serde_json::{Map, Value, json};
 
 /// Text displayed by the legacy overlay launcher.
-pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --menu-mode <catcher|focus-grab>  Context menu dismissal (default: catcher)\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
+pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --quality <standard|hq>    Frame quality: 392x252 or 560x360 (default: standard)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --menu-mode <catcher|focus-grab>  Context menu dismissal (default: catcher)\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
 
 /// Remote operation requested by the caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -134,6 +134,7 @@ pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Opti
             "--ctx-ring",
             "--quota-ring",
             "--menu-mode",
+            "--quality",
         ]
         .contains(&arg)
             || i + 1 >= args.len()
@@ -207,6 +208,12 @@ pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Opti
                 result.overrides.insert(mode.into(), json!(v));
                 result.overrides.insert(show.into(), json!(v != "hidden"));
             }
+            "--quality" => {
+                if !["standard", "hq"].contains(&v.as_str()) {
+                    return Err(format!("Invalid option: {arg}"));
+                }
+                result.overrides.insert("frameQuality".into(), json!(v));
+            }
             "--menu-mode" => {
                 result.menu_mode =
                     MenuMode::parse(v).ok_or_else(|| format!("Invalid option: {arg}"))?;
@@ -246,7 +253,8 @@ pub fn error_exit_code(message: &str) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{MenuMode, parse};
+    use super::{MenuMode, error_exit_code, parse};
+    use serde_json::json;
 
     fn run(args: &[&str]) -> Result<MenuMode, String> {
         let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
@@ -260,5 +268,29 @@ mod tests {
         assert_eq!(run(&["--menu-mode", "catcher"]), Ok(MenuMode::Catcher));
         assert!(run(&["--menu-mode", "grab"]).is_err());
         assert!(run(&["--menu-mode"]).is_err());
+    }
+
+    fn quality(args: &[&str]) -> Result<Option<serde_json::Value>, String> {
+        let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+        parse(&args, |_| false).map(|options| options.overrides.get("frameQuality").cloned())
+    }
+
+    #[test]
+    fn quality_is_a_session_override_and_rejects_unknown_values() {
+        assert_eq!(quality(&[]), Ok(None));
+        assert_eq!(
+            quality(&["--quality", "standard"]),
+            Ok(Some(json!("standard")))
+        );
+        assert_eq!(quality(&["--quality", "hq"]), Ok(Some(json!("hq"))));
+        for args in [
+            &["--quality", "ultra"][..],
+            &["--quality", "HQ"],
+            &["--quality"],
+        ] {
+            let error = quality(args).err().unwrap_or_default();
+            assert_eq!(error, "Invalid option: --quality", "{args:?}");
+            assert_eq!(error_exit_code(&error), 2);
+        }
     }
 }

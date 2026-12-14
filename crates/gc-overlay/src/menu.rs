@@ -175,6 +175,34 @@ fn options(b: &Builder<'_>, id: &str, field: &str, vals: &[&str], current: &str)
             .collect(),
     )
 }
+/// Standard and high-quality frames; the latter shows extraction progress while it runs.
+fn frame_quality(b: &Builder<'_>, snap: &Value) -> MenuItem {
+    let current = text(&snap["overlayConfig"], "frameQuality", "standard");
+    let progress = &snap["hqExtract"];
+    let hq_title = if progress["status"] == "extracting" {
+        let count = |key: &str| progress[key].as_u64().unwrap_or(0).to_string();
+        b.label("frameQuality.extracting")
+            .replace("{done}", &count("done"))
+            .replace("{total}", &count("total"))
+    } else {
+        b.label("frameQuality.hq")
+    };
+    let children = [
+        ("standard", b.label("frameQuality.standard")),
+        ("hq", hq_title),
+    ]
+    .into_iter()
+    .map(|(value, title)| {
+        b.radio(
+            &format!("frameQuality.{value}"),
+            patch("frameQuality", json!(value)),
+            current == value,
+            Some(title),
+        )
+    })
+    .collect();
+    b.submenu("frameQuality", children)
+}
 /// Build the nested menu for a bridge-shaped snapshot.
 #[must_use]
 #[expect(
@@ -371,6 +399,7 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
             &["off", "soft", "medium", "strong"],
             text(cfg, "shadow", "medium"),
         ),
+        frame_quality(&b, snap),
         options(
             &b,
             "anchor",

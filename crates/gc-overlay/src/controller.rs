@@ -246,7 +246,41 @@ const LABEL_KEYS: &[&str] = &[
     "shadow.soft",
     "shadow.medium",
     "shadow.strong",
+    "frameQuality",
+    "frameQuality.standard",
+    "frameQuality.hq",
+    "frameQuality.extracting",
+    "frameQuality.started",
+    "frameQuality.completed",
+    "frameQuality.failed",
 ];
+
+/// Progress of the background high-quality frame extraction, as emitted in `hqExtract`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum HqExtract {
+    /// No extraction is running.
+    #[default]
+    Idle,
+    /// `done` of `total` entries are processed.
+    Extracting {
+        /// Entries finished, cached ones included.
+        done: usize,
+        /// All entries.
+        total: usize,
+    },
+}
+impl HqExtract {
+    /// The snapshot value: `{"status":"idle"}` or `{"status":"extracting","done":…,"total":…}`.
+    #[must_use]
+    pub fn to_value(self) -> Value {
+        match self {
+            Self::Idle => json!({"status":"idle"}),
+            Self::Extracting { done, total } => {
+                json!({"status":"extracting","done":done,"total":total})
+            }
+        }
+    }
+}
 
 /// An emitted snapshot and whether it differs from the previous emission.
 #[derive(Debug, Clone)]
@@ -309,6 +343,8 @@ pub struct Controller<R: Rng> {
     previous: Option<Snapshot>,
     /// Effective overlay settings; `None` after they may have changed.
     overlay_config: Option<Value>,
+    /// Background high-quality extraction, emitted as `hqExtract`.
+    hq_extract: HqExtract,
 }
 impl<R: Rng> Controller<R> {
     /// Build an engine with explicit paths, options, random stream and optional sources.
@@ -364,6 +400,7 @@ impl<R: Rng> Controller<R> {
             snapshot: None,
             previous: None,
             overlay_config: None,
+            hq_extract: HqExtract::Idle,
         })
     }
     /// Skins with their display labels, relabelled only when something changed.
@@ -527,6 +564,7 @@ impl<R: Rng> Controller<R> {
         out.insert("labels".into(), self.labels.clone());
         out.insert("actions".into(), self.actions.clone());
         out.insert("logoPath".into(), json!(self.logo));
+        out.insert("hqExtract".into(), self.hq_extract.to_value());
         let value = Value::Object(out);
         // Comparing values avoids serializing the whole snapshot on every tick.
         let change = if self.snapshot.as_ref() == Some(&value) {
@@ -620,6 +658,74 @@ impl<R: Rng> Controller<R> {
         self.session.set_config(patch)?;
         if let Some(enabled) = validated.get("alwaysShow").and_then(Value::as_bool) {
             self.engine.set_always_show(enabled);
+        }
+        Ok(())
+    }
+    /// Effective `frameQuality` (`"standard"` or `"hq"`) and whether it is a session
+    /// override, e.g. from `--quality`, rather than the saved setting.
+    #[must_use]
+    pub fn frame_quality(&self) -> (String, bool) {
+        let quality = self
+            .session
+            .effective()
+            .get("frameQuality")
+            .and_then(Value::as_str)
+            .filter(|quality| *quality == "hq")
+            .unwrap_or("standard")
+            .to_owned();
+        (quality, self.session.is_overridden("frameQuality"))
+    }
+    /// Use the frames below `dir`; the next tick rebuilds the whole snapshot.
+    /// Returns `false` when `dir` is already in use.
+    pub fn set_frame_cache_dir(&mut self, dir: PathBuf) -> bool {
+        let changed = self.engine.set_frame_cache_dir(dir);
+        if changed {
+            self.previous = None;
+        }
+        changed
+    }
+    /// Set the extraction progress shown by the menus; the next tick emits it.
+    pub fn set_hq_extract(&mut self, state: HqExtract) {
+        if self.hq_extract != state {
+            self.hq_extract = state;
+            // The engine snapshot cannot tell, so force a full rebuild.
+            self.previous = None;
+        }
+    }
+    /// Current extraction progress.
+    #[must_use]
+    pub fn hq_extract(&self) -> HqExtract {
+        self.hq_extract
+    }
+    /// Show the localized `overlay.<key>` message in a status bubble.
+    ///
+    /// # Errors
+    /// Returns an error if a placeholder value cannot be converted to text.
+    pub fn show_status(
+        &mut self,
+        key: &str,
+        values: &Value,
+        now: f64,
+        duration_ms: f64,
+    ) -> Result<(), Box<dyn Error>> {
+        let language = self.metadata_language.as_deref().unwrap_or("ko");
+        let text = l10n::t(language, &format!("overlay.{key}"), values)?;
+        self.engine.show_status_bubble(text, now, duration_ms);
+        Ok(())
+    }
+    /// Fall back to standard frames after a failed extraction. A `--quality hq`
+    /// session override is only overridden again, leaving the file untouched; a
+    /// saved `"hq"` is saved as `"standard"` so that the next launch does not retry.
+    ///
+    /// # Errors
+    /// Returns an I/O error if saving the configuration fails.
+    pub fn revert_frame_quality(&mut self) -> Result<(), Box<dyn Error>> {
+        self.overlay_config = None;
+        let patch = json!({"frameQuality":"standard"});
+        if self.session.is_overridden("frameQuality") {
+            self.session.set_override(&patch);
+        } else {
+            self.session.set_config(&patch)?;
         }
         Ok(())
     }

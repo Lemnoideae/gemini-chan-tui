@@ -6,7 +6,7 @@ use gc_engine::{
     sources::PresenceSource,
 };
 use gc_overlay::{
-    controller::{Command, Controller, TickChange},
+    controller::{Command, Controller, HqExtract, TickChange},
     sprite::{PREFETCH_LIMIT, RenderCache, Sprite},
 };
 use serde_json::{Value, json};
@@ -256,7 +256,8 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
     assert!(first.changed);
     assert_eq!(first.value["overlayConfig"]["ctxRingDisplay"], "hidden");
     assert_eq!(first.value["characterVisible"], true);
-    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 54);
+    // 54 legacy labels and the 7 frame-quality ones.
+    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 61);
     let expected_logo = plugin.path().join("assets/logo.png");
     assert_eq!(first.value["logoPath"], json!(expected_logo));
     let next = controller
@@ -341,6 +342,82 @@ fn grab_drop_and_docking_commands_update_engine() -> TestResult {
     Ok(())
 }
 
+/// Labels added with the frame-quality setting; the legacy bridge never had them.
+const FRAME_QUALITY_LABELS: [&str; 7] = [
+    "frameQuality",
+    "frameQuality.standard",
+    "frameQuality.hq",
+    "frameQuality.extracting",
+    "frameQuality.started",
+    "frameQuality.completed",
+    "frameQuality.failed",
+];
+
+/// Check the frame-quality additions of one live case: standard frames, an idle
+/// extraction, every label, and the submenu with standard checked.
+fn assert_frame_quality_defaults(snapshot: &Value, menus: [&Value; 2], index: usize) -> TestResult {
+    assert_eq!(
+        snapshot["overlayConfig"]["frameQuality"], "standard",
+        "case {index}"
+    );
+    assert_eq!(
+        snapshot["hqExtract"],
+        json!({"status":"idle"}),
+        "case {index}"
+    );
+    for key in FRAME_QUALITY_LABELS {
+        assert!(
+            snapshot["labels"][key]
+                .as_str()
+                .is_some_and(|s| !s.is_empty()),
+            "label {key} in case {index}"
+        );
+    }
+    for menu in menus {
+        let quality = menu
+            .as_array()
+            .and_then(|items| items.iter().find(|item| item["id"] == "frameQuality"))
+            .ok_or_else(|| format!("frameQuality submenu in case {index}"))?;
+        let checked: Vec<_> = quality["children"]
+            .as_array()
+            .ok_or("children")?
+            .iter()
+            .map(|child| (child["id"].clone(), child["checked"].clone()))
+            .collect();
+        assert_eq!(
+            checked,
+            [
+                (json!("frameQuality.standard"), json!(true)),
+                (json!("frameQuality.hq"), json!(false))
+            ],
+            "case {index}"
+        );
+    }
+    Ok(())
+}
+
+/// Remove the frame-quality additions, leaving what the legacy bridge emitted.
+fn strip_frame_quality(snapshot: &mut Value, saved: &mut Value, menus: [&mut Value; 2]) {
+    for config in [&mut snapshot["overlayConfig"], saved] {
+        if let Some(config) = config.as_object_mut() {
+            config.remove("frameQuality");
+        }
+    }
+    if let Some(snapshot) = snapshot.as_object_mut() {
+        snapshot.remove("hqExtract");
+    }
+    if let Some(labels) = snapshot["labels"].as_object_mut() {
+        for key in FRAME_QUALITY_LABELS {
+            labels.remove(key);
+        }
+    }
+    for menu in menus {
+        if let Some(items) = menu.as_array_mut() {
+            items.retain(|item| item["id"] != "frameQuality");
+        }
+    }
+}
+
 #[test]
 fn real_bridge_snapshot_and_menus_match() -> TestResult {
     let cases: Vec<Value> = serde_json::from_str(include_str!("vectors/real.json"))?;
@@ -362,8 +439,18 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
         for command in case["commands"].as_array().ok_or("commands")? {
             snapshot = send(&mut controller, command)?;
         }
-        let saved: Value =
+        let mut saved: Value =
             serde_json::from_slice(&fs::read(dir.path().join("overlay-config.json"))?)?;
+        let tray = gc_overlay::menu::build_tray_menu_spec(&snapshot);
+        assert!(
+            tray.iter()
+                .all(|entry| entry.children.iter().all(|child| child.children.is_empty()))
+        );
+        let mut menu = serde_json::to_value(gc_overlay::menu::build_menu_spec(&snapshot))?;
+        let mut tray = serde_json::to_value(tray)?;
+        assert_frame_quality_defaults(&snapshot, [&menu, &tray], index)?;
+        // The legacy vectors stay untouched; compare only what the legacy bridge emitted.
+        strip_frame_quality(&mut snapshot, &mut saved, [&mut menu, &mut tray]);
         assert_eq!(
             gc_core::json::to_js_string(&saved),
             gc_core::json::to_js_string(&case["saved"]),
@@ -381,21 +468,8 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
             gc_core::json::to_js_string(&case["snapshotSubset"]),
             "snapshot case {index}"
         );
-        assert_eq!(
-            serde_json::to_value(gc_overlay::menu::build_menu_spec(&snapshot))?,
-            case["menu"],
-            "menu case {index}"
-        );
-        let tray = gc_overlay::menu::build_tray_menu_spec(&snapshot);
-        assert!(
-            tray.iter()
-                .all(|entry| entry.children.iter().all(|child| child.children.is_empty()))
-        );
-        assert_eq!(
-            serde_json::to_value(tray)?,
-            case["tray"],
-            "tray case {index}"
-        );
+        assert_eq!(menu, case["menu"], "menu case {index}");
+        assert_eq!(tray, case["tray"], "tray case {index}");
         controller.shutdown();
     }
     Ok(())
@@ -511,5 +585,120 @@ fn in_place_ticks_match_copying_ticks() -> TestResult {
     if let Some(value) = in_place.snapshot() {
         assert_eq!(value["overlayConfig"]["shadow"], "strong");
     }
+    Ok(())
+}
+
+#[test]
+fn frame_quality_comes_from_saved_settings_or_the_session() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    assert_eq!(controller.frame_quality(), ("standard".to_owned(), false));
+    fs::write(
+        dir.path().join("overlay-config.json"),
+        r#"{"frameQuality":"hq"}"#,
+    )?;
+    let controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    assert_eq!(controller.frame_quality(), ("hq".to_owned(), false));
+    let controller = make_controller(
+        plugin.path(),
+        dir.path(),
+        &json!({"frameQuality":"standard"}),
+    )?;
+    assert_eq!(controller.frame_quality(), ("standard".to_owned(), true));
+    Ok(())
+}
+
+#[test]
+fn failed_extraction_reverts_saved_hq_but_never_writes_a_session_override() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let config = dir.path().join("overlay-config.json");
+    // `--quality hq` over a saved standard: the file stays as it was.
+    fs::write(&config, r#"{"frameQuality":"standard","futureSetting":1}"#)?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({"frameQuality":"hq"}))?;
+    assert_eq!(controller.frame_quality(), ("hq".to_owned(), true));
+    controller.revert_frame_quality()?;
+    assert_eq!(controller.frame_quality().0, "standard");
+    assert_eq!(
+        fs::read_to_string(&config)?,
+        r#"{"frameQuality":"standard","futureSetting":1}"#
+    );
+    // `--quality hq` over a saved hq: still untouched, yet standard for this session.
+    fs::write(&config, r#"{"frameQuality":"hq"}"#)?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({"frameQuality":"hq"}))?;
+    controller.revert_frame_quality()?;
+    assert_eq!(controller.frame_quality().0, "standard");
+    assert_eq!(fs::read_to_string(&config)?, r#"{"frameQuality":"hq"}"#);
+    let snap = controller
+        .tick(1_780_315_200_000.0)?
+        .ok_or("snapshot")?
+        .value;
+    assert_eq!(snap["overlayConfig"]["frameQuality"], "standard");
+    // A saved hq is saved as standard, so the next launch does not retry.
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    controller.revert_frame_quality()?;
+    let saved: Value = serde_json::from_str(&fs::read_to_string(&config)?)?;
+    assert_eq!(saved["frameQuality"], "standard");
+    Ok(())
+}
+
+#[test]
+fn extraction_progress_is_emitted_and_rebuilds_the_snapshot() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    let now = 1_780_315_200_000.0;
+    let first = controller.tick(now)?.ok_or("snapshot")?.value;
+    assert_eq!(first["hqExtract"], json!({"status":"idle"}));
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Unchanged));
+    controller.set_hq_extract(HqExtract::Extracting { done: 2, total: 37 });
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Full));
+    assert_eq!(
+        controller.snapshot().ok_or("snapshot")?["hqExtract"],
+        json!({"status":"extracting","done":2,"total":37})
+    );
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Unchanged));
+    controller.set_hq_extract(HqExtract::Idle);
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Full));
+    assert_eq!(controller.hq_extract(), HqExtract::Idle);
+    Ok(())
+}
+
+#[test]
+fn frame_cache_switch_and_status_bubble_reach_the_snapshot() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let actions: Vec<Value> = serde_json::from_str(ACTIONS_JSON)?;
+    let hq = dir.path().join("frames-hq");
+    for id in actions.iter().filter_map(|action| action["id"].as_str()) {
+        let action = hq.join(id);
+        fs::create_dir_all(&action)?;
+        fs::write(action.join("001.png"), tiny_png()?)?;
+        fs::write(
+            action.join(".manifest.json"),
+            json!({"version":2,"fps":24,"width":560,"height":360,"frames":["001.png"]}).to_string(),
+        )?;
+    }
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({"language":"en"}))?;
+    let now = 1_780_315_200_000.0;
+    let first = controller.tick(now)?.ok_or("snapshot")?.value;
+    let frame = |snap: &Value| snap["framePath"].as_str().map(PathBuf::from);
+    assert!(!frame(&first).ok_or("frame")?.starts_with(&hq));
+    assert!(controller.set_frame_cache_dir(hq.clone()));
+    assert!(!controller.set_frame_cache_dir(hq.clone()));
+    let switched = controller.tick(now + 10.0)?.ok_or("snapshot")?.value;
+    assert!(frame(&switched).ok_or("frame")?.starts_with(&hq));
+    controller.show_status(
+        "frameQuality.started",
+        &json!({"done":0,"total":37}),
+        now + 20.0,
+        5000.0,
+    )?;
+    let bubble = controller.tick(now + 30.0)?.ok_or("snapshot")?.value;
+    assert_eq!(
+        bubble["bubble"]["text"],
+        "Preparing high-quality frames (0/37)"
+    );
     Ok(())
 }

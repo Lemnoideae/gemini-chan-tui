@@ -33,12 +33,16 @@ use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1, SIGUSR2};
 
 use crate::{
     cli::MenuMode,
-    controller::{Command, Controller, Emission, TickChange, Visibility},
+    controller::{Command, Controller, Emission, HqExtract, TickChange, Visibility},
     geometry::ring_visible_rect,
     hud::{HudDrawKey, HudRenderer},
     input::{Button, ButtonPress, Cursor, DragContext, Effect, Input, Target, hover_cursor},
     menu::{build_menu_spec, build_tray_menu_spec},
     pid,
+    quality::{
+        ExtractEvent, ExtractEventKind, Quality, QualityDirs, QualityState, Readiness, Status,
+        Step, Worker,
+    },
     rings::{RingDrawKey, RingKind, RingRenderer},
     shadow,
     signals::{self, Visibility as RemoteVisibility},
@@ -60,6 +64,8 @@ pub const APP_CACHE_BUDGET: usize = 11 * 1024 * 1024;
 /// The same when frames can be read back from the disk cache, where a miss is
 /// cheap and only the frames around the current one need to stay.
 pub const DISK_BACKED_CACHE_BUDGET: usize = 4 * 1024 * 1024;
+/// How long a frame-quality status bubble stays.
+const STATUS_BUBBLE_MS: f64 = 5000.0;
 
 /// Everything [`run`] needs.
 pub struct AppConfig {
@@ -140,6 +146,7 @@ pub fn tray_changed(old: &Value, new: &Value) -> bool {
         "toy",
         "labels",
         "actions",
+        "hqExtract",
     ]
     .iter()
     .any(|key| old[key] != new[key])
@@ -350,6 +357,23 @@ struct Scene {
     menu_mode: MenuMode,
 }
 
+/// The disk sprite cache of `quality` for the frames below `frame_cache_dir`, pruned,
+/// and the matching in-memory budget.
+fn open_sprites(frame_cache_dir: &Path, quality: Quality) -> (Option<DiskSpriteCache>, usize) {
+    let sprites =
+        DiskSpriteCache::from_frame_cache_dir_named(frame_cache_dir, quality.sprite_dir()).inspect(
+            |cache| {
+                let _ = cache.prune();
+            },
+        );
+    let budget = if sprites.is_some() {
+        DISK_BACKED_CACHE_BUDGET
+    } else {
+        APP_CACHE_BUDGET
+    };
+    (sprites, budget)
+}
+
 fn load_sprite(sprites: Option<&DiskSpriteCache>, path: &Path) -> Result<Sprite, DecodeError> {
     sprites.map_or_else(|| Sprite::load(path), |sprites| sprites.load(path))
 }
@@ -364,6 +388,7 @@ impl Scene {
         snapshot: &Value,
         menu_mode: MenuMode,
         frame_cache_dir: &Path,
+        quality: Quality,
     ) -> Result<Self, Box<dyn Error>> {
         let mut client = WaylandClient::connect()?;
         client.set_preferred_output(snapshot["overlayConfig"]["monitor"].as_str());
@@ -393,14 +418,7 @@ impl Scene {
         // One font system for the HUD, the rings and the menus.
         let text = Rc::new(RefCell::new(TextRenderer::new()?));
         client.set_text_renderer(Rc::clone(&text));
-        let sprites = DiskSpriteCache::from_frame_cache_dir(frame_cache_dir).inspect(|cache| {
-            let _ = cache.prune();
-        });
-        let budget = if sprites.is_some() {
-            DISK_BACKED_CACHE_BUDGET
-        } else {
-            APP_CACHE_BUDGET
-        };
+        let (sprites, budget) = open_sprites(frame_cache_dir, quality);
         Ok(Self {
             client,
             hud: HudRenderer::with_text(Rc::clone(&text)),
@@ -420,6 +438,18 @@ impl Scene {
             drag_margins: [None; 3],
             menu_mode,
         })
+    }
+
+    /// Decode the frames below `frame_cache_dir` through their own disk cache,
+    /// forgetting every sprite of the previous resolution.
+    fn set_sprite_cache(&mut self, frame_cache_dir: &Path, hq: bool) {
+        let quality = if hq { Quality::Hq } else { Quality::Standard };
+        let (sprites, budget) = open_sprites(frame_cache_dir, quality);
+        self.sprites = sprites;
+        self.cache = RenderCache::with_budget(budget);
+        self.frame = None;
+        self.sprite = None;
+        self.frame_generation += 1;
     }
 
     fn window(&self, target: Target) -> &LayerWindow {
@@ -686,6 +716,14 @@ fn sync_tray(tray: &mut TrayHandle, source: &mut Value, value: &Value) {
     }
 }
 
+/// Frame quality state and the one extraction worker that may run.
+struct QualityRuntime {
+    state: QualityState,
+    dirs: QualityDirs,
+    worker: Option<Worker>,
+    sender: channel::Sender<ExtractEvent>,
+}
+
 /// State shared with the event sources.
 struct App {
     scene: Scene,
@@ -708,6 +746,7 @@ struct App {
     failure: Option<String>,
     next_tick: f64,
     settle: Option<f64>,
+    quality: QualityRuntime,
 }
 
 /// Work waiting for the current loop iteration.
@@ -802,6 +841,103 @@ impl App {
         }
         let result = self.controller.handle(command, now_ms());
         self.emitted(result);
+        self.sync_quality();
+    }
+
+    /// Follow a changed `frameQuality` setting.
+    fn sync_quality(&mut self) {
+        let wanted = Quality::parse(&self.controller.frame_quality().0);
+        if wanted == self.quality.state.desired() {
+            return;
+        }
+        let readiness = if wanted == Quality::Hq {
+            self.quality.dirs.readiness()
+        } else {
+            Readiness::Ready
+        };
+        let steps = self.quality.state.desire(wanted, readiness);
+        self.apply_quality(steps);
+    }
+
+    /// Handle a report of the extraction worker.
+    fn quality_event(&mut self, event: &ExtractEvent) {
+        if let ExtractEventKind::Failed(error) = &event.kind {
+            eprintln!("frame quality: {error}");
+        }
+        let dirs = &self.quality.dirs;
+        let steps = self
+            .quality
+            .state
+            .on_event(event, || dirs.readiness() == Readiness::Ready);
+        if !self.quality.state.extracting()
+            && let Some(worker) = self.quality.worker.take()
+        {
+            // Its last report arrived, so the thread is ending.
+            worker.join();
+        }
+        self.apply_quality(steps);
+    }
+
+    /// Carry out the steps of the quality state machine; the next tick emits them.
+    fn apply_quality(&mut self, steps: Vec<Step>) {
+        self.due.tick |= !steps.is_empty();
+        for step in steps {
+            match step {
+                Step::Use(quality) => {
+                    let dir = self.quality.dirs.frame_cache_dir(quality).to_path_buf();
+                    self.scene.set_sprite_cache(&dir, quality == Quality::Hq);
+                    self.prefetched.clear();
+                    self.controller.set_frame_cache_dir(dir);
+                    self.due.render = true;
+                }
+                Step::Spawn(generation) => {
+                    let sender = self.quality.sender.clone();
+                    let spawned =
+                        Worker::spawn(self.quality.dirs.clone(), generation, move |event| {
+                            // The loop is gone only while the overlay shuts down.
+                            let _ = sender.send(event);
+                        });
+                    match spawned {
+                        Ok(worker) => self.quality.worker = Some(worker),
+                        Err(error) => {
+                            let kind = ExtractEventKind::Failed(error.to_string());
+                            // The failure replaces the remaining steps of this run.
+                            return self.quality_event(&ExtractEvent { generation, kind });
+                        }
+                    }
+                }
+                Step::Cancel => {
+                    if let Some(worker) = self.quality.worker.take() {
+                        worker.stop();
+                    }
+                }
+                Step::Progress(progress) => {
+                    self.controller
+                        .set_hq_extract(progress.map_or(HqExtract::Idle, |(done, total)| {
+                            HqExtract::Extracting { done, total }
+                        }));
+                }
+                Step::Status(status) => {
+                    let values = match status {
+                        Status::Started { total } => json!({"done":0,"total":total}),
+                        Status::Completed | Status::Failed => Value::Null,
+                    };
+                    if let Err(error) = self.controller.show_status(
+                        status.key(),
+                        &values,
+                        now_ms(),
+                        STATUS_BUBBLE_MS,
+                    ) {
+                        eprintln!("frame quality: {error}");
+                    }
+                }
+                Step::Revert => {
+                    if let Err(error) = self.controller.revert_frame_quality() {
+                        eprintln!("settings: {error}");
+                    }
+                }
+            }
+        }
     }
 
     fn bridge(&mut self, value: &Value) {
@@ -1128,6 +1264,10 @@ pub fn run(config: &AppConfig) -> Result<(), Box<dyn Error>> {
     main_loop(config, &mut event_loop, &mut app, &mut watcher)?;
 
     let quit = app.quit.unwrap_or_else(Instant::now);
+    // Cancel a running extraction and reap its ffmpeg before anything else stops.
+    if let Some(worker) = app.quality.worker.take() {
+        worker.stop();
+    }
     app.controller.shutdown();
     app.tray.shutdown();
     drop(pid_file);
@@ -1139,6 +1279,32 @@ pub fn run(config: &AppConfig) -> Result<(), Box<dyn Error>> {
         );
     }
     Ok(())
+}
+
+/// Frame quality at startup: ready high-quality frames are shown from the first frame
+/// on, so that step is carried out here. Returns the directories, the state, the
+/// wanted quality and its readiness.
+fn initial_quality(
+    config: &AppConfig,
+    controller: &mut Controller<Mulberry32>,
+) -> (QualityDirs, QualityState, Quality, Readiness) {
+    let dirs = QualityDirs::new(
+        &config.paths.plugin_dir,
+        &config.paths.skin_packs_dir,
+        &config.paths.frame_cache_dir,
+    );
+    let mut state = QualityState::default();
+    let wanted = Quality::parse(&controller.frame_quality().0);
+    let readiness = if wanted == Quality::Hq {
+        dirs.readiness()
+    } else {
+        Readiness::Ready
+    };
+    if wanted == Quality::Hq && readiness == Readiness::Ready {
+        state.desire(Quality::Hq, Readiness::Ready);
+        controller.set_frame_cache_dir(dirs.hq.clone());
+    }
+    (dirs, state, wanted, readiness)
 }
 
 /// Create the engine, watcher, tray and windows and register their sources.
@@ -1172,11 +1338,20 @@ fn start(
         TrayHandle::disabled()
     };
 
+    let (quality_sender, quality_source) = channel::channel();
+    insert(handle, quality_source, |event, (), app: &mut App| {
+        if let channel::Event::Msg(event) = event {
+            app.quality_event(&event);
+        }
+    })?;
+    let (dirs, quality, wanted, readiness) = initial_quality(config, &mut controller);
+
     let first = controller.tick(now_ms())?.ok_or("missing snapshot")?;
     let scene = Scene::new(
         &first.value,
         config.menu_mode,
-        &config.paths.frame_cache_dir,
+        dirs.frame_cache_dir(quality.active()),
+        quality.active(),
     )?;
     insert(
         handle,
@@ -1210,11 +1385,22 @@ fn start(
         failure: None,
         next_tick: 0.0,
         settle: None,
+        quality: QualityRuntime {
+            state: quality,
+            dirs,
+            worker: None,
+            sender: quality_sender,
+        },
     };
     app.emitted(Ok(Some(Emission {
         value: first.value,
         changed: true,
     })));
+    if wanted != app.quality.state.active() {
+        // Standard frames show while the high-quality ones are extracted.
+        let steps = app.quality.state.desire(wanted, readiness);
+        app.apply_quality(steps);
+    }
     Ok((app, watcher))
 }
 
