@@ -347,32 +347,36 @@ mod tests {
     #[test]
     fn wrapped_leading_whitespace_has_zero_advance() -> Result<(), Box<dyn std::error::Error>> {
         let mut renderer = TextRenderer::new()?;
-        let style = TextStyle {
-            width: 248.0,
-            size: 14.5,
-            weight: 600,
-            lines: 3,
-            center: false,
-            scale: 1.0,
-        };
-        let text = "이 문장은 세 줄보다 훨씬 길어서 마지막에 말줄임표가 반드시 나타나야 합니다. 먼저 한국어를 쓰고 일본어の文章と繁體中文，再加上 English text and emoji ✨ to exercise wrapping.";
-        let layout = renderer.layout(text, style);
+        let text = "Alpha beta    gamma delta    epsilon zeta eta theta iota kappa.";
         let mut checked = 0;
-        for run in layout.buffer.layout_runs().skip(1) {
-            let shift = leading_advance(&run);
-            if shift > 0.0 {
-                let first = run
-                    .glyphs
-                    .iter()
-                    .filter(|glyph| {
-                        run.text
-                            .get(glyph.start..glyph.end)
-                            .is_some_and(|s| s.chars().any(|ch| !ch.is_whitespace()))
-                    })
-                    .min_by_key(|glyph| glyph.start)
-                    .ok_or("missing content")?;
-                assert!((first.x - shift).abs() < 0.01);
-                checked += 1;
+        for width in 40_u16..260 {
+            let layout = renderer.layout(
+                text,
+                TextStyle {
+                    width: f32::from(width),
+                    size: 14.5,
+                    weight: 600,
+                    lines: 3,
+                    center: false,
+                    scale: 1.0,
+                },
+            );
+            for run in layout.buffer.layout_runs().skip(1) {
+                let shift = leading_advance(&run);
+                if shift > 0.0 {
+                    let first = run
+                        .glyphs
+                        .iter()
+                        .filter(|glyph| {
+                            run.text
+                                .get(glyph.start..glyph.end)
+                                .is_some_and(|s| s.chars().any(|ch| !ch.is_whitespace()))
+                        })
+                        .min_by_key(|glyph| glyph.start)
+                        .ok_or("missing content")?;
+                    assert!((first.x - shift).abs() < 0.01);
+                    checked += 1;
+                }
             }
         }
         assert!(checked > 0, "fixture must exercise leading whitespace");
