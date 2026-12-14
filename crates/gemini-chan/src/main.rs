@@ -1,6 +1,7 @@
 //! CLI for the Rust companion.
 mod hook;
 mod install;
+mod overlay;
 mod statusline;
 mod tui;
 
@@ -109,6 +110,9 @@ fn run(args: &[String]) -> i32 {
 }
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if overlay::invoked_as_overlay(std::env::args_os().next().as_deref()) {
+        std::process::exit(overlay::run(&args));
+    }
     match args.first().map(String::as_str) {
         None | Some("--version") => {
             println!("gemini-chan {}", env!("CARGO_PKG_VERSION"));
@@ -116,6 +120,7 @@ fn main() -> anyhow::Result<()> {
         }
         Some("extract-frames") => std::process::exit(run(&args[1..])),
         Some("tui") => std::process::exit(tui::run(&args[1..])),
+        Some("overlay") => std::process::exit(overlay::run(&args[1..])),
         Some("hook") => std::process::exit(hook::run(&args[1..])),
         Some("statusline") => std::process::exit(statusline::run(&args[1..])),
         Some("install-hook") => std::process::exit(install::install(&args[1..])),

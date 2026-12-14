@@ -5,14 +5,15 @@ use super::{
     model::choose_model,
     selection::ContextTarget,
     summary::{SummaryOptions, summarize},
-    transcript::{merge_steps, parse_steps},
+    transcript::{ParsedStep, merge_steps_owned, read_rows},
 };
 use crate::sources::runtime::ConversationSelection;
 use serde_json::Value;
 use std::{
-    borrow::Cow,
     collections::VecDeque,
-    io,
+    fs::File,
+    io::{self, BufReader, Read as _, Seek as _, SeekFrom},
+    os::unix::fs::MetadataExt as _,
     path::{Path, PathBuf},
     sync::Arc,
 };
@@ -122,8 +123,86 @@ const STEP_CACHE_BUDGET: usize = 1024 * 1024;
 struct StepEntry {
     path: PathBuf,
     fingerprint: Fingerprint,
-    steps: Arc<Vec<Value>>,
+    stored: Stored,
     bytes: usize,
+}
+enum Stored {
+    /// Uncompacted rows, kept to exercise the cache budget on its own.
+    #[cfg(test)]
+    Values(Arc<Vec<Value>>),
+    Parsed(Arc<Parsed>),
+}
+/// Bytes compared to recognise an appended file.
+const CHECK_BYTES: u64 = 64;
+/// The compacted rows of one transcript and where an append would continue.
+#[derive(Clone, Default)]
+struct Parsed {
+    steps: Vec<ParsedStep>,
+    /// Rows from newline-terminated lines; a last unterminated row is read again.
+    complete: usize,
+    /// End of the last newline-terminated line.
+    offset: u64,
+    /// File length that was read.
+    length: u64,
+    /// Device and inode.
+    identity: (u64, u64),
+    /// The first bytes of the file and the bytes just before `offset`.
+    head: Vec<u8>,
+    tail: Vec<u8>,
+}
+impl Parsed {
+    /// `CHECK_BYTES` ending at `end`, or fewer at the start of the file.
+    fn sample(file: &mut File, end: u64) -> io::Result<Vec<u8>> {
+        let start = end.saturating_sub(CHECK_BYTES);
+        file.seek(SeekFrom::Start(start))?;
+        let mut bytes = Vec::new();
+        file.take(end - start).read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }
+    /// Whether the open file is this one with data appended.
+    fn is_prefix_of(&self, file: &mut File) -> io::Result<bool> {
+        let meta = file.metadata()?;
+        Ok((meta.dev(), meta.ino()) == self.identity
+            && meta.len() > self.length
+            && Self::sample(file, self.offset.min(CHECK_BYTES))? == self.head
+            && Self::sample(file, self.offset)? == self.tail)
+    }
+    /// Read `path`, continuing from `previous` when it was only appended to.
+    fn load(path: &Path, previous: Option<Arc<Self>>) -> io::Result<Self> {
+        let mut file = File::open(path)?;
+        let mut parsed = match previous {
+            Some(previous) if previous.is_prefix_of(&mut file)? => Arc::unwrap_or_clone(previous),
+            _ => Self::default(),
+        };
+        let meta = file.metadata()?;
+        parsed.identity = (meta.dev(), meta.ino());
+        parsed.steps.truncate(parsed.complete);
+        let start = parsed.offset;
+        file.seek(SeekFrom::Start(start))?;
+        let mut reader = BufReader::new(&mut file);
+        let (bytes, complete) = read_rows(&mut reader, &mut parsed.steps)?;
+        parsed.length = reader.stream_position()?;
+        parsed.complete = complete;
+        parsed.offset = start + bytes;
+        parsed.head = Self::sample(&mut file, parsed.offset.min(CHECK_BYTES))?;
+        parsed.tail = Self::sample(&mut file, parsed.offset)?;
+        parsed.steps.shrink_to_fit();
+        Ok(parsed)
+    }
+    fn heap_bytes(&self) -> usize {
+        let mut shared = std::collections::HashSet::new();
+        let rows = self.steps.iter().fold(0usize, |sum, step| {
+            step.interned(&mut shared);
+            sum.saturating_add(step.heap_bytes(value_heap_bytes))
+        });
+        let strings: usize = shared.iter().map(|text: &&str| text.len() + 32).sum();
+        std::mem::size_of::<Self>()
+            + self.steps.capacity() * std::mem::size_of::<ParsedStep>()
+            + self.head.capacity()
+            + self.tail.capacity()
+            + rows
+            + strings
+    }
 }
 fn value_heap_bytes(value: &Value) -> usize {
     match value {
@@ -145,11 +224,15 @@ fn value_heap_bytes(value: &Value) -> usize {
         _ => 0,
     }
 }
-fn step_entry_bytes(path: &Path, steps: &[Value], capacity: usize) -> usize {
-    let base = std::mem::size_of::<StepEntry>()
+fn entry_overhead(path: &Path) -> usize {
+    std::mem::size_of::<StepEntry>()
         .saturating_add(path.as_os_str().len().saturating_add(32))
-        .saturating_add(std::mem::size_of::<Vec<Value>>())
         .saturating_add(2 * std::mem::size_of::<usize>() + 64)
+}
+#[cfg(test)]
+fn step_entry_bytes(path: &Path, steps: &[Value], capacity: usize) -> usize {
+    let base = entry_overhead(path)
+        .saturating_add(std::mem::size_of::<Vec<Value>>())
         .saturating_add(capacity.saturating_mul(std::mem::size_of::<Value>()));
     steps.iter().fold(base, |sum, value| {
         sum.saturating_add(value_heap_bytes(value))
@@ -227,8 +310,9 @@ impl<D: DatabaseReader> ContextReader<D> {
         let mut retry = false;
         let database = match (&paths[2], &fps[2]) {
             (Some(path), Some(fp)) if fp.size > 0 => {
-                self.database.read(path).unwrap_or_else(|_| {
-                    retry = true;
+                self.database.read(path).unwrap_or_else(|error| {
+                    // An absent backend stays absent; only real failures are retried.
+                    retry = error.kind() != io::ErrorKind::Unsupported;
                     DatabaseInfo::default()
                 })
             }
@@ -265,6 +349,7 @@ impl<D: DatabaseReader> ContextReader<D> {
         }
         (database, selected)
     }
+    #[cfg(test)]
     fn read_steps(
         &mut self,
         path: Option<&Path>,
@@ -277,12 +362,48 @@ impl<D: DatabaseReader> ContextReader<D> {
             .steps
             .iter()
             .find(|entry| entry.path == path && &entry.fingerprint == fingerprint)
+            && let Stored::Values(steps) = &entry.stored
         {
-            return Ok(Arc::clone(&entry.steps));
+            return Ok(Arc::clone(steps));
         }
         let bytes = std::fs::read(path)?;
-        let steps = Arc::new(parse_steps(&String::from_utf8_lossy(&bytes)));
+        let steps = Arc::new(super::transcript::parse_steps(&String::from_utf8_lossy(
+            &bytes,
+        )));
         let cost = step_entry_bytes(path, &steps, steps.capacity());
+        self.store(path, fingerprint, Stored::Values(Arc::clone(&steps)), cost);
+        Ok(steps)
+    }
+    fn read_compact_steps(
+        &mut self,
+        path: Option<&Path>,
+        fingerprint: Option<&Fingerprint>,
+    ) -> io::Result<Arc<Parsed>> {
+        let (Some(path), Some(fingerprint)) = (path, fingerprint) else {
+            return Ok(Arc::default());
+        };
+        let index = self.steps.iter().position(|entry| entry.path == path);
+        let mut previous = None;
+        if let Some(index) = index {
+            if let Stored::Parsed(parsed) = &self.steps[index].stored
+                && &self.steps[index].fingerprint == fingerprint
+            {
+                return Ok(Arc::clone(parsed));
+            }
+            // Taken out, so that appending extends the rows in place.
+            if let Some(entry) = self.steps.remove(index)
+                && let Stored::Parsed(parsed) = entry.stored
+            {
+                previous = Some(parsed);
+            }
+        }
+        let parsed = Arc::new(Parsed::load(path, previous)?);
+        let cost = entry_overhead(path).saturating_add(parsed.heap_bytes());
+        self.store(path, fingerprint, Stored::Parsed(Arc::clone(&parsed)), cost);
+        Ok(parsed)
+    }
+    /// Retain a transcript if it fits, evicting the oldest ones first.
+    fn store(&mut self, path: &Path, fingerprint: &Fingerprint, stored: Stored, cost: usize) {
         self.steps.retain(|entry| entry.path != path);
         if cost <= STEP_CACHE_BUDGET {
             let mut retained: usize = self.steps.iter().map(|entry| entry.bytes).sum();
@@ -296,11 +417,10 @@ impl<D: DatabaseReader> ContextReader<D> {
             self.steps.push_back(StepEntry {
                 path: path.to_path_buf(),
                 fingerprint: fingerprint.clone(),
-                steps: Arc::clone(&steps),
+                stored,
                 bytes: cost,
             });
         }
-        Ok(steps)
     }
     fn remember_last(
         &mut self,
@@ -370,9 +490,9 @@ impl<D: DatabaseReader> ContextReader<D> {
             return value;
         }
         let transcript = self
-            .read_steps(paths[0].as_deref(), key.fps[0].as_ref())
+            .read_compact_steps(paths[0].as_deref(), key.fps[0].as_ref())
             .and_then(|full| {
-                self.read_steps(paths[1].as_deref(), key.fps[1].as_ref())
+                self.read_compact_steps(paths[1].as_deref(), key.fps[1].as_ref())
                     .map(|compact| (full, compact))
             });
         let Ok((full, compact)) = transcript else {
@@ -383,13 +503,8 @@ impl<D: DatabaseReader> ContextReader<D> {
                 .map_or_else(|| empty_unknown(target), |entry| entry.value.clone());
         };
         let older = matches!((&infos[0], &infos[1]), (Some((_, full)), Some((_, compact))) if compact < full);
-        let transcript = if full.is_empty() {
-            Cow::Borrowed(compact.as_slice())
-        } else if compact.is_empty() {
-            Cow::Borrowed(full.as_slice())
-        } else {
-            Cow::Owned(merge_steps(&full, &compact, older))
-        };
+        let rows = |parsed: &Parsed| parsed.steps.iter().map(ParsedStep::to_value).collect();
+        let transcript = merge_steps_owned(rows(&full), rows(&compact), older);
         let model = choose_model(db.model.as_deref().unwrap_or(""), &selected, &transcript);
         let id = match &target.conversation {
             ConversationSelection::Id(id) => Some(id.as_str()),
@@ -498,6 +613,242 @@ mod tests {
         let parsed = reader.read_steps(Some(&path), Some(&changed)).unwrap();
         assert_eq!(parsed[0]["content"], "changed");
         assert!(reader.steps.iter().map(|entry| entry.bytes).sum::<usize>() <= STEP_CACHE_BUDGET);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    struct CountingUnsupported(std::rc::Rc<std::cell::Cell<usize>>);
+    impl super::DatabaseReader for CountingUnsupported {
+        fn read(&mut self, path: &std::path::Path) -> std::io::Result<super::DatabaseInfo> {
+            self.0.set(self.0.get() + 1);
+            NoDatabase.read(path)
+        }
+    }
+
+    fn compaction_fixture() -> (String, String) {
+        use serde_json::json;
+        let big = "compaction {\"k\": [1, 2]} 한글 ".repeat(20_000);
+        let row = |value: serde_json::Value| format!("{value}\n");
+        let mut full = String::new();
+        for index in 0..4 {
+            let base = index * 5;
+            full += &row(json!({"type":"USER_INPUT","step_index":base,"content":big,
+                "media":[{"data":"x".repeat(1000)}, 2],"unread":big,
+                "created_at":"2026-01-01T00:00:00Z"}));
+            full += &row(
+                json!({"type":"PLANNER_RESPONSE","step_index":base + 1,"content":big,
+                "thinking":big,"model":"MODEL_PLACEHOLDER_M16","input_tokens":40_000 + base * 100,
+                "cache_read_tokens":1000,"output_tokens":900,"context_limit":200_000,
+                "tool_calls":[{"name":"view_file","args":{"path":"/a"}},{"name":"grep"}]}),
+            );
+            full += &row(json!({"type":"TOOL_RESULT","step_index":base + 2,"content":big}));
+            full += &row(
+                json!({"type":"CHECKPOINT","step_index":base + 3,"content":big,
+                "source":"SYSTEM"}),
+            );
+            full += &row(json!({"type":"SYSTEM_MESSAGE","content":"no step index {}",
+                "extra":base}));
+        }
+        full += "not json\r\n";
+        full += &row(
+            json!({"type":"PLANNER_RESPONSE","step_index":20,"content":7,
+            "media":"none","input_tokens":9000,"output_tokens":10,"thinking":"t"}),
+        );
+        // The compact file anchors on the last full row and appends one newer row.
+        let compact = row(
+            json!({"type":"PLANNER_RESPONSE","step_index":20,"content":"short",
+            "input_tokens":9100,"output_tokens":11}),
+        ) + &row(
+            json!({"type":"TOOL_RESULT","step_index":21,"tool_name":"grep",
+                "content":"tail [output]"}),
+        );
+        (full, compact)
+    }
+
+    #[test]
+    fn compacted_read_should_match_uncompacted_summary_and_stay_cached() {
+        use crate::sources::context::{
+            model::choose_model,
+            selection::ContextTarget,
+            summary::{SummaryOptions, summarize},
+            transcript::{merge_steps, parse_steps},
+        };
+        use crate::sources::runtime::ConversationSelection;
+
+        let dir = std::env::temp_dir().join(format!("gc-context-compact-{}", std::process::id()));
+        let id = "11111111-2222-3333-4444-555555555555";
+        let logs = dir.join("brain").join(id).join(".system_generated/logs");
+        let app = dir.join("app");
+        std::fs::create_dir_all(&logs).unwrap();
+        std::fs::create_dir_all(app.join("conversations")).unwrap();
+        std::fs::write(app.join("conversations").join(format!("{id}.db")), "db").unwrap();
+        std::fs::write(
+            app.join("antigravity_state.pbtxt"),
+            "last_selected_agent_model: MODEL_PLACEHOLDER_M16\n",
+        )
+        .unwrap();
+        let (full, compact) = compaction_fixture();
+        assert!(full.len() > 2 * 1024 * 1024);
+        std::fs::write(logs.join("transcript.jsonl"), &compact).unwrap();
+        std::fs::write(logs.join("transcript_full.jsonl"), &full).unwrap();
+        // The full file is written last, so the compact one is not newer.
+        let older = std::fs::metadata(logs.join("transcript.jsonl"))
+            .unwrap()
+            .modified()
+            .unwrap()
+            < std::fs::metadata(logs.join("transcript_full.jsonl"))
+                .unwrap()
+                .modified()
+                .unwrap();
+        let target = ContextTarget {
+            conversation: ConversationSelection::Id(id.into()),
+            brain: Some(dir.join("brain")),
+            app_data_dir: Some(app),
+        };
+
+        let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+        let mut reader = ContextReader::new(dir.clone(), 0.0, CountingUnsupported(calls.clone()));
+        let value = reader.read(&target, None, 1.0, true);
+
+        let merged = merge_steps(&parse_steps(&full), &parse_steps(&compact), older);
+        let selected = reader.models.back().unwrap().selected.clone();
+        assert!(!selected.is_empty(), "NoDatabase result must be cached");
+        let model = choose_model("", &selected, &merged);
+        let options = SummaryOptions {
+            id: Some(id),
+            known: true,
+            updated_at: value["updatedAt"].as_f64().unwrap(),
+            model: &model,
+            database_limit: None,
+            skills_count: value["skillsCount"].as_u64().unwrap(),
+            mcp_count: value["mcpCount"].as_u64().unwrap(),
+        };
+        assert_eq!(
+            serde_json::to_string(&value).unwrap(),
+            serde_json::to_string(&summarize(&merged, &options)).unwrap()
+        );
+
+        let path = logs.join("transcript_full.jsonl");
+        let fingerprint = super::file_info(&path, true).unwrap().0;
+        let entry = reader
+            .steps
+            .iter()
+            .find(|entry| entry.path == path)
+            .unwrap();
+        assert!(entry.bytes <= STEP_CACHE_BUDGET);
+        let super::Stored::Parsed(cached) = &entry.stored else {
+            panic!("compacted rows expected");
+        };
+        let cached = Arc::clone(cached);
+        let again = reader
+            .read_compact_steps(Some(&path), Some(&fingerprint))
+            .unwrap();
+        assert!(
+            Arc::ptr_eq(&cached, &again),
+            "compacted entry must be a hit"
+        );
+
+        reader.summaries.clear();
+        let _ = reader.read(&target, None, 2.0, true);
+        assert_eq!(calls.get(), 1, "unsupported database must not be retried");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    fn step_row(index: u64, text: &str) -> String {
+        format!(
+            "{}\n",
+            serde_json::json!({"type":"PLANNER_RESPONSE","step_index":index,"content":text,
+                "input_tokens":1000 + index,"output_tokens":100,
+                "tool_calls":[{"name":"grep","args":{"q":text}}]})
+        )
+    }
+
+    #[test]
+    fn appended_transcript_should_be_read_from_its_previous_end() {
+        use std::io::Write as _;
+        let dir = std::env::temp_dir().join(format!("gc-context-append-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("transcript.jsonl");
+        let mut reader = ContextReader::new(dir.clone(), 0.0, NoDatabase);
+        let mut version = 0;
+        let mut read = |reader: &mut ContextReader<NoDatabase>| {
+            version += 1;
+            let fp = Fingerprint {
+                mtime: version,
+                size: 0,
+            };
+            reader.read_compact_steps(Some(&path), Some(&fp)).unwrap()
+        };
+        let values = |parsed: &super::Parsed| {
+            parsed
+                .steps
+                .iter()
+                .map(super::ParsedStep::to_value)
+                .collect::<Vec<_>>()
+        };
+        let fresh = || {
+            let mut other = ContextReader::new(dir.clone(), 0.0, NoDatabase);
+            let fp = Fingerprint { mtime: 0, size: 0 };
+            values(&other.read_compact_steps(Some(&path), Some(&fp)).unwrap())
+        };
+        let append = |text: &str| {
+            let mut file = std::fs::OpenOptions::new()
+                .append(true)
+                .open(&path)
+                .unwrap();
+            file.write_all(text.as_bytes()).unwrap();
+        };
+
+        let initial: String = (0..20).map(|i| step_row(i, &"a".repeat(200))).collect();
+        // The last line is still being written.
+        let partial = step_row(20, "partial");
+        std::fs::write(&path, format!("{initial}{}", &partial[..30])).unwrap();
+        assert_eq!(read(&mut reader).steps.len(), 20);
+        append(&partial[30..]);
+        append(&step_row(21, "next"));
+        let grown = read(&mut reader);
+        assert_eq!(grown.steps.len(), 22);
+        assert_eq!(values(&grown), fresh());
+
+        // A change in the middle of the prefix goes unnoticed: it was not read again.
+        let before = values(&grown);
+        let mut bytes = std::fs::read(&path).unwrap();
+        let key = b"\"input_tokens\":1010";
+        let at = bytes.windows(key.len()).position(|w| w == key).unwrap();
+        bytes[at + key.len() - 4..at + key.len()].copy_from_slice(b"9999");
+        std::fs::write(&path, bytes).unwrap();
+        append(&step_row(22, "more"));
+        let appended = read(&mut reader);
+        assert_eq!(values(&appended)[..22], before[..]);
+        assert_ne!(values(&appended), fresh());
+
+        // Truncation and replacement parse the whole file again.
+        std::fs::write(&path, step_row(0, "short")).unwrap();
+        assert_eq!(values(&read(&mut reader)), fresh());
+        std::fs::write(&path, initial.replace('a', "b")).unwrap();
+        assert_eq!(values(&read(&mut reader)), fresh());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn large_transcripts_with_many_tool_calls_should_stay_cached() {
+        let dir = std::env::temp_dir().join(format!("gc-context-many-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("transcript.jsonl");
+        let text = "x".repeat(4000);
+        let rows: String = (0..1500).map(|i| step_row(i, &text)).collect();
+        assert!(rows.len() > 8 * 1024 * 1024);
+        std::fs::write(&path, rows).unwrap();
+        let mut reader = ContextReader::new(dir.clone(), 0.0, NoDatabase);
+        let fp = Fingerprint { mtime: 1, size: 1 };
+        let first = reader.read_compact_steps(Some(&path), Some(&fp)).unwrap();
+        let again = reader.read_compact_steps(Some(&path), Some(&fp)).unwrap();
+        assert!(Arc::ptr_eq(&first, &again));
+        // Two such files, full and compact, must fit together.
+        assert!(
+            reader.steps[0].bytes < STEP_CACHE_BUDGET / 2,
+            "{}",
+            reader.steps[0].bytes
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
