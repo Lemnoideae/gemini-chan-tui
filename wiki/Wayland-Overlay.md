@@ -64,4 +64,33 @@ CLI 옵션은 이번 세션에만 적용됩니다. 메뉴에서 바꾼 설정은
 
 `gemini-chan-overlay --toggle`을 데스크톱 환경의 사용자 지정 단축키(예: COSMIC 설정)에 등록하면 키 하나로 표시를 전환합니다.
 
+## 앱 런처 등록 (.desktop)
+
+`~/.local/share/applications/gemini-chan-overlay.desktop`을 만들면 앱 런처에서 오버레이를 켤 수 있습니다. 이미 실행 중이면 `--show`로 다시 보이고 아니면 새로 실행합니다.
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=Gemini-chan Overlay
+Exec=sh -c "\\$HOME/.local/bin/gemini-chan-overlay --show >/dev/null 2>&1 || exec \\$HOME/.local/bin/gemini-chan-overlay"
+Icon=<plugin-dir>/assets/logo.png
+Terminal=false
+Categories=Utility;
+Actions=Toggle;Hide;Quit;
+
+[Desktop Action Toggle]
+Name=Toggle
+Exec=sh -c "exec \\$HOME/.local/bin/gemini-chan-overlay --toggle"
+
+[Desktop Action Hide]
+Name=Hide
+Exec=sh -c "exec \\$HOME/.local/bin/gemini-chan-overlay --hide"
+
+[Desktop Action Quit]
+Name=Quit
+Exec=sh -c "exec \\$HOME/.local/bin/gemini-chan-overlay --quit"
+```
+
+`Icon=`은 `~`나 `$HOME`을 펼치지 않으니 `<plugin-dir>`를 원본 플러그인 디렉터리의 절대 경로로 바꿔 주세요. `.desktop`의 `Exec` 큰따옴표 안에서는 `$`를 `\\$`로 이스케이프해야 XDG Desktop Entry 규격(`desktop-file-validate`)을 통과합니다. `~/.local/bin`이 런처의 `PATH`에 있다면 `Exec=gemini-chan-overlay --toggle`처럼 명령을 바로 적어도 됩니다.
+
 내부 구조는 [`docs/261209-1717-wayland_overlay_integration.md`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261209-1717-wayland_overlay_integration.md)에 있습니다.

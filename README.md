@@ -53,6 +53,8 @@ gemini-chan tui                     # 터미널에서 실행 (gemini-chan-tui와
 gemini-chan-overlay --always-show   # 또는 Wayland 데스크톱에 띄우기
 ```
 
+Rust 없이 설치하려면 [Releases](https://github.com/Lemnoideae/gemini-chan-tui/releases)에서 Linux `x86_64` tarball(`v0.1.0` 이상)을 받으세요. 압축을 푼 디렉터리에서 `./scripts/install.sh`를 실행하면 Cargo 빌드 없이 동봉된 바이너리가 설치됩니다. 체크섬 확인을 포함한 순서는 [Installation](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Installation)에 있습니다.
+
 `CTX`·`Quota` 표시에 필요한 `statusLine` 설정은 [Agent Integration](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Agent-Integration)에 있습니다.
 
 ### 자주 쓰는 TUI 단축키
