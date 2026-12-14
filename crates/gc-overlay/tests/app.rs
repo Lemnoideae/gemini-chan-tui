@@ -7,8 +7,9 @@ use std::{
 use calloop::EventLoop;
 use gc_overlay::{
     app::{
-        Deadlines, IDLE_CEILING_MS, MIN_WAIT_MS, Signal, insert_signal_sources,
-        install_pid_panic_hook, next_tick_at, reschedule_at, signal_command, tray_changed,
+        Deadlines, IDLE_CEILING_MS, MIN_WAIT_MS, Signal, docking_change, insert_signal_sources,
+        install_pid_panic_hook, next_tick_at, reschedule_at, signal_command, sync_revealed,
+        tray_changed,
     },
     controller::{Command, Visibility},
 };
@@ -138,4 +139,39 @@ fn animation_frames_do_not_rebuild_the_tray() {
         }
         assert!(tray_changed(&base, &changed), "{pointer}");
     }
+}
+
+#[test]
+fn hiding_or_leaving_click_mode_forgets_revealed_rings() {
+    let snapshot = |visible, ctx: &str| {
+        serde_json::json!({"characterVisible":visible,
+            "overlayConfig":{"ctxRingDisplay":ctx,"quotaRingDisplay":"always"}})
+    };
+    // A click reveals the rings, which then survive ordinary updates.
+    let mut revealed = sync_revealed(true, &snapshot(true, "click"));
+    assert!(revealed);
+    // Hide, then show again: they stay folded until the next click.
+    revealed = sync_revealed(revealed, &snapshot(false, "click"));
+    revealed = sync_revealed(revealed, &snapshot(true, "click"));
+    assert!(!revealed);
+    // Leaving click mode and returning folds them too.
+    revealed = sync_revealed(true, &snapshot(true, "always"));
+    revealed = sync_revealed(revealed, &snapshot(true, "click"));
+    assert!(!revealed);
+    let quota_only = serde_json::json!({"characterVisible":true,
+        "overlayConfig":{"ctxRingDisplay":"hidden","quotaRingDisplay":"click"}});
+    assert!(sync_revealed(true, &quota_only));
+}
+
+#[test]
+fn edge_docking_is_reported_only_when_it_changes() {
+    let mut reported = false;
+    let sent: Vec<_> = [false, true, true, false, false, true]
+        .into_iter()
+        .filter_map(|docked| docking_change(&mut reported, docked))
+        .collect();
+    assert_eq!(
+        sent,
+        [true, false, true].map(Command::SetEdgeDocked).to_vec()
+    );
 }

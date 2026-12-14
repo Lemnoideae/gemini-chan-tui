@@ -139,3 +139,30 @@ fn labels_are_measured_and_painted_at_device_scale() -> Result<(), Box<dyn std::
     assert!(pixmap.data().iter().any(|byte| *byte != 0));
     Ok(())
 }
+
+#[test]
+fn escape_closes_one_level_and_then_the_whole_menu() {
+    let mut state = MenuState::new(items());
+    let parent = items()
+        .iter()
+        .position(|item| !item.children.is_empty())
+        .unwrap_or_default();
+    state.configure(0, 0);
+    let _ = state.hover(0, Some(parent));
+    assert_eq!(state.levels().len(), 2);
+    assert_eq!(state.escape(2), Some(1));
+    assert_eq!(state.levels().len(), 1);
+    assert_eq!(state.escape(1), None);
+}
+
+#[test]
+fn only_a_menu_that_had_focus_closes_on_losing_it() {
+    let mut focus = gc_overlay::menu_ui::FocusTracker::default();
+    focus.leave();
+    assert!(!focus.lost());
+    focus.enter();
+    focus.leave();
+    assert!(focus.lost());
+    focus.enter();
+    assert!(!focus.lost());
+}

@@ -1,6 +1,8 @@
 //! Context and quota ring badges and their expandable detail cards.
 
-use serde_json::{Value, json};
+use std::{cell::RefCell, rc::Rc};
+
+use serde_json::Value;
 use tiny_skia::{Pixmap, Rect, Transform};
 
 use crate::geometry::{RING_BADGE, RING_CARD_GAP, RING_CARD_W, RING_CELL, RING_SHADOW_PAD};
@@ -19,7 +21,28 @@ pub enum RingKind {
 
 /// Stable projection of the snapshot fields that affect one ring.
 #[derive(Debug, Clone, PartialEq)]
-pub struct RingDrawKey(Value);
+pub struct RingDrawKey {
+    card_open: bool,
+    anchor: String,
+    shadow: String,
+    scale: u32,
+    content: RingContent,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum RingContent {
+    Context {
+        readout: String,
+        /// Availability, numbers and texts exactly as the snapshot holds them.
+        fields: Box<[Value; 10]>,
+    },
+    Quota {
+        /// Low flag, selected identifier and percentage, and the two labels.
+        fields: Box<[Value; 5]>,
+        /// Identifier, percentage and countdown of every pool.
+        pools: Vec<[Value; 3]>,
+    },
+}
 
 fn field(value: &Value, name: &str) -> Value {
     value.get(name).cloned().unwrap_or(Value::Null)
@@ -43,59 +66,60 @@ impl RingDrawKey {
     pub fn new(snapshot: &Value, kind: RingKind, card_open: bool, scale: f32) -> Self {
         let cfg = &snapshot["overlayConfig"];
         let labels = &snapshot["labels"];
-        let common = json!([
-            card_open,
-            str_field(cfg, "anchor", "bottom-right"),
-            str_field(cfg, "shadow", "medium"),
-            scale.to_bits()
-        ]);
-        let specific = match kind {
+        let content = match kind {
             RingKind::Context => {
                 let context = &snapshot["context"];
-                json!([
-                    "ctx",
-                    str_field(cfg, "ctxReadout", "percent"),
-                    field(context, "available"),
-                    field(context, "percent"),
-                    field(context, "usedText"),
-                    field(context, "limitText"),
-                    field(context, "cacheHitPct"),
-                    field(snapshot, "modelName"),
-                    field(context, "modelName"),
-                    field(labels, "ctxCardTitle"),
-                    field(labels, "noData"),
-                    field(labels, "cacheHit")
-                ])
+                RingContent::Context {
+                    readout: str_field(cfg, "ctxReadout", "percent").to_owned(),
+                    fields: Box::new([
+                        field(context, "available"),
+                        field(context, "percent"),
+                        field(context, "usedText"),
+                        field(context, "limitText"),
+                        field(context, "cacheHitPct"),
+                        field(snapshot, "modelName"),
+                        field(context, "modelName"),
+                        field(labels, "ctxCardTitle"),
+                        field(labels, "noData"),
+                        field(labels, "cacheHit"),
+                    ]),
+                }
             }
             RingKind::Quota => {
                 let quota = &snapshot["quota"];
                 let selected = &quota["selected"];
-                let pools: Vec<_> = quota
-                    .get("pools")
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .map(|p| json!([field(p, "id"), field(p, "percent"), field(p, "countdown")]))
-                    .collect();
-                json!([
-                    "quota",
-                    field(quota, "lowQuota"),
-                    field(selected, "id"),
-                    field(selected, "percent"),
-                    pools,
-                    field(labels, "quotaCardTitle"),
-                    field(labels, "noData")
-                ])
+                RingContent::Quota {
+                    fields: Box::new([
+                        field(quota, "lowQuota"),
+                        field(selected, "id"),
+                        field(selected, "percent"),
+                        field(labels, "quotaCardTitle"),
+                        field(labels, "noData"),
+                    ]),
+                    pools: quota
+                        .get("pools")
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .map(|p| [field(p, "id"), field(p, "percent"), field(p, "countdown")])
+                        .collect(),
+                }
             }
         };
-        Self(json!([common, specific]))
+        Self {
+            card_open,
+            anchor: str_field(cfg, "anchor", "bottom-right").to_owned(),
+            shadow: str_field(cfg, "shadow", "medium").to_owned(),
+            scale: scale.to_bits(),
+            content,
+        }
     }
 }
 
 /// Cached offscreen ring renderer. Repeated identical keys do not reshape or repaint.
 pub struct RingRenderer {
-    text: TextRenderer,
-    cached: [Option<(RingDrawKey, Pixmap)>; 2],
+    text: Rc<RefCell<TextRenderer>>,
+    cached: [Option<(RingDrawKey, Option<Pixmap>)>; 2],
     generation: u64,
 }
 
@@ -105,11 +129,22 @@ impl RingRenderer {
     /// # Errors
     /// Returns an error if the initial font cannot be loaded.
     pub fn new() -> std::io::Result<Self> {
-        Ok(Self {
-            text: TextRenderer::new()?,
+        Ok(Self::with_text(Rc::new(RefCell::new(TextRenderer::new()?))))
+    }
+    /// Create a ring renderer sharing an already loaded font system.
+    #[must_use]
+    pub fn with_text(text: Rc<RefCell<TextRenderer>>) -> Self {
+        Self {
+            text,
             cached: [None, None],
             generation: 0,
-        })
+        }
+    }
+    /// Free the pixel storage once it has been uploaded; the next render repaints.
+    pub fn release_pixmaps(&mut self) {
+        for (_, pixmap) in self.cached.iter_mut().flatten() {
+            *pixmap = None;
+        }
     }
     /// Number of actual repaints since creation.
     #[must_use]
@@ -131,12 +166,13 @@ impl RingRenderer {
         };
         if self.cached[slot]
             .as_ref()
-            .is_none_or(|(previous, _)| *previous != key)
+            .is_none_or(|(previous, pixmap)| *previous != key || pixmap.is_none())
         {
             let (width, height, ring, card) = geometry(snapshot, kind, card_open);
             let mut pixmap = render::pixmap(width, height, scale)?;
+            let mut renderer = self.text.borrow_mut();
             draw_badge(
-                &mut self.text,
+                &mut renderer,
                 &mut pixmap,
                 snapshot,
                 kind,
@@ -144,12 +180,15 @@ impl RingRenderer {
                 scale,
             );
             if let Some(card) = card {
-                draw_card(&mut self.text, &mut pixmap, snapshot, kind, card, scale);
+                draw_card(&mut renderer, &mut pixmap, snapshot, kind, card, scale);
             }
-            self.cached[slot] = Some((key, pixmap));
+            drop(renderer);
+            self.cached[slot] = Some((key, Some(pixmap)));
             self.generation = self.generation.saturating_add(1);
         }
-        self.cached[slot].as_ref().map(|(_, pixmap)| pixmap)
+        self.cached[slot]
+            .as_ref()
+            .and_then(|(_, pixmap)| pixmap.as_ref())
     }
 }
 

@@ -206,3 +206,108 @@ fn progress_arc_sweeps_clockwise_and_clamps() -> Result<(), Box<dyn std::error::
     assert_eq!(bottom_full, bottom_clamped);
     Ok(())
 }
+
+/// The strongest pixel in a rectangle, as straight RGB of an opaque result.
+fn contains_rgb(
+    image: &tiny_skia::Pixmap,
+    (x, y, w, h): (u32, u32, u32, u32),
+    rgb: [u8; 3],
+) -> bool {
+    (y..y + h).any(|py| {
+        (x..x + w).any(|px| {
+            let at = ((py * image.width() + px) * 4) as usize;
+            let pixel = &image.data()[at..at + 4];
+            pixel[3] == 255 && pixel[..3].iter().zip(rgb).all(|(a, b)| a.abs_diff(b) <= 6)
+        })
+    })
+}
+
+#[test]
+fn quota_countdown_is_muted() -> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    let snap = json!({"overlayConfig":{"anchor":"top-left","shadow":"off"},
+        "quota":{"selected":{"id":"other"},"pools":[{"id":"pro","percent":37,"countdown":"MMMMMMMM"}]}});
+    let card = renderer
+        .render(&snap, RingKind::Quota, true, 2.0)
+        .ok_or("card")?;
+    let geometry = ring_geometry(&snap, RingKind::Quota, true);
+    let (x, y, _, _) = geometry.card.ok_or("card geometry")?;
+    // First pool row: the countdown starts 57 px below the top of the card.
+    let row = |top: i32| -> Result<(u32, u32, u32, u32), Box<dyn std::error::Error>> {
+        Ok((
+            u32::try_from((x + 12) * 2)?,
+            u32::try_from((y + top) * 2)?,
+            200,
+            22,
+        ))
+    };
+    assert!(contains_rgb(card, row(57)?, [179, 189, 204]));
+    // The pool name above it uses the brighter text colour.
+    assert!(contains_rgb(card, row(34)?, [230, 235, 242]));
+    assert!(!contains_rgb(card, row(57)?, [230, 235, 242]));
+    Ok(())
+}
+
+#[test]
+fn nothing_is_painted_outside_the_ring() -> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    let snap = json!({"overlayConfig":{"anchor":"top-left","shadow":"off"},
+        "context":{"available":true,"percent":37},"quota":{"selected":{"percent":90}}});
+    for kind in [RingKind::Context, RingKind::Quota] {
+        let image = renderer.render(&snap, kind, false, 1.0).ok_or("badge")?;
+        for (index, pixel) in image.data().as_chunks::<4>().0.iter().enumerate() {
+            let x = f64::from(u32::try_from(index)? % image.width()) + 0.5;
+            let y = f64::from(u32::try_from(index)? / image.width()) + 0.5;
+            // The badge is a disc of radius 31.5 around (46, 46).
+            if (x - 46.0).hypot(y - 46.0) > 33.0 {
+                assert_eq!(pixel[3], 0, "{kind:?} stray pixel at {x},{y}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn ring_badge_and_card_shadows_darken_with_the_preset() -> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    let (mut badge, mut card) = (Vec::new(), Vec::new());
+    for shadow in ["off", "soft", "medium", "strong"] {
+        let snap = json!({"overlayConfig":{"anchor":"top-left","shadow":shadow},
+            "context":{"available":true,"percent":37}});
+        let alpha = |image: &tiny_skia::Pixmap, x: u32, y: u32| {
+            u64::from(image.data()[((y * image.width() + x) * 4 + 3) as usize])
+        };
+        let image = renderer
+            .render(&snap, RingKind::Context, false, 1.0)
+            .ok_or("badge")?;
+        // Just below the disc centred at (46, 46).
+        badge.push(alpha(image, 46, 79) + alpha(image, 46, 81));
+        let image = renderer
+            .render(&snap, RingKind::Context, true, 1.0)
+            .ok_or("card")?;
+        // Just below the card, which spans y = 100..250.
+        card.push(alpha(image, 120, 250) + alpha(image, 120, 252));
+    }
+    for totals in [badge, card] {
+        assert_eq!(totals[0], 0, "{totals:?}");
+        assert!(totals[1] < totals[2] && totals[2] < totals[3], "{totals:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_released_ring_pixmap_is_painted_again() -> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    let snap = json!({"overlayConfig":{"shadow":"off"},"context":{"available":true,"percent":37}});
+    let first = renderer
+        .render(&snap, RingKind::Context, false, 1.0)
+        .ok_or("first")?
+        .clone();
+    renderer.release_pixmaps();
+    let again = renderer
+        .render(&snap, RingKind::Context, false, 1.0)
+        .ok_or("again")?;
+    assert_eq!(again.data(), first.data());
+    assert_eq!(renderer.generation(), 2);
+    Ok(())
+}

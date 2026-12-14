@@ -1,7 +1,12 @@
 //! Antigravity process detection and cached presence.
 use super::PresenceSource;
 use serde_json::Value;
-use std::{collections::HashSet, fs, path::Path};
+use std::{
+    collections::HashSet,
+    fs::{self, File},
+    io::{self, Read},
+    path::{Path, PathBuf},
+};
 
 /// Process information used by the presence detector.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -21,21 +26,30 @@ pub fn scan_processes() -> Option<Vec<ProcessInfo>> {
     }
     let entries = fs::read_dir("/proc").ok()?;
     let mut processes = Vec::new();
+    let mut path = PathBuf::from("/proc");
+    let mut comm_buffer = [0u8; 64];
+    let mut cmdline_buffer = [0u8; 4096];
+    let mut comm_overflow = Vec::new();
+    let mut cmdline_overflow = Vec::new();
     for entry in entries.flatten() {
-        let Some(pid) = entry
-            .file_name()
-            .to_str()
-            .and_then(|s| s.parse::<u32>().ok())
-        else {
+        let name = entry.file_name();
+        let Some(pid) = name.to_str().and_then(|s| s.parse::<u32>().ok()) else {
             continue;
         };
-        let Ok(comm) = fs::read(entry.path().join("comm")) else {
+        path.push(&name);
+        path.push("comm");
+        let comm = read_proc_file(&path, &mut comm_buffer, &mut comm_overflow);
+        path.pop();
+        path.push("cmdline");
+        let cmdline = comm
+            .is_ok()
+            .then(|| read_proc_file(&path, &mut cmdline_buffer, &mut cmdline_overflow));
+        path.pop();
+        path.pop();
+        let (Ok(comm), Some(Ok(cmdline))) = (comm, cmdline) else {
             continue;
         };
-        let Ok(cmdline) = fs::read(entry.path().join("cmdline")) else {
-            continue;
-        };
-        let comm = String::from_utf8_lossy(&comm);
+        let comm = String::from_utf8_lossy(comm);
         let argv = cmdline
             .split(|b| *b == 0)
             .filter(|s| !s.is_empty())
@@ -48,6 +62,22 @@ pub fn scan_processes() -> Option<Vec<ProcessInfo>> {
         });
     }
     Some(processes)
+}
+/// Read a procfs file with one `read` call, spilling into `overflow` only when it fills `buffer`.
+fn read_proc_file<'a>(
+    path: &Path,
+    buffer: &'a mut [u8],
+    overflow: &'a mut Vec<u8>,
+) -> io::Result<&'a [u8]> {
+    let mut file = File::open(path)?;
+    let length = file.read(buffer)?;
+    if length < buffer.len() {
+        return Ok(&buffer[..length]);
+    }
+    overflow.clear();
+    overflow.extend_from_slice(buffer);
+    file.read_to_end(overflow)?;
+    Ok(overflow)
 }
 /// Presence detector backed by an injected process scanner.
 pub struct AntigravityDetector<S> {

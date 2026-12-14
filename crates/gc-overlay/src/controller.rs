@@ -10,6 +10,7 @@ use gc_engine::{
         paths::CompanionPaths,
     },
     l10n,
+    snapshot::Snapshot,
 };
 use serde_json::{Map, Value, json};
 use std::{error::Error, path::PathBuf, sync::Arc};
@@ -256,6 +257,39 @@ pub struct Emission {
     pub changed: bool,
 }
 
+/// What a tick changed in the emitted snapshot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TickChange {
+    /// Nothing.
+    Unchanged,
+    /// Only the animation frame path.
+    FrameOnly,
+    /// Something else, possibly including the frame path.
+    Full,
+}
+
+/// Whether two engine snapshots agree on every emitted field except the frame path.
+fn same_but_frame(a: &Snapshot, b: &Snapshot) -> bool {
+    a.active_skin_id == b.active_skin_id
+        && a.pose == b.pose
+        && a.pose_label == b.pose_label
+        && a.pose_layout == b.pose_layout
+        && a.is_agent_working == b.is_agent_working
+        && a.antigravity_running == b.antigravity_running
+        && a.visibility_override == b.visibility_override
+        && a.character_visible == b.character_visible
+        && a.background_tasks_active == b.background_tasks_active
+        && a.active_work_category == b.active_work_category
+        && a.bubble == b.bubble
+        && a.context == b.context
+        && a.quota == b.quota
+        && a.toy == b.toy
+        && a.model_name == b.model_name
+        && a.tool == b.tool
+        && a.config == b.config
+        && a.available_skins == b.available_skins
+}
+
 /// Owns an engine and an overlay settings session without scheduling timers.
 pub struct Controller<R: Rng> {
     engine: Engine<R>,
@@ -271,6 +305,10 @@ pub struct Controller<R: Rng> {
     skins: Option<(String, Vec<Value>, Value)>,
     pending_frames: Arc<[PathBuf]>,
     snapshot: Option<Value>,
+    /// Engine snapshot behind `snapshot`, for cheap comparison.
+    previous: Option<Snapshot>,
+    /// Effective overlay settings; `None` after they may have changed.
+    overlay_config: Option<Value>,
 }
 impl<R: Rng> Controller<R> {
     /// Build an engine with explicit paths, options, random stream and optional sources.
@@ -324,6 +362,8 @@ impl<R: Rng> Controller<R> {
             skins: None,
             pending_frames: Arc::from([]),
             snapshot: None,
+            previous: None,
+            overlay_config: None,
         })
     }
     /// Skins with their display labels, relabelled only when something changed.
@@ -350,6 +390,28 @@ impl<R: Rng> Controller<R> {
         };
         Ok(skins)
     }
+    /// Rebuild the labels and actions when the language changed.
+    fn refresh_labels(&mut self, language: &str, now: f64) -> Result<(), Box<dyn Error>> {
+        if self.metadata_language.as_deref() == Some(language) {
+            return Ok(());
+        }
+        let mut labels = Map::new();
+        for key in LABEL_KEYS {
+            labels.insert(
+                (*key).to_owned(),
+                json!(l10n::t(language, &format!("overlay.{key}"), &Value::Null)?),
+            );
+        }
+        let actions = self.engine.actions().into_iter().map(|action| {
+            let id = action.get("id").and_then(Value::as_str).unwrap_or("");
+            let label = action.get("label").and_then(Value::as_str);
+            json!({"id":id,"label":l10n::action_label(language,id,label,now,&self.clock),"group":action.get("group").and_then(Value::as_str).unwrap_or("vibe"),"oneShot":action.get("oneShot")==Some(&Value::Bool(true))})
+        }).collect::<Vec<_>>();
+        self.labels = Value::Object(labels);
+        self.actions = json!(actions);
+        self.metadata_language = Some(language.to_owned());
+        Ok(())
+    }
     /// Frames the engine expects to show next, from the last tick. Not part of
     /// the emitted snapshot.
     #[must_use]
@@ -375,6 +437,20 @@ impl<R: Rng> Controller<R> {
     /// # Errors
     /// Returns an error if engine processing or localization fails.
     pub fn tick(&mut self, now: f64) -> Result<Option<Emission>, Box<dyn Error>> {
+        let Some(change) = self.tick_in_place(now)? else {
+            return Ok(None);
+        };
+        Ok(self.snapshot.clone().map(|value| Emission {
+            value,
+            changed: change != TickChange::Unchanged,
+        }))
+    }
+    /// [`Self::tick`] without returning a copy: the result is read from
+    /// [`Self::snapshot`]. An animation frame alone only patches `framePath`.
+    ///
+    /// # Errors
+    /// Returns an error if engine processing or localization fails.
+    pub fn tick_in_place(&mut self, now: f64) -> Result<Option<TickChange>, Box<dyn Error>> {
         if self.stopped {
             return Ok(None);
         }
@@ -382,31 +458,29 @@ impl<R: Rng> Controller<R> {
             self.engine.refresh_grab_bubble(now);
         }
         let tick = self.engine.tick_sources(now)?;
+        self.pending_frames = Arc::clone(&tick.snapshot.pending_frame_paths);
+        if self.overlay_config.is_some()
+            && let Some(previous) = &self.previous
+            && let Some(value) = &mut self.snapshot
+            && same_but_frame(previous, &tick.snapshot)
+        {
+            let change = if previous.frame_path == tick.snapshot.frame_path {
+                TickChange::Unchanged
+            } else {
+                value["framePath"] = serde_json::to_value(&tick.snapshot.frame_path)?;
+                TickChange::FrameOnly
+            };
+            self.previous = Some(tick.snapshot);
+            return Ok(Some(change));
+        }
         let source = serde_json::to_value(&tick.snapshot)?;
         let config = &source["config"];
         let language = config
             .get("language")
             .and_then(Value::as_str)
             .unwrap_or("ko");
-        if self.metadata_language.as_deref() != Some(language) {
-            let mut labels = Map::new();
-            for key in LABEL_KEYS {
-                labels.insert(
-                    (*key).to_owned(),
-                    json!(l10n::t(language, &format!("overlay.{key}"), &Value::Null)?),
-                );
-            }
-            let actions = self.engine.actions().into_iter().map(|action| {
-                let id = action.get("id").and_then(Value::as_str).unwrap_or("");
-                let label = action.get("label").and_then(Value::as_str);
-                json!({"id":id,"label":l10n::action_label(language,id,label,now,&self.clock),"group":action.get("group").and_then(Value::as_str).unwrap_or("vibe"),"oneShot":action.get("oneShot")==Some(&Value::Bool(true))})
-            }).collect::<Vec<_>>();
-            self.labels = Value::Object(labels);
-            self.actions = json!(actions);
-            self.metadata_language = Some(language.to_owned());
-        }
+        self.refresh_labels(language, now)?;
         let skins = self.localized_skins(language)?;
-        self.pending_frames = Arc::clone(&tick.snapshot.pending_frame_paths);
         let mut out = Map::new();
         out.insert("type".into(), json!("snapshot"));
         for key in [
@@ -446,18 +520,23 @@ impl<R: Rng> Controller<R> {
             }
         }
         out.insert("config".into(), Value::Object(config_subset));
-        out.insert(
-            "overlayConfig".into(),
-            Value::Object(self.session.effective()),
-        );
+        let overlay_config = self
+            .overlay_config
+            .get_or_insert_with(|| Value::Object(self.session.effective()));
+        out.insert("overlayConfig".into(), overlay_config.clone());
         out.insert("labels".into(), self.labels.clone());
         out.insert("actions".into(), self.actions.clone());
         out.insert("logoPath".into(), json!(self.logo));
         let value = Value::Object(out);
         // Comparing values avoids serializing the whole snapshot on every tick.
-        let changed = self.snapshot.as_ref() != Some(&value);
-        self.snapshot = Some(value.clone());
-        Ok(Some(Emission { value, changed }))
+        let change = if self.snapshot.as_ref() == Some(&value) {
+            TickChange::Unchanged
+        } else {
+            TickChange::Full
+        };
+        self.snapshot = Some(value);
+        self.previous = Some(tick.snapshot);
+        Ok(Some(change))
     }
     /// Execute a command and emit its updated snapshot; quit returns no emission.
     ///
@@ -517,15 +596,13 @@ impl<R: Rng> Controller<R> {
             Command::PopBubble => {
                 self.engine.pop_bubble(now);
             }
-            Command::ResetPositions => self.session.reset_positions()?,
-            Command::SetConfig(patch) => {
-                let validated = validate_overlay_patch(&patch, &self.session.effective());
-                self.session.set_config(&patch)?;
-                if let Some(enabled) = validated.get("alwaysShow").and_then(Value::as_bool) {
-                    self.engine.set_always_show(enabled);
-                }
+            Command::ResetPositions => {
+                self.overlay_config = None;
+                self.session.reset_positions()?;
             }
+            Command::SetConfig(patch) => self.set_config(&patch)?,
             Command::SetAlwaysShow(enabled) => {
+                self.overlay_config = None;
                 self.session.set_always_show(enabled)?;
                 self.engine.set_always_show(enabled);
             }
@@ -536,6 +613,15 @@ impl<R: Rng> Controller<R> {
             Command::Ping => {}
         }
         self.tick(now)
+    }
+    fn set_config(&mut self, patch: &Value) -> Result<(), Box<dyn Error>> {
+        self.overlay_config = None;
+        let validated = validate_overlay_patch(patch, &self.session.effective());
+        self.session.set_config(patch)?;
+        if let Some(enabled) = validated.get("alwaysShow").and_then(Value::as_bool) {
+            self.engine.set_always_show(enabled);
+        }
+        Ok(())
     }
     /// Flush pending configuration and dispose sources; repeated calls have no effect.
     pub fn shutdown(&mut self) {

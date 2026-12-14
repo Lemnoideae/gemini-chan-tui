@@ -31,8 +31,9 @@ use wayland_protocols::xdg::shell::client::xdg_wm_base;
 use super::{LayerWindow, NoEvents, State, WaylandClient, choose_shm_format, copy_pixels};
 use crate::cli::MenuMode;
 use crate::menu::MenuItem;
-use crate::menu_ui::{self, Change, Layout, MenuState};
+use crate::menu_ui::{self, Change, FocusTracker, Layout, MenuState};
 use crate::text::TextRenderer;
+use std::{cell::RefCell, rc::Rc};
 
 /// evdev `KEY_ESC`; `wl_keyboard.key` carries evdev codes, so no keymap is needed.
 const KEY_ESC: u32 = 1;
@@ -155,8 +156,7 @@ pub(super) struct Menu {
     origin: Origin,
     scale120: u32,
     grab: Option<u32>,
-    saw_focus: bool,
-    focus_lost: bool,
+    focus: FocusTracker,
 }
 
 impl Drop for Menu {
@@ -192,7 +192,7 @@ impl State {
     }
 
     pub(super) fn menu_after_dispatch(&mut self) {
-        if self.menu.as_ref().is_some_and(|menu| menu.focus_lost) {
+        if self.menu.as_ref().is_some_and(|menu| menu.focus.lost()) {
             self.close_menu();
         }
     }
@@ -273,8 +273,7 @@ impl State {
             origin,
             scale120: self.tracking.scale120(&id),
             grab,
-            saw_focus: false,
-            focus_lost: false,
+            focus: FocusTracker::default(),
         });
         if mode == MenuMode::FocusGrab {
             let at = (at.0, at.1, 1, 1);
@@ -292,12 +291,14 @@ impl State {
         let wm_base = self.wm_base.as_ref().ok_or("missing xdg_wm_base")?;
         let menu = self.menu.as_mut().ok_or("no menu")?;
         let level = menu.popups.len();
-        let text = match &mut self.menu_text {
+        let text = match &self.menu_text {
             Some(text) => text,
-            None => self.menu_text.insert(TextRenderer::new()?),
+            None => self
+                .menu_text
+                .insert(Rc::new(RefCell::new(TextRenderer::new()?))),
         };
         let layout = Layout::new(menu.state.items(level), |label| {
-            menu_ui::measure(text, label)
+            menu_ui::measure(&mut text.borrow_mut(), label)
         });
         let leftward = menu.state.levels().get(level).is_some_and(|l| l.leftward);
         let placement = menu_ui::placement(level > 0, leftward);
@@ -355,13 +356,19 @@ impl State {
         if !menu.state.can_draw(level) {
             return Ok(());
         }
-        let (Some(open), Some(text)) = (menu.popups.get_mut(level), self.menu_text.as_mut()) else {
+        let (Some(open), Some(text)) = (menu.popups.get_mut(level), self.menu_text.as_ref()) else {
             return Ok(());
         };
         let scale = f32::from(u16::try_from(menu.scale120)?) / 120.0;
         let hover = menu.state.levels().get(level).and_then(|l| l.hover);
-        let pixmap = menu_ui::paint(text, menu.state.items(level), &open.layout, hover, scale)
-            .ok_or("menu allocation failed")?;
+        let pixmap = menu_ui::paint(
+            &mut text.borrow_mut(),
+            menu.state.items(level),
+            &open.layout,
+            hover,
+            scale,
+        )
+        .ok_or("menu allocation failed")?;
         let width = i32::try_from(pixmap.width())?;
         let height = i32::try_from(pixmap.height())?;
         let (buffer, canvas) = open.pool.create_buffer(width, height, width * 4, format)?;
@@ -735,27 +742,17 @@ impl Dispatch2<wl_keyboard::WlKeyboard, State> for Keyboard {
             return;
         };
         match event {
-            wl_keyboard::Event::Enter { .. } => {
-                menu.saw_focus = true;
-                menu.focus_lost = false;
-            }
+            wl_keyboard::Event::Enter { .. } => menu.focus.enter(),
             // Without a catcher, an outside click only shows up as lost focus.
-            wl_keyboard::Event::Leave { .. } if menu.catcher.is_none() => {
-                menu.focus_lost = menu.saw_focus;
-            }
+            wl_keyboard::Event::Leave { .. } if menu.catcher.is_none() => menu.focus.leave(),
             wl_keyboard::Event::Key {
                 key: KEY_ESC,
                 state: WEnum::Value(wl_keyboard::KeyState::Pressed),
                 ..
-            } => {
-                let top = menu.popups.len().saturating_sub(1);
-                if top == 0 {
-                    state.close_menu();
-                } else {
-                    menu.state.truncate(top);
-                    menu.popups.pop();
-                }
-            }
+            } => match menu.state.escape(menu.popups.len()) {
+                Some(keep) => menu.popups.truncate(keep),
+                None => state.close_menu(),
+            },
             _ => {}
         }
     }

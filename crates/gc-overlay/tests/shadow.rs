@@ -1,8 +1,10 @@
 //! Tests for presets and the bounded low-resolution blur.
 
+use gc_frames::decode::DecodedFrame;
 use gc_overlay::shadow::{
     Preset, ShadowMap, draw_circle_shadow, draw_rounded_shadow, layers, preset, sprite_shadow_pad,
 };
+use gc_overlay::sprite::{PixelOrder, Sprite};
 
 #[test]
 fn presets_match_python() {
@@ -205,4 +207,71 @@ fn fractional_scale_padding_and_geometric_raster() {
         );
     }
     assert!(totals[0] < totals[1] && totals[1] < totals[2]);
+}
+
+fn scattered_sprite(width: u32, height: u32) -> Option<Sprite> {
+    let mut state = 0x9e37_79b9_u32;
+    let rgba = (0..width * height)
+        .flat_map(|index| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let alpha = match (state >> 24) % 4 {
+                0 => 0,
+                1 => 255,
+                _ => u8::try_from((state >> 8) % 256).unwrap_or(0),
+            };
+            // Runs and gaps, including fully transparent rows.
+            let alpha = if (index / width) % 7 == 3 { 0 } else { alpha };
+            [200, 100, 50, alpha]
+        })
+        .collect();
+    Sprite::from_frame(&DecodedFrame {
+        width,
+        height,
+        rgba,
+    })
+}
+
+#[test]
+fn a_map_from_sparse_rows_equals_the_full_image_map() -> Result<(), Box<dyn std::error::Error>> {
+    for (width, height) in [(1, 1), (7, 3), (64, 40), (131, 97), (392, 252)] {
+        let sprite = scattered_sprite(width, height).ok_or("sprite")?;
+        let rgba = sprite.pixels(PixelOrder::Rgba);
+        for name in ["soft", "medium", "strong"] {
+            let params = preset(name).ok_or("preset")?;
+            for pad in [(0, 0), (params.radius, params.radius + 3), (23, 19)] {
+                let full = ShadowMap::build(&rgba, width, height, pad, params).ok_or("full")?;
+                let sparse = ShadowMap::build_from_sprite(&sprite, pad, params).ok_or("sparse")?;
+                assert_eq!(sparse, full, "{width}x{height} {name} {pad:?}");
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn sprite_shadows_darken_with_the_preset_at_any_scale() -> Result<(), Box<dyn std::error::Error>> {
+    let sprite = Sprite::from_frame(&DecodedFrame {
+        width: 80,
+        height: 80,
+        rgba: vec![255; 80 * 80 * 4],
+    })
+    .ok_or("sprite")?;
+    for scale in [1.0, 1.5] {
+        let mut totals = Vec::new();
+        for name in ["soft", "medium", "strong"] {
+            let params = preset(name).ok_or("preset")?;
+            let pad = sprite_shadow_pad(params, scale, scale).ok_or("pad")?;
+            let map = ShadowMap::build_from_sprite(&sprite, (pad.x, pad.y), params).ok_or("map")?;
+            // Opacity applied as the compositor buffer is tinted, over source pixels.
+            let total: f64 = map.alpha.iter().map(|a| f64::from(*a)).sum::<f64>()
+                * params.alpha
+                * f64::from(params.downscale * params.downscale);
+            totals.push(total);
+        }
+        assert!(
+            totals[0] < totals[1] && totals[1] < totals[2],
+            "{scale}: {totals:?}"
+        );
+    }
+    Ok(())
 }

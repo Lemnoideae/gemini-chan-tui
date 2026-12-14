@@ -7,7 +7,7 @@ use gc_engine::{
     sources::PresenceSource,
 };
 use gc_overlay::{
-    controller::{Command, Controller},
+    controller::{Command, Controller, TickChange},
     sprite::{PREFETCH_LIMIT, RenderCache, Sprite},
 };
 use serde_json::{Value, json};
@@ -26,6 +26,15 @@ fn make_saved_controller(
     overrides: &Value,
     saved: Value,
 ) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
+    make_output_controller(dir, overrides, saved, None)
+}
+
+fn make_output_controller(
+    dir: &std::path::Path,
+    overrides: &Value,
+    saved: Value,
+    config_output: Option<std::path::PathBuf>,
+) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
     let host = Paths::from_env().ok_or("missing home")?;
     let paths = CompanionPaths::new(host.plugin_dir, dir.to_owned(), dir.join("frames"));
     let files = EngineFilePaths {
@@ -40,7 +49,7 @@ fn make_saved_controller(
         cache: paths.frame_cache_dir.clone(),
         files,
         custom_quotes: None,
-        config_output: None,
+        config_output,
         saved,
         options: json!({"skin":"default","language":"en"}),
         environment: json!({}),
@@ -48,6 +57,13 @@ fn make_saved_controller(
         clock: LocalClock::new(jiff::tz::TimeZone::UTC),
     };
     Controller::new(input, Mulberry32::new(1), paths, overrides, None)
+}
+/// A controller that writes its companion settings to `output`.
+fn make_persisting_controller(
+    dir: &std::path::Path,
+    output: &std::path::Path,
+) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
+    make_output_controller(dir, &json!({}), json!({}), Some(output.to_owned()))
 }
 fn send(controller: &mut Controller<Mulberry32>, value: &Value) -> Result<Value, Box<dyn Error>> {
     let command = Command::from_json(value).ok_or("invalid command")?;
@@ -307,5 +323,84 @@ fn pending_frames_come_from_the_engine_and_feed_the_prefetcher() -> TestResult {
     let mut cache = RenderCache::new();
     cache.prefetch(&paths, |path| Sprite::load(path).ok());
     assert_eq!(cache.prefetched(), paths.len().min(PREFETCH_LIMIT));
+    Ok(())
+}
+
+#[test]
+fn quota_cycling_persists_and_popping_clears_the_bubble() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let output = dir.path().join("tui-config.json");
+    let mut controller = make_persisting_controller(dir.path(), &output)?;
+    controller.tick(1_780_315_200_000.0)?;
+    let saved = || -> Result<Value, Box<dyn Error>> {
+        Ok(serde_json::from_slice::<Value>(&fs::read(&output)?)?["quotaSelection"].clone())
+    };
+    send(
+        &mut controller,
+        &json!({"type":"set_quota_pool","poolId":"gemini:weekly"}),
+    )?;
+    assert_eq!(saved()?, "gemini:weekly");
+    let next = send(
+        &mut controller,
+        &json!({"type":"cycle_quota_pool","delta":1}),
+    )?;
+    assert_eq!(saved()?, "gemini:5h");
+    assert_eq!(next["quota"]["selection"], "gemini:5h");
+    send(
+        &mut controller,
+        &json!({"type":"cycle_quota_pool","delta":-1}),
+    )?;
+    assert_eq!(saved()?, "gemini:weekly");
+    let petted = send(&mut controller, &json!({"type":"action","name":"pet"}))?;
+    assert!(!petted["bubble"].is_null());
+    let popped = send(&mut controller, &json!({"type":"pop_bubble"}))?;
+    assert!(popped["bubble"].is_null(), "{}", popped["bubble"]);
+    controller.shutdown();
+    Ok(())
+}
+
+#[test]
+fn in_place_ticks_match_copying_ticks() -> TestResult {
+    let (first, second) = (tempfile::tempdir()?, tempfile::tempdir()?);
+    let saved = json!({"transitionMode":"loop-end"});
+    let mut copying = make_saved_controller(first.path(), &json!({}), saved.clone())?;
+    let mut in_place = make_saved_controller(second.path(), &json!({}), saved)?;
+    for controller in [&mut copying, &mut in_place] {
+        controller.engine_mut().set_presence_source(Present);
+    }
+    let mut now = 1_780_315_200_000.0;
+    let mut frames = 0;
+    let mut previous = Value::Null;
+    for step in 0..3000 {
+        if step == 1000 {
+            for controller in [&mut copying, &mut in_place] {
+                send(
+                    controller,
+                    &json!({"type":"set_config","patch":{"shadow":"strong"}}),
+                )?;
+            }
+        }
+        let emission = copying.tick(now)?.ok_or("emission")?;
+        let change = in_place.tick_in_place(now)?.ok_or("change")?;
+        let value = in_place.snapshot().ok_or("snapshot")?;
+        assert_eq!(&emission.value, value, "step {step}");
+        assert_eq!(
+            emission.changed,
+            change != TickChange::Unchanged,
+            "step {step}"
+        );
+        if change == TickChange::FrameOnly {
+            frames += 1;
+            let mut without = value.clone();
+            without["framePath"] = previous["framePath"].clone();
+            assert_eq!(without, previous, "step {step}");
+        }
+        previous = value.clone();
+        now += 41.0;
+    }
+    assert!(frames > 100, "{frames} frame-only ticks");
+    if let Some(value) = in_place.snapshot() {
+        assert_eq!(value["overlayConfig"]["shadow"], "strong");
+    }
     Ok(())
 }

@@ -3,11 +3,13 @@
 //! Connecting requires a live Wayland socket; the pure layout model in
 //! [`crate::surfaces`] can be exercised without one.
 
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::error::Error;
 use std::io;
 use std::os::fd::{AsFd, OwnedFd};
 use std::path::Path;
+use std::rc::Rc;
 
 use smithay_client_toolkit::compositor::{
     CompositorHandler, CompositorState, FrameCallbackData, Region,
@@ -90,7 +92,7 @@ struct State {
     enter_serial: u32,
     wm_base: Option<popup::WmBase>,
     menu: Option<popup::Menu>,
-    menu_text: Option<TextRenderer>,
+    menu_text: Option<Rc<RefCell<TextRenderer>>>,
     menu_error: Option<String>,
     events: Vec<UiEvent>,
     preferred_output: Option<String>,
@@ -263,6 +265,10 @@ impl WaylandClient {
             queue,
             state,
         })
+    }
+    /// Draw menus with an already loaded font system instead of loading another.
+    pub fn set_text_renderer(&mut self, text: Rc<RefCell<TextRenderer>>) {
+        self.state.menu_text = Some(text);
     }
     /// Check that a compositor offers what the overlay needs, without creating
     /// any surface or buffer.
@@ -447,11 +453,11 @@ impl WaylandClient {
         if children.parent != parent.surface.wl_surface().id() {
             *children = self.create_sprite_surfaces(parent)?;
         }
-        let sprite_key = CacheKey::Sprite(frame.path.to_path_buf());
-        let Some(CachedImage::Sprite(sprite)) = cache.get(&sprite_key) else {
-            return Err(io::Error::other("sprite frame is not cached").into());
-        };
-        let frame_size = sprite.dimensions();
+        // An unchanged presentation is not a use of the cached frame.
+        let frame_size = cache
+            .peek_sprite(frame.path)
+            .ok_or_else(|| io::Error::other("sprite frame is not cached"))?
+            .dimensions();
         let key = SpriteKey {
             generation: frame.generation,
             size: frame_size,
@@ -461,6 +467,9 @@ impl WaylandClient {
         if children.key == Some(key) {
             return Ok(false);
         }
+        let Some(CachedImage::Sprite(sprite)) = cache.get_sprite(frame.path) else {
+            return Err(io::Error::other("sprite frame is not cached").into());
+        };
         let (format, order) =
             choose_shm_format(self.state.shm.formats()).ok_or("unsupported wl_shm format")?;
         let (x, y, w, h) = placement.destination;
@@ -472,9 +481,6 @@ impl WaylandClient {
             placement.source.3,
         );
         children.sprite.viewport.set_destination(w, h);
-        let Some(CachedImage::Sprite(sprite)) = cache.get(&sprite_key) else {
-            return Err(io::Error::other("sprite frame is not cached").into());
-        };
         upload(&mut children.sprite, frame_size, format, |canvas| {
             sprite.write_pixels(canvas, order)
         })?;
@@ -542,6 +548,36 @@ impl WaylandClient {
         pixmap: &tiny_skia::Pixmap,
         generation: u64,
     ) -> Result<bool, Box<dyn Error>> {
+        self.apply(window, geometry, Some(pixmap), generation)
+    }
+
+    /// Like [`Self::present`] without pixels, for a window that needs none:
+    /// it is hidden, or [`Self::holds`] the current generation.
+    ///
+    /// # Errors
+    /// Returns an error for a closed surface or a Wayland allocation failure.
+    pub fn present_retained(
+        &mut self,
+        window: &mut LayerWindow,
+        geometry: &surfaces::Window,
+        generation: u64,
+    ) -> Result<bool, Box<dyn Error>> {
+        self.apply(window, geometry, None, generation)
+    }
+
+    /// Whether the window's surface already received the buffer of this generation.
+    #[must_use]
+    pub fn holds(&self, window: &LayerWindow, generation: u64) -> bool {
+        window.generation == Some(generation)
+    }
+
+    fn apply(
+        &mut self,
+        window: &mut LayerWindow,
+        geometry: &surfaces::Window,
+        pixmap: Option<&tiny_skia::Pixmap>,
+        generation: u64,
+    ) -> Result<bool, Box<dyn Error>> {
         let id = window.surface.wl_surface().id();
         if self.state.closed.contains(&id) {
             return Err(io::Error::other("layer surface closed by compositor").into());
@@ -549,9 +585,9 @@ impl WaylandClient {
         let mut dirty = false;
         let mut resized = false;
         if window.geometry != *geometry {
-            let was_visible = window.geometry.visible;
+            let replace = surfaces::replaces_surface(&window.geometry, geometry);
             window.geometry = geometry.clone();
-            if was_visible && !geometry.visible {
+            if replace {
                 self.replace_layer(window, geometry);
                 return Ok(false);
             }
@@ -572,7 +608,7 @@ impl WaylandClient {
         if !geometry.visible || !self.state.configured.contains(&id) {
             return Ok(false);
         }
-        if (pixmap.width(), pixmap.height()) != geometry.buffer_size {
+        if pixmap.is_some_and(|pixmap| (pixmap.width(), pixmap.height()) != geometry.buffer_size) {
             return Err(io::Error::other("pixmap size does not match layer buffer size").into());
         }
         let surface = window.surface.wl_surface();
@@ -586,7 +622,9 @@ impl WaylandClient {
             surface.set_input_region(Some(region.wl_region()));
             dirty = true;
         }
-        if window.generation != Some(generation) {
+        if let Some(pixmap) = pixmap
+            && window.generation != Some(generation)
+        {
             let width = i32::try_from(pixmap.width())?;
             let height = i32::try_from(pixmap.height())?;
             let stride = width.checked_mul(4).ok_or("pixmap stride overflow")?;
@@ -784,30 +822,52 @@ fn upload(
 }
 
 /// Tint a shadow alpha map with [`shadow::SHADOW_COLOR`] as premultiplied pixels.
+fn tint_shadow(alphas: &[u8], opacity: f64, order: PixelOrder, dst: &mut [u8]) -> bool {
+    let Some(image) = dst.get_mut(..alphas.len() * 4) else {
+        return false;
+    };
+    let table = tint_table(opacity, order);
+    for (pixel, alpha) in image.as_chunks_mut::<4>().0.iter_mut().zip(alphas) {
+        *pixel = table[usize::from(*alpha)];
+    }
+    true
+}
+
+/// Premultiplied shadow pixels for every alpha value.
+type TintTable = [[u8; 4]; 256];
+
+/// The table of the last used opacity and order; presets rarely change.
 #[expect(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "shadow alpha is clamped to the byte range"
 )]
-fn tint_shadow(alphas: &[u8], opacity: f64, order: PixelOrder, dst: &mut [u8]) -> bool {
-    let Some(image) = dst.get_mut(..alphas.len() * 4) else {
-        return false;
-    };
-    let table: [[u8; 4]; 256] = std::array::from_fn(|index| {
-        let alpha = u8::try_from(index).unwrap_or(u8::MAX);
-        let a = (f64::from(alpha) * opacity).round().clamp(0.0, 255.0) as u8;
-        let [r, g, b] = shadow::SHADOW_COLOR.map(|component| {
-            u8::try_from((u16::from(component) * u16::from(a) + 127) / 255).unwrap_or(u8::MAX)
-        });
-        match order {
-            PixelOrder::Rgba => [r, g, b, a],
-            PixelOrder::Bgra => [b, g, r, a],
-        }
-    });
-    for (pixel, alpha) in image.as_chunks_mut::<4>().0.iter_mut().zip(alphas) {
-        *pixel = table[usize::from(*alpha)];
+fn tint_table(opacity: f64, order: PixelOrder) -> Rc<TintTable> {
+    thread_local! {
+        static LAST: RefCell<Option<(u64, PixelOrder, Rc<TintTable>)>> =
+            const { RefCell::new(None) };
     }
-    true
+    LAST.with_borrow_mut(|last| {
+        if let Some((bits, previous, table)) = last
+            && *bits == opacity.to_bits()
+            && *previous == order
+        {
+            return Rc::clone(table);
+        }
+        let table: Rc<TintTable> = Rc::new(std::array::from_fn(|index| {
+            let alpha = u8::try_from(index).unwrap_or(u8::MAX);
+            let a = (f64::from(alpha) * opacity).round().clamp(0.0, 255.0) as u8;
+            let [r, g, b] = shadow::SHADOW_COLOR.map(|component| {
+                u8::try_from((u16::from(component) * u16::from(a) + 127) / 255).unwrap_or(u8::MAX)
+            });
+            match order {
+                PixelOrder::Rgba => [r, g, b, a],
+                PixelOrder::Bgra => [b, g, r, a],
+            }
+        }));
+        *last = Some((opacity.to_bits(), order, Rc::clone(&table)));
+        table
+    })
 }
 
 /// Attach the shadow of a frame, building its map in the cache only on a miss.
@@ -829,20 +889,16 @@ fn present_shadow(
     let scale_y = f64::from(dimensions.1) / f64::from(placement.untrimmed_size.1);
     let pad =
         shadow::sprite_shadow_pad(preset, scale_x, scale_y).ok_or("invalid shadow padding")?;
-    let key = CacheKey::Shadow {
-        path: path.to_path_buf(),
-        preset: format!("{}/{}", preset.radius, preset.downscale),
-        draw_size: (
-            u32::try_from(placement.untrimmed_size.0)?,
-            u32::try_from(placement.untrimmed_size.1)?,
-        ),
-        scale_milli: ((scale_x * 1000.0) as u32, (scale_y * 1000.0) as u32),
-    };
+    let draw_size = [
+        u32::try_from(placement.untrimmed_size.0)?,
+        u32::try_from(placement.untrimmed_size.1)?,
+    ];
+    let scale_milli = ((scale_x * 1000.0) as u32, (scale_y * 1000.0) as u32);
     let size = if let Some(CachedImage::Shadow {
         width,
         height,
         alpha,
-    }) = cache.get(&key)
+    }) = cache.get_shadow(path, preset, draw_size, scale_milli)
     {
         let size = (*width, *height);
         upload(child, size, format, |canvas| {
@@ -850,19 +906,22 @@ fn present_shadow(
         })?;
         size
     } else {
-        let Some(CachedImage::Sprite(sprite)) = cache.get(&CacheKey::Sprite(path.to_path_buf()))
-        else {
+        let Some(sprite) = cache.peek_sprite(path) else {
             return Err(io::Error::other("sprite frame is not cached").into());
         };
-        let rgba = sprite.pixels(PixelOrder::Rgba);
-        let map = ShadowMap::build(&rgba, dimensions.0, dimensions.1, (pad.x, pad.y), preset)
+        let map = ShadowMap::build_from_sprite(sprite, (pad.x, pad.y), preset)
             .ok_or("invalid shadow map")?;
         let size = (map.width, map.height);
         upload(child, size, format, |canvas| {
             tint_shadow(&map.alpha, preset.alpha, order, canvas)
         })?;
         cache.insert(
-            key,
+            CacheKey::Shadow {
+                path: path.to_path_buf(),
+                preset: format!("{}/{}", preset.radius, preset.downscale),
+                draw_size: (draw_size[0], draw_size[1]),
+                scale_milli,
+            },
             CachedImage::Shadow {
                 width: map.width,
                 height: map.height,

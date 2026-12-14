@@ -2,12 +2,14 @@
 //! runtime watcher, the quota worker and the tray.
 
 use std::{
+    cell::RefCell,
     collections::BTreeMap,
     error::Error,
     io::{self, Read as _},
     os::unix::net::UnixStream,
     panic,
     path::{Path, PathBuf},
+    rc::Rc,
     sync::Arc,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -24,12 +26,13 @@ use gc_engine::{
     },
     random::Mulberry32,
 };
+use gc_frames::decode::DecodeError;
 use serde_json::{Value, json};
 use signal_hook::consts::{SIGINT, SIGTERM, SIGUSR1, SIGUSR2};
 
 use crate::{
     cli::MenuMode,
-    controller::{Command, Controller, Emission, Visibility},
+    controller::{Command, Controller, Emission, TickChange, Visibility},
     geometry::ring_visible_rect,
     hud::{HudDrawKey, HudRenderer},
     input::{Button, ButtonPress, Cursor, DragContext, Effect, Input, Target, hover_cursor},
@@ -38,8 +41,9 @@ use crate::{
     rings::{RingDrawKey, RingKind, RingRenderer},
     shadow,
     signals::{self, Visibility as RemoteVisibility},
-    sprite::{CacheKey, CachedImage, RenderCache, Sprite},
-    surfaces::{LayoutOptions, SurfaceLayout, layout},
+    sprite::{CacheKey, CachedImage, DiskSpriteCache, RenderCache, Sprite},
+    surfaces::{LayoutOptions, SpritePlacement, SurfaceLayout, layout},
+    text::TextRenderer,
     tray::{TrayEvent, TrayHandle},
     watch::{DEBOUNCE, FALLBACK_POLL, RuntimeWatcher},
     wayland::{LayerWindow, PointerKind, SpriteFrame, SpriteSurfaces, UiEvent, WaylandClient},
@@ -52,7 +56,10 @@ pub const IDLE_CEILING_MS: f64 = 2000.0;
 
 /// Sprite and shadow cache of the application, below the M1 limit so that the
 /// process stays within its memory target. A whole 120-frame clip still fits.
-pub const APP_CACHE_BUDGET: usize = 14 * 1024 * 1024;
+pub const APP_CACHE_BUDGET: usize = 11 * 1024 * 1024;
+/// The same when frames can be read back from the disk cache, where a miss is
+/// cheap and only the frames around the current one need to stay.
+pub const DISK_BACKED_CACHE_BUDGET: usize = 4 * 1024 * 1024;
 
 /// Everything [`run`] needs.
 pub struct AppConfig {
@@ -139,6 +146,23 @@ pub fn tray_changed(old: &Value, new: &Value) -> bool {
         || ["selection", "pools"]
             .iter()
             .any(|key| old["quota"][key] != new["quota"][key])
+}
+
+/// Click-mode rings stay revealed only while the character is shown and at
+/// least one ring is still in click mode.
+#[must_use]
+pub fn sync_revealed(revealed: bool, snapshot: &Value) -> bool {
+    revealed
+        && snapshot["characterVisible"].as_bool() == Some(true)
+        && ["ctxRingDisplay", "quotaRingDisplay"]
+            .iter()
+            .any(|key| snapshot["overlayConfig"][key] == "click")
+}
+
+/// The command reporting a docking change; `None` while it stays as reported.
+/// The state is stored first, so the resulting render cannot report it again.
+pub fn docking_change(reported: &mut bool, docked: bool) -> Option<Command> {
+    (std::mem::replace(reported, docked) != docked).then_some(Command::SetEdgeDocked(docked))
 }
 
 /// A process signal the overlay reacts to.
@@ -314,13 +338,20 @@ struct Scene {
     sprite_surfaces: SpriteSurfaces,
     rings: [Ring; 2],
     cache: RenderCache,
+    sprites: Option<DiskSpriteCache>,
     /// Path and pixel dimensions of the frame on screen.
     frame: Option<(PathBuf, (u32, u32))>,
     frame_generation: u64,
+    /// Where and how the sprite on screen was placed, and its pixel size.
+    sprite: Option<(SpritePlacement, Option<shadow::Preset>, (u32, u32))>,
     revealed: bool,
     input: Input,
     drag_margins: [Option<(i32, i32)>; 3],
     menu_mode: MenuMode,
+}
+
+fn load_sprite(sprites: Option<&DiskSpriteCache>, path: &Path) -> Result<Sprite, DecodeError> {
+    sprites.map_or_else(|| Sprite::load(path), |sprites| sprites.load(path))
 }
 
 /// Scale of a window as the value both the renderers and the layout use.
@@ -329,7 +360,11 @@ fn device_scale(client: &WaylandClient, window: &LayerWindow) -> Result<f32, Box
 }
 
 impl Scene {
-    fn new(snapshot: &Value, menu_mode: MenuMode) -> Result<Self, Box<dyn Error>> {
+    fn new(
+        snapshot: &Value,
+        menu_mode: MenuMode,
+        frame_cache_dir: &Path,
+    ) -> Result<Self, Box<dyn Error>> {
         let mut client = WaylandClient::connect()?;
         client.set_preferred_output(snapshot["overlayConfig"]["monitor"].as_str());
         let initial = layout(
@@ -355,18 +390,29 @@ impl Scene {
             ring(RingKind::Context, &initial.context)?,
             ring(RingKind::Quota, &initial.quota)?,
         ];
+        // One font system for the HUD, the rings and the menus.
+        let text = Rc::new(RefCell::new(TextRenderer::new()?));
+        client.set_text_renderer(Rc::clone(&text));
+        let sprites = DiskSpriteCache::from_frame_cache_dir(frame_cache_dir);
+        let budget = if sprites.is_some() {
+            DISK_BACKED_CACHE_BUDGET
+        } else {
+            APP_CACHE_BUDGET
+        };
         Ok(Self {
             client,
-            hud: HudRenderer::new()?,
+            hud: HudRenderer::with_text(Rc::clone(&text)),
             hud_key: None,
             hud_generation: 0,
-            renderer: RingRenderer::new()?,
+            renderer: RingRenderer::with_text(text),
             character,
             sprite_surfaces,
             rings,
-            cache: RenderCache::with_budget(APP_CACHE_BUDGET),
+            cache: RenderCache::with_budget(budget),
+            sprites,
             frame: None,
             frame_generation: 0,
+            sprite: None,
             revealed: false,
             input: Input::default(),
             drag_margins: [None; 3],
@@ -435,6 +481,11 @@ impl Scene {
         Ok(())
     }
 
+    /// Decode a frame, through the disk cache when there is one.
+    fn load_sprite(&self, path: &Path) -> Result<Sprite, DecodeError> {
+        load_sprite(self.sprites.as_ref(), path)
+    }
+
     /// Make the snapshot's frame resident, decoding it only on a cache miss.
     fn load_frame(&mut self, snapshot: &Value) -> Result<(), Box<dyn Error>> {
         let Some(path) = snapshot["framePath"]
@@ -444,18 +495,21 @@ impl Scene {
             self.frame = None;
             return Ok(());
         };
-        let path = PathBuf::from(path);
-        let key = CacheKey::Sprite(path.clone());
-        let dimensions = if let Some(CachedImage::Sprite(sprite)) = self.cache.get(&key) {
+        let path = Path::new(path);
+        // Only presenting counts as a use of the frame.
+        let dimensions = if let Some(sprite) = self.cache.peek_sprite(path) {
             sprite.dimensions()
         } else {
-            let sprite = Sprite::load(&path)?;
+            let sprite = self.load_sprite(path)?;
             let dimensions = sprite.dimensions();
-            self.cache.insert(key, CachedImage::Sprite(sprite));
+            self.cache.insert(
+                CacheKey::Sprite(path.to_path_buf()),
+                CachedImage::Sprite(sprite),
+            );
             dimensions
         };
-        if self.frame.as_ref().is_none_or(|(old, _)| *old != path) {
-            self.frame = Some((path, dimensions));
+        if self.frame.as_ref().is_none_or(|(old, _)| old != path) {
+            self.frame = Some((path.to_path_buf(), dimensions));
             self.frame_generation += 1;
         }
         Ok(())
@@ -463,9 +517,11 @@ impl Scene {
 
     /// Present all windows; returns the edge-docking state of the character.
     fn render(&mut self, snapshot: &Value) -> Result<bool, Box<dyn Error>> {
+        self.revealed = sync_revealed(self.revealed, snapshot);
         self.load_frame(snapshot)?;
         self.revive(snapshot)?;
-        let (surfaces, scale) = self.layout_for(snapshot, Target::Character)?;
+        let (mut surfaces, mut scale) = self.layout_for(snapshot, Target::Character)?;
+        let mut layout_input = self.layout_input(Target::Character);
         let geometry = &surfaces.character;
         let (width, height) = geometry.size;
         let key = HudDrawKey::new(snapshot, width, height, scale);
@@ -476,15 +532,28 @@ impl Scene {
         if self.character.geometry() != geometry
             || !self.client.is_current(&self.character, self.hud_generation)
         {
-            let pixmap = self
-                .hud
-                .render(snapshot, width, height, scale)
-                .ok_or("HUD allocation failed")?;
-            self.client
-                .present(&mut self.character, geometry, pixmap, self.hud_generation)?;
+            if !geometry.visible || self.client.holds(&self.character, self.hud_generation) {
+                self.client
+                    .present_retained(&mut self.character, geometry, self.hud_generation)?;
+            } else {
+                let pixmap = self
+                    .hud
+                    .render(snapshot, width, height, scale)
+                    .ok_or("HUD allocation failed")?;
+                if self.client.present(
+                    &mut self.character,
+                    geometry,
+                    pixmap,
+                    self.hud_generation,
+                )? {
+                    // The compositor has its copy in shared memory now.
+                    self.hud.release_pixmap();
+                }
+            }
         }
+        self.sprite = None;
         match (&self.frame, surfaces.sprite) {
-            (Some((path, _)), Some(placement)) if geometry.visible => {
+            (Some((path, dimensions)), Some(placement)) if geometry.visible => {
                 let preset = shadow::preset(
                     snapshot["overlayConfig"]["shadow"]
                         .as_str()
@@ -502,13 +571,19 @@ impl Scene {
                     preset,
                     &mut self.cache,
                 )?;
+                self.sprite = Some((placement, preset, *dimensions));
             }
             _ => self
                 .client
                 .clear_sprite(&self.character, &mut self.sprite_surfaces),
         }
         for (index, target) in [Target::Context, Target::Quota].into_iter().enumerate() {
-            let (surfaces, scale) = self.layout_for(snapshot, target)?;
+            // Windows on the same output at the same scale share one layout.
+            let input = self.layout_input(target);
+            if input != layout_input {
+                (surfaces, scale) = self.layout_for(snapshot, target)?;
+                layout_input = input;
+            }
             let ring = &mut self.rings[index];
             let geometry = match ring.kind {
                 RingKind::Context => &surfaces.context,
@@ -522,15 +597,61 @@ impl Scene {
             if ring.window.geometry() != geometry
                 || !self.client.is_current(&ring.window, ring.generation)
             {
-                let pixmap = self
-                    .renderer
-                    .render(snapshot, ring.kind, ring.card_open, scale)
-                    .ok_or("ring allocation failed")?;
-                self.client
-                    .present(&mut ring.window, geometry, pixmap, ring.generation)?;
+                if !geometry.visible || self.client.holds(&ring.window, ring.generation) {
+                    self.client
+                        .present_retained(&mut ring.window, geometry, ring.generation)?;
+                } else {
+                    let pixmap = self
+                        .renderer
+                        .render(snapshot, ring.kind, ring.card_open, scale)
+                        .ok_or("ring allocation failed")?;
+                    if self
+                        .client
+                        .present(&mut ring.window, geometry, pixmap, ring.generation)?
+                    {
+                        self.renderer.release_pixmaps();
+                    }
+                }
             }
         }
         Ok(surfaces.edge_docked)
+    }
+
+    /// The window-dependent inputs of [`Self::layout_for`].
+    fn layout_input(&self, target: Target) -> (u32, Option<(i32, i32)>) {
+        let window = self.window(target);
+        (
+            self.client.window_scale120(window),
+            self.client.window_output_size(window),
+        )
+    }
+
+    /// Replace only the sprite of the frame on screen. Returns `false` when the
+    /// placement is unknown or no longer fits, so that a full render is needed.
+    fn render_frame_only(&mut self, snapshot: &Value) -> Result<bool, Box<dyn Error>> {
+        let Some((placement, preset, size)) = self.sprite else {
+            return Ok(false);
+        };
+        self.load_frame(snapshot)?;
+        let Some((path, dimensions)) = &self.frame else {
+            return Ok(false);
+        };
+        if *dimensions != size {
+            return Ok(false);
+        }
+        let frame = SpriteFrame {
+            path,
+            generation: self.frame_generation,
+        };
+        self.client.present_sprite(
+            &self.character,
+            &mut self.sprite_surfaces,
+            &frame,
+            placement,
+            preset,
+            &mut self.cache,
+        )?;
+        Ok(true)
     }
 
     fn drag_context(&self, target: Target, config: &Value) -> DragContext {
@@ -548,6 +669,18 @@ impl Scene {
                 ring_visible_rect(*ring, geometry.input.get(1).copied())
             }),
         }
+    }
+}
+
+/// Rebuild the tray when something it shows changed since `source`.
+fn sync_tray(tray: &mut TrayHandle, source: &mut Value, value: &Value) {
+    if tray_changed(source, value) {
+        tray.sync(
+            &build_tray_menu_spec(value),
+            value["logoPath"].as_str().map(Path::new),
+            value["poseLabel"].as_str().unwrap_or(""),
+        );
+        source.clone_from(value);
     }
 }
 
@@ -580,6 +713,8 @@ struct App {
 struct Due {
     tick: bool,
     render: bool,
+    /// Only the animation frame changed.
+    frame: bool,
 }
 
 impl App {
@@ -595,18 +730,27 @@ impl App {
         match result {
             Ok(Some(emission)) if emission.changed => {
                 self.due.render = true;
-                let value = &emission.value;
-                if tray_changed(&self.tray_source, value) {
-                    self.tray.sync(
-                        &build_tray_menu_spec(value),
-                        value["logoPath"].as_str().map(Path::new),
-                        value["poseLabel"].as_str().unwrap_or(""),
-                    );
-                    self.tray_source = emission.value;
-                }
+                sync_tray(&mut self.tray, &mut self.tray_source, &emission.value);
             }
             Ok(_) => {}
             // Engine errors are logged and the overlay keeps running.
+            Err(error) => eprintln!("engine: {error}"),
+        }
+        self.prefetch();
+        self.reschedule();
+    }
+
+    /// [`Self::emitted`] for a tick, which leaves its snapshot in the controller.
+    fn ticked(&mut self, result: Result<Option<TickChange>, Box<dyn Error>>) {
+        match result {
+            Ok(Some(TickChange::Full)) => {
+                self.due.render = true;
+                if let Some(value) = self.controller.snapshot() {
+                    sync_tray(&mut self.tray, &mut self.tray_source, value);
+                }
+            }
+            Ok(Some(TickChange::FrameOnly)) => self.due.frame = true,
+            Ok(_) => {}
             Err(error) => eprintln!("engine: {error}"),
         }
         self.prefetch();
@@ -628,9 +772,10 @@ impl App {
             return;
         }
         self.prefetched = paths.to_vec();
+        let sprites = self.scene.sprites.as_ref();
         self.scene
             .cache
-            .prefetch(&self.prefetched, |path| Sprite::load(path).ok());
+            .prefetch(&self.prefetched, |path| load_sprite(sprites, path).ok());
     }
 
     fn reschedule(&mut self) {
@@ -781,20 +926,34 @@ impl App {
         Ok(())
     }
 
+    fn render_frame(&mut self) {
+        self.due.frame = false;
+        let done = self
+            .controller
+            .snapshot()
+            .ok_or_else(|| Box::<dyn Error>::from("missing snapshot"))
+            .and_then(|snapshot| self.scene.render_frame_only(snapshot));
+        match done {
+            Ok(true) => {}
+            Ok(false) => self.render(),
+            Err(error) => eprintln!("render: {error}"),
+        }
+    }
+
     fn render(&mut self) {
         self.due.render = false;
+        self.due.frame = false;
         let docked = self
             .controller
             .snapshot()
             .ok_or_else(|| Box::<dyn Error>::from("missing snapshot"))
             .and_then(|snapshot| self.scene.render(snapshot));
         match docked {
-            // Stored first, so the resulting render cannot report it again.
-            Ok(docked) if docked != self.docked => {
-                self.docked = docked;
-                self.command(Command::SetEdgeDocked(docked));
+            Ok(docked) => {
+                if let Some(command) = docking_change(&mut self.docked, docked) {
+                    self.command(command);
+                }
             }
-            Ok(_) => {}
             Err(error) => eprintln!("render: {error}"),
         }
     }
@@ -845,12 +1004,14 @@ impl App {
             self.controller.engine_mut().service_persist(now);
         }
         if std::mem::take(&mut self.due.tick) || now >= self.next_tick {
-            let result = self.controller.tick(now);
-            self.emitted(result);
+            let result = self.controller.tick_in_place(now);
+            self.ticked(result);
         }
         self.due.render |= self.scene.client.take_layout_change();
         if self.due.render {
             self.render();
+        } else if self.due.frame {
+            self.render_frame();
         }
         Ok(())
     }
@@ -1010,7 +1171,11 @@ fn start(
     };
 
     let first = controller.tick(now_ms())?.ok_or("missing snapshot")?;
-    let scene = Scene::new(&first.value, config.menu_mode)?;
+    let scene = Scene::new(
+        &first.value,
+        config.menu_mode,
+        &config.paths.frame_cache_dir,
+    )?;
     insert(
         handle,
         Generic::new(scene.client.poll_fd()?, Interest::READ, Mode::Level),
@@ -1036,6 +1201,7 @@ fn start(
         due: Due {
             tick: false,
             render: true,
+            frame: false,
         },
         docked: false,
         quit: None,

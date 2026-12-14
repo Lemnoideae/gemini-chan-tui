@@ -1,6 +1,7 @@
 //! Headless tests for surface layout and input-region tracking.
 use gc_overlay::surfaces::{
-    DEFAULT_SCALE120, LayoutOptions, RegionTracker, SurfaceTracking, layout, sprite_left,
+    DEFAULT_SCALE120, Layer, LayoutOptions, RegionTracker, SurfaceTracking, layout,
+    replaces_surface, sprite_left,
 };
 use serde_json::{Value, json};
 
@@ -186,5 +187,94 @@ fn drag_margins_override_a_window_and_rings_follow_the_character()
     let moved = layout(&snap, opts).ok_or("moved")?;
     assert_eq!(moved.quota.margins, (5, 6));
     assert_eq!(moved.hits.regions(), moved.character.input);
+    Ok(())
+}
+
+#[test]
+fn a_live_layer_switch_keeps_the_existing_surfaces() -> Result<(), Box<dyn std::error::Error>> {
+    let mut snap = snapshot();
+    let mut opts = options();
+    opts.rings_revealed = true;
+    for (from, to) in [("top", "overlay"), ("overlay", "top")] {
+        snap["overlayConfig"]["layer"] = json!(from);
+        let before = layout(&snap, opts).ok_or("before")?;
+        snap["overlayConfig"]["layer"] = json!(to);
+        let after = layout(&snap, opts).ok_or("after")?;
+        for (old, new) in [
+            (before.character, after.character),
+            (before.context, after.context),
+            (before.quota, after.quota),
+        ] {
+            assert!(old.visible && new.visible);
+            assert_ne!(old.layer, new.layer);
+            assert!(!replaces_surface(&old, &new));
+            // Nothing but the layer changed.
+            let mut expected = old;
+            expected.layer = new.layer;
+            assert_eq!(expected, new);
+        }
+    }
+    snap["overlayConfig"]["layer"] = json!("overlay");
+    let shown = layout(&snap, opts).ok_or("shown")?;
+    assert_eq!(shown.character.layer, Layer::Overlay);
+    snap["characterVisible"] = json!(false);
+    let hidden = layout(&snap, opts).ok_or("hidden")?;
+    assert!(replaces_surface(&shown.character, &hidden.character));
+    Ok(())
+}
+
+#[test]
+fn shrinking_the_character_reclamps_its_margins() -> Result<(), Box<dyn std::error::Error>> {
+    // The legacy case: a wide sprite may overhang less once the window narrows.
+    let mut snap = snapshot();
+    snap["poseLayout"] = json!({"srcWidth":392,"srcHeight":252});
+    snap["overlayConfig"]["marginX"] = json!(-90);
+    let opts = LayoutOptions {
+        output: Some((1707, 1067)),
+        frame_size: Some((392, 252)),
+        ..LayoutOptions::default()
+    };
+    snap["overlayConfig"]["size"] = json!(280);
+    assert_eq!(layout(&snap, opts).ok_or("large")?.character.margins.0, -90);
+    snap["overlayConfig"]["size"] = json!(160);
+    assert_eq!(layout(&snap, opts).ok_or("small")?.character.margins.0, -8);
+    Ok(())
+}
+
+#[test]
+fn an_open_ring_card_is_clamped_and_closing_restores_the_ring()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut snap = snapshot();
+    snap["overlayConfig"]["ctxPos"] = json!({"marginX":1900,"marginY":1060});
+    let closed = layout(&snap, options()).ok_or("closed")?;
+    let mut opts = options();
+    opts.context_card = true;
+    let open = layout(&snap, opts).ok_or("open")?;
+    assert!(open.context.size.0 > closed.context.size.0);
+    assert!(open.context.margins.0 < closed.context.margins.0);
+    assert!(open.context.margins.1 < closed.context.margins.1);
+    let restored = layout(&snap, options()).ok_or("restored")?;
+    assert_eq!(restored.context, closed.context);
+    Ok(())
+}
+
+#[test]
+fn a_wide_sprite_keeps_its_aspect_ratio() -> Result<(), Box<dyn std::error::Error>> {
+    let mut snap = snapshot();
+    snap["poseLayout"] = json!({"srcWidth":392,"srcHeight":252});
+    let result = layout(
+        &snap,
+        LayoutOptions {
+            frame_size: Some((392, 252)),
+            ..options()
+        },
+    )
+    .ok_or("layout")?;
+    let sprite = result.sprite.ok_or("sprite")?;
+    // 220 px tall, so 392 * 220 / 252 = 342 wide; the legacy overlay expects this box.
+    assert_eq!(sprite.untrimmed_size, (342, 220));
+    assert_eq!(sprite.destination, (12, 86, 342, 220));
+    assert_eq!(sprite.source, (0.0, 0.0, 392.0, 252.0));
+    assert_eq!(result.character.size.0, 366);
     Ok(())
 }

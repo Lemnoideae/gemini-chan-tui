@@ -158,6 +158,30 @@ pub enum Change {
     Run(Value),
 }
 
+/// Keyboard focus of a menu that has no outside-click catcher.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct FocusTracker {
+    seen: bool,
+    lost: bool,
+}
+
+impl FocusTracker {
+    /// The menu gained keyboard focus.
+    pub fn enter(&mut self) {
+        self.seen = true;
+        self.lost = false;
+    }
+    /// The menu lost keyboard focus; it closes only if it had focus before.
+    pub fn leave(&mut self) {
+        self.lost = self.seen;
+    }
+    /// Whether the menu should close.
+    #[must_use]
+    pub const fn lost(self) -> bool {
+        self.lost
+    }
+}
+
 /// Items and open levels of one menu.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MenuState {
@@ -213,6 +237,17 @@ impl MenuState {
     #[must_use]
     pub fn can_draw(&self, level: usize) -> bool {
         self.levels.get(level).is_some_and(|open| open.configured)
+    }
+
+    /// Escape closes the newest level. Returns the number of levels to keep,
+    /// or `None` when the whole menu closes. `popups` is the number on screen.
+    pub fn escape(&mut self, popups: usize) -> Option<usize> {
+        let top = popups.saturating_sub(1);
+        if top == 0 {
+            return None;
+        }
+        self.truncate(top);
+        Some(top)
     }
 
     /// Forget closed levels.

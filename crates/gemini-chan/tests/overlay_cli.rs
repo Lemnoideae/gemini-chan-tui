@@ -199,3 +199,24 @@ fn a_second_instance_leaves_the_pid_file_alone() -> TestResult {
     assert_eq!(contents?, format!("{}\n", running.id()));
     Ok(())
 }
+
+#[test]
+fn remaining_value_checks_match_the_legacy_launcher() -> TestResult {
+    let home = tempfile::tempdir()?;
+    for (args, code, message) in [
+        (&["--ctx-ring", "bad"][..], 2, "Invalid option: --ctx-ring"),
+        (&["--quota-ring", "bad"], 2, "Invalid option: --quota-ring"),
+        (&["--layer", "bad"], 1, "Invalid layer"),
+        (&["--margin-x", "abc"], 1, "Invalid value for --margin-x"),
+        (&["--skin", "../bad"], 2, "Invalid skin"),
+        // Accepted: it gets past parsing and fails only for want of a display.
+        (&["--lang", "zh-TW"], 1, "WAYLAND_DISPLAY is not set"),
+    ] {
+        let output = overlay(home.path(), args, &[])?;
+        assert_eq!(output.status.code(), Some(code), "{args:?}");
+        let text = String::from_utf8(output.stderr)?;
+        assert!(text.contains(message), "{args:?}: {text}");
+    }
+    assert!(!pid_file(home.path()).exists());
+    Ok(())
+}

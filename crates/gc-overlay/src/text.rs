@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cosmic_text::{
@@ -54,12 +54,13 @@ impl TextLayout {
 pub struct TextRenderer {
     fonts: FontSystem,
     cache: SwashCache,
-    loaded: HashSet<PathBuf>,
+    /// Retained font faces as `(file, face index)`.
+    loaded: HashSet<(PathBuf, u32)>,
 }
 
-fn font_match(pattern: &str) -> io::Result<(PathBuf, String)> {
+fn font_match(pattern: &str) -> io::Result<(PathBuf, String, u32)> {
     let output = Command::new("fc-match")
-        .args(["-f", "%{file}\n%{family[0]}\n", pattern])
+        .args(["-f", "%{file}\n%{family[0]}\n%{index}\n", pattern])
         .output()?;
     if !output.status.success() {
         return Err(io::Error::other("fontconfig lookup failed"));
@@ -74,7 +75,42 @@ fn font_match(pattern: &str) -> io::Result<(PathBuf, String)> {
         .next()
         .filter(|s| !s.is_empty())
         .ok_or_else(|| io::Error::other("no font family"))?;
-    Ok((PathBuf::from(path), family.to_owned()))
+    // Fontconfig packs a variable-font instance above the low 16 face-index bits.
+    let index = lines
+        .next()
+        .and_then(|s| s.parse::<u32>().ok())
+        .map_or(0, |index| index & 0xffff);
+    Ok((PathBuf::from(path), family.to_owned(), index))
+}
+
+/// Load one face of a font file; other faces of a collection are dropped again
+/// unless they were requested before.
+fn load_face(
+    db: &mut fontdb::Database,
+    loaded: &mut HashSet<(PathBuf, u32)>,
+    path: &Path,
+    index: u32,
+) -> io::Result<()> {
+    if loaded.contains(&(path.to_path_buf(), index)) {
+        return Ok(());
+    }
+    let existing: HashSet<fontdb::ID> = db.faces().map(|face| face.id).collect();
+    db.load_font_file(path)?;
+    let added: Vec<(fontdb::ID, u32)> = db
+        .faces()
+        .filter(|face| !existing.contains(&face.id))
+        .map(|face| (face.id, face.index))
+        .collect();
+    // An unknown index keeps the whole file rather than losing the font.
+    if added.iter().any(|(_, face)| *face == index) {
+        for (id, face) in added {
+            if face != index {
+                db.remove_face(id);
+            }
+        }
+    }
+    loaded.insert((path.to_path_buf(), index));
+    Ok(())
 }
 
 fn leading_advance(run: &cosmic_text::LayoutRun<'_>) -> f32 {
@@ -97,14 +133,12 @@ impl TextRenderer {
     /// # Errors
     /// Returns an error if fontconfig or the matching base font cannot be read.
     pub fn new() -> io::Result<Self> {
-        let (regular, family) = font_match("sans:style=Regular")?;
-        let (bold, _) = font_match("sans:style=Bold")?;
+        let (regular, family, regular_index) = font_match("sans:style=Regular")?;
+        let (bold, _, bold_index) = font_match("sans:style=Bold")?;
         let mut db = fontdb::Database::new();
         let mut loaded = HashSet::new();
-        for path in [regular, bold] {
-            if loaded.insert(path.clone()) {
-                db.load_font_file(path)?;
-            }
+        for (path, index) in [(regular, regular_index), (bold, bold_index)] {
+            load_face(&mut db, &mut loaded, &path, index)?;
         }
         db.set_sans_serif_family(family);
         let locale = ["LC_ALL", "LC_CTYPE", "LANG"]
@@ -178,11 +212,10 @@ impl TextRenderer {
                 u32::from(ch),
                 if weight >= 600 { "bold" } else { "regular" }
             );
-            if let Ok((path, _)) = font_match(&pattern)
-                && !self.loaded.contains(&path)
-                && self.fonts.db_mut().load_font_file(&path).is_ok()
+            if let Ok((path, _, index)) = font_match(&pattern)
+                && !self.loaded.contains(&(path.clone(), index))
+                && load_face(self.fonts.db_mut(), &mut self.loaded, &path, index).is_ok()
             {
-                self.loaded.insert(path);
                 added = true;
             }
         }
@@ -348,7 +381,7 @@ mod tests {
 
     #[test]
     fn pango_hint_metrics_correct_hangul_advance() -> Result<(), Box<dyn std::error::Error>> {
-        let (_, family) = super::font_match("sans:charset=ac00:weight=bold")?;
+        let (_, family, _) = super::font_match("sans:charset=ac00:weight=bold")?;
         if !family.contains("Noto Sans CJK KR") {
             eprintln!("SKIP: reference Korean family unavailable");
             return Ok(());
@@ -392,7 +425,7 @@ mod tests {
         assert_eq!(latin.missing, 0);
         assert_eq!(renderer.loaded.len(), base_count);
         let fallback_already_loaded = super::font_match("sans:charset=ac00:weight=bold")
-            .is_ok_and(|(path, _)| renderer.loaded.contains(&path));
+            .is_ok_and(|(path, _, index)| renderer.loaded.contains(&(path, index)));
         let korean = renderer.layout("안녕하세요", style);
         if korean.missing == 0 {
             assert!(fallback_already_loaded || renderer.loaded.len() > base_count);

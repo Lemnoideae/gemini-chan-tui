@@ -284,3 +284,51 @@ fn hover_cursor_marks_draggable_and_clickable_areas() {
         Cursor::Pointer
     );
 }
+
+#[test]
+fn an_open_menu_suppresses_ring_taps_and_yields_to_another_window() {
+    let config = json!({});
+    let right = |input: &mut Input, target, menu_open| {
+        input.press(
+            ButtonPress {
+                target,
+                button: Button::Right,
+                at: (10.0, 10.0),
+                serial: 1,
+                hits: hits(),
+                context: context((24, 24)),
+            },
+            &config,
+            menu_open,
+        )
+    };
+    // The previous menu is dismissed before the other window's menu opens.
+    let effects = right(&mut Input::default(), Target::Quota, true);
+    assert!(matches!(
+        effects.as_slice(),
+        [
+            Effect::DismissMenus,
+            Effect::OpenMenu {
+                target: Target::Quota,
+                ..
+            }
+        ]
+    ));
+    for target in [Target::Context, Target::Quota] {
+        let mut input = Input::default();
+        let pressed = input.press(
+            ButtonPress {
+                target,
+                button: Button::Left,
+                at: (40.0, 40.0),
+                serial: 2,
+                hits: hits(),
+                context: context((24, 24)),
+            },
+            &config,
+            true,
+        );
+        assert!(matches!(pressed.as_slice(), [Effect::DismissMenus]));
+        assert!(input.release(&config).is_empty(), "{target:?}");
+    }
+}

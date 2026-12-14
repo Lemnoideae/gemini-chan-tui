@@ -92,3 +92,46 @@ fn missing_glyph_does_not_cause_reshaping_on_unrelated_redraw()
     assert_eq!(hud.layout_count(), layouts);
     Ok(())
 }
+
+fn alpha_sum(image: &tiny_skia::Pixmap, x: u32, y: u32) -> u64 {
+    (0..8)
+        .map(|dx| {
+            let at = ((y * image.width() + x + dx) * 4 + 3) as usize;
+            u64::from(image.data()[at])
+        })
+        .sum()
+}
+
+#[test]
+fn bubble_and_toy_shadows_darken_with_the_preset() -> Result<(), Box<dyn std::error::Error>> {
+    let mut hud = HudRenderer::new()?;
+    let (mut bubble, mut toy) = (Vec::new(), Vec::new());
+    for shadow in ["off", "soft", "medium", "strong"] {
+        let snap = json!({"overlayConfig":{"size":220,"shadow":shadow},
+            "bubble":{"text":"Hi","style":"thought"},"toy":{"kind":"yarn"}});
+        let image = hud.render(&snap, 284, 330, 1.0).ok_or("pixmap")?;
+        // Just below the bubble (y = 10..76) and the toy pill (308..324).
+        bubble.push(alpha_sum(image, 60, 78));
+        toy.push(alpha_sum(image, 130, 325));
+    }
+    for totals in [bubble, toy] {
+        assert_eq!(totals[0], 0, "{totals:?}");
+        assert!(totals[1] < totals[2] && totals[2] < totals[3], "{totals:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_released_pixmap_is_painted_again_with_the_same_pixels()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut hud = HudRenderer::new()?;
+    let snap = json!({"overlayConfig":{"size":220,"shadow":"medium"},"bubble":{"text":"Hi"}});
+    let first = hud.render(&snap, 284, 330, 1.0).ok_or("first")?.clone();
+    let boxes = hud.boxes().cloned();
+    hud.release_pixmap();
+    assert_eq!(hud.boxes().cloned(), boxes);
+    let again = hud.render(&snap, 284, 330, 1.0).ok_or("again")?;
+    assert_eq!(again.data(), first.data());
+    assert_eq!(hud.generation(), 2);
+    Ok(())
+}

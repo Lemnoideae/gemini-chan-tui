@@ -1,5 +1,22 @@
 //! Shadow presets and compositor-independent silhouette maps.
 
+use std::cell::RefCell;
+
+use crate::sprite::Sprite;
+
+/// Working buffers of [`ShadowMap::build_from_sprite`], reused across frames.
+#[derive(Default)]
+struct ShadowScratch {
+    current: Vec<u64>,
+    next: Vec<u64>,
+    /// Cell and the two overlap weights of every source column.
+    columns: Vec<(usize, u64, u64)>,
+}
+
+thread_local! {
+    static SCRATCH: RefCell<ShadowScratch> = RefCell::default();
+}
+
 /// RGB components of the Python shadow colour.
 pub const SHADOW_COLOR: [u8; 3] = [10, 14, 24];
 
@@ -300,7 +317,89 @@ impl ShadowMap {
                     u64::try_from(sum / (u128::from(full_w) * u128::from(full_h))).ok()?;
             }
         }
-        let mut next = vec![0; len];
+        let mut next = Vec::new();
+        Some(Self::blurred_in_place(
+            &mut current,
+            &mut next,
+            map_w,
+            map_h,
+        ))
+    }
+
+    /// [`Self::build`] from the sparse rows of a sprite, without expanding it
+    /// into a full image. The result is identical.
+    #[must_use]
+    pub fn build_from_sprite(sprite: &Sprite, pad: (u32, u32), preset: Preset) -> Option<Self> {
+        let (width, height) = sprite.dimensions();
+        if width == 0 || height == 0 || preset.downscale == 0 {
+            return None;
+        }
+        let full_w = u64::from(width.checked_add(pad.0.checked_mul(2)?)?);
+        let full_h = u64::from(height.checked_add(pad.1.checked_mul(2)?)?);
+        let map_w = u32::try_from(full_w.div_ceil(u64::from(preset.downscale))).ok()?;
+        let map_h = u32::try_from(full_h.div_ceil(u64::from(preset.downscale))).ok()?;
+        let w = usize::try_from(map_w).ok()?;
+        let len = w.checked_mul(usize::try_from(map_h).ok()?)?;
+        SCRATCH.with_borrow_mut(|scratch| {
+            let ShadowScratch {
+                current,
+                next,
+                columns,
+            } = scratch;
+            current.clear();
+            current.resize(len, 0);
+            // In units of 1/map of a source pixel, a source pixel spans `map` units
+            // and a map cell spans `full` units; each overlap weights the alpha.
+            // `map <= full`, so a source pixel touches at most two cells.
+            let overlap = |position: u32, map: u32, full: u64| {
+                let start = u64::from(position) * u64::from(map);
+                let end = start + u64::from(map);
+                let cell = start / full;
+                let first = end.min((cell + 1) * full) - start;
+                (
+                    usize::try_from(cell).unwrap_or(0),
+                    first,
+                    u64::from(map) - first,
+                )
+            };
+            // Every row shares the same horizontal overlaps.
+            columns.clear();
+            columns.extend((0..width).map(|x| overlap(x + pad.0, map_w, full_w)));
+            for (x, y, pixels) in sprite.rows() {
+                let (cell, first, second) = overlap(y + pad.1, map_h, full_h);
+                for (dy, oy) in [(cell, first), (cell + 1, second)] {
+                    if oy == 0 {
+                        continue;
+                    }
+                    let row = dy * w;
+                    let columns = columns.get(x as usize..).unwrap_or_default();
+                    for ((dx, left, right), pixel) in columns.iter().zip(pixels) {
+                        let weight = u64::from(pixel[3]) * oy;
+                        current[row + dx] += weight * left;
+                        if *right != 0 {
+                            current[row + dx + 1] += weight * right;
+                        }
+                    }
+                }
+            }
+            for value in current.iter_mut() {
+                *value /= full_w * full_h;
+            }
+            Some(Self::blurred_in_place(current, next, map_w, map_h))
+        })
+    }
+
+    /// Two four-neighbour blur passes over the downsampled alpha.
+    fn blurred_in_place(
+        current: &mut Vec<u64>,
+        next: &mut Vec<u64>,
+        map_w: u32,
+        map_h: u32,
+    ) -> Self {
+        let w = map_w as usize;
+        let h = map_h as usize;
+        next.clear();
+        next.resize(current.len(), 0);
         for _ in 0..2 {
             for y in 0..h {
                 for x in 0..w {
@@ -320,16 +419,16 @@ impl ShadowMap {
                     next[y * w + x] = sum / 4;
                 }
             }
-            std::mem::swap(&mut current, &mut next);
+            std::mem::swap(current, next);
         }
         let alpha = current
-            .into_iter()
-            .map(|value| u8::try_from(value).unwrap_or(u8::MAX))
+            .iter()
+            .map(|&value| u8::try_from(value).unwrap_or(u8::MAX))
             .collect();
-        Some(Self {
+        Self {
             width: map_w,
             height: map_h,
             alpha,
-        })
+        }
     }
 }

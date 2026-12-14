@@ -33,6 +33,13 @@ pub enum Layer {
     Overlay,
 }
 
+/// Whether applying `new` over `old` needs a fresh layer surface. Only hiding
+/// does; layer, anchor, margin and size changes keep the surface.
+#[must_use]
+pub const fn replaces_surface(old: &Window, new: &Window) -> bool {
+    old.visible && !new.visible
+}
+
 /// Geometry and input for one layer-shell window.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Window {

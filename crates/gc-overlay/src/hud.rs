@@ -1,8 +1,8 @@
 //! Character HUD: bubble, tail, heart and toy badge, without the sprite.
 
-use std::collections::VecDeque;
+use std::{cell::RefCell, collections::VecDeque, rc::Rc};
 
-use serde_json::{Value, json};
+use serde_json::Value;
 use tiny_skia::{
     FillRule, GradientStop, LinearGradient, Paint, PathBuilder, Pixmap, Point, Rect, SpreadMode,
     Stroke, Transform,
@@ -23,8 +23,16 @@ pub struct HudBoxes {
 }
 
 /// Stable draw inputs, excluding unrelated snapshot fields.
-#[derive(Clone, Debug, PartialEq)]
-pub struct HudDrawKey(Value);
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HudDrawKey {
+    width: i32,
+    height: i32,
+    size: i32,
+    scale: u32,
+    bubble: Option<(String, String)>,
+    toy: Option<String>,
+    shadow: String,
+}
 
 fn get_bool(value: &Value, field: &str, default: bool) -> bool {
     value.get(field).and_then(Value::as_bool).unwrap_or(default)
@@ -57,21 +65,16 @@ impl HudDrawKey {
         } else {
             None
         };
-        Self(json!([
+        Self {
             width,
-            height.max(overlay_height(size(snapshot))),
-            size(snapshot),
-            scale.to_bits(),
-            show_bubble,
-            if show_bubble { text } else { "" },
-            if show_bubble {
-                get_string(bubble, "style", "")
-            } else {
-                ""
-            },
-            toy,
-            get_string(cfg, "shadow", "medium")
-        ]))
+            height: height.max(overlay_height(size(snapshot))),
+            size: size(snapshot),
+            scale: scale.to_bits(),
+            bubble: show_bubble
+                .then(|| (text.to_owned(), get_string(bubble, "style", "").to_owned())),
+            toy: toy.map(str::to_owned),
+            shadow: get_string(cfg, "shadow", "medium").to_owned(),
+        }
     }
 }
 
@@ -101,11 +104,11 @@ impl TextKey {
 
 /// Reusable offscreen HUD renderer and bounded text-layout cache.
 pub struct HudRenderer {
-    text: TextRenderer,
+    text: Rc<RefCell<TextRenderer>>,
     layouts: VecDeque<(TextKey, TextLayout)>,
     layout_count: u64,
     generation: u64,
-    cached: Option<(HudDrawKey, Pixmap, HudBoxes)>,
+    cached: Option<(HudDrawKey, Option<Pixmap>, HudBoxes)>,
 }
 
 impl HudRenderer {
@@ -114,13 +117,24 @@ impl HudRenderer {
     /// # Errors
     /// Returns an error if the base font family cannot be loaded.
     pub fn new() -> std::io::Result<Self> {
-        Ok(Self {
-            text: TextRenderer::new()?,
+        Ok(Self::with_text(Rc::new(RefCell::new(TextRenderer::new()?))))
+    }
+    /// Create a HUD renderer sharing an already loaded font system.
+    #[must_use]
+    pub fn with_text(text: Rc<RefCell<TextRenderer>>) -> Self {
+        Self {
+            text,
             layouts: VecDeque::new(),
             layout_count: 0,
             generation: 0,
             cached: None,
-        })
+        }
+    }
+    /// Free the pixel storage once it has been uploaded; the next render repaints.
+    pub fn release_pixmap(&mut self) {
+        if let Some((_, pixmap, _)) = &mut self.cached {
+            *pixmap = None;
+        }
     }
     /// Number of actual HUD repaints.
     #[must_use]
@@ -154,9 +168,9 @@ impl HudRenderer {
             .and_then(|index| self.layouts.remove(index));
         let (key, mut layout) = entry.unwrap_or_else(|| {
             self.layout_count = self.layout_count.saturating_add(1);
-            (key, self.text.layout(value, style))
+            (key, self.text.borrow_mut().layout(value, style))
         });
-        self.text.draw(
+        self.text.borrow_mut().draw(
             &mut layout,
             pixmap,
             xy.0 * style.scale,
@@ -182,7 +196,7 @@ impl HudRenderer {
         if self
             .cached
             .as_ref()
-            .is_none_or(|(previous, _, _)| *previous != key)
+            .is_none_or(|(previous, pixmap, _)| *previous != key || pixmap.is_none())
         {
             let surface_height = height.max(overlay_height(size(snapshot)));
             let mut pixmap = render::pixmap(width, surface_height, scale)?;
@@ -208,10 +222,12 @@ impl HudRenderer {
                 boxes.toy =
                     Some(self.draw_toy(&mut pixmap, width, size(snapshot), toy, preset, scale));
             }
-            self.cached = Some((key, pixmap, boxes));
+            self.cached = Some((key, Some(pixmap), boxes));
             self.generation = self.generation.saturating_add(1);
         }
-        self.cached.as_ref().map(|(_, pixmap, _)| pixmap)
+        self.cached
+            .as_ref()
+            .and_then(|(_, pixmap, _)| pixmap.as_ref())
     }
 
     #[expect(
