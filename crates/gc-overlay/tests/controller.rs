@@ -1,5 +1,4 @@
 //! Headless tests for the in-process overlay bridge.
-use gc_core::paths::Paths;
 use gc_engine::{
     clock::LocalClock,
     engine::{companion::EngineOptions, files::EngineFilePaths, paths::CompanionPaths},
@@ -11,32 +10,120 @@ use gc_overlay::{
     sprite::{PREFETCH_LIMIT, RenderCache, Sprite},
 };
 use serde_json::{Value, json};
-use std::{error::Error, fs};
+use std::{
+    collections::BTreeSet,
+    error::Error,
+    fs,
+    path::{Path, PathBuf},
+};
+
+const ACTIONS_JSON: &str = include_str!("../../gc-frames/tests/vectors/actions.json");
+const PAJAMAS_PACK_JSON: &str = r#"{
+  "schemaVersion": 1,
+  "kind": "skin",
+  "id": "pajamas",
+  "name": {
+    "en": "Starlight Pajamas",
+    "zh": "星月睡衣",
+    "zh-TW": "星月睡衣",
+    "ja": "星月パジャマ"
+  },
+  "priority": 10,
+  "autoTrigger": {
+    "routineSlots": ["late_night"],
+    "festivals": []
+  },
+  "actions": {
+    "idle": { "video": "idle.webm" },
+    "sleeping": { "video": "sleeping.webm" }
+  }
+}"#;
+
+fn tiny_png() -> Result<Vec<u8>, Box<dyn Error>> {
+    let mut bytes = Vec::new();
+    let mut encoder = png::Encoder::new(&mut bytes, 2, 2);
+    encoder.set_color(png::ColorType::Rgba);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header()?;
+    writer.write_image_data(&[255_u8; 16])?;
+    drop(writer);
+    Ok(bytes)
+}
+
+struct FixturePlugin {
+    _root: tempfile::TempDir,
+    dir: PathBuf,
+}
+
+impl FixturePlugin {
+    fn new() -> Result<Self, Box<dyn Error>> {
+        let root = tempfile::tempdir()?;
+        let dir = fs::canonicalize(root.path())?.join("plugin");
+        let sidecar = dir.join("sidecars/gemini_chan");
+        let states = dir.join("assets/states");
+        let pajamas = dir.join("assets/skins/pajamas");
+        fs::create_dir_all(&sidecar)?;
+        fs::create_dir_all(&states)?;
+        fs::create_dir_all(&pajamas)?;
+
+        fs::write(sidecar.join("actions.json"), ACTIONS_JSON)?;
+
+        let png_bytes = tiny_png()?;
+        fs::write(dir.join("assets/logo.png"), &png_bytes)?;
+
+        let actions: Vec<Value> = serde_json::from_str(ACTIONS_JSON)?;
+        let mut frames = BTreeSet::new();
+        for action in &actions {
+            if let Some(list) = action.get("frames").and_then(Value::as_array) {
+                for entry in list {
+                    if let Some(name) = entry.as_str() {
+                        frames.insert(name.to_owned());
+                    }
+                }
+            }
+        }
+        for name in frames {
+            fs::write(states.join(name), &png_bytes)?;
+        }
+
+        fs::write(pajamas.join("pack.json"), PAJAMAS_PACK_JSON)?;
+        fs::write(pajamas.join("idle.webm"), b"webm")?;
+        fs::write(pajamas.join("sleeping.webm"), b"webm")?;
+
+        Ok(Self { _root: root, dir })
+    }
+
+    fn path(&self) -> &Path {
+        &self.dir
+    }
+}
 
 type TestResult = Result<(), Box<dyn Error>>;
 fn make_controller(
-    dir: &std::path::Path,
+    plugin_dir: &Path,
+    dir: &Path,
     overrides: &Value,
 ) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
-    make_saved_controller(dir, overrides, json!({}))
+    make_saved_controller(plugin_dir, dir, overrides, json!({}))
 }
 
 fn make_saved_controller(
-    dir: &std::path::Path,
+    plugin_dir: &Path,
+    dir: &Path,
     overrides: &Value,
     saved: Value,
 ) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
-    make_output_controller(dir, overrides, saved, None)
+    make_output_controller(plugin_dir, dir, overrides, saved, None)
 }
 
 fn make_output_controller(
-    dir: &std::path::Path,
+    plugin_dir: &Path,
+    dir: &Path,
     overrides: &Value,
     saved: Value,
-    config_output: Option<std::path::PathBuf>,
+    config_output: Option<PathBuf>,
 ) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
-    let host = Paths::from_env().ok_or("missing home")?;
-    let paths = CompanionPaths::new(host.plugin_dir, dir.to_owned(), dir.join("frames"));
+    let paths = CompanionPaths::new(plugin_dir.to_owned(), dir.to_owned(), dir.join("frames"));
     let files = EngineFilePaths {
         hook: paths.hook_state_path.clone(),
         active_conversation: dir.join("active-conversation.json"),
@@ -60,10 +147,17 @@ fn make_output_controller(
 }
 /// A controller that writes its companion settings to `output`.
 fn make_persisting_controller(
-    dir: &std::path::Path,
-    output: &std::path::Path,
+    plugin_dir: &Path,
+    dir: &Path,
+    output: &Path,
 ) -> Result<Controller<Mulberry32>, Box<dyn Error>> {
-    make_output_controller(dir, &json!({}), json!({}), Some(output.to_owned()))
+    make_output_controller(
+        plugin_dir,
+        dir,
+        &json!({}),
+        json!({}),
+        Some(output.to_owned()),
+    )
 }
 fn send(controller: &mut Controller<Mulberry32>, value: &Value) -> Result<Value, Box<dyn Error>> {
     let command = Command::from_json(value).ok_or("invalid command")?;
@@ -105,8 +199,9 @@ impl PresenceSource for Present {
 
 #[test]
 fn injected_presence_controls_visibility() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let dir = tempfile::tempdir()?;
-    let mut controller = make_controller(dir.path(), &json!({}))?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
     controller.engine_mut().set_presence_source(Present);
     let initial = controller
         .tick(1_780_315_200_000.0)?
@@ -126,9 +221,13 @@ fn injected_presence_controls_visibility() -> TestResult {
 
 #[test]
 fn language_and_player_name_overrides_take_precedence() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let dir = tempfile::tempdir()?;
-    let mut controller =
-        make_controller(dir.path(), &json!({"language":"ja","playerName":"Nari"}))?;
+    let mut controller = make_controller(
+        plugin.path(),
+        dir.path(),
+        &json!({"language":"ja","playerName":"Nari"}),
+    )?;
     let snapshot = controller
         .tick(1_780_315_200_000.0)?
         .ok_or("missing snapshot")?;
@@ -140,12 +239,14 @@ fn language_and_player_name_overrides_take_precedence() -> TestResult {
 
 #[test]
 fn config_visibility_localization_and_lifecycle() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let dir = tempfile::tempdir()?;
     fs::write(
         dir.path().join("overlay-config.json"),
         r#"{"showCtx":false,"futureSetting":"preserved"}"#,
     )?;
     let mut controller = make_controller(
+        plugin.path(),
         dir.path(),
         &json!({"size":160,"alwaysShow":true,"ctxPos":{"marginX":77,"marginY":88}}),
     )?;
@@ -156,10 +257,7 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
     assert_eq!(first.value["overlayConfig"]["ctxRingDisplay"], "hidden");
     assert_eq!(first.value["characterVisible"], true);
     assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 54);
-    let expected_logo = Paths::from_env()
-        .ok_or("missing home")?
-        .plugin_dir
-        .join("assets/logo.png");
+    let expected_logo = plugin.path().join("assets/logo.png");
     assert_eq!(first.value["logoPath"], json!(expected_logo));
     let next = controller
         .tick(1_780_315_200_000.0)?
@@ -216,8 +314,9 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
 
 #[test]
 fn grab_drop_and_docking_commands_update_engine() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let dir = tempfile::tempdir()?;
-    let mut controller = make_controller(dir.path(), &json!({"alwaysShow":true}))?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({"alwaysShow":true}))?;
     controller.tick(1_780_315_200_000.0)?;
     let grabbed = send(&mut controller, &json!({"type":"grab_start"}))?;
     assert_eq!(grabbed["pose"], "dangling");
@@ -246,6 +345,7 @@ fn grab_drop_and_docking_commands_update_engine() -> TestResult {
 fn real_bridge_snapshot_and_menus_match() -> TestResult {
     let cases: Vec<Value> = serde_json::from_str(include_str!("vectors/real.json"))?;
     assert!(cases.len() >= 90);
+    let plugin = FixturePlugin::new()?;
     for (index, case) in cases.iter().enumerate() {
         let dir = tempfile::tempdir()?;
         fs::write(
@@ -253,6 +353,7 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
             r#"{"showCtx":false,"showQuota":true,"futureSetting":"preserved"}"#,
         )?;
         let mut controller = make_controller(
+            plugin.path(),
             dir.path(),
             &json!({"size":160,"alwaysShow":true,"ctxPos":{"marginX":77,"marginY":88}}),
         )?;
@@ -302,10 +403,15 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
 
 #[test]
 fn pending_frames_come_from_the_engine_and_feed_the_prefetcher() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let dir = tempfile::tempdir()?;
     // Loop-end transitions queue the next pose until the current clip ends.
-    let mut controller =
-        make_saved_controller(dir.path(), &json!({}), json!({"transitionMode":"loop-end"}))?;
+    let mut controller = make_saved_controller(
+        plugin.path(),
+        dir.path(),
+        &json!({}),
+        json!({"transitionMode":"loop-end"}),
+    )?;
     controller.engine_mut().set_presence_source(Present);
     assert_eq!(controller.pending_frame_paths().len(), 0);
     let mut now = 1_780_315_200_000.0;
@@ -328,9 +434,10 @@ fn pending_frames_come_from_the_engine_and_feed_the_prefetcher() -> TestResult {
 
 #[test]
 fn quota_cycling_persists_and_popping_clears_the_bubble() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let dir = tempfile::tempdir()?;
     let output = dir.path().join("tui-config.json");
-    let mut controller = make_persisting_controller(dir.path(), &output)?;
+    let mut controller = make_persisting_controller(plugin.path(), dir.path(), &output)?;
     controller.tick(1_780_315_200_000.0)?;
     let saved = || -> Result<Value, Box<dyn Error>> {
         Ok(serde_json::from_slice::<Value>(&fs::read(&output)?)?["quotaSelection"].clone())
@@ -361,10 +468,12 @@ fn quota_cycling_persists_and_popping_clears_the_bubble() -> TestResult {
 
 #[test]
 fn in_place_ticks_match_copying_ticks() -> TestResult {
+    let plugin = FixturePlugin::new()?;
     let (first, second) = (tempfile::tempdir()?, tempfile::tempdir()?);
     let saved = json!({"transitionMode":"loop-end"});
-    let mut copying = make_saved_controller(first.path(), &json!({}), saved.clone())?;
-    let mut in_place = make_saved_controller(second.path(), &json!({}), saved)?;
+    let mut copying =
+        make_saved_controller(plugin.path(), first.path(), &json!({}), saved.clone())?;
+    let mut in_place = make_saved_controller(plugin.path(), second.path(), &json!({}), saved)?;
     for controller in [&mut copying, &mut in_place] {
         controller.engine_mut().set_presence_source(Present);
     }
