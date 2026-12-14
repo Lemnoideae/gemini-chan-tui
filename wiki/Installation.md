@@ -23,6 +23,8 @@ cd gemini-chan-*-x86_64-unknown-linux-gnu/
 ./scripts/install.sh
 ```
 
+tarball에는 미리 빌드한 `gemini-chan` 바이너리와 `scripts/install.sh`가 함께 들어 있습니다. 스크립트가 동봉된 바이너리를 알아서 찾으므로 Rust나 Cargo 없이 바로 설치됩니다.
+
 ### 방법 B: 소스 빌드
 
 Rust 1.100 이상이 필요합니다.

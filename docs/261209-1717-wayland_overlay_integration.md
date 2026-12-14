@@ -1,6 +1,6 @@
 # Gemini-chan Wayland 오버레이 구조
 
-Last updated: 2026-12-14 12:32 +0900
+Last updated: 2026-12-14 14:15 +0900
 
 `gemini-chan overlay`는 `gc-overlay` crate가 구현합니다. 옵션과 사용법은 [Wayland Overlay](../wiki/Wayland-Overlay.md)에 있습니다.
 
@@ -47,7 +47,7 @@ PID 파일은 임시 파일을 hard link해 원자적으로 만듭니다([pid.rs
 
 글자는 `cosmic-text`로 배치합니다. 글꼴 파일은 `fc-match`로 찾습니다.
 
-`DiskSpriteCache`는 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-v1/`에 저장합니다. 원본 PNG의 크기나 수정 시각이 바뀌면 다시 디코딩하고 읽기나 쓰기에 실패하면 PNG를 직접 씁니다. 이때 메모리 캐시 예산은 4 MiB이고 디스크 캐시가 없으면 11 MiB입니다. 디스크 캐시에는 크기 제한이 없습니다.
+`DiskSpriteCache`는 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-v1/`에 저장합니다. 원본 PNG의 크기나 수정 시각이 바뀌면 다시 디코딩하고 읽기나 쓰기에 실패하면 PNG를 직접 씁니다. 이때 메모리 캐시 예산은 4 MiB이고 디스크 캐시가 없으면 11 MiB입니다. 디스크 캐시의 기본 상한은 512 MiB(`DISK_CACHE_BUDGET`)입니다. 오버레이 시작 시와 누적 쓰기량이 32 MiB(`budget / 16`)에 이를 때마다 `prune()`이 이 상한을 확인합니다. `prune()`은 먼저 원본 PNG가 사라진 `.gcspr` 항목을 지웁니다. 이 단계는 `source_root`가 있을 때만 실행됩니다. 그다음 `(mtime, path)` 순으로 가장 오래된 `.gcspr` 파일부터 지워 예산 안으로 줄이고 빈 하위 디렉터리를 치웁니다. `.tmp.*` 임시 파일과 캐시 루트는 건드리지 않습니다.
 
 ## 5. 메뉴
 

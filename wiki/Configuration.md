@@ -27,7 +27,7 @@
 | `overlay.pid` | 오버레이 | 실행 중인 인스턴스 PID |
 | `custom-quotes.json` | 사용자 | 사용자 대사 (아래 참고) |
 
-오버레이는 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-v1/`(프레임 캐시의 옆 디렉터리)에 저장합니다. 이 캐시에는 크기 제한이 없으며 지워도 다시 만들어집니다.
+오버레이는 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-v1/`(프레임 캐시의 옆 디렉터리)에 저장합니다. 이 캐시의 기본 상한은 512 MiB입니다. 오버레이가 시작할 때와 새로 쓴 양이 32 MiB 쌓일 때마다 정리가 돌아갑니다. 정리 과정에서 원본 PNG가 사라진 `.gcspr` 항목을 지우고 상한 안으로 들어올 때까지 가장 오래된 `.gcspr` 파일부터 지운 다음 빈 하위 디렉터리를 치웁니다. 디렉터리를 직접 지워도 필요할 때 다시 만들어지므로 괜찮습니다.
 
 설정 파일은 앱이 원자적으로 다시 쓰므로, 손으로 고칠 때는 TUI와 오버레이를 끈 상태에서 고치세요. 각 파일의 상세 계약은 [`docs/261208-1215-project_overview.md`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-project_overview.md)에 있습니다.
 
