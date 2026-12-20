@@ -426,3 +426,23 @@ fn a_pinned_pose_holds_over_work_until_auto_mode_returns() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn quota_pools_carry_their_provider_and_weekly_meter() -> TestResult {
+    let mut f = Fixture::new("meter", "immediate", "en")?;
+    let quota = Quota::default();
+    quota.set(0.4);
+    f.engine.set_quota_source(quota);
+    f.engine
+        .set_weekly_quota(&json!({"weeklyQuotaSegmentMode":"custom","weeklyQuotaSegments":10}));
+    let tick = f.tick(0.0)?;
+    let pools = tick.quota["pools"].as_array().ok_or("pools")?;
+    for (id, segments) in [("gemini:5h", 0), ("gemini:weekly", 10)] {
+        let pool = pools.iter().find(|p| p["id"] == id).ok_or("pool")?;
+        assert_eq!(pool["provider"], "gemini", "{id}");
+        assert_eq!(pool["meter"]["segments"], segments, "{id}");
+    }
+    assert_eq!(tick.quota["selected"]["provider"], "gemini");
+    assert_eq!(tick.quota["selected"]["meter"]["segments"], 0);
+    Ok(())
+}

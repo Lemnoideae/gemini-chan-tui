@@ -13,6 +13,13 @@ pub struct InitialConfig {
     /// Whether the JS engine immediately persists this configuration at startup.
     pub persist_initial: bool,
 }
+/// Saved weekly quota settings, including the legacy enabled flag.
+const WEEKLY_QUOTA_KEYS: [&str; 4] = [
+    "weeklyQuotaSegmentMode",
+    "weeklyQuotaDays",
+    "weeklyQuotaSegments",
+    "weeklyQuotaSegmentsEnabled",
+];
 pub(crate) fn skin(value: Option<&Value>) -> Option<&str> {
     let id = value?.as_str()?;
     let bytes = id.as_bytes();
@@ -108,12 +115,18 @@ pub fn initial_config(
         .and_then(Value::as_bool)
         .unwrap_or(true)
         || saved.get("pinned").and_then(Value::as_str) == Some("low_quota");
-    let config = json!({"configVersion":2,"skin":selected_skin,"renderer":selected_renderer,
+    let mut config = json!({"configVersion":2,"skin":selected_skin,"renderer":selected_renderer,
         "transitionMode":if options.get("transitionMode").and_then(Value::as_str)==Some("immediate"){"immediate"}else{"loop-end"},
         "scale":scale,"language":language,"playerName":selected_name,"petCount":pet_count,
         "showBubble":saved.get("showBubble").and_then(Value::as_bool).unwrap_or(true),
         "quietBubbles":saved.get("quietBubbles").and_then(Value::as_bool).unwrap_or(true),
         "autoMode":auto_mode,"pinned":pinned,"quotaSelection":selection});
+    // Weekly quota settings stay absent until saved, so that upstream defaults apply.
+    for key in WEEKLY_QUOTA_KEYS {
+        if let Some(value) = saved.get(key) {
+            config[key] = value.clone();
+        }
+    }
     let persist_initial = (legacy
         && options
             .get("language")

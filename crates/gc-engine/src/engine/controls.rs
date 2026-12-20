@@ -1,5 +1,8 @@
 //! Configuration action decisions; caller applies persistence and visual side effects.
 use super::config::{InitialConfig, skin};
+use crate::upstream::quota_format::{
+    is_weekly_quota_segment_mode, normalize_weekly_quota_days, normalize_weekly_quota_segments,
+};
 use serde_json::{Value, json};
 /// Persistence requested by a control action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -233,4 +236,36 @@ pub fn next_quota_selection(
         (index + 1) % cycle.len()
     }]
     .map(str::to_owned)
+}
+
+/// Apply the valid weekly quota settings of `patch`; returns whether anything changed.
+pub fn set_weekly_quota(config: &mut InitialConfig, patch: &Value) -> bool {
+    let mut changed = false;
+    let mut apply = |key: &str, value: Value| {
+        if config.config.get(key) != Some(&value) {
+            config.config[key] = value;
+            changed = true;
+        }
+    };
+    if let Some(mode) = patch["weeklyQuotaSegmentMode"]
+        .as_str()
+        .filter(|mode| is_weekly_quota_segment_mode(mode))
+    {
+        apply("weeklyQuotaSegmentMode", json!(mode));
+    }
+    let days = &patch["weeklyQuotaDays"];
+    let valid = days.as_array().is_some_and(|days| {
+        !days.is_empty() && days.iter().all(|day| day.as_u64().is_some_and(|n| n <= 6))
+    });
+    if valid {
+        apply("weeklyQuotaDays", json!(normalize_weekly_quota_days(days)));
+    }
+    let segments = &patch["weeklyQuotaSegments"];
+    if segments.is_number() {
+        apply(
+            "weeklyQuotaSegments",
+            json!(normalize_weekly_quota_segments(segments)),
+        );
+    }
+    changed
 }

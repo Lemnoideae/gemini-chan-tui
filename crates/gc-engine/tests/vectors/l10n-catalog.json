@@ -825,6 +825,75 @@
       "ja": "Quota {model}",
       "zh": "Quota {model}",
       "zh-TW": "Quota {model}"
+    },
+    "Weekly quota segments": {
+      "ko": "주간 한도 분할"
+    },
+    "Off": {
+      "ko": "끄기"
+    },
+    "Weekly days": {
+      "ko": "사용 요일"
+    },
+    "Custom segments": {
+      "ko": "칸 수 직접 지정"
+    },
+    "Mon": {
+      "ko": "월"
+    },
+    "Monday": {
+      "ko": "월요일"
+    },
+    "Tue": {
+      "ko": "화"
+    },
+    "Tuesday": {
+      "ko": "화요일"
+    },
+    "Wed": {
+      "ko": "수"
+    },
+    "Wednesday": {
+      "ko": "수요일"
+    },
+    "Thu": {
+      "ko": "목"
+    },
+    "Thursday": {
+      "ko": "목요일"
+    },
+    "Fri": {
+      "ko": "금"
+    },
+    "Friday": {
+      "ko": "금요일"
+    },
+    "Sat": {
+      "ko": "토"
+    },
+    "Saturday": {
+      "ko": "토요일"
+    },
+    "Sun": {
+      "ko": "일"
+    },
+    "Sunday": {
+      "ko": "일요일"
+    },
+    "Segments": {
+      "ko": "칸 수"
+    },
+    "Today’s floor: keep {percent} for 1 more day": {
+      "ko": "오늘 기준선: 남은 1일간 {percent} 유지"
+    },
+    "Today’s floor: keep {percent} for {days} more days": {
+      "ko": "오늘 기준선: 남은 {days}일간 {percent} 유지"
+    },
+    "Today +{percent}%": {
+      "ko": "오늘 +{percent}%"
+    },
+    "Over −{percent}%": {
+      "ko": "초과 −{percent}%"
     }
   },
   "actions": {
@@ -986,6 +1055,29 @@
     "Auto · Follow Agent": true,
     "Resets in {time}": true,
     "Reset due": true,
-    "Quota {model}": true
+    "Quota {model}": true,
+    "Weekly quota segments": true,
+    "Off": true,
+    "Weekly days": true,
+    "Custom segments": true,
+    "Mon": true,
+    "Monday": true,
+    "Tue": true,
+    "Tuesday": true,
+    "Wed": true,
+    "Wednesday": true,
+    "Thu": true,
+    "Thursday": true,
+    "Fri": true,
+    "Friday": true,
+    "Sat": true,
+    "Saturday": true,
+    "Sun": true,
+    "Sunday": true,
+    "Segments": true,
+    "Today’s floor: keep {percent} for 1 more day": true,
+    "Today’s floor: keep {percent} for {days} more days": true,
+    "Today +{percent}%": true,
+    "Over −{percent}%": true
   }
 }

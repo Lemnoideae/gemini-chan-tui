@@ -516,6 +516,144 @@
       "ja": "あと {time} でリセット",
       "zh-TW": "{time}後重設"
     },
+    "Weekly quota segments": {
+      "en": "Weekly quota segments",
+      "zh": "周额度分段",
+      "ja": "週間利用枠を分割",
+      "zh-TW": "週額度分段"
+    },
+    "Off": {
+      "en": "Off",
+      "zh": "关闭",
+      "ja": "オフ",
+      "zh-TW": "關閉"
+    },
+    "Weekly days": {
+      "en": "Weekly days",
+      "zh": "按每周使用日",
+      "ja": "毎週の利用曜日",
+      "zh-TW": "按每週使用日"
+    },
+    "Custom segments": {
+      "en": "Custom segments",
+      "zh": "自定义格数",
+      "ja": "分割数を指定",
+      "zh-TW": "自訂格數"
+    },
+    "Mon": {
+      "en": "Mon",
+      "zh": "一",
+      "ja": "月",
+      "zh-TW": "一"
+    },
+    "Monday": {
+      "en": "Monday",
+      "zh": "星期一",
+      "ja": "月曜日",
+      "zh-TW": "星期一"
+    },
+    "Tue": {
+      "en": "Tue",
+      "zh": "二",
+      "ja": "火",
+      "zh-TW": "二"
+    },
+    "Tuesday": {
+      "en": "Tuesday",
+      "zh": "星期二",
+      "ja": "火曜日",
+      "zh-TW": "星期二"
+    },
+    "Wed": {
+      "en": "Wed",
+      "zh": "三",
+      "ja": "水",
+      "zh-TW": "三"
+    },
+    "Wednesday": {
+      "en": "Wednesday",
+      "zh": "星期三",
+      "ja": "水曜日",
+      "zh-TW": "星期三"
+    },
+    "Thu": {
+      "en": "Thu",
+      "zh": "四",
+      "ja": "木",
+      "zh-TW": "四"
+    },
+    "Thursday": {
+      "en": "Thursday",
+      "zh": "星期四",
+      "ja": "木曜日",
+      "zh-TW": "星期四"
+    },
+    "Fri": {
+      "en": "Fri",
+      "zh": "五",
+      "ja": "金",
+      "zh-TW": "五"
+    },
+    "Friday": {
+      "en": "Friday",
+      "zh": "星期五",
+      "ja": "金曜日",
+      "zh-TW": "星期五"
+    },
+    "Sat": {
+      "en": "Sat",
+      "zh": "六",
+      "ja": "土",
+      "zh-TW": "六"
+    },
+    "Saturday": {
+      "en": "Saturday",
+      "zh": "星期六",
+      "ja": "土曜日",
+      "zh-TW": "星期六"
+    },
+    "Sun": {
+      "en": "Sun",
+      "zh": "日",
+      "ja": "日",
+      "zh-TW": "日"
+    },
+    "Sunday": {
+      "en": "Sunday",
+      "zh": "星期日",
+      "ja": "日曜日",
+      "zh-TW": "星期日"
+    },
+    "Segments": {
+      "en": "Segments",
+      "zh": "分段数",
+      "ja": "分割数",
+      "zh-TW": "分段數"
+    },
+    "Today’s floor: keep {percent} for 1 more day": {
+      "en": "Today’s floor: keep {percent} for 1 more day",
+      "zh": "今日底线：留 {percent} 给后续 1 天",
+      "ja": "今日の目安：残り1日分に {percent} を確保",
+      "zh-TW": "今日底線：留 {percent} 給後續 1 天"
+    },
+    "Today’s floor: keep {percent} for {days} more days": {
+      "en": "Today’s floor: keep {percent} for {days} more days",
+      "zh": "今日底线：留 {percent} 给后续 {days} 天",
+      "ja": "今日の目安：残り{days}日分に {percent} を確保",
+      "zh-TW": "今日底線：留 {percent} 給後續 {days} 天"
+    },
+    "Today +{percent}%": {
+      "en": "Today +{percent}%",
+      "zh": "今日余 +{percent}%",
+      "ja": "今日の余裕 +{percent}%",
+      "zh-TW": "今日餘 +{percent}%"
+    },
+    "Over −{percent}%": {
+      "en": "Over −{percent}%",
+      "zh": "超支 −{percent}%",
+      "ja": "超過 −{percent}%",
+      "zh-TW": "超支 −{percent}%"
+    },
     "Ring": {
       "en": "Ring",
       "zh": "圆盘",

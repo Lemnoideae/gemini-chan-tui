@@ -47,30 +47,7 @@ const unported=new Set([
  "Aurora",
  "Sakura",
  "Show all model quotas",
- "Auto-Start with Antigravity",
- "Weekly quota segments",
- "Off",
- "Weekly days",
- "Custom segments",
- "Mon",
- "Monday",
- "Tue",
- "Tuesday",
- "Wed",
- "Wednesday",
- "Thu",
- "Thursday",
- "Fri",
- "Friday",
- "Sat",
- "Saturday",
- "Sun",
- "Sunday",
- "Segments",
- "Today’s floor: keep {percent} for 1 more day",
- "Today’s floor: keep {percent} for {days} more days",
- "Today +{percent}%",
- "Over −{percent}%"]);
+ "Auto-Start with Antigravity"]);
 const translations=Object.fromEntries(keys.filter(key=>!unported.has(key)).map(key=>[key,Object.fromEntries(languages.map(lang=>[lang,m.t(lang,key)]))]));
 const actions=Object.fromEntries(actionKeys.map(id=>[id,Object.fromEntries(languages.map(lang=>[lang,m.actionLabel(lang,{id,label:'fallback'})]))]));
 const cases=[];

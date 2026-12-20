@@ -3,7 +3,10 @@
 use std::{cell::RefCell, rc::Rc};
 
 use serde_json::Value;
-use tiny_skia::{Pixmap, Rect, Transform};
+use tiny_skia::{
+    Color, FillRule, GradientStop, LineCap, LinearGradient, Paint, Path, PathBuilder, Pixmap,
+    Point, Rect, SpreadMode, Stroke, Transform,
+};
 
 use crate::geometry::{RING_BADGE, RING_CARD_GAP, RING_CARD_W, RING_CELL, RING_SHADOW_PAD};
 use crate::render;
@@ -37,10 +40,11 @@ enum RingContent {
         fields: Box<[Value; 10]>,
     },
     Quota {
-        /// Low flag, selected identifier and percentage, and the two labels.
-        fields: Box<[Value; 5]>,
-        /// Identifier, percentage and countdown of every pool.
-        pools: Vec<[Value; 3]>,
+        /// Low flag, selected identifier and percentage, the two labels, and the
+        /// selected provider, meter and fraction.
+        fields: Box<[Value; 8]>,
+        /// Identifier, percentage, fraction, countdown, provider and meter of every pool.
+        pools: Vec<[Value; 6]>,
     },
 }
 
@@ -95,13 +99,26 @@ impl RingDrawKey {
                         field(selected, "percent"),
                         field(labels, "quotaCardTitle"),
                         field(labels, "noData"),
+                        field(selected, "provider"),
+                        field(selected, "meter"),
+                        field(selected, "fraction"),
                     ]),
                     pools: quota
                         .get("pools")
                         .and_then(Value::as_array)
                         .into_iter()
                         .flatten()
-                        .map(|p| [field(p, "id"), field(p, "percent"), field(p, "countdown")])
+                        .map(|p| {
+                            [
+                                "id",
+                                "percent",
+                                "fraction",
+                                "countdown",
+                                "provider",
+                                "meter",
+                            ]
+                            .map(|name| field(p, name))
+                        })
                         .collect(),
                 }
             }
@@ -303,6 +320,158 @@ fn percent_label(percent: Option<f64>) -> String {
     percent.map_or_else(|| "–".into(), |p| format!("{:.0}%", p.clamp(0.0, 100.0)))
 }
 
+type Stops = &'static [(f32, [u8; 3])];
+
+const GEMINI_STOPS: Stops = &[
+    (0.0, [0x42, 0x85, 0xf4]),
+    (0.25, [0x88, 0x71, 0xef]),
+    (0.48, [0xed, 0x58, 0x56]),
+    (0.70, [0xfb, 0xbc, 0x04]),
+    (1.0, [0x34, 0xb5, 0x78]),
+];
+const CLAUDE_STOPS: Stops = &[(0.0, [0xea, 0xa1, 0x7c]), (1.0, [0xdf, 0x88, 0x75])];
+const LOW_STOPS: Stops = &[(0.0, [0xbe, 0x39, 0x4e]), (1.0, [0xf4, 0x7f, 0x7e])];
+const PLAIN_STOPS: Stops = &[(0.0, [0x8a, 0xb5, 0xf7]), (1.0, [0x8a, 0xb5, 0xf7])];
+/// Percentage below which the red override replaces the provider color.
+const LOW_PERCENT: f64 = 20.0;
+
+fn pool_stops(pool: &Value, percent: Option<f64>, low: bool) -> Stops {
+    // The unrounded fraction decides, as upstream does; 19.6% is low although it reads 20%.
+    let exact = number(pool, "fraction").map(|f| f * 100.0).or(percent);
+    if low || exact.is_some_and(|p| p < LOW_PERCENT) {
+        return LOW_STOPS;
+    }
+    match pool.get("provider").and_then(Value::as_str) {
+        Some("gemini") => GEMINI_STOPS,
+        Some("claude") => CLAUDE_STOPS,
+        _ => PLAIN_STOPS,
+    }
+}
+
+/// A horizontal gradient over `left..right` in logical pixels.
+fn gradient(stops: Stops, left: f32, right: f32) -> Paint<'static> {
+    let solid = |[r, g, b]: [u8; 3]| Color::from_rgba8(r, g, b, 255);
+    let mut paint = Paint::default();
+    paint.set_color(solid(stops[0].1));
+    if let Some(shader) = LinearGradient::new(
+        Point::from_xy(left, 0.0),
+        Point::from_xy(right, 0.0),
+        stops
+            .iter()
+            .map(|(at, rgb)| GradientStop::new(*at, solid(*rgb)))
+            .collect(),
+        SpreadMode::Pad,
+        Transform::identity(),
+    ) {
+        paint.shader = shader;
+    }
+    paint
+}
+
+/// Segment count of a pool's meter; `0` for a continuous bar.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "the value is clamped to 0..=20 first"
+)]
+fn segment_count(pool: &Value) -> u16 {
+    number(&pool["meter"], "segments")
+        .filter(|n| *n >= 2.0)
+        .map_or(0, |n| n.min(20.0) as u16)
+}
+
+/// Today's floor, only when it lies strictly inside the bar.
+#[expect(clippy::cast_possible_truncation, reason = "the value is inside 0..1")]
+fn floor_mark(pool: &Value) -> Option<f32> {
+    number(&pool["meter"], "expected")
+        .filter(|e| *e > 0.0 && *e < 1.0)
+        .map(|e| e as f32)
+}
+
+fn segment_gap(segments: u16) -> f32 {
+    if segments <= 10 { 2.0 } else { 1.0 }
+}
+
+/// Open arc of `radius` from `start` to `end`, as fractions of a clockwise turn from the top.
+fn arc_span(center: (f32, f32), radius: f32, start: f32, end: f32) -> Option<Path> {
+    let mut path = PathBuilder::new();
+    for index in 0_u16..=32 {
+        let turn = start + (end - start) * f32::from(index) / 32.0;
+        let (x, y) = polar(center, radius, turn);
+        if index == 0 {
+            path.move_to(x, y);
+        } else {
+            path.line_to(x, y);
+        }
+    }
+    path.finish()
+}
+
+fn polar((cx, cy): (f32, f32), radius: f32, turn: f32) -> (f32, f32) {
+    let angle = turn * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2;
+    (cx + radius * angle.cos(), cy + radius * angle.sin())
+}
+
+fn stroke_with(pixmap: &mut Pixmap, path: &Path, paint: &Paint<'_>, round: bool, scale: f32) {
+    let stroke = Stroke {
+        width: 5.0,
+        line_cap: if round { LineCap::Round } else { LineCap::Butt },
+        ..Stroke::default()
+    };
+    let transform = Transform::from_scale(scale, scale);
+    pixmap.stroke_path(path, paint, &stroke, transform, None);
+}
+
+/// A thin radial mark across the ring at today's floor.
+fn draw_floor_mark(pixmap: &mut Pixmap, center: (f32, f32), expected: f32, scale: f32) {
+    let (from, to) = (polar(center, 23.0, expected), polar(center, 31.0, expected));
+    let mut mark = PathBuilder::new();
+    mark.move_to(from.0, from.1);
+    mark.line_to(to.0, to.1);
+    if let Some(path) = mark.finish() {
+        let white = render::color([1.0, 1.0, 1.0], 1.0);
+        render::stroke(pixmap, &path, white, 1.5, false, scale);
+    }
+}
+
+/// Track and value arc of the badge, cut into radial blocks when segmented.
+fn draw_ring_arc(
+    pixmap: &mut Pixmap,
+    center: (f32, f32),
+    fraction: f32,
+    segments: u16,
+    paint: &Paint<'_>,
+    scale: f32,
+) {
+    const RADIUS: f32 = 27.0;
+    let mut track = Paint::default();
+    track.set_color(render::color([0.27, 0.30, 0.36], 1.0));
+    if segments < 2 {
+        if let Some(path) = render::circle(center.0, center.1, RADIUS) {
+            stroke_with(pixmap, &path, &track, true, scale);
+        }
+        if fraction > 0.0
+            && let Some(path) = render::arc(center.0, center.1, RADIUS, fraction * 100.0)
+        {
+            stroke_with(pixmap, &path, paint, true, scale);
+        }
+        return;
+    }
+    let half_gap = segment_gap(segments) / 2.0 / (std::f32::consts::TAU * RADIUS);
+    for index in 0..segments {
+        let start = f32::from(index) / f32::from(segments) + half_gap;
+        let end = f32::from(index + 1) / f32::from(segments) - half_gap;
+        if let Some(path) = arc_span(center, RADIUS, start, end) {
+            stroke_with(pixmap, &path, &track, false, scale);
+        }
+        if fraction > start
+            && let Some(path) = arc_span(center, RADIUS, start, end.min(fraction))
+        {
+            stroke_with(pixmap, &path, paint, false, scale);
+        }
+    }
+}
+
 #[expect(
     clippy::cast_possible_truncation,
     reason = "percent is clamped to 0..=100 before rendering"
@@ -325,10 +494,16 @@ fn draw_badge(
         RingKind::Quota => number(&quota["selected"], "percent"),
         RingKind::Context => None,
     };
-    let accent = match kind {
-        RingKind::Context => [0.55, 0.89, 0.90],
-        RingKind::Quota if bool_field(quota, "lowQuota", false) => [0.95, 0.55, 0.51],
-        RingKind::Quota => [0.54, 0.71, 0.97],
+    let selected = &quota["selected"];
+    let low = bool_field(quota, "lowQuota", false);
+    let stops = match kind {
+        RingKind::Context => &[(0.0, [0x8c, 0xe3, 0xe6]), (1.0, [0x8c, 0xe3, 0xe6])][..],
+        RingKind::Quota => pool_stops(selected, percent, low),
+    };
+    let paint = gradient(stops, cx - 29.5, cx + 29.5);
+    let (segments, floor) = match kind {
+        RingKind::Context => (0, None),
+        RingKind::Quota => (segment_count(selected), floor_mark(selected)),
     };
     let shadow = shadow::preset(str_field(cfg, "shadow", "medium"));
     shadow::draw_circle_shadow(
@@ -354,23 +529,21 @@ fn draw_badge(
             scale,
         );
     }
-    if let Some(path) = render::circle(cx, cy, 27.0) {
-        render::stroke(
-            pixmap,
+    let fraction = percent.map_or(0.0, |p| (p.clamp(0.0, 100.0) / 100.0) as f32);
+    draw_ring_arc(pixmap, center, fraction, segments, &paint, scale);
+    if segments < 2
+        && let Some(path) = render::circle(cx, cy - 27.0, 2.5)
+    {
+        pixmap.fill_path(
             &path,
-            render::color([0.27, 0.30, 0.36], 1.0),
-            5.0,
-            true,
-            scale,
+            &paint,
+            FillRule::Winding,
+            Transform::from_scale(scale, scale),
+            None,
         );
     }
-    if let Some(p) = percent.filter(|p| *p > 0.0)
-        && let Some(path) = render::arc(cx, cy, 27.0, p.clamp(0.0, 100.0) as f32)
-    {
-        render::stroke(pixmap, &path, render::color(accent, 1.0), 5.0, true, scale);
-    }
-    if let Some(path) = render::circle(cx, cy - 27.0, 2.5) {
-        render::fill(pixmap, &path, render::color(accent, 1.0), scale);
+    if let Some(expected) = floor {
+        draw_floor_mark(pixmap, center, expected, scale);
     }
     let label = percent_label(percent);
     let value = if kind == RingKind::Context
@@ -412,13 +585,40 @@ fn draw_badge(
     clippy::cast_possible_truncation,
     reason = "percentage is clamped to valid drawing range"
 )]
-fn progress(pixmap: &mut Pixmap, xy: (f32, f32), width: f32, percent: Option<f64>, scale: f32) {
-    if let Some(path) = render::rect(xy.0, xy.1, width, 4.0) {
-        render::fill(pixmap, &path, render::color([0.25, 0.28, 0.34], 1.0), scale);
-    }
+fn progress(
+    pixmap: &mut Pixmap,
+    xy: (f32, f32),
+    width: f32,
+    percent: Option<f64>,
+    segments: u16,
+    paint: &Paint<'_>,
+    scale: f32,
+) {
     let value = percent.unwrap_or(0.0).clamp(0.0, 100.0) as f32;
-    if let Some(path) = render::rect(xy.0, xy.1, width * value / 100.0, 4.0) {
-        render::fill(pixmap, &path, render::color([0.54, 0.71, 0.97], 1.0), scale);
+    let filled = xy.0 + width * value / 100.0;
+    let count = segments.max(1);
+    let gap = if segments < 2 {
+        0.0
+    } else {
+        segment_gap(segments)
+    };
+    let step = width / f32::from(count);
+    for index in 0..count {
+        let left = xy.0 + step * f32::from(index) + if index > 0 { gap / 2.0 } else { 0.0 };
+        let right =
+            xy.0 + step * f32::from(index + 1) - if index + 1 < count { gap / 2.0 } else { 0.0 };
+        if let Some(path) = render::rect(left, xy.1, right - left, 4.0) {
+            render::fill(pixmap, &path, render::color([0.25, 0.28, 0.34], 1.0), scale);
+        }
+        if let Some(path) = render::rect(left, xy.1, right.min(filled) - left, 4.0) {
+            pixmap.fill_path(
+                &path,
+                paint,
+                FillRule::Winding,
+                Transform::from_scale(scale, scale),
+                None,
+            );
+        }
     }
 }
 
@@ -525,7 +725,16 @@ fn draw_context_rows(
         scale,
     );
     let pct = number(context, "percent");
-    progress(pixmap, (x + 12.0, y + 78.0), width - 24.0, pct, scale);
+    let paint = gradient(PLAIN_STOPS, x + 12.0, x + width - 12.0);
+    progress(
+        pixmap,
+        (x + 12.0, y + 78.0),
+        width - 24.0,
+        pct,
+        0,
+        &paint,
+        scale,
+    );
     if let Some(pct) = pct {
         text(
             renderer,
@@ -586,6 +795,11 @@ fn draw_quota_rows(
             str_field(pool, "id", ""),
             pct.map_or_else(|| "–".into(), |p| format!("{p:.0}%"))
         );
+        // A faint sub-card keeps each pool's three lines together.
+        if let Some(path) = render::rounded(x + 7.0, py - 3.0, width - 14.0, 40.0, 6.0) {
+            let shade = render::color([0.13, 0.15, 0.20], 1.0);
+            render::fill(pixmap, &path, shade, scale);
+        }
         let color = if pool.get("id") == selected {
             [138, 181, 247, 255]
         } else {
@@ -600,7 +814,23 @@ fn draw_quota_rows(
             color,
             scale,
         );
-        progress(pixmap, (x + 12.0, py + 16.0), width - 24.0, pct, scale);
+        let bar = (x + 12.0, py + 16.0);
+        let paint = gradient(pool_stops(pool, pct, false), bar.0, bar.0 + width - 24.0);
+        progress(
+            pixmap,
+            bar,
+            width - 24.0,
+            pct,
+            segment_count(pool),
+            &paint,
+            scale,
+        );
+        if let Some(expected) = floor_mark(pool)
+            && let Some(path) =
+                render::rect(bar.0 + (width - 24.0) * expected - 0.5, py + 14.0, 1.0, 8.0)
+        {
+            render::fill(pixmap, &path, render::color([1.0, 1.0, 1.0], 1.0), scale);
+        }
         text(
             renderer,
             pixmap,
@@ -610,5 +840,42 @@ fn draw_quota_rows(
             [179, 189, 204, 255],
             scale,
         );
+        let status = str_field(&pool["meter"], "status", "");
+        if !status.is_empty() {
+            draw_pace(
+                renderer,
+                pixmap,
+                status,
+                (x + width - 12.0, py + 23.0),
+                scale,
+            );
+        }
     }
+}
+
+/// The pace badge, right-aligned on the countdown row.
+fn draw_pace(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    status: &str,
+    (right, top): (f32, f32),
+    scale: f32,
+) {
+    let style = TextStyle {
+        width: 120.0,
+        size: 9.0,
+        center: false,
+        weight: 700,
+        lines: 1,
+        scale,
+    };
+    let width = renderer.layout(status, style).width() / scale;
+    render::text(
+        renderer,
+        pixmap,
+        status,
+        (right - width.ceil(), top),
+        style,
+        [242, 247, 252, 255],
+    );
 }

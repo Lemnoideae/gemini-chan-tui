@@ -311,3 +311,104 @@ fn a_released_ring_pixmap_is_painted_again() -> Result<(), Box<dyn std::error::E
     assert_eq!(renderer.generation(), 2);
     Ok(())
 }
+
+fn quota_snapshot(provider: &str, percent: u32, segments: u32) -> serde_json::Value {
+    let meter = json!({"segments":segments,"expected":0.5,"pace":3,"status":"Today +3%"});
+    let pool = json!({"id":format!("{provider}:weekly"),"provider":provider,"percent":percent,
+        "countdown":"1d 2h","meter":meter});
+    json!({"overlayConfig":{"anchor":"top-left","shadow":"off"},
+        "quota":{"selected":pool,"pools":[pool]}})
+}
+
+#[test]
+fn quota_key_tracks_provider_and_meter_of_pools_and_selection()
+-> Result<(), Box<dyn std::error::Error>> {
+    let base = quota_snapshot("gemini", 80, 7);
+    let key = RingDrawKey::new(&base, RingKind::Quota, true, 1.0);
+    for root in ["/quota/selected", "/quota/pools/0"] {
+        for (field, value) in [
+            ("/provider", json!("claude")),
+            ("/meter/segments", json!(10)),
+            ("/meter/expected", json!(0.25)),
+            ("/meter/pace", json!(-3)),
+            ("/meter/status", json!("Over −3%")),
+        ] {
+            let pointer = format!("{root}{field}");
+            let mut changed = base.clone();
+            *changed.pointer_mut(&pointer).ok_or("field")? = value;
+            assert_ne!(
+                key,
+                RingDrawKey::new(&changed, RingKind::Quota, true, 1.0),
+                "{pointer}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn segmented_rings_render_and_cut_gaps() -> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    let continuous = renderer
+        .render(
+            &quota_snapshot("gemini", 100, 0),
+            RingKind::Quota,
+            false,
+            2.0,
+        )
+        .ok_or("continuous")?
+        .clone();
+    for segments in [2, 7, 10, 11, 20] {
+        let snap = quota_snapshot("gemini", 100, segments);
+        for open in [false, true] {
+            assert!(
+                renderer.render(&snap, RingKind::Quota, open, 2.0).is_some(),
+                "{segments}"
+            );
+        }
+        let badge = renderer
+            .render(&snap, RingKind::Quota, false, 2.0)
+            .ok_or("badge")?;
+        assert_ne!(badge.data(), continuous.data(), "{segments}");
+    }
+    Ok(())
+}
+
+#[test]
+fn quota_arc_color_follows_provider_and_low_override() -> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    // A pixel on the arc at three o'clock of the badge centred at (46, 46).
+    let mut arc = |provider: &str, percent: u32| -> Result<[u8; 3], Box<dyn std::error::Error>> {
+        let image = renderer
+            .render(
+                &quota_snapshot(provider, percent, 0),
+                RingKind::Quota,
+                false,
+                1.0,
+            )
+            .ok_or("badge")?;
+        let at = (46 * 92 + 73) * 4;
+        Ok([image.data()[at], image.data()[at + 1], image.data()[at + 2]])
+    };
+    let gemini = arc("gemini", 80)?;
+    let claude = arc("claude", 80)?;
+    assert_ne!(gemini, claude);
+    assert!(claude[0] > claude[2], "warm orange {claude:?}");
+    // 15% does not reach three o'clock, so compare the dot at twelve o'clock instead.
+    let mut dot = |provider: &str| -> Result<[u8; 3], Box<dyn std::error::Error>> {
+        let image = renderer
+            .render(
+                &quota_snapshot(provider, 19, 0),
+                RingKind::Quota,
+                false,
+                1.0,
+            )
+            .ok_or("badge")?;
+        let at = (19 * 92 + 46) * 4;
+        Ok([image.data()[at], image.data()[at + 1], image.data()[at + 2]])
+    };
+    let low = dot("gemini")?;
+    assert_eq!(low, dot("claude")?, "low quota ignores the provider");
+    assert!(low[0] > 180 && low[2] < 140, "red {low:?}");
+    Ok(())
+}

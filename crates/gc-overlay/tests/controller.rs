@@ -256,8 +256,8 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
     assert!(first.changed);
     assert_eq!(first.value["overlayConfig"]["ctxRingDisplay"], "hidden");
     assert_eq!(first.value["characterVisible"], true);
-    // 54 legacy labels and the 7 frame-quality ones.
-    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 61);
+    // 54 legacy labels, the 7 frame-quality ones and the 12 weekly-quota ones.
+    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 73);
     let expected_logo = plugin.path().join("assets/logo.png");
     assert_eq!(first.value["logoPath"], json!(expected_logo));
     let next = controller
@@ -418,6 +418,39 @@ fn strip_frame_quality(snapshot: &mut Value, saved: &mut Value, menus: [&mut Val
     }
 }
 
+const WEEKLY_CONFIG: [&str; 3] = [
+    "weeklyQuotaSegmentMode",
+    "weeklyQuotaDays",
+    "weeklyQuotaSegments",
+];
+
+/// Assert the default weekly settings, then remove the additions the legacy bridge lacks.
+fn strip_weekly_quota(snapshot: &mut Value, menus: [&mut Value; 2], index: usize) {
+    if let Some(config) = snapshot["config"].as_object_mut() {
+        let values: Vec<_> = WEEKLY_CONFIG
+            .iter()
+            .filter_map(|key| config.remove(*key))
+            .collect();
+        assert_eq!(
+            values,
+            [json!("schedule"), json!([1, 2, 3, 4, 5, 6, 0]), json!(7)],
+            "case {index}"
+        );
+    }
+    if let Some(labels) = snapshot["labels"].as_object_mut() {
+        let before = labels.len();
+        labels.retain(|key, _| !key.starts_with("weeklyQuota") && !key.starts_with("weekday."));
+        assert_eq!(before - labels.len(), 12, "case {index}");
+    }
+    for menu in menus {
+        if let Some(items) = menu.as_array_mut() {
+            let before = items.len();
+            items.retain(|item| item["id"] != "weeklyQuota");
+            assert_eq!(before - items.len(), 1, "case {index}");
+        }
+    }
+}
+
 #[test]
 fn real_bridge_snapshot_and_menus_match() -> TestResult {
     let cases: Vec<Value> = serde_json::from_str(include_str!("vectors/real.json"))?;
@@ -451,6 +484,7 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
         assert_frame_quality_defaults(&snapshot, [&menu, &tray], index)?;
         // The legacy vectors stay untouched; compare only what the legacy bridge emitted.
         strip_frame_quality(&mut snapshot, &mut saved, [&mut menu, &mut tray]);
+        strip_weekly_quota(&mut snapshot, [&mut menu, &mut tray], index);
         assert_eq!(
             gc_core::json::to_js_string(&saved),
             gc_core::json::to_js_string(&case["saved"]),
@@ -700,5 +734,33 @@ fn frame_cache_switch_and_status_bubble_reach_the_snapshot() -> TestResult {
         bubble["bubble"]["text"],
         "Preparing high-quality frames (0/37)"
     );
+    Ok(())
+}
+
+#[test]
+fn weekly_quota_patches_are_validated_and_shared_through_the_engine() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    controller.tick(1_780_315_200_000.0)?;
+    let patch = |patch: Value| json!({"type":"set_config","patch":patch});
+    let snapshot = send(
+        &mut controller,
+        &patch(
+            json!({"weeklyQuotaSegmentMode":"custom","weeklyQuotaSegments":25,
+            "weeklyQuotaDays":[5,1,1]}),
+        ),
+    )?;
+    assert_eq!(snapshot["config"]["weeklyQuotaSegmentMode"], "custom");
+    assert_eq!(snapshot["config"]["weeklyQuotaSegments"], 20);
+    assert_eq!(snapshot["config"]["weeklyQuotaDays"], json!([1, 5]));
+    let rejected = send(
+        &mut controller,
+        &patch(
+            json!({"weeklyQuotaSegmentMode":"bogus","weeklyQuotaSegments":"9",
+            "weeklyQuotaDays":[]}),
+        ),
+    )?;
+    assert_eq!(rejected["config"], snapshot["config"]);
     Ok(())
 }
