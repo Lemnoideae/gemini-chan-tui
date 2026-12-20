@@ -147,6 +147,8 @@ pub fn parse_quota_with(
         Ok(json!({"available":true,"windows":windows}))
     }
 }
+/// Remaining fraction below which a pool counts as low.
+pub const LOW_QUOTA_THRESHOLD: f64 = 0.2;
 /// Whether an identifier names a quota pool.
 #[must_use]
 pub fn is_quota_selection(id: &str) -> bool {
@@ -194,14 +196,14 @@ pub fn bound_quota_tier(quota: &Value, id: &str) -> Value {
         "empty"
     } else if fraction < 0.1 {
         "critical"
-    } else if fraction < 0.25 {
+    } else if fraction < LOW_QUOTA_THRESHOLD {
         "low"
     } else if fraction <= 0.5 {
         "half"
     } else {
         "normal"
     };
-    json!({"tier":tier,"low":fraction<0.25,"fraction":pool["fraction"],"poolLabel":pool["name"]})
+    json!({"tier":tier,"low":fraction<LOW_QUOTA_THRESHOLD,"fraction":pool["fraction"],"poolLabel":pool["name"]})
 }
 /// Low and reset signals across all pools.
 #[must_use]
@@ -211,8 +213,8 @@ pub fn quota_signals(previous: &Value, current: &Value) -> Value {
     for entry in ENTRIES {
         let before = quota_pool(previous, entry.id).and_then(|p| p["fraction"].as_f64());
         let after = quota_pool(current, entry.id).and_then(|p| p["fraction"].as_f64());
-        low |= after.is_some_and(|n| n < 0.25);
-        reset |= before.is_some_and(|n| n < 0.25) && after.is_some_and(|n| n >= 0.9);
+        low |= after.is_some_and(|n| n < LOW_QUOTA_THRESHOLD);
+        reset |= before.is_some_and(|n| n < LOW_QUOTA_THRESHOLD) && after.is_some_and(|n| n >= 0.9);
     }
     json!({"low":low,"reset":reset})
 }

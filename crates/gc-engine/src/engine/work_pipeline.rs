@@ -7,8 +7,9 @@ use super::{
     files::{EngineFilePaths, EngineFiles},
     selection,
 };
-use crate::upstream::pose_scheduler::{is_work_recovering, leased_work};
+use crate::upstream::pose_scheduler::{WorkRotation, is_work_recovering, leased_work};
 use serde_json::Value;
+use std::borrow::Cow;
 
 /// Work signals observed after refreshing runtime files.
 #[derive(Debug, PartialEq)]
@@ -49,6 +50,16 @@ impl WorkPipeline {
     #[must_use]
     pub fn files(&self) -> &EngineFiles {
         &self.files
+    }
+
+    /// Supply the character's variation pools.
+    pub fn set_rotation(&mut self, rotation: WorkRotation) {
+        self.scheduler.set_rotation(rotation);
+    }
+
+    /// Restart the work cycle after a foreground clip covered the work pose.
+    pub fn cover(&mut self) {
+        self.scheduler.cover();
     }
 
     /// Refresh only runtime files, returning newly observed Stop requests.
@@ -141,7 +152,7 @@ impl WorkPipeline {
         now: f64,
         work: Work<'a>,
         recovering: bool,
-    ) -> &'a str {
+    ) -> Cow<'a, str> {
         self.scheduler.peek(
             next,
             now,

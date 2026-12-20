@@ -1,13 +1,12 @@
-import {pluginPath} from './plugin-path.mjs';
+import {importInternal, pluginPath} from './plugin-path.mjs';
 // Pinned upstream protobuf model metadata vectors.
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=pluginPath();
-const dir=mkdtempSync(join(tmpdir(),'gc-metadata-oracle-'));let metadataModel,protoFields,nested;
-try{const file=join(dir,'context.mjs');writeFileSync(file,readFileSync(join(plugin,'scripts/context-engine.mjs'),'utf8')+'\nexport { metadataModel, protoFields, nested };\n');({metadataModel,protoFields,nested}=await import(pathToFileURL(file).href));}finally{rmSync(dir,{recursive:true,force:true});}
+let metadataModel,protoFields,nested;
+({metadataModel,protoFields,nested}=await importInternal(plugin,['metadataModel','protoFields','nested']));
 /** @param {number} n */
 function vi(n){const out=[];while(n>=128){out.push((n%128)|128);n=Math.floor(n/128);}out.push(n);return out;}
 /** @param {number} field @param {number} n */

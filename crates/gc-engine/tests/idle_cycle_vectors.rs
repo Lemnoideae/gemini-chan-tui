@@ -54,7 +54,6 @@ fn idle_cycle_should_match_node_states_receipts_and_rng_counts() {
                             now: row["now"].as_f64().unwrap(),
                             activity_at: row["activity"].as_f64().unwrap(),
                             ambient_chatter: row["chatter"].as_bool().unwrap_or(true),
-                            low_quota: row["low"].as_bool().unwrap_or(false),
                             routine: &routine,
                             quota_tier: row["tier"].as_str().unwrap_or(""),
                         },

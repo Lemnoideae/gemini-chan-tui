@@ -1,6 +1,6 @@
 # Gemini-chan 렌더링·입력·로컬라이제이션
 
-Last updated: 2026-12-14 12:32 +0900
+Last updated: 2026-12-20 22:15 +0900
 
 프레임 파이프라인, TUI의 두 렌더러, 입력과 텍스트 폭, 한국어 로컬라이제이션을 설명합니다. 오버레이 렌더링은 [Wayland 오버레이 문서](261209-1717-wayland_overlay_integration.md)에 있습니다.
 
@@ -13,7 +13,8 @@ Last updated: 2026-12-14 12:32 +0900
 - `ffmpeg`에 `-c:v libvpx-vp9`를 입력(`-i`) 앞에 둡니다. 그래야 VP9의 알파 채널이 유지됩니다.
 - 표준 영상은 `crop=560:360:40:0` 뒤에 크기를 조정합니다. 기본 출력은 392×252, 24fps, `rgba`입니다.
 - 스킨 영상은 `ffprobe`로 크기를 확인하고 비율을 유지한 채 투명 여백을 채웁니다.
-- 동작마다 `.manifest.json`(버전 2)에 `fps`, 크기, 원본 정보, 프레임 목록을 기록하고 일치하면 다시 추출하지 않습니다([manifest.rs](../crates/gc-frames/src/manifest.rs)).
+- 동작마다 `.manifest.json`(버전 2)에 `fps`, 크기, 원본 정보, 프레임 목록을 기록하고 일치하면 다시 추출하지 않습니다([manifest.rs](../crates/gc-frames/src/manifest.rs)). 원본 정보가 없는 옛 매니페스트는 WebM보다 오래됐으면 다시 추출합니다.
+- `actions.json`에 없는 작업 바리에이션 4종(`thinking_chin`, `coding_laptop`, `running_console`, `reading_scroll`)도 플러그인에 WebM이 있으면 함께 추출합니다. 포즈 선택기에는 나타나지 않습니다.
 
 ### 1.2 해석과 디코딩
 

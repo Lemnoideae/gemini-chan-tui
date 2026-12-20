@@ -333,6 +333,10 @@
       "output": "gemini-4-hydrogen-xhigh"
     },
     {
+      "id": 1533,
+      "output": "gemini-4-neon-medium"
+    },
+    {
       "id": 1537,
       "output": "gemini-4-neon-high"
     },

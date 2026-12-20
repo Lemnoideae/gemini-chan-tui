@@ -1,18 +1,13 @@
-import {pluginPath} from './plugin-path.mjs';
+import {importInternal, pluginPath} from './plugin-path.mjs';
 // Expose private helpers from a temporary copy; pinned upstream stays unchanged.
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=pluginPath();
-const dir=mkdtempSync(join(tmpdir(),'gc-context-oracle-'));
+
 let parseSteps,mergeSteps,estimateText,estimateStep;
-try {
- const src=readFileSync(join(plugin,'scripts/context-engine.mjs'),'utf8');
- const file=join(dir,'context.mjs');writeFileSync(file,src+'\nexport { parseSteps, mergeSteps, estimateText, estimateStep };\n');
- ({parseSteps,mergeSteps,estimateText,estimateStep}=await import(pathToFileURL(file).href));
-} finally {rmSync(dir,{recursive:true,force:true});}
+({parseSteps,mergeSteps,estimateText,estimateStep}=await importInternal(plugin,['parseSteps','mergeSteps','estimateText','estimateStep']));
 const texts=['', '{"type":"USER_INPUT","content":"hi"}\n{"type":"PLANNER_RESPONSE","step_index":1}\n{"type":', 'null\n1\n{"type":4}\n{"type":"SYSTEM"}\n{"type":""}\r\n', '{"type":"USER_INPUT","text":"\\ud800"}'];
 /** @param {number} step_index @param {string} content */
 const row=(step_index,content)=>({type:'USER_INPUT',step_index,content});

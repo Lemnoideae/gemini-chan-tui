@@ -102,12 +102,18 @@ pub fn initial_config(
         .get("quotaSelection")
         .and_then(Value::as_str)
         .filter(|id| crate::upstream::quota::is_quota_selection(id));
+    // Older builds held the low-quota pose by pinning it; that pin must not survive as manual mode.
+    let auto_mode = saved
+        .get("autoMode")
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
+        || saved.get("pinned").and_then(Value::as_str) == Some("low_quota");
     let config = json!({"configVersion":2,"skin":selected_skin,"renderer":selected_renderer,
         "transitionMode":if options.get("transitionMode").and_then(Value::as_str)==Some("immediate"){"immediate"}else{"loop-end"},
         "scale":scale,"language":language,"playerName":selected_name,"petCount":pet_count,
         "showBubble":saved.get("showBubble").and_then(Value::as_bool).unwrap_or(true),
         "quietBubbles":saved.get("quietBubbles").and_then(Value::as_bool).unwrap_or(true),
-        "autoMode":saved.get("autoMode").and_then(Value::as_bool).unwrap_or(true),"pinned":pinned,"quotaSelection":selection});
+        "autoMode":auto_mode,"pinned":pinned,"quotaSelection":selection});
     let persist_initial = (legacy
         && options
             .get("language")

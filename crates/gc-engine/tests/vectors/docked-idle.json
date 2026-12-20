@@ -535,9 +535,8 @@
         "op": "resolve",
         "now": 0,
         "activity": 0,
-        "low": true,
         "tier": "half",
-        "output": "low_quota",
+        "output": "idle",
         "calls": 0,
         "keys": [
           {
@@ -566,69 +565,6 @@
         "op": "resolve",
         "now": 1000,
         "activity": 0,
-        "low": true,
-        "tier": "half",
-        "output": "low_quota",
-        "calls": 0,
-        "keys": [
-          {
-            "id": "edge_peek",
-            "key": null,
-            "video": false
-          },
-          {
-            "id": "coffee",
-            "key": null,
-            "video": false
-          },
-          {
-            "id": "wave",
-            "key": null,
-            "video": false
-          },
-          {
-            "id": "quota_half",
-            "key": null,
-            "video": false
-          }
-        ]
-      },
-      {
-        "op": "resolve",
-        "now": 2000,
-        "activity": 0,
-        "low": true,
-        "tier": "half",
-        "output": "low_quota",
-        "calls": 0,
-        "keys": [
-          {
-            "id": "edge_peek",
-            "key": null,
-            "video": false
-          },
-          {
-            "id": "coffee",
-            "key": null,
-            "video": false
-          },
-          {
-            "id": "wave",
-            "key": null,
-            "video": false
-          },
-          {
-            "id": "quota_half",
-            "key": null,
-            "video": false
-          }
-        ]
-      },
-      {
-        "op": "resolve",
-        "now": 3000,
-        "activity": 0,
-        "low": true,
         "tier": "half",
         "output": "quota_half",
         "calls": 1,
@@ -657,7 +593,7 @@
       },
       {
         "op": "finish",
-        "now": 3001,
+        "now": 1001,
         "id": "quota_half",
         "key": null,
         "output": null,
@@ -689,9 +625,8 @@
         "op": "resolve",
         "now": 3002,
         "activity": 0,
-        "low": true,
         "tier": "normal",
-        "output": "low_quota",
+        "output": "idle",
         "calls": 1,
         "keys": [
           {
@@ -750,7 +685,6 @@
         "op": "resolve",
         "now": 11000,
         "activity": 10000,
-        "low": false,
         "tier": "half",
         "output": "quota_half",
         "calls": 2,

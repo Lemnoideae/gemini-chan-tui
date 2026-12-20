@@ -4088,17 +4088,17 @@
       {
         "next": "reading",
         "now": 7800,
-        "result": "reading"
+        "result": "holo_desk"
       },
       {
         "next": "idle",
         "now": 8000,
-        "result": "reading"
+        "result": "holo_desk"
       },
       {
         "next": "idle",
         "now": 10199,
-        "result": "reading"
+        "result": "holo_desk"
       },
       {
         "next": "idle",
@@ -4160,5 +4160,696 @@
         "result": "coding"
       }
     ]
+  ],
+  "rotations": [
+    {
+      "name": "distinct",
+      "media": [
+        [
+          "thinking",
+          "thinking.webm"
+        ],
+        [
+          "brainstorm",
+          "brainstorm.webm"
+        ],
+        [
+          "thinking_chin",
+          "thinking_chin.webm"
+        ],
+        [
+          "notes",
+          "notes.webm"
+        ],
+        [
+          "head_tilt_wait",
+          "head_tilt_wait.webm"
+        ],
+        [
+          "coding",
+          "coding.webm"
+        ],
+        [
+          "holo_desk",
+          "holo_desk.webm"
+        ],
+        [
+          "coding_laptop",
+          "coding_laptop.webm"
+        ],
+        [
+          "holo_panels",
+          "holo_panels.webm"
+        ],
+        [
+          "wrench",
+          "wrench.webm"
+        ],
+        [
+          "running_console",
+          "running_console.webm"
+        ],
+        [
+          "running",
+          "running.webm"
+        ],
+        [
+          "reading",
+          "reading.webm"
+        ],
+        [
+          "reading_scroll",
+          "reading_scroll.webm"
+        ],
+        [
+          "searching",
+          "searching.webm"
+        ]
+      ],
+      "rows": [
+        {
+          "next": "coding",
+          "now": 0,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 5000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "coding",
+          "now": 10000,
+          "covered": false,
+          "result": "coding_laptop"
+        },
+        {
+          "next": "coding",
+          "now": 15000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "coding",
+          "now": 20000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "wrench",
+          "now": 21000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "wrench",
+          "now": 26000,
+          "covered": false,
+          "result": "wrench"
+        },
+        {
+          "next": "wrench",
+          "now": 31000,
+          "covered": false,
+          "result": "running_console"
+        },
+        {
+          "next": "wrench",
+          "now": 36000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "wrench",
+          "now": 41000,
+          "covered": false,
+          "result": "running"
+        },
+        {
+          "next": "done",
+          "now": 42000,
+          "covered": false,
+          "result": "done"
+        },
+        {
+          "next": "thinking",
+          "now": 43000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "thinking",
+          "now": 48000,
+          "covered": false,
+          "result": "brainstorm"
+        },
+        {
+          "next": "thinking",
+          "now": 53000,
+          "covered": false,
+          "result": "thinking_chin"
+        },
+        {
+          "next": "thinking",
+          "now": 58000,
+          "covered": false,
+          "result": "notes"
+        },
+        {
+          "next": "reading",
+          "now": 60000,
+          "covered": false,
+          "result": "notes"
+        },
+        {
+          "next": "reading",
+          "now": 64000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "reading",
+          "now": 69000,
+          "covered": false,
+          "result": "reading_scroll"
+        },
+        {
+          "next": "searching",
+          "now": 74000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "searching",
+          "now": 79000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "idle",
+          "now": 80000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "idle",
+          "now": 82200,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "idle",
+          "now": 84000,
+          "covered": false,
+          "result": "idle"
+        },
+        {
+          "next": "holo_desk",
+          "now": 85000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "holo_panels",
+          "now": 90000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "coding",
+          "now": 95000,
+          "covered": true,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 96000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "coding",
+          "now": 101000,
+          "covered": false,
+          "result": "coding_laptop"
+        }
+      ]
+    },
+    {
+      "name": "shared",
+      "media": [
+        [
+          "thinking",
+          "thinking.webm"
+        ],
+        [
+          "brainstorm",
+          "thinking.webm"
+        ],
+        [
+          "thinking_chin",
+          "thinking_chin.webm"
+        ],
+        [
+          "notes",
+          "reading.webm"
+        ],
+        [
+          "head_tilt_wait",
+          "head_tilt_wait.webm"
+        ],
+        [
+          "coding",
+          "coding.webm"
+        ],
+        [
+          "holo_desk",
+          "coding.webm"
+        ],
+        [
+          "coding_laptop",
+          "coding_laptop.webm"
+        ],
+        [
+          "holo_panels",
+          "searching.webm"
+        ],
+        [
+          "wrench",
+          "coding.webm"
+        ],
+        [
+          "running_console",
+          "running_console.webm"
+        ],
+        [
+          "running",
+          "running.webm"
+        ],
+        [
+          "reading",
+          "reading.webm"
+        ],
+        [
+          "reading_scroll",
+          "reading_scroll.webm"
+        ],
+        [
+          "searching",
+          "searching.webm"
+        ]
+      ],
+      "rows": [
+        {
+          "next": "coding",
+          "now": 0,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 5000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "coding",
+          "now": 10000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 15000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "coding",
+          "now": 20000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "wrench",
+          "now": 21000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "wrench",
+          "now": 26000,
+          "covered": false,
+          "result": "running_console"
+        },
+        {
+          "next": "wrench",
+          "now": 31000,
+          "covered": false,
+          "result": "wrench"
+        },
+        {
+          "next": "wrench",
+          "now": 36000,
+          "covered": false,
+          "result": "running_console"
+        },
+        {
+          "next": "wrench",
+          "now": 41000,
+          "covered": false,
+          "result": "wrench"
+        },
+        {
+          "next": "done",
+          "now": 42000,
+          "covered": false,
+          "result": "done"
+        },
+        {
+          "next": "thinking",
+          "now": 43000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "thinking",
+          "now": 48000,
+          "covered": false,
+          "result": "thinking_chin"
+        },
+        {
+          "next": "thinking",
+          "now": 53000,
+          "covered": false,
+          "result": "notes"
+        },
+        {
+          "next": "thinking",
+          "now": 58000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "reading",
+          "now": 60000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "reading",
+          "now": 64000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "reading",
+          "now": 69000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "searching",
+          "now": 74000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "searching",
+          "now": 79000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "idle",
+          "now": 80000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "idle",
+          "now": 82200,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "idle",
+          "now": 84000,
+          "covered": false,
+          "result": "idle"
+        },
+        {
+          "next": "holo_desk",
+          "now": 85000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "holo_panels",
+          "now": 90000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "coding",
+          "now": 95000,
+          "covered": true,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 96000,
+          "covered": false,
+          "result": "coding_laptop"
+        },
+        {
+          "next": "coding",
+          "now": 101000,
+          "covered": false,
+          "result": "holo_panels"
+        }
+      ]
+    },
+    {
+      "name": "missing",
+      "media": [
+        [
+          "thinking",
+          "thinking.webm"
+        ],
+        [
+          "brainstorm",
+          "brainstorm.webm"
+        ],
+        [
+          "notes",
+          "notes.webm"
+        ],
+        [
+          "head_tilt_wait",
+          "head_tilt_wait.webm"
+        ],
+        [
+          "coding",
+          "coding.webm"
+        ],
+        [
+          "holo_desk",
+          "holo_desk.webm"
+        ],
+        [
+          "holo_panels",
+          "holo_panels.webm"
+        ],
+        [
+          "wrench",
+          "wrench.webm"
+        ],
+        [
+          "running",
+          "running.webm"
+        ],
+        [
+          "reading",
+          "reading.webm"
+        ],
+        [
+          "searching",
+          "searching.webm"
+        ]
+      ],
+      "rows": [
+        {
+          "next": "coding",
+          "now": 0,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 5000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "coding",
+          "now": 10000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "coding",
+          "now": 15000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 20000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "wrench",
+          "now": 21000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "wrench",
+          "now": 26000,
+          "covered": false,
+          "result": "wrench"
+        },
+        {
+          "next": "wrench",
+          "now": 31000,
+          "covered": false,
+          "result": "holo_desk"
+        },
+        {
+          "next": "wrench",
+          "now": 36000,
+          "covered": false,
+          "result": "running"
+        },
+        {
+          "next": "wrench",
+          "now": 41000,
+          "covered": false,
+          "result": "wrench"
+        },
+        {
+          "next": "done",
+          "now": 42000,
+          "covered": false,
+          "result": "done"
+        },
+        {
+          "next": "thinking",
+          "now": 43000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "thinking",
+          "now": 48000,
+          "covered": false,
+          "result": "brainstorm"
+        },
+        {
+          "next": "thinking",
+          "now": 53000,
+          "covered": false,
+          "result": "notes"
+        },
+        {
+          "next": "thinking",
+          "now": 58000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "reading",
+          "now": 60000,
+          "covered": false,
+          "result": "thinking"
+        },
+        {
+          "next": "reading",
+          "now": 64000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "reading",
+          "now": 69000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "searching",
+          "now": 74000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "searching",
+          "now": 79000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "idle",
+          "now": 80000,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "idle",
+          "now": 82200,
+          "covered": false,
+          "result": "reading"
+        },
+        {
+          "next": "idle",
+          "now": 84000,
+          "covered": false,
+          "result": "idle"
+        },
+        {
+          "next": "holo_desk",
+          "now": 85000,
+          "covered": false,
+          "result": "coding"
+        },
+        {
+          "next": "holo_panels",
+          "now": 90000,
+          "covered": false,
+          "result": "searching"
+        },
+        {
+          "next": "coding",
+          "now": 95000,
+          "covered": true,
+          "result": "coding"
+        },
+        {
+          "next": "coding",
+          "now": 96000,
+          "covered": false,
+          "result": "holo_panels"
+        },
+        {
+          "next": "coding",
+          "now": 101000,
+          "covered": false,
+          "result": "coding"
+        }
+      ]
+    }
   ]
 }

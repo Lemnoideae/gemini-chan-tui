@@ -1,11 +1,11 @@
-import {pluginPath} from './plugin-path.mjs';
+import {expectPluginVersion, pluginPath} from './plugin-path.mjs';
 // Pinned upstream quota vectors.
 import {join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=pluginPath();
-if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
+expectPluginVersion(plugin);
 const m=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quota.mjs')).href);
 const ids=['gemini:weekly','gemini:5h','claude:weekly','claude:5h','bogus'];
 const quotas=[null,{available:false,windows:{}},{available:true,windows:[]},{available:true,windows:{}},...[-1,0,0.05,0.1,0.2499,0.25,0.5,0.5001,0.9,1,2,'0.5'].map(fraction=>({available:true,windows:{geminiWeekly:{fraction,resetTime:'2024-01-01T00:00:00.000Z'},claude5h:{fraction}}}))];

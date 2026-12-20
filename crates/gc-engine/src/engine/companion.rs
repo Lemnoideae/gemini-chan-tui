@@ -34,14 +34,16 @@ use crate::{
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
         interactions::{TOY_COOLDOWN_MS, ToyPlay},
         pet_pokes::{PokeReaction, is_petting, is_working},
-        quota::ENTRIES,
+        pose_scheduler::{MIN_POSE_DWELL_MS, WorkRotation},
+        quota::{ENTRIES, LOW_QUOTA_THRESHOLD},
         quotes::{self, QuotePicker},
         routine,
     },
 };
 use gc_frames::{
-    actions::{ActionDef, load_actions},
-    resolve::{ResolvedFrames, resolve_action_frames},
+    actions::{ActionDef, GEMINI_WORK_VARIANTS, base_action_id, load_actions, variant_action},
+    manifest::read_manifest,
+    resolve::{FrameSource, ResolvedFrames, resolve_action_frames},
     skins::{SkinPack, discover_skin_packs},
 };
 use serde_json::{Value, json};
@@ -377,6 +379,13 @@ fn default_context_source(paths: &EngineFilePaths) -> HostContextSource<NoDataba
 fn runtime_file(paths: &EngineFilePaths, name: &str) -> PathBuf {
     paths.hook.parent().unwrap_or(Path::new("")).join(name)
 }
+fn work_pipeline(paths: EngineFilePaths, now: f64) -> WorkPipeline {
+    let config = FastSchedulerConfig {
+        min_pose_dwell_ms: MIN_POSE_DWELL_MS,
+        ..FastSchedulerConfig::default()
+    };
+    WorkPipeline::new(paths, now, config)
+}
 fn default_greeting(paths: &EngineFilePaths) -> FileGreetingClaim {
     FileGreetingClaim::new(runtime_file(paths, "routine-greetings.json"), "desktop")
 }
@@ -588,7 +597,7 @@ impl<R: Rng> Engine<R> {
             paths,
             skin_packs,
             active_skin: "default".to_owned(),
-            work: WorkPipeline::new(file_paths, input.now, FastSchedulerConfig::default()),
+            work: work_pipeline(file_paths, input.now),
             idle: EngineIdle::new(&ambient, &input.options),
             docking: Docking {
                 docked: input
@@ -660,13 +669,18 @@ impl<R: Rng> Engine<R> {
             context_source: Box::new(context_source),
             rewards: RewardState::default(),
         };
-        if engine.config.persist_initial {
-            engine.persist_config();
-        }
-        if engine.config.config["language"] == "ko" {
-            engine.refresh_bubble("idle", input.now, false, false);
-        }
+        engine.start(input.now);
         Ok(engine)
+    }
+    /// Apply what needs the assembled engine before the first tick.
+    fn start(&mut self, now: f64) {
+        self.refresh_rotation();
+        if self.config.persist_initial {
+            self.persist_config();
+        }
+        if self.config.config["language"] == "ko" {
+            self.refresh_bubble("idle", now, false, false);
+        }
     }
     /// Construct using a fully resolved, explicit JS-compatible paths object.
     /// Runtime-path overrides must be applied before calling this method.
@@ -794,7 +808,7 @@ impl<R: Rng> Engine<R> {
                 "empty"
             } else if fraction < 0.1 {
                 "critical"
-            } else if fraction < 0.25 {
+            } else if fraction < LOW_QUOTA_THRESHOLD {
                 "low"
             } else if fraction <= 0.5 {
                 "half"
@@ -860,14 +874,66 @@ impl<R: Rng> Engine<R> {
     }
 
     fn skin_frames(&self, pose: &str) -> ResolvedFrames {
-        resolve_action_frames(
-            self.actions.iter().find(|action| action.id == pose),
-            &self.plugin,
-            Some(&self.cache),
-            self.skin_packs
-                .iter()
-                .find(|pack| pack.id == self.active_skin),
-        )
+        let skin = self
+            .skin_packs
+            .iter()
+            .find(|pack| pack.id == self.active_skin);
+        // A skin that restyles the parent also covers the variation, which it has no art for.
+        let base = base_action_id(pose);
+        let resolve = |action: Option<&ActionDef>| {
+            resolve_action_frames(action, &self.plugin, Some(&self.cache), skin)
+        };
+        // A variation has only its extracted video; anything else is the parent's job.
+        if let Some(variant) = variant_action(&self.actions, pose)
+            .filter(|_| skin.is_none_or(|pack| pack.action(base).is_none()))
+        {
+            let frames = resolve(Some(&variant));
+            if frames.source == FrameSource::WebmCache {
+                return frames;
+            }
+        }
+        resolve(self.actions.iter().find(|action| action.id == base))
+    }
+
+    /// Rebuild the variation pools from the clips the plugin and the active skin can show.
+    fn refresh_rotation(&mut self) {
+        let videos = self.plugin.join("assets/videos");
+        let video = |id: &str| {
+            let path = videos.join(format!("{id}.webm"));
+            path.exists().then(|| path.to_string_lossy().into_owned())
+        };
+        let skin = self
+            .skin_packs
+            .iter()
+            .find(|pack| pack.id == self.active_skin);
+        let base = self.actions.iter().filter_map(|action| {
+            let media = video(&action.id).or_else(|| {
+                action
+                    .frames
+                    .as_ref()
+                    .filter(|frames| !frames.is_empty())
+                    .map(|frames| frames.join("|"))
+            })?;
+            Some((action.id.clone(), media))
+        });
+        // An uncached variation would replace the parent's extracted clip with static frames.
+        let has_cache = |id: &str| read_manifest(&self.cache.join(id)).is_some();
+        let variants = GEMINI_WORK_VARIANTS.iter().filter_map(|(id, parent)| {
+            (skin.is_none_or(|pack| pack.action(parent).is_none())
+                && (has_cache(id) || !has_cache(parent))
+                && self.actions.iter().any(|action| action.id == *parent))
+            .then(|| video(id))
+            .flatten()
+            .map(|media| ((*id).to_owned(), media))
+        });
+        let rotation = WorkRotation::new(base.chain(variants));
+        self.work.set_rotation(rotation);
+    }
+
+    /// Whether `pose` is a catalog action or one of its work variations.
+    fn is_playable(&self, pose: &str) -> bool {
+        self.actions.iter().any(|action| action.id == pose)
+            || variant_action(&self.actions, pose).is_some()
     }
 
     fn apply_active_skin(&mut self, now: f64) {
@@ -882,6 +948,7 @@ impl<R: Rng> Engine<R> {
             return;
         }
         self.active_skin = next;
+        self.refresh_rotation();
         self.refresh_frames();
     }
 
@@ -903,6 +970,7 @@ impl<R: Rng> Engine<R> {
             return false;
         }
         self.cache = dir;
+        self.refresh_rotation();
         self.refresh_frames();
         true
     }
@@ -1361,7 +1429,7 @@ impl<R: Rng> Engine<R> {
         self.request_quota_refreshes(observation.quota_refreshes);
         self.grab_kind = if self.pose == "sleeping" {
             "grabbedSleeping"
-        } else if observation.working || is_working(&self.pose) {
+        } else if observation.working || is_working(base_action_id(&self.pose)) {
             "grabbedWork"
         } else {
             "grabbedIdle"
@@ -1808,7 +1876,9 @@ impl<R: Rng> Engine<R> {
                 if choices.is_empty() {
                     return json!({});
                 }
-                let current = self.config.config["pinned"].as_str().unwrap_or(&self.pose);
+                let current = self.config.config["pinned"]
+                    .as_str()
+                    .unwrap_or_else(|| base_action_id(&self.pose));
                 let index = choices.iter().position(|id| id == current).unwrap_or(0);
                 let next = if name == "pin_next" {
                     (index + 1) % choices.len()
@@ -1930,10 +2000,10 @@ impl<R: Rng> Engine<R> {
     }
 
     fn handle_poke(&mut self, name: &str, now: f64) -> Value {
-        let state = if name == "poke" && !is_working(&self.pose) {
+        let state = if name == "poke" && !is_working(base_action_id(&self.pose)) {
             "coding"
         } else {
-            &self.pose
+            base_action_id(&self.pose)
         }
         .to_owned();
         let player = self.config.config["playerName"]
@@ -2121,6 +2191,7 @@ impl<R: Rng> Engine<R> {
         }
     }
     fn quote(&mut self, id: &str, ambient: bool, now: f64, work_done: bool) -> String {
+        let id = base_action_id(id);
         self.reload_quotes();
         let language = self.config.config["language"]
             .as_str()
@@ -2223,7 +2294,7 @@ impl<R: Rng> Engine<R> {
         let style = self
             .actions
             .iter()
-            .find(|a| a.id == id)
+            .find(|a| a.id == base_action_id(id))
             .and_then(|a| a.extra.get("bubbleStyle"))
             .and_then(Value::as_str)
             .unwrap_or("speech");
@@ -2414,10 +2485,8 @@ impl<R: Rng> Engine<R> {
         context: Option<Value>,
         model_name: String,
     ) -> Snapshot {
-        let found = self
-            .actions
-            .iter()
-            .position(|action| action.id == self.pose);
+        let base = base_action_id(&self.pose);
+        let found = self.actions.iter().position(|action| action.id == base);
         let action = found.map(|index| &self.actions[index]);
         let label = action
             .and_then(|a| a.extra.get("label"))
@@ -2426,7 +2495,7 @@ impl<R: Rng> Engine<R> {
         let pose_label = if self.current_source == "sleep-startle" && language == "ko" {
             "화들짝 기상!"
         } else {
-            l10n::action_label(language, &self.pose, label, now, &self.clock)
+            l10n::action_label(language, base, label, now, &self.clock)
         };
         let presentation = self.presentation();
         let hook = self.work.files().hook.as_ref();
@@ -2522,7 +2591,7 @@ impl<R: Rng> Engine<R> {
             self.finish_toy(now);
             (next, source, token) = self.immediate_target(now, observation);
         }
-        let next = if self.actions.iter().any(|action| action.id == next) {
+        let next = if self.is_playable(&next) {
             next
         } else {
             "idle".into()
@@ -2546,6 +2615,9 @@ impl<R: Rng> Engine<R> {
                 self.show_token_reward_bubble(now);
             }
         }
+        if !matches!(source, "hook-work" | "telemetry" | "idle") {
+            self.work.cover();
+        }
         self.current_token = if source == "manual-oneshot" {
             token
         } else {
@@ -2563,7 +2635,9 @@ impl<R: Rng> Engine<R> {
                         .rewards
                         .previous_pool_percents
                         .insert(id.to_owned(), percent)
-                        .is_some_and(|previous| previous < 25.0 && percent >= 90.0)
+                        .is_some_and(|previous| {
+                            previous < LOW_QUOTA_THRESHOLD * 100.0 && percent >= 90.0
+                        })
                 {
                     triggered = true;
                 }
@@ -2760,7 +2834,7 @@ impl<R: Rng> Engine<R> {
             .hook_work
             .as_ref()
             .and_then(Value::as_str)
-            .unwrap_or(&self.pose);
+            .unwrap_or_else(|| base_action_id(&self.pose));
         if let Some(reaction) = self.pet_pokes.resolve(reaction_state, now) {
             return (reaction.id.into(), "poke", None);
         }
@@ -2862,7 +2936,6 @@ impl<R: Rng> Engine<R> {
                             now,
                             activity_at: self.work.files().last_activity,
                             ambient_chatter: self.toy.kind().is_none(),
-                            low_quota: self.quota_info["lowQuota"] == true,
                             routine: &routine,
                             quota_tier: self.quota_info["tier"].as_str().unwrap_or("normal"),
                         },
@@ -2878,11 +2951,11 @@ impl<R: Rng> Engine<R> {
             Work::Phase(&next)
         };
         let pose = if commit {
-            self.work.schedule(&next, now, work, recovering)
+            self.work.schedule(&next, now, work, recovering).to_owned()
         } else {
-            self.work.peek(&next, now, work, recovering)
+            self.work.peek(&next, now, work, recovering).into_owned()
         };
-        (pose.to_owned(), source)
+        (pose, source)
     }
     fn steps(&self, now: f64) -> usize {
         let elapsed = now - self.advanced_at;
@@ -3289,6 +3362,8 @@ impl<R: Rng> Engine<R> {
         {
             force = true;
         }
+        // The sleeping and held-up clips are rest states: leaving them never waits for the loop.
+        force |= matches!(self.pose.as_str(), "sleeping" | "dangling");
         let can_commit = !self.has_ticked || completed || force;
         let playing_special = !completed && self.is_loop_special();
         if !playing_special {
@@ -3314,7 +3389,7 @@ impl<R: Rng> Engine<R> {
                     .is_some_and(|token| self.current_token.as_ref() != Some(token)));
         let commit = manual_changed || (can_commit && (!playing_special || force));
         self.set_loop_pending(&target, manual.is_none() && !commit);
-        let next = if self.actions.iter().any(|action| action.id == target) {
+        let next = if self.is_playable(&target) {
             target
         } else {
             "idle".into()
@@ -3338,6 +3413,9 @@ impl<R: Rng> Engine<R> {
             }
         }
         if commit {
+            if self.is_loop_special() {
+                self.work.cover();
+            }
             self.mark_loop_started(source, now);
         }
         if !(commit && changed) {
@@ -3645,6 +3723,10 @@ impl<R: Rng> Engine<R> {
 #[cfg(test)]
 #[path = "wake_tests.rs"]
 mod wake_tests;
+
+#[cfg(test)]
+#[path = "variant_tests.rs"]
+mod variant_tests;
 
 #[cfg(all(test, feature = "oracle"))]
 mod skin_priority_tests {

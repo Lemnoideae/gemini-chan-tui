@@ -60,7 +60,6 @@ fn docked_idle_should_match_node_states_receipts_and_rng() {
                         now,
                         activity_at: row["activity"].as_f64().unwrap_or(0.0),
                         ambient_chatter: row["chatter"].as_bool().unwrap_or(true),
-                        low_quota: row["low"].as_bool().unwrap_or(false),
                         routine: &routine,
                         quota_tier: row["tier"].as_str().unwrap_or("")
                     },

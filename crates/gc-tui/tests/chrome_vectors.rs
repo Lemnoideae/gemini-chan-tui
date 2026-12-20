@@ -290,3 +290,17 @@ fn mouse_routing_should_match_node() -> anyhow::Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn work_variations_share_their_parent_border_color() {
+    use gc_tui::render::chrome::state_border_color_code;
+    for (variant, parent, color) in [
+        ("thinking_chin", "thinking", 141),
+        ("coding_laptop", "coding", 81),
+        ("running_console", "wrench", 81),
+        ("reading_scroll", "reading", 111),
+    ] {
+        assert_eq!(state_border_color_code(variant, None), color, "{variant}");
+        assert_eq!(state_border_color_code(parent, None), color, "{parent}");
+    }
+}

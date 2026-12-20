@@ -65,6 +65,43 @@ impl ActionDef {
     }
 }
 
+/// Gemini work variations as `(variant id, parent action id)`.
+///
+/// Their videos ship with the plugin but are not listed in `actions.json`, so they never
+/// appear in the pose picker or the pinned-pose list.
+pub const GEMINI_WORK_VARIANTS: [(&str, &str); 4] = [
+    ("thinking_chin", "thinking"),
+    ("coding_laptop", "coding"),
+    ("running_console", "wrench"),
+    ("reading_scroll", "reading"),
+];
+
+/// The parent action of a work variation, or `id` itself for any other action.
+#[must_use]
+pub fn base_action_id(id: &str) -> &str {
+    GEMINI_WORK_VARIANTS
+        .iter()
+        .find(|(variant, _)| *variant == id)
+        .map_or(id, |(_, base)| base)
+}
+
+/// The definition of a work variation: its parent's static frames under the variant's own id.
+///
+/// The variation plays at its native rate, so the parent's `playbackRate` is not inherited.
+#[must_use]
+pub fn variant_action(actions: &[ActionDef], id: &str) -> Option<ActionDef> {
+    let base = base_action_id(id);
+    if base == id {
+        return None;
+    }
+    let parent = actions.iter().find(|action| action.id == base)?;
+    Some(ActionDef {
+        id: id.to_owned(),
+        playback_rate: None,
+        ..parent.clone()
+    })
+}
+
 /// A catalog is missing, invalid JSON, or not an array.
 #[derive(Debug)]
 pub struct LoadActionsError {
@@ -110,6 +147,21 @@ mod tests {
         assert_eq!(actions[0].extra["label"], "hello");
         assert_eq!(actions[0].extra["icon"], "x");
         assert_eq!(actions[0].static_frame_ms(), 450.0);
+    }
+    #[test]
+    fn work_variants_inherit_parent_frames_but_not_playback_rate() {
+        let actions = [ActionDef::from_value(
+            &json!({"id":"wrench","frames":["coding_01.png"],"frameMs":300,"playbackRate":2}),
+        )];
+        let variant = variant_action(&actions, "running_console").unwrap();
+        assert_eq!(variant.id, "running_console");
+        assert_eq!(variant.frames, actions[0].frames);
+        assert_eq!(variant.static_frame_ms(), 300.0);
+        assert_eq!(variant.rate(), 1.0);
+        assert_eq!(base_action_id("running_console"), "wrench");
+        assert_eq!(base_action_id("wrench"), "wrench");
+        assert_eq!(variant_action(&actions, "wrench"), None);
+        assert_eq!(variant_action(&actions, "coding_laptop"), None, "no parent");
     }
     #[test]
     fn truthy_numbers_and_wrong_types() {

@@ -54,7 +54,7 @@
           "countdown": null
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "agy",
       "updatedAt": 1699999999900,
@@ -117,7 +117,7 @@
           "countdown": null
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "agy",
       "updatedAt": 1699999000000,

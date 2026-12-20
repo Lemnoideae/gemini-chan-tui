@@ -1,12 +1,11 @@
-import {pluginPath} from './plugin-path.mjs';
+import {importInternal, pluginPath} from './plugin-path.mjs';
 // Probe upstream transcript file selection and merge against shared fixtures.
-import {mkdtempSync,readFileSync,rmSync,utimesSync,writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {readFileSync,utimesSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const plugin=pluginPath();
-const tmp=mkdtempSync(join(tmpdir(),'gc-context-files-'));let transcriptFiles,parseSteps,mergeSteps,selectedModel;
-try{const file=join(tmp,'context.mjs');writeFileSync(file,readFileSync(join(plugin,'scripts/context-engine.mjs'),'utf8')+'\nexport { transcriptFiles, parseSteps, mergeSteps, selectedModel };\n');({transcriptFiles,parseSteps,mergeSteps,selectedModel}=await import(pathToFileURL(file).href));}finally{rmSync(tmp,{recursive:true,force:true});}
+let transcriptFiles,parseSteps,mergeSteps,selectedModel;
+({transcriptFiles,parseSteps,mergeSteps,selectedModel}=await importInternal(plugin,['transcriptFiles','parseSteps','mergeSteps','selectedModel']));
 const {brain,id,appData,fullTime,compactTime}=JSON.parse(process.argv[2]);
 const logs=join(brain,id,'.system_generated','logs');
 if(fullTime!==null)utimesSync(join(logs,'transcript_full.jsonl'),fullTime,fullTime);

@@ -3,13 +3,13 @@ use super::*;
 use crate::random::Mulberry32;
 use std::sync::atomic::{AtomicUsize, Ordering};
 static SEQ: AtomicUsize = AtomicUsize::new(0);
-const NOW: f64 = 1_780_315_200_000.0;
+pub(super) const NOW: f64 = 1_780_315_200_000.0;
 const DUE: f64 = NOW + 1_000.0;
-type Error = Box<dyn std::error::Error>;
+pub(super) type Error = Box<dyn std::error::Error>;
 fn setup() -> Result<(PathBuf, Engine<Mulberry32>), Error> {
     setup_with(r#"[{"id":"idle","frames":["idle.png"]}]"#)
 }
-fn setup_with(actions: &str) -> Result<(PathBuf, Engine<Mulberry32>), Error> {
+pub(super) fn setup_with(actions: &str) -> Result<(PathBuf, Engine<Mulberry32>), Error> {
     let root = std::env::temp_dir().join(format!(
         "gc-wake-unit-{}-{}",
         std::process::id(),
@@ -220,7 +220,6 @@ fn single_frame_ambient_clip_wakes_at_the_loop_boundary() -> Result<(), Error> {
                 now: NOW,
                 activity_at: NOW - 20_000.0,
                 ambient_chatter: true,
-                low_quota: false,
                 routine: &routine,
                 quota_tier: "full",
             },
@@ -254,6 +253,89 @@ fn clip_deadline() -> Result<(), Error> {
         &mut |_, _| {},
     );
     check(&e);
+    std::fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+/// A loop-end engine whose clips last twenty seconds, so only an immediate switch changes pose.
+pub(super) fn loop_end_setup() -> Result<(PathBuf, Engine<Mulberry32>), Error> {
+    let actions: Vec<_> = [
+        "idle",
+        "sleeping",
+        "coding",
+        "dangling",
+        "pout_turn",
+        "error",
+        "wave",
+        "spin",
+        "magic",
+        "running",
+        "proud",
+    ]
+    .iter()
+    .map(|id| json!({"id":id,"frames":vec![format!("{id}.png"); 20],"frameMs":1000}))
+    .collect();
+    let (root, mut e) = setup_with(&Value::Array(actions.clone()).to_string())?;
+    let states = root.join("plugin/assets/states");
+    std::fs::create_dir_all(&states)?;
+    for action in &actions {
+        std::fs::write(
+            states.join(action["frames"][0].as_str().ok_or("frame")?),
+            [],
+        )?;
+    }
+    e.manual.hold = None;
+    e.config.config["transitionMode"] = json!("loop-end");
+    Ok((root, e))
+}
+pub(super) fn step(e: &mut Engine<Mulberry32>, now: f64) -> Result<Tick, Error> {
+    e.tick(now, &mut |_, _| false)
+        .map_err(|_| Error::from("tick"))
+}
+#[test]
+fn loop_end_drag_release_lands_at_once() -> Result<(), Error> {
+    let (root, mut e) = loop_end_setup()?;
+    step(&mut e, NOW)?;
+    e.begin_grab(NOW + 100.0).map_err(|_| "grab")?;
+    assert_eq!(step(&mut e, NOW + 100.0)?.pose, "dangling");
+    e.end_grab(NOW + 200.0);
+    let tick = step(&mut e, NOW + 200.0)?;
+    assert_eq!(tick.pose, "pout_turn");
+    assert_eq!(tick.pending_pose, None);
+    std::fs::remove_dir_all(root)?;
+    Ok(())
+}
+#[test]
+fn loop_end_wake_from_sleep_does_not_wait_for_the_loop() -> Result<(), Error> {
+    let (root, mut e) = loop_end_setup()?;
+    e.work.touch(NOW - 400_000.0);
+    assert_eq!(step(&mut e, NOW)?.pose, "sleeping");
+    // User activity without any command of its own.
+    e.work.touch(NOW + 100.0);
+    let tick = step(&mut e, NOW + 100.0)?;
+    assert_eq!(tick.pose, "idle");
+    assert_eq!(tick.pending_pose, None);
+    std::fs::remove_dir_all(root)?;
+    Ok(())
+}
+#[test]
+fn loop_end_toy_after_work_drops_the_pending_pose() -> Result<(), Error> {
+    let (root, mut e) = loop_end_setup()?;
+    let hook = |event: &str, state: &str, at: f64| {
+        json!({"latestConversationId":"conv","sessions":{"conv":{"conversationId":"conv","event":event,"state":state,"turnId":"turn","updatedAt":at}}}).to_string()
+    };
+    std::fs::write(root.join("state.json"), hook("PreToolUse", "coding", NOW))?;
+    assert_eq!(step(&mut e, NOW)?.pose, "coding");
+    std::fs::write(root.join("state.json"), hook("Stop", "idle", NOW + 6_000.0))?;
+    let waiting = step(&mut e, NOW + 6_000.0)?;
+    assert_eq!(waiting.pose, "coding");
+    assert_eq!(waiting.pending_pose.as_deref(), Some("idle"));
+    let reply = e
+        .play_toy(NOW + 6_100.0, &mut |_, _| false)
+        .map_err(|_| "toy")?;
+    let tick = step(&mut e, NOW + 6_100.0)?;
+    assert_eq!(Some(tick.pose.as_str()), reply["toyAction"].as_str());
+    assert_eq!(tick.pending_pose, None);
     std::fs::remove_dir_all(root)?;
     Ok(())
 }

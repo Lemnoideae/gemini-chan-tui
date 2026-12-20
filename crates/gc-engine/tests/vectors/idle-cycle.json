@@ -24,6 +24,11 @@
       "oneShot": true
     },
     {
+      "id": "low_quota",
+      "idleAmbient": true,
+      "oneShot": true
+    },
+    {
       "id": "ignored"
     }
   ],
@@ -52,6 +57,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -83,6 +93,11 @@
           "id": "quota_half",
           "key": null,
           "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
         }
       ]
     },
@@ -110,6 +125,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -141,6 +161,11 @@
           "id": "quota_half",
           "key": null,
           "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
         }
       ]
     },
@@ -168,6 +193,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -200,6 +230,11 @@
           "id": "quota_half",
           "key": null,
           "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
         }
       ]
     },
@@ -227,6 +262,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -258,6 +298,11 @@
           "id": "quota_half",
           "key": null,
           "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
         }
       ]
     },
@@ -265,38 +310,8 @@
       "op": "resolve",
       "now": 60000,
       "activity": 0,
-      "low": true,
-      "output": "low_quota",
-      "calls": 6,
-      "keys": [
-        {
-          "id": "coffee",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "wave",
-          "key": 2,
-          "video": true
-        },
-        {
-          "id": "spin",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "quota_half",
-          "key": null,
-          "video": false
-        }
-      ]
-    },
-    {
-      "op": "resolve",
-      "now": 71000,
-      "activity": 0,
-      "low": true,
-      "output": "low_quota",
+      "tier": "low",
+      "output": "spin",
       "calls": 7,
       "keys": [
         {
@@ -306,16 +321,56 @@
         },
         {
           "id": "wave",
-          "key": 2,
-          "video": true
-        },
-        {
-          "id": "spin",
           "key": null,
           "video": false
         },
         {
+          "id": "spin",
+          "key": 3,
+          "video": false
+        },
+        {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 71000,
+      "activity": 0,
+      "tier": "critical",
+      "output": "idle",
+      "calls": 7,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": 3,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -325,9 +380,9 @@
       "op": "resolve",
       "now": 82000,
       "activity": 0,
-      "low": true,
+      "tier": "empty",
       "output": "low_quota",
-      "calls": 8,
+      "calls": 9,
       "keys": [
         {
           "id": "coffee",
@@ -336,7 +391,77 @@
         },
         {
           "id": "wave",
-          "key": 2,
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": 4,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 93000,
+      "activity": 0,
+      "tier": "half",
+      "output": "idle",
+      "calls": 9,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": 4,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 110000,
+      "activity": 0,
+      "tier": "low",
+      "output": "wave",
+      "calls": 11,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": 5,
           "video": true
         },
         {
@@ -348,138 +473,20 @@
           "id": "quota_half",
           "key": null,
           "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
         }
       ]
     },
     {
       "op": "resolve",
-      "now": 93000,
+      "now": 130000,
       "activity": 0,
-      "low": true,
-      "tier": "half",
-      "output": "coffee",
-      "calls": 11,
-      "keys": [
-        {
-          "id": "coffee",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "wave",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "spin",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "quota_half",
-          "key": null,
-          "video": false
-        }
-      ]
-    },
-    {
-      "op": "resolve",
-      "now": 300000,
-      "activity": 0,
-      "low": true,
-      "output": "sleeping",
-      "calls": 11,
-      "keys": [
-        {
-          "id": "coffee",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "wave",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "spin",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "quota_half",
-          "key": null,
-          "video": false
-        }
-      ]
-    },
-    {
-      "op": "resolve",
-      "now": 310000,
-      "activity": 310000,
-      "chatter": false,
-      "output": "idle",
-      "calls": 11,
-      "keys": [
-        {
-          "id": "coffee",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "wave",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "spin",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "quota_half",
-          "key": null,
-          "video": false
-        }
-      ]
-    },
-    {
-      "op": "set",
-      "actions": [
-        {
-          "id": "edge_peek",
-          "idleAmbient": true
-        }
-      ],
-      "output": null,
-      "calls": 11,
-      "keys": [
-        {
-          "id": "coffee",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "wave",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "spin",
-          "key": null,
-          "video": false
-        },
-        {
-          "id": "quota_half",
-          "key": null,
-          "video": false
-        }
-      ]
-    },
-    {
-      "op": "resolve",
-      "now": 320000,
-      "activity": 310000,
-      "output": "idle",
+      "tier": "low",
+      "output": "spin",
       "calls": 13,
       "keys": [
         {
@@ -494,11 +501,16 @@
         },
         {
           "id": "spin",
-          "key": null,
+          "key": 6,
           "video": false
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -506,10 +518,11 @@
     },
     {
       "op": "resolve",
-      "now": 340000,
-      "activity": 310000,
-      "output": "idle",
-      "calls": 14,
+      "now": 150000,
+      "activity": 0,
+      "tier": "low",
+      "output": "low_quota",
+      "calls": 15,
       "keys": [
         {
           "id": "coffee",
@@ -528,6 +541,187 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": 7,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 300000,
+      "activity": 0,
+      "tier": "low",
+      "output": "sleeping",
+      "calls": 15,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": 7,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 310000,
+      "activity": 310000,
+      "chatter": false,
+      "output": "idle",
+      "calls": 15,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": 7,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "set",
+      "actions": [
+        {
+          "id": "edge_peek",
+          "idleAmbient": true
+        }
+      ],
+      "output": null,
+      "calls": 15,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 320000,
+      "activity": 310000,
+      "output": "idle",
+      "calls": 17,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
+          "key": null,
+          "video": false
+        }
+      ]
+    },
+    {
+      "op": "resolve",
+      "now": 340000,
+      "activity": 310000,
+      "output": "idle",
+      "calls": 18,
+      "keys": [
+        {
+          "id": "coffee",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "wave",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "spin",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -543,7 +737,7 @@
         }
       ],
       "output": null,
-      "calls": 14,
+      "calls": 18,
       "keys": [
         {
           "id": "coffee",
@@ -562,6 +756,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -572,7 +771,7 @@
       "now": 360000,
       "activity": 310000,
       "output": "spin",
-      "calls": 16,
+      "calls": 20,
       "keys": [
         {
           "id": "coffee",
@@ -586,11 +785,16 @@
         },
         {
           "id": "spin",
-          "key": 4,
+          "key": 8,
           "video": false
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -601,7 +805,7 @@
       "now": 360001,
       "id": "spin",
       "output": null,
-      "calls": 17,
+      "calls": 21,
       "keys": [
         {
           "id": "coffee",
@@ -615,11 +819,16 @@
         },
         {
           "id": "spin",
-          "key": 4,
+          "key": 8,
           "video": false
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -630,7 +839,7 @@
       "now": 380000,
       "activity": 310000,
       "output": "spin",
-      "calls": 19,
+      "calls": 23,
       "keys": [
         {
           "id": "coffee",
@@ -644,11 +853,16 @@
         },
         {
           "id": "spin",
-          "key": 5,
+          "key": 9,
           "video": false
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -660,7 +874,7 @@
       "id": "spin",
       "key": 1,
       "output": null,
-      "calls": 19,
+      "calls": 23,
       "keys": [
         {
           "id": "coffee",
@@ -674,11 +888,16 @@
         },
         {
           "id": "spin",
-          "key": 5,
+          "key": 9,
           "video": false
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -688,7 +907,7 @@
       "op": "set",
       "actions": [],
       "output": null,
-      "calls": 19,
+      "calls": 23,
       "keys": [
         {
           "id": "coffee",
@@ -707,6 +926,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }
@@ -717,7 +941,7 @@
       "now": 390000,
       "activity": 310000,
       "output": "idle",
-      "calls": 19,
+      "calls": 23,
       "keys": [
         {
           "id": "coffee",
@@ -736,6 +960,11 @@
         },
         {
           "id": "quota_half",
+          "key": null,
+          "video": false
+        },
+        {
+          "id": "low_quota",
           "key": null,
           "video": false
         }

@@ -402,8 +402,8 @@
     {
       "input": "2024-01-01T00:00:00Z",
       "lang": "ko",
-      "result": null,
-      "error": true
+      "result": "Resets in 47d 1h",
+      "error": false
     },
     {
       "input": "2023-01-01T00:00:00Z",
@@ -462,8 +462,8 @@
         "2024-01-01T00:00:00Z"
       ],
       "lang": "ko",
-      "result": null,
-      "error": true
+      "result": "Resets in 47d 1h",
+      "error": false
     },
     {
       "input": {},
@@ -530,8 +530,8 @@
     {
       "input": "2024-01-01T00:00:00Z",
       "lang": "ko",
-      "result": null,
-      "error": true
+      "result": "Resets in 47d 1h",
+      "error": false
     },
     {
       "input": "2026-12-15T11:43:07Z",
@@ -554,8 +554,8 @@
     {
       "input": "2026-12-15T11:43:07Z",
       "lang": "ko",
-      "result": null,
-      "error": true
+      "result": "Resets in 1126d 13h",
+      "error": false
     },
     {
       "input": "garbage",
@@ -682,8 +682,8 @@
         "2024-01-01"
       ],
       "lang": "ko",
-      "result": null,
-      "error": true
+      "result": "Resets in 47d 1h",
+      "error": false
     },
     {
       "input": {

@@ -508,7 +508,7 @@
           "countdown": "Reset due"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -557,7 +557,7 @@
           "countdown": "Reset due"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -606,7 +606,7 @@
           "countdown": "Reset due"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -655,7 +655,7 @@
           "countdown": "초기화 대기 중"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -704,7 +704,7 @@
           "countdown": "초기화 대기 중"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -753,7 +753,7 @@
           "countdown": "초기화 대기 중"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -2698,7 +2698,7 @@
           "countdown": "Resets in 2h 0m"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -2737,7 +2737,7 @@
           "countdown": "2시간 0분 후 초기화"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -2776,7 +2776,7 @@
           "countdown": "Resets in 116d 9h"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,
@@ -2815,7 +2815,7 @@
           "countdown": "116일 9시간 후 초기화"
         }
       ],
-      "lowQuota": true,
+      "lowQuota": false,
       "resetTriggered": false,
       "source": "telemetry",
       "updatedAt": 1234,

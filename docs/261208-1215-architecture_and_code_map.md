@@ -1,6 +1,6 @@
 # Gemini-chan 아키텍처와 코드 맵
 
-Last updated: 2026-12-14 12:32 +0900
+Last updated: 2026-12-20 22:22 +0900
 
 `gemini-chan`의 crate 구성, 데이터 흐름, 원본 플러그인과의 경계, 상태 엔진 우선순위를 설명합니다.
 
@@ -114,7 +114,7 @@ flowchart LR
 | 6 | `quota-reset` | 할당량 회복 (텔레메트리 작업이 없을 때) |
 | 7 | `telemetry` / `idle` | 텔레메트리 작업, 없으면 시간대 루틴과 idle 순환 |
 
-짧은 이벤트는 15초 동안 래치해 루프를 기다리는 사이에 사라지지 않게 합니다. 작업 포즈는 같은 작업이 이어지면 기본 5초마다 작업 풀 안에서 순환합니다. 정확한 분기는 [companion.rs](../crates/gc-engine/src/engine/companion.rs)를 보세요.
+짧은 이벤트는 15초 동안 래치해 루프를 기다리는 사이에 사라지지 않게 합니다. 작업 포즈는 최소 5초 머물며 같은 작업이 이어지면 5초마다 작업 풀 안에서 직전과 다른 영상으로 순환합니다. `sleeping`과 `dangling`에서 벗어날 때는 루프 끝을 기다리지 않습니다. 정확한 분기는 [companion.rs](../crates/gc-engine/src/engine/companion.rs)를 보세요.
 
 ## 6. 지켜야 할 불변식
 

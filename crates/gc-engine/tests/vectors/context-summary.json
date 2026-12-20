@@ -85,7 +85,7 @@
       "text": "10k",
       "details": [
         "10k / 256k (3.9%)",
-        "gemini-3.5-flash"
+        "Gemini 3.5 Flash"
       ],
       "tooltip": "Context: 10k / 256k (3.9%)",
       "model": "gemini-3.5-flash",
@@ -167,7 +167,7 @@
       "text": "26k",
       "details": [
         "26k / 256k (10.2%)",
-        "claude-sonnet-4-5",
+        "Claude Sonnet 4.5",
         "Input 25k · 20% cached"
       ],
       "tooltip": "Context: 26k / 256k (10.2%)",
@@ -270,7 +270,7 @@
       "tone": "cool",
       "text": "—",
       "details": [
-        "gemini-pro-orchestrator",
+        "Orchestrator (Carbon)",
         "Input 25k · 20% cached"
       ],
       "tooltip": "Context: unavailable",
@@ -371,7 +371,7 @@
       "text": "26.2k",
       "details": [
         "26.2k / 100k (26.2%)",
-        "gemini-pro-orchestrator-argon"
+        "Orchestrator (Argon)"
       ],
       "tooltip": "Context: 26.2k / 100k (26.2%)",
       "model": "gemini-pro-orchestrator-argon",
@@ -484,12 +484,12 @@
       "text": "10k",
       "details": [
         "10k / 256k (3.9%)",
-        "gpt-oss-120b-medium",
+        "Gpt Oss 120b",
         "Input 9k · 11% cached"
       ],
       "tooltip": "Context: 10k / 256k (3.9%)",
       "model": "gpt-oss-120b-medium",
-      "modelLabel": "Gpt Oss 120b Medium",
+      "modelLabel": "Gpt Oss 120b",
       "freeTokens": 246000,
       "cacheHitRate": 11.11111111111111,
       "cacheReadTokens": 1000,
@@ -678,7 +678,7 @@
       "text": "10k",
       "details": [
         "10k / 256k (3.9%)",
-        "gemini-3.5-flash"
+        "Gemini 3.5 Flash"
       ],
       "tooltip": "Context: 10k / 256k (3.9%)",
       "model": "gemini-3.5-flash",
@@ -768,7 +768,7 @@
       "text": "1.1k",
       "details": [
         "1.1k / 100k (1.1%)",
-        "claude-sonnet-4-5",
+        "Claude Sonnet 4.5",
         "Input 100 · 0% cached"
       ],
       "tooltip": "Context: 1.1k / 100k (1.1%)",
@@ -873,7 +873,7 @@
       "tone": "cool",
       "text": "—",
       "details": [
-        "gemini-pro-orchestrator",
+        "Orchestrator (Carbon)",
         "Input 25k · 20% cached"
       ],
       "tooltip": "Context: unavailable",
@@ -997,7 +997,7 @@
       "text": "4k",
       "details": [
         "4k / 512k (0.8%)",
-        "gemini-pro-orchestrator-argon",
+        "Orchestrator (Argon)",
         "Input 3k · 0% cached"
       ],
       "tooltip": "Context: 4k / 512k (0.8%)",
@@ -1106,11 +1106,11 @@
       "text": "10.9k",
       "details": [
         "10.9k / 256k (4.3%)",
-        "gpt-oss-120b-medium"
+        "Gpt Oss 120b"
       ],
       "tooltip": "Context: 10.9k / 256k (4.3%)",
       "model": "gpt-oss-120b-medium",
-      "modelLabel": "Gpt Oss 120b Medium",
+      "modelLabel": "Gpt Oss 120b",
       "freeTokens": 245114,
       "cacheHitRate": 0,
       "cacheReadTokens": 0,
@@ -1353,7 +1353,7 @@
       "text": "27.7k",
       "details": [
         "27.7k / 256k (10.8%)",
-        "gemini-3.5-flash",
+        "Gemini 3.5 Flash",
         "Input 24.5k · 30% cached"
       ],
       "tooltip": "Context: 27.7k / 256k (10.8%)",
@@ -1426,7 +1426,7 @@
       "text": "10.3k",
       "details": [
         "10.3k / 256k (4.0%)",
-        "claude-sonnet-4-5"
+        "Claude Sonnet 4.5"
       ],
       "tooltip": "Context: 10.3k / 256k (4.0%)",
       "model": "claude-sonnet-4-5",
@@ -1523,7 +1523,7 @@
       "tone": "cool",
       "text": "—",
       "details": [
-        "gemini-pro-orchestrator"
+        "Orchestrator (Carbon)"
       ],
       "tooltip": "Context: unavailable",
       "model": "gemini-pro-orchestrator",
@@ -1628,7 +1628,7 @@
       "text": "7.3k",
       "details": [
         "7.3k / 100k (7.3%)",
-        "gemini-pro-orchestrator-argon"
+        "Orchestrator (Argon)"
       ],
       "tooltip": "Context: 7.3k / 100k (7.3%)",
       "model": "gemini-pro-orchestrator-argon",
@@ -1721,12 +1721,12 @@
       "text": "26.1k",
       "details": [
         "26.1k / 256k (10.2%)",
-        "gpt-oss-120b-medium",
+        "Gpt Oss 120b",
         "Input 25.6k · 16% cached"
       ],
       "tooltip": "Context: 26.1k / 256k (10.2%)",
       "model": "gpt-oss-120b-medium",
-      "modelLabel": "Gpt Oss 120b Medium",
+      "modelLabel": "Gpt Oss 120b",
       "freeTokens": 229898,
       "cacheHitRate": 15.611699012066072,
       "cacheReadTokens": 3998,
@@ -1918,7 +1918,7 @@
       "text": "17.6k",
       "details": [
         "17.6k / 256k (6.9%)",
-        "gemini-3.5-flash",
+        "Gemini 3.5 Flash",
         "Input 17.2k · 35% cached"
       ],
       "tooltip": "Context: 17.6k / 256k (6.9%)",
@@ -2023,7 +2023,7 @@
       "text": "31.8k",
       "details": [
         "31.8k / 100k (31.8%)",
-        "claude-sonnet-4-5"
+        "Claude Sonnet 4.5"
       ],
       "tooltip": "Context: 31.8k / 100k (31.8%)",
       "model": "claude-sonnet-4-5",
@@ -2103,7 +2103,7 @@
       "tone": "cool",
       "text": "—",
       "details": [
-        "gemini-pro-orchestrator",
+        "Orchestrator (Carbon)",
         "Input 7.4k · 85% cached"
       ],
       "tooltip": "Context: unavailable",
@@ -2178,7 +2178,7 @@
       "text": "10.1k",
       "details": [
         "10.1k / 512k (2.0%)",
-        "gemini-pro-orchestrator-argon"
+        "Orchestrator (Argon)"
       ],
       "tooltip": "Context: 10.1k / 512k (2.0%)",
       "model": "gemini-pro-orchestrator-argon",
@@ -2316,12 +2316,12 @@
       "text": "33.8k",
       "details": [
         "33.8k / 256k (13.2%)",
-        "gpt-oss-120b-medium",
+        "Gpt Oss 120b",
         "Input 30.8k · 12% cached"
       ],
       "tooltip": "Context: 33.8k / 256k (13.2%)",
       "model": "gpt-oss-120b-medium",
-      "modelLabel": "Gpt Oss 120b Medium",
+      "modelLabel": "Gpt Oss 120b",
       "freeTokens": 222196,
       "cacheHitRate": 11.73066293851806,
       "cacheReadTokens": 3608,
@@ -2587,7 +2587,7 @@
       "text": "1.1k",
       "details": [
         "1.1k / 256k (0.4%)",
-        "gemini-3.5-flash"
+        "Gemini 3.5 Flash"
       ],
       "tooltip": "Context: 1.1k / 256k (0.4%)",
       "model": "gemini-3.5-flash",
@@ -2663,7 +2663,7 @@
       "text": "21.8k",
       "details": [
         "21.8k / 256k (8.5%)",
-        "claude-sonnet-4-5",
+        "Claude Sonnet 4.5",
         "Input 20.5k · 31% cached"
       ],
       "tooltip": "Context: 21.8k / 256k (8.5%)",
@@ -2802,7 +2802,7 @@
       "tone": "cool",
       "text": "—",
       "details": [
-        "gemini-pro-orchestrator"
+        "Orchestrator (Carbon)"
       ],
       "tooltip": "Context: unavailable",
       "model": "gemini-pro-orchestrator",
@@ -2912,7 +2912,7 @@
       "text": "10.7k",
       "details": [
         "10.7k / 100k (10.7%)",
-        "gemini-pro-orchestrator-argon"
+        "Orchestrator (Argon)"
       ],
       "tooltip": "Context: 10.7k / 100k (10.7%)",
       "model": "gemini-pro-orchestrator-argon",
@@ -3040,12 +3040,12 @@
       "text": "14k",
       "details": [
         "14k / 256k (5.5%)",
-        "gpt-oss-120b-medium",
+        "Gpt Oss 120b",
         "Input 12.5k · 57% cached"
       ],
       "tooltip": "Context: 14k / 256k (5.5%)",
       "model": "gpt-oss-120b-medium",
-      "modelLabel": "Gpt Oss 120b Medium",
+      "modelLabel": "Gpt Oss 120b",
       "freeTokens": 242046,
       "cacheHitRate": 56.54156997679443,
       "cacheReadTokens": 7066,

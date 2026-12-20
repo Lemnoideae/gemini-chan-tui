@@ -1,4 +1,4 @@
-import {pluginPath} from './plugin-path.mjs';
+import {expectPluginVersion, pluginPath} from './plugin-path.mjs';
 // Differential vectors for quote merging and shared-RNG bag draws.
 import {join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -6,7 +6,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {mulberry32} from '../prng.mjs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=pluginPath();
-if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
+expectPluginVersion(plugin);
 const m=await import(pathToFileURL(join(plugin,'sidecars/gemini_chan/quotes.mjs')).href);
 const ids=['idle','coding','wave','other'];
 const builtin={states:{idle:[' hello ','same','same','',4,'\ufeffBOM\ufeff','\u0085not-js-space\u0085','\ufeff'],coding:['code','same'],wave:null},upcomingActions:{wave:['pending']},ambient:['same','ambient',' z '],greetings:{morning:['morning','same']},pout:{mild:['no']}};
