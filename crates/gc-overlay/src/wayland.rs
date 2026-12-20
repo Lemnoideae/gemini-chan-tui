@@ -15,7 +15,7 @@ use smithay_client_toolkit::compositor::{
     CompositorHandler, CompositorState, FrameCallbackData, Region,
 };
 use smithay_client_toolkit::dispatch2::Dispatch2;
-use smithay_client_toolkit::output::{OutputHandler, OutputState};
+use smithay_client_toolkit::output::{OutputHandler, OutputInfo, OutputState};
 use smithay_client_toolkit::registry::{ProvidesRegistryState, RegistryState};
 use smithay_client_toolkit::seat::SeatState;
 use smithay_client_toolkit::seat::pointer::cursor_shape::CursorShapeManager;
@@ -48,6 +48,7 @@ mod popup;
 pub use popup::{PointerKind, UiEvent};
 
 use crate::input::Cursor;
+use crate::monitor::{self, MonitorInfo};
 use crate::shadow::{self, ShadowMap};
 use crate::sprite::{CacheKey, CachedImage, PixelOrder, RenderCache};
 use crate::surfaces::{self, RegionTracker, SurfaceTracking};
@@ -99,6 +100,22 @@ struct State {
 }
 
 impl State {
+    /// The bound output advertising this connector name.
+    fn find_output(&self, name: &str) -> Option<wl_output::WlOutput> {
+        self.outputs.outputs().find(|output| {
+            self.outputs
+                .info(output)
+                .is_some_and(|info| info.name.as_deref() == Some(name))
+        })
+    }
+
+    /// Logical size of the named output, when it is connected and reports one.
+    fn output_logical_size(&self, name: &str) -> Option<(i32, i32)> {
+        self.find_output(name)
+            .and_then(|output| self.outputs.info(&output))
+            .and_then(|info| info.logical_size)
+    }
+
     fn set_cursor(&mut self, cursor: Cursor) {
         let Some(device) = &self.cursor_device else {
             return;
@@ -125,6 +142,9 @@ pub struct LayerWindow {
     geometry: surfaces::Window,
     region: RegionTracker,
     generation: Option<u64>,
+    /// Name of the output the layer surface was created on; `None` lets the compositor
+    /// choose.
+    bound_output: Option<String>,
 }
 
 struct ChildSurface {
@@ -146,7 +166,57 @@ impl LayerWindow {
     pub const fn geometry(&self) -> &surfaces::Window {
         &self.geometry
     }
+
+    /// Connector name of the output this window was explicitly bound to, if any.
+    #[must_use]
+    pub fn bound_output(&self) -> Option<&str> {
+        self.bound_output.as_deref()
+    }
 }
+
+/// An uncommitted layer surface with its viewport and scale object.
+struct NewLayer {
+    surface: LayerSurface,
+    viewport: wp_viewport::WpViewport,
+    fractional: Option<wp_fractional_scale_v1::WpFractionalScaleV1>,
+    bound_output: Option<String>,
+}
+
+/// Maps an output to a [`MonitorInfo`]; outputs without a connector name are skipped.
+fn output_info_to_monitor(info: &OutputInfo) -> Option<MonitorInfo> {
+    Some(MonitorInfo {
+        name: info.name.clone()?,
+        description: info.description.clone(),
+        make: Some(info.make.clone()).filter(|make| !make.is_empty()),
+        model: Some(info.model.clone()).filter(|model| !model.is_empty()),
+        logical_position: info.logical_position,
+        logical_size: info.logical_size,
+        scale_factor: info.scale_factor,
+    })
+}
+
+/// Output enumeration state for [`WaylandClient::list_outputs`]: registry and outputs only.
+struct ListState {
+    registry: RegistryState,
+    outputs: OutputState,
+}
+
+impl OutputHandler for ListState {
+    fn output_state(&mut self) -> &mut OutputState {
+        &mut self.outputs
+    }
+    fn new_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn update_output(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+    fn output_destroyed(&mut self, _: &Connection, _: &QueueHandle<Self>, _: wl_output::WlOutput) {}
+}
+impl ProvidesRegistryState for ListState {
+    fn registry(&mut self) -> &mut RegistryState {
+        &mut self.registry
+    }
+    registry_handlers![OutputState];
+}
+delegate_registry!(ListState);
+delegate_dispatch2!(ListState);
 
 /// Sprite subsurface with a synchronized shadow child.
 pub struct SpriteSurfaces {
@@ -299,31 +369,27 @@ impl WaylandClient {
         &mut self,
         geometry: &surfaces::Window,
     ) -> Result<LayerWindow, Box<dyn Error>> {
-        let (layer, viewport, fractional) = self.new_layer(geometry);
+        let new = self.new_layer(geometry);
         if geometry.visible {
-            layer.commit();
+            new.surface.commit();
             self.commits.window(geometry.namespace);
         }
         Ok(LayerWindow {
-            surface: layer,
-            viewport,
-            fractional_object: fractional,
+            surface: new.surface,
+            viewport: new.viewport,
+            fractional_object: new.fractional,
             pool: SlotPool::new(4096, &self.state.shm)?,
             geometry: geometry.clone(),
             region: RegionTracker::default(),
             generation: None,
+            bound_output: new.bound_output,
         })
     }
 
     /// Build an uncommitted layer surface with its viewport and scale object.
-    fn new_layer(
-        &mut self,
-        geometry: &surfaces::Window,
-    ) -> (
-        LayerSurface,
-        wp_viewport::WpViewport,
-        Option<wp_fractional_scale_v1::WpFractionalScaleV1>,
-    ) {
+    ///
+    /// It is bound to the preferred output only when that output is connected.
+    fn new_layer(&mut self, geometry: &surfaces::Window) -> NewLayer {
         let qh = self.queue.handle();
         let surface = self.state.compositor.create_surface(&qh);
         let viewport = self.state.viewporter.get_viewport(&surface, &qh, NoEvents);
@@ -334,14 +400,15 @@ impl WaylandClient {
             .fractional
             .as_ref()
             .map(|manager| manager.get_fractional_scale(&surface, &qh, Fractional(id)));
-        let output = self.state.preferred_output.as_deref().and_then(|name| {
-            self.state.outputs.outputs().find(|output| {
-                self.state
-                    .outputs
-                    .info(output)
-                    .is_some_and(|info| info.name.as_deref() == Some(name))
-            })
+        let bound = self.state.preferred_output.as_deref().and_then(|name| {
+            self.state
+                .find_output(name)
+                .map(|output| (name.to_owned(), output))
         });
+        let (bound_output, output) = match bound {
+            Some((name, output)) => (Some(name), Some(output)),
+            None => (None, None),
+        };
         let layer = self.state.layer_shell.create_layer_surface(
             &qh,
             surface,
@@ -352,7 +419,12 @@ impl WaylandClient {
         configure_layer(&layer, geometry);
         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
         layer.set_exclusive_zone(0);
-        (layer, viewport, fractional)
+        NewLayer {
+            surface: layer,
+            viewport,
+            fractional,
+            bound_output,
+        }
     }
 
     /// Unmap a window by replacing its layer surface with a fresh, uncommitted one.
@@ -360,18 +432,47 @@ impl WaylandClient {
     /// Compositors (COSMIC among them) need not configure a layer surface again after
     /// a null-buffer unmap, so showing it again starts from a new surface.
     fn replace_layer(&mut self, window: &mut LayerWindow, geometry: &surfaces::Window) {
+        self.swap_layer(window, geometry);
+    }
+
+    /// Replace the layer surface of `window` with a new uncommitted one and forget the
+    /// old surface's tracking, configure and menu state. Returns the old surface id.
+    fn swap_layer(&mut self, window: &mut LayerWindow, geometry: &surfaces::Window) -> ObjectId {
         let id = window.surface.wl_surface().id();
         self.state.close_menu_of(&id);
         self.state.tracking.remove_surface(&id);
         self.state.configured.remove(&id);
-        let (layer, viewport, fractional) = self.new_layer(geometry);
-        if let Some(old) = std::mem::replace(&mut window.fractional_object, fractional) {
+        let new = self.new_layer(geometry);
+        if let Some(old) = std::mem::replace(&mut window.fractional_object, new.fractional) {
             old.destroy();
         }
-        std::mem::replace(&mut window.viewport, viewport).destroy();
-        window.surface = layer;
+        std::mem::replace(&mut window.viewport, new.viewport).destroy();
+        window.surface = new.surface;
+        window.bound_output = new.bound_output;
         window.generation = None;
         window.region.invalidate();
+        id
+    }
+
+    /// Move a window to the output now preferred by recreating its layer surface.
+    ///
+    /// The caller must drop the window's [`SpriteSurfaces`] first and create them again
+    /// afterwards. The new surface is committed at once when visible: without that
+    /// commit the compositor never sends a configure and the window stays blank.
+    pub fn rebind_window(&mut self, window: &mut LayerWindow, geometry: &surfaces::Window) {
+        let old = self.swap_layer(window, geometry);
+        self.state.closed.remove(&old);
+        window.geometry = geometry.clone();
+        if geometry.visible {
+            window.surface.commit();
+            self.commits.window(geometry.namespace);
+        }
+    }
+
+    /// Forget the output a window remembers after that output disappeared, without
+    /// recreating its surface.
+    pub fn clear_bound_output(&mut self, window: &mut LayerWindow) {
+        window.bound_output = None;
     }
 
     /// Destroy a layer window and forget its per-surface state.
@@ -733,29 +834,102 @@ impl WaylandClient {
             .tracking
             .scale120(&window.surface.wl_surface().id())
     }
-    /// Logical size of the output a window entered, or of the first known output.
+    /// Logical size of the output a window is on. In order: the first output it entered
+    /// that reports a size, the output it is bound to, the preferred output, and the
+    /// first known output.
     #[must_use]
     pub fn window_output_size(&self, window: &LayerWindow) -> Option<(i32, i32)> {
-        self.state.tracking.output_size(
-            &window.surface.wl_surface().id(),
-            self.state.outputs.outputs(),
-            |output| {
+        self.state
+            .tracking
+            .entered(&window.id())
+            .iter()
+            .find_map(|output| {
                 self.state
                     .outputs
                     .info(output)
                     .and_then(|info| info.logical_size)
-            },
-        )
+            })
+            .or_else(|| {
+                let bound = window.bound_output.as_deref()?;
+                self.state.output_logical_size(bound)
+            })
+            .or_else(|| self.first_output_size())
     }
-    /// Logical size of the first known output, for layout before a window exists.
+    /// Logical size of the preferred output when connected, else of the first known
+    /// output, for layout before a window exists.
     #[must_use]
     pub fn first_output_size(&self) -> Option<(i32, i32)> {
-        self.state.outputs.outputs().find_map(|output| {
-            self.state
-                .outputs
-                .info(&output)
-                .and_then(|info| info.logical_size)
-        })
+        self.state
+            .preferred_output
+            .as_deref()
+            .and_then(|name| self.state.output_logical_size(name))
+            .or_else(|| {
+                self.state.outputs.outputs().find_map(|output| {
+                    self.state
+                        .outputs
+                        .info(&output)
+                        .and_then(|info| info.logical_size)
+                })
+            })
+    }
+    /// Logical size of the named output, or [`Self::first_output_size`] when `name` is
+    /// `None` or not connected.
+    #[must_use]
+    pub fn output_size(&self, name: Option<&str>) -> Option<(i32, i32)> {
+        name.and_then(|name| self.state.output_logical_size(name))
+            .or_else(|| self.first_output_size())
+    }
+    /// The bound output with this connector name.
+    #[must_use]
+    pub fn find_output(&self, name: &str) -> Option<wl_output::WlOutput> {
+        self.state.find_output(name)
+    }
+    /// Connected outputs that report a connector name, in [`monitor::sort_monitors`] order.
+    #[must_use]
+    pub fn connected_monitors(&self) -> Vec<MonitorInfo> {
+        let mut monitors: Vec<_> = self
+            .state
+            .outputs
+            .outputs()
+            .filter_map(|output| self.state.outputs.info(&output))
+            .filter_map(|info| output_info_to_monitor(&info))
+            .collect();
+        monitor::sort_monitors(&mut monitors);
+        monitors
+    }
+    /// Name of the first output the window entered that reports one.
+    #[must_use]
+    pub fn window_entered_output(&self, window: &LayerWindow) -> Option<String> {
+        self.state
+            .tracking
+            .entered(&window.id())
+            .iter()
+            .find_map(|output| self.state.outputs.info(output)?.name)
+    }
+    /// List the connected outputs without creating any surface, buffer or lock.
+    ///
+    /// # Errors
+    /// Returns an error when the Wayland socket is unavailable or the connection fails.
+    pub fn list_outputs() -> Result<Vec<MonitorInfo>, Box<dyn Error>> {
+        let connection = Connection::connect_to_env()
+            .map_err(|e| io::Error::other(format!("cannot connect to the Wayland display: {e}")))?;
+        let (globals, mut queue) = registry_queue_init::<ListState>(&connection)?;
+        let qh = queue.handle();
+        let mut state = ListState {
+            registry: RegistryState::new(&globals),
+            outputs: OutputState::new(&globals, &qh),
+        };
+        // The first round trip binds the outputs; the second delivers their details.
+        queue.roundtrip(&mut state)?;
+        queue.roundtrip(&mut state)?;
+        let mut monitors: Vec<_> = state
+            .outputs
+            .outputs()
+            .filter_map(|output| state.outputs.info(&output))
+            .filter_map(|info| output_info_to_monitor(&info))
+            .collect();
+        monitor::sort_monitors(&mut monitors);
+        Ok(monitors)
     }
     /// Commit requests sent since the client connected.
     #[must_use]

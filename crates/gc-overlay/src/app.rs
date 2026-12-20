@@ -38,6 +38,7 @@ use crate::{
     hud::{HudDrawKey, HudRenderer},
     input::{Button, ButtonPress, Cursor, DragContext, Effect, Input, Target, hover_cursor},
     menu::{build_menu_spec, build_tray_menu_spec},
+    monitor::{self, RebindDecision},
     pid,
     quality::{
         ExtractEvent, ExtractEventKind, Quality, QualityDirs, QualityState, Readiness, Status,
@@ -47,7 +48,7 @@ use crate::{
     shadow,
     signals::{self, Visibility as RemoteVisibility},
     sprite::{CacheKey, CachedImage, DiskSpriteCache, RenderCache, Sprite},
-    surfaces::{LayoutOptions, SpritePlacement, SurfaceLayout, layout},
+    surfaces::{self, LayoutOptions, SpritePlacement, SurfaceLayout, layout},
     text::TextRenderer,
     tray::{TrayEvent, TrayHandle},
     wayland::{LayerWindow, PointerKind, SpriteFrame, SpriteSurfaces, UiEvent, WaylandClient},
@@ -148,6 +149,7 @@ pub fn tray_changed(old: &Value, new: &Value) -> bool {
         "actions",
         "hqExtract",
         "character",
+        "monitors",
     ]
     .iter()
     .any(|key| old[key] != new[key])
@@ -343,7 +345,9 @@ struct Scene {
     hud_generation: u64,
     renderer: RingRenderer,
     character: LayerWindow,
-    sprite_surfaces: SpriteSurfaces,
+    /// Child surfaces of `character`. They must be dropped before that window's surface
+    /// is replaced or destroyed, so this is `None` in between.
+    sprite_surfaces: Option<SpriteSurfaces>,
     rings: [Ring; 2],
     cache: RenderCache,
     sprites: Option<DiskSpriteCache>,
@@ -402,7 +406,7 @@ impl Scene {
         )
         .ok_or("invalid surface layout")?;
         let character = client.create_window(&initial.character)?;
-        let sprite_surfaces = client.create_sprite_surfaces(&character)?;
+        let sprite_surfaces = Some(client.create_sprite_surfaces(&character)?);
         let mut ring = |kind, geometry| -> Result<Ring, Box<dyn Error>> {
             Ok(Ring {
                 kind,
@@ -466,6 +470,17 @@ impl Scene {
         snapshot: &Value,
         target: Target,
     ) -> Result<(SurfaceLayout, f32), Box<dyn Error>> {
+        let output = self.client.window_output_size(self.window(target));
+        self.layout_on(snapshot, target, output)
+    }
+
+    /// [`Self::layout_for`] on an output of the given logical size.
+    fn layout_on(
+        &self,
+        snapshot: &Value,
+        target: Target,
+        output: Option<(i32, i32)>,
+    ) -> Result<(SurfaceLayout, f32), Box<dyn Error>> {
         let window = self.window(target);
         let scale = device_scale(&self.client, window)?;
         let frame_size = match &self.frame {
@@ -473,7 +488,7 @@ impl Scene {
             None => None,
         };
         let options = LayoutOptions {
-            output: self.client.window_output_size(window),
+            output,
             scale: f64::from(scale),
             frame_size,
             rings_revealed: self.revealed,
@@ -485,6 +500,43 @@ impl Scene {
             layout(snapshot, options).ok_or("invalid surface layout")?,
             scale,
         ))
+    }
+
+    /// Drop the sprite children and what was presented on them. Call this before the
+    /// character window's surface is replaced or destroyed.
+    fn drop_sprite_surfaces(&mut self) {
+        self.sprite_surfaces = None;
+        self.sprite = None;
+    }
+
+    /// Create the sprite children of the character window when they are missing.
+    fn ensure_sprite_surfaces(&mut self) -> Result<(), Box<dyn Error>> {
+        if self.sprite_surfaces.is_none() {
+            self.sprite_surfaces = Some(self.client.create_sprite_surfaces(&self.character)?);
+        }
+        Ok(())
+    }
+
+    /// Recreate the layer surface of a window on the output now preferred.
+    fn rebind(&mut self, target: Target, geometry: &surfaces::Window) {
+        match target {
+            Target::Character => self.client.rebind_window(&mut self.character, geometry),
+            Target::Context => self
+                .client
+                .rebind_window(&mut self.rings[0].window, geometry),
+            Target::Quota => self
+                .client
+                .rebind_window(&mut self.rings[1].window, geometry),
+        }
+    }
+
+    /// Forget the vanished output a window remembers, keeping its surface.
+    fn clear_bound(&mut self, target: Target) {
+        match target {
+            Target::Character => self.client.clear_bound_output(&mut self.character),
+            Target::Context => self.client.clear_bound_output(&mut self.rings[0].window),
+            Target::Quota => self.client.clear_bound_output(&mut self.rings[1].window),
+        }
     }
 
     /// Recreate windows whose surface the compositor closed, e.g. on output removal.
@@ -503,6 +555,10 @@ impl Scene {
                 Target::Quota => &surfaces.quota,
             };
             let fresh = self.client.create_window(geometry)?;
+            if target == Target::Character {
+                // The children go before the surface they hang from.
+                self.drop_sprite_surfaces();
+            }
             let slot = match target {
                 Target::Character => &mut self.character,
                 Target::Context => &mut self.rings[0].window,
@@ -510,6 +566,9 @@ impl Scene {
             };
             let old = std::mem::replace(slot, fresh);
             self.client.destroy_window(old);
+            if target == Target::Character {
+                self.ensure_sprite_surfaces()?;
+            }
         }
         Ok(())
     }
@@ -548,14 +607,56 @@ impl Scene {
         Ok(())
     }
 
+    /// Show the frame on screen on the sprite children, or clear them.
+    fn sync_sprite(
+        &mut self,
+        snapshot: &Value,
+        placement: Option<SpritePlacement>,
+        visible: bool,
+    ) -> Result<(), Box<dyn Error>> {
+        self.sprite = None;
+        match (&self.frame, placement) {
+            (Some((path, dimensions)), Some(placement)) if visible => {
+                let preset = shadow::preset(
+                    snapshot["overlayConfig"]["shadow"]
+                        .as_str()
+                        .unwrap_or("medium"),
+                );
+                let frame = SpriteFrame {
+                    path,
+                    generation: self.frame_generation,
+                };
+                if let Some(children) = &mut self.sprite_surfaces {
+                    self.client.present_sprite(
+                        &self.character,
+                        children,
+                        &frame,
+                        placement,
+                        preset,
+                        &mut self.cache,
+                    )?;
+                    self.sprite = Some((placement, preset, *dimensions));
+                }
+            }
+            _ => {
+                if let Some(children) = &mut self.sprite_surfaces {
+                    self.client.clear_sprite(&self.character, children);
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// Present all windows; returns the edge-docking state of the character.
     fn render(&mut self, snapshot: &Value) -> Result<bool, Box<dyn Error>> {
         self.revealed = sync_revealed(self.revealed, snapshot);
         self.load_frame(snapshot)?;
         self.revive(snapshot)?;
+        self.ensure_sprite_surfaces()?;
         let (mut surfaces, mut scale) = self.layout_for(snapshot, Target::Character)?;
         let mut layout_input = self.layout_input(Target::Character);
         let geometry = &surfaces.character;
+        let geometry_visible = geometry.visible;
         let (width, height) = geometry.size;
         let key = HudDrawKey::new(snapshot, width, height, scale);
         if self.hud_key.as_ref() != Some(&key) {
@@ -584,32 +685,7 @@ impl Scene {
                 }
             }
         }
-        self.sprite = None;
-        match (&self.frame, surfaces.sprite) {
-            (Some((path, dimensions)), Some(placement)) if geometry.visible => {
-                let preset = shadow::preset(
-                    snapshot["overlayConfig"]["shadow"]
-                        .as_str()
-                        .unwrap_or("medium"),
-                );
-                let frame = SpriteFrame {
-                    path,
-                    generation: self.frame_generation,
-                };
-                self.client.present_sprite(
-                    &self.character,
-                    &mut self.sprite_surfaces,
-                    &frame,
-                    placement,
-                    preset,
-                    &mut self.cache,
-                )?;
-                self.sprite = Some((placement, preset, *dimensions));
-            }
-            _ => self
-                .client
-                .clear_sprite(&self.character, &mut self.sprite_surfaces),
-        }
+        self.sync_sprite(snapshot, surfaces.sprite, geometry_visible)?;
         for (index, target) in [Target::Context, Target::Quota].into_iter().enumerate() {
             // Windows on the same output at the same scale share one layout.
             let input = self.layout_input(target);
@@ -665,6 +741,10 @@ impl Scene {
         let Some((placement, preset, size)) = self.sprite else {
             return Ok(false);
         };
+        if self.sprite_surfaces.is_none() {
+            // Only a full render recreates the children.
+            return Ok(false);
+        }
         self.load_frame(snapshot)?;
         let Some((path, dimensions)) = &self.frame else {
             return Ok(false);
@@ -676,9 +756,12 @@ impl Scene {
             path,
             generation: self.frame_generation,
         };
+        let Some(children) = self.sprite_surfaces.as_mut() else {
+            return Ok(false);
+        };
         self.client.present_sprite(
             &self.character,
-            &mut self.sprite_surfaces,
+            children,
             &frame,
             placement,
             preset,
@@ -1065,6 +1148,66 @@ impl App {
         Ok(())
     }
 
+    /// Follow the connected outputs and the `monitor` setting: publish the output list,
+    /// and move windows whose output is no longer the wanted one.
+    ///
+    /// When every window already matches this does nothing, so a drag in progress is
+    /// never disturbed. Saved margins and widget positions are left alone; layout clamps
+    /// them to the new output.
+    fn sync_monitor(&mut self) -> Result<(), Box<dyn Error>> {
+        let monitors = self.scene.client.connected_monitors();
+        if self.controller.set_monitors(monitors.clone()) {
+            let result = self.controller.tick_in_place(now_ms());
+            self.ticked(result);
+        }
+        let preferred = self
+            .controller
+            .snapshot()
+            .and_then(|snapshot| snapshot["overlayConfig"]["monitor"].as_str())
+            .map(str::to_owned);
+        self.scene.client.set_preferred_output(preferred.as_deref());
+        let desired = monitor::resolve_target(preferred.as_deref(), &monitors);
+        let mut rebinds = Vec::new();
+        for target in [Target::Character, Target::Context, Target::Quota] {
+            let window = self.scene.window(target);
+            let closed = self.scene.client.is_closed(window);
+            match monitor::decide_rebind(&desired, window.bound_output(), closed) {
+                RebindDecision::Keep => {}
+                RebindDecision::ClearBoundFallback => self.scene.clear_bound(target),
+                RebindDecision::Rebind(output) => rebinds.push((target, output)),
+            }
+        }
+        if rebinds.is_empty() {
+            return Ok(());
+        }
+        // A press or menu belongs to a surface that is about to go away.
+        let effects = self.scene.input.cancel();
+        self.apply(effects)?;
+        self.scene.drag_margins = [None; 3];
+        self.scene.client.close_menu();
+        self.scene.client.set_cursor(Cursor::Default);
+        let snapshot = self.snapshot()?;
+        for (target, output) in rebinds {
+            let size = self.scene.client.output_size(output.as_deref());
+            let (surfaces, _) = self.scene.layout_on(&snapshot, target, size)?;
+            let geometry = match target {
+                Target::Character => &surfaces.character,
+                Target::Context => &surfaces.context,
+                Target::Quota => &surfaces.quota,
+            };
+            if target == Target::Character {
+                // The children go before the surface they hang from.
+                self.scene.drop_sprite_surfaces();
+            }
+            self.scene.rebind(target, geometry);
+            if target == Target::Character {
+                self.scene.ensure_sprite_surfaces()?;
+            }
+        }
+        self.due.render = true;
+        Ok(())
+    }
+
     fn render_frame(&mut self) {
         self.due.frame = false;
         let done = self
@@ -1146,7 +1289,13 @@ impl App {
             let result = self.controller.tick_in_place(now);
             self.ticked(result);
         }
-        self.due.render |= self.scene.client.take_layout_change();
+        let layout_changed = self.scene.client.take_layout_change();
+        self.due.render |= layout_changed;
+        if (layout_changed || self.due.render)
+            && let Err(error) = self.sync_monitor()
+        {
+            eprintln!("monitor: {error}");
+        }
         if self.due.render {
             self.render();
         } else if self.due.frame {
@@ -1401,6 +1550,9 @@ fn start(
         // Standard frames show while the high-quality ones are extracted.
         let steps = app.quality.state.desire(wanted, readiness);
         app.apply_quality(steps);
+    }
+    if let Err(error) = app.sync_monitor() {
+        eprintln!("monitor: {error}");
     }
     Ok((app, watcher))
 }

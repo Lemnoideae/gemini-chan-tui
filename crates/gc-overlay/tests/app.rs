@@ -142,6 +142,27 @@ fn animation_frames_do_not_rebuild_the_tray() {
 }
 
 #[test]
+fn monitor_list_changes_rebuild_the_tray() {
+    let with = |monitors: serde_json::Value| serde_json::json!({"framePath":"a","poseLabel":"Idle","monitors":monitors});
+    let one = with(serde_json::json!([{"name":"DP-1","logicalSize":[2560,1440]}]));
+    assert!(!tray_changed(&one, &one.clone()));
+    let mut frame_only = one.clone();
+    frame_only["framePath"] = "b".into();
+    assert!(!tray_changed(&one, &frame_only));
+    let two = with(serde_json::json!([
+        {"name":"DP-1","logicalSize":[2560,1440]},
+        {"name":"eDP-1","logicalSize":null},
+    ]));
+    assert!(tray_changed(&one, &two));
+    assert!(tray_changed(&two, &with(serde_json::json!([]))));
+    // A snapshot from before monitors existed differs from an empty list.
+    assert!(tray_changed(
+        &serde_json::json!({"poseLabel":"Idle"}),
+        &with(serde_json::json!([]))
+    ));
+}
+
+#[test]
 fn hiding_or_leaving_click_mode_forgets_revealed_rings() {
     let snapshot = |visible, ctx: &str| {
         serde_json::json!({"characterVisible":visible,
