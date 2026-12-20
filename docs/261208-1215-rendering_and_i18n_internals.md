@@ -1,6 +1,6 @@
 # Gemini-chan 렌더링·입력·로컬라이제이션
 
-Last updated: 2026-12-20 22:15 +0900
+Last updated: 2026-12-20 23:21 +0900
 
 프레임 파이프라인, TUI의 두 렌더러, 입력과 텍스트 폭, 한국어 로컬라이제이션을 설명합니다. 오버레이 렌더링은 [Wayland 오버레이 문서](261209-1717-wayland_overlay_integration.md)에 있습니다.
 
@@ -15,6 +15,8 @@ Last updated: 2026-12-20 22:15 +0900
 - 스킨 영상은 `ffprobe`로 크기를 확인하고 비율을 유지한 채 투명 여백을 채웁니다.
 - 동작마다 `.manifest.json`(버전 2)에 `fps`, 크기, 원본 정보, 프레임 목록을 기록하고 일치하면 다시 추출하지 않습니다([manifest.rs](../crates/gc-frames/src/manifest.rs)). 원본 정보가 없는 옛 매니페스트는 WebM보다 오래됐으면 다시 추출합니다.
 - `actions.json`에 없는 작업 바리에이션 4종(`thinking_chin`, `coding_laptop`, `running_console`, `reading_scroll`)도 플러그인에 WebM이 있으면 함께 추출합니다. 포즈 선택기에는 나타나지 않습니다.
+- Claude-chan의 영상 22개는 `_characters/claude/<동작>/`, 듀엣은 `_duets/<장면>/`에 추출합니다. 듀엣 영상의 알파 영역은 x 102–529 안에 있어 표준 크롭에 잘리지 않습니다(2026-12-20 `libvpx-vp9` 디코딩으로 측정). 640×360이 아닌 듀엣 영상은 스킨처럼 여백을 채웁니다.
+- 듀엣 재생 중에는 엔진이 snapshot의 프레임 목록을 듀엣 프레임으로 바꿔 내보냅니다. 렌더러와 캐시(M1·M2)는 따로 구분하지 않습니다.
 
 ### 1.2 해석과 디코딩
 
@@ -59,4 +61,5 @@ Last updated: 2026-12-20 22:15 +0900
 
 - [l10n.rs](../crates/gc-engine/src/l10n.rs): 언어는 `ko`, `en`, `ja`, `zh`, `zh-TW`입니다. UI 문구, 동작 라벨, 남은 시간 표시, 대사 병합을 담당합니다.
 - [quotes-ko.json](../crates/gc-engine/data/quotes-ko.json): 한국어 대사입니다. 빌드할 때 바이너리에 포함하므로 고치면 다시 빌드해야 합니다. 다른 언어의 대사는 원본 플러그인에서 읽고 `custom-quotes.json`을 병합합니다.
+- [quotes-claude-ko.json](../crates/gc-engine/data/quotes-claude-ko.json): Claude-chan의 한국어 대사입니다. 대사가 없는 동작은 대신 보여 주는 영상의 대사를 씁니다.
 - [player_name.rs](../crates/gc-engine/src/l10n/player_name.rs): 이름을 16컬럼으로 정리하고 받침을 판별해 조사를 붙입니다. 템플릿 문법은 [PERSONA](PERSONA.md)에 있습니다.

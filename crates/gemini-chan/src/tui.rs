@@ -5,7 +5,7 @@ use std::{ffi::OsStr, path::Path};
 use gc_core::paths::Paths;
 use gc_engine::engine::controls::{API_PERIODS, API_PROVIDERS};
 use gc_frames::{
-    extract::{DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, extract_webm_frames},
+    extract::{DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, ExtractScope, extract_webm_frames},
     skins::discover_skin_packs,
 };
 use gc_tui::{
@@ -22,6 +22,7 @@ Options:
   --renderer <auto|kitty|halfblock>  Select sprite renderer (default: auto)
   --scale <auto|1x–6x>              Set sprite scale for this session (1–6 accepted)
   --lang <ko|en|ja|zh|zh-TW>               Select UI & quote language (default: ko)
+  --character <auto|gemini|claude>   Companion for this session (default: auto)
   --name <name>                      Set/clear player name ("" to clear)
   --skin <auto|default|id>           Select outfit for this session
   --api-provider <auto|gemini|claude> API estimate provider for this session
@@ -38,11 +39,12 @@ Keybindings inside TUI:
   Alt+A      Toggle Kitty Graphics / Unicode Truecolor half-block
   s / 0–6    Cycle scale / select fit or 1x–6x (cropped)
   h          Toggle character visibility
-  p / Space  Pet Gemini-chan
+  p / Space  Pet the companion
   t          Poke while working
   f          Feed tokens snack
   w / e      Switch toy / play with toy
   u / g      Cycle Quota pool / refresh Quota
+  c          Switch character: auto, Gemini-chan, Claude-chan
   v / k      Switch API estimate period / provider
   m          Open pose picker (hjkl move, i/a search)
   ] / [      Pin next / previous pose
@@ -138,6 +140,14 @@ fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Command,
                 }
                 *target = Some(value.to_owned());
             }
+            ("--character", _) => {
+                let value = inline.or_else(|| rest.next().map(String::as_str));
+                let value = value.unwrap_or_default();
+                if !["auto", "gemini", "claude"].contains(&value) {
+                    return Err(format!("Invalid value for --character: {value}"));
+                }
+                options.character = Some(value.to_owned());
+            }
             ("--skin", _) => {
                 let value = inline.or_else(|| rest.next().map(String::as_str));
                 let value = value.unwrap_or_default();
@@ -175,6 +185,7 @@ fn extract() -> i32 {
         width: DEFAULT_WIDTH,
         height: None,
         force: true,
+        scope: ExtractScope::All,
     };
     let result = extract_webm_frames(&options, |index, total, id, frames| {
         println!("[{index}/{total}] {id}: {frames} frames");

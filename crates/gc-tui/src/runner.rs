@@ -104,6 +104,8 @@ pub struct TuiRunOptions {
     pub skin: Option<String>,
     /// API estimate provider for this session.
     pub api_provider: Option<String>,
+    /// Session character mode: `auto`, `gemini` or `claude`.
+    pub character: Option<String>,
     /// API estimate period for this session.
     pub api_period: Option<String>,
     /// Mouse reporting; on by default.
@@ -221,6 +223,7 @@ fn chrome_snapshot_unchanged(prev: &Snapshot, next: &Snapshot) -> bool {
         && prev.model_name == next.model_name
         && prev.tool == next.tool
         && prev.config == next.config
+        && prev.character == next.character
         && icon(prev) == icon(next)
 }
 
@@ -766,7 +769,7 @@ impl<O: TuiOutput> TuiApp<O> {
     }
 
     fn picker_items(&self, now: f64) -> Vec<PosePickerEntry> {
-        let actions = self.engine.actions();
+        let actions = self.engine.character_actions();
         let refs: Vec<_> = actions
             .iter()
             .map(|action| PosePickerActionRef {
@@ -1115,7 +1118,12 @@ impl<O: TuiOutput> TuiApp<O> {
             kitty,
             scale: snap.config["scale"].as_str().unwrap_or("auto").to_owned(),
             view,
-            skin: snap.active_skin_id.clone(),
+            // Character and skin both replace the sprite's frame set.
+            skin: format!(
+                "{}/{}",
+                snap.character["id"].as_str().unwrap_or_default(),
+                snap.active_skin_id
+            ),
         };
         if self.view_key.as_ref() == Some(&key) {
             return String::new();
@@ -1367,6 +1375,7 @@ fn engine_options(options: &TuiRunOptions) -> Value {
         ("skin", &options.skin),
         ("apiProvider", &options.api_provider),
         ("apiPeriod", &options.api_period),
+        ("characterMode", &options.character),
     ];
     Value::Object(
         entries

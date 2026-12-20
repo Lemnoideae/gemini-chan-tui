@@ -256,9 +256,9 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
     assert!(first.changed);
     assert_eq!(first.value["overlayConfig"]["ctxRingDisplay"], "hidden");
     assert_eq!(first.value["characterVisible"], true);
-    // 54 legacy labels, the 7 frame-quality ones, the 12 weekly-quota ones and 4 for the
-    // API estimate.
-    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 77);
+    // 54 legacy labels, the 7 frame-quality ones, the 12 weekly-quota ones, 4 for the
+    // API estimate and 3 for the character menu.
+    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 80);
     let expected_logo = plugin.path().join("assets/logo.png");
     assert_eq!(first.value["logoPath"], json!(expected_logo));
     let next = controller
@@ -477,6 +477,28 @@ fn strip_api_value(snapshot: &mut Value, menus: [&mut Value; 2], index: usize) {
     }
 }
 
+/// Assert the default character, then remove the additions the legacy bridge lacks.
+fn strip_character(snapshot: &mut Value, menus: [&mut Value; 2], index: usize) {
+    let character = snapshot.as_object_mut().and_then(|s| s.remove("character"));
+    assert_eq!(
+        character,
+        Some(json!({"id":"gemini","mode":"auto","name":"Gemini-chan","duet":null})),
+        "case {index}"
+    );
+    if let Some(labels) = snapshot["labels"].as_object_mut() {
+        for key in ["characterSelect", "characterAuto", "hideClaude"] {
+            assert!(labels.remove(key).is_some(), "label {key} in case {index}");
+        }
+    }
+    for menu in menus {
+        if let Some(items) = menu.as_array_mut() {
+            let before = items.len();
+            items.retain(|item| item["id"] != "characterSelect");
+            assert_eq!(before - items.len(), 1, "case {index}");
+        }
+    }
+}
+
 #[test]
 fn real_bridge_snapshot_and_menus_match() -> TestResult {
     let cases: Vec<Value> = serde_json::from_str(include_str!("vectors/real.json"))?;
@@ -512,6 +534,7 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
         strip_frame_quality(&mut snapshot, &mut saved, [&mut menu, &mut tray]);
         strip_weekly_quota(&mut snapshot, [&mut menu, &mut tray], index);
         strip_api_value(&mut snapshot, [&mut menu, &mut tray], index);
+        strip_character(&mut snapshot, [&mut menu, &mut tray], index);
         assert_eq!(
             gc_core::json::to_js_string(&saved),
             gc_core::json::to_js_string(&case["saved"]),

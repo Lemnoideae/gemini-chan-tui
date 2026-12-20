@@ -32,6 +32,7 @@ use crate::{
     },
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
+        character::resolve_character,
         idle::{ClipCandidate, ClipPlayback, HookClip, HookOneShots, SleepEdges},
         idle_cycle::{IdleAction, IdleContext, IdleCycle},
         interactions::{TOY_COOLDOWN_MS, ToyPlay},
@@ -43,8 +44,10 @@ use crate::{
         routine,
     },
 };
+use character::base_for;
 use gc_frames::{
-    actions::{ActionDef, GEMINI_WORK_VARIANTS, base_action_id, load_actions, variant_action},
+    actions::{ActionDef, GEMINI_WORK_VARIANTS, load_actions, variant_action},
+    characters::CharacterId,
     manifest::read_manifest,
     resolve::{FrameSource, ResolvedFrames, resolve_action_frames},
     skins::{SkinPack, discover_skin_packs},
@@ -306,6 +309,7 @@ pub struct Engine<R: Rng> {
     context_source: Box<dyn ContextResolver>,
     rewards: RewardState,
     api: ApiState,
+    cast: character::CharacterState,
 }
 
 /// The API estimate's reader, session settings and last result.
@@ -493,7 +497,14 @@ impl EngineIdle {
     }
 }
 
+#[path = "character.rs"]
+mod character;
+
 fn snapshot_builtin_quotes(plugin: &Path) -> [Option<Box<[u8]>>; 4] {
+    snapshot_quotes_in(&plugin.join("sidecars/gemini_chan"))
+}
+
+fn snapshot_quotes_in(directory: &Path) -> [Option<Box<[u8]>>; 4] {
     [
         "quotes.json",
         "quotes-ja.json",
@@ -501,7 +512,7 @@ fn snapshot_builtin_quotes(plugin: &Path) -> [Option<Box<[u8]>>; 4] {
         "quotes-zh-TW.json",
     ]
     .map(|name| {
-        std::fs::read(plugin.join("sidecars/gemini_chan").join(name))
+        std::fs::read(directory.join(name))
             .ok()
             .map(Vec::into_boxed_slice)
     })
@@ -612,6 +623,8 @@ impl<R: Rng> Engine<R> {
         let file_paths = quota_file_defaults(input.files);
         let context_source = default_context_source(&file_paths);
         let api = ApiState::new(&file_paths, &input.options);
+        let cast = character::CharacterState::new(&input.plugin, &input.options, skin_packs);
+        let skin_packs = cast.packs_of(CharacterId::Gemini);
         let mut engine = Self {
             config,
             action_views: action_views(&input.plugin, &actions),
@@ -694,6 +707,7 @@ impl<R: Rng> Engine<R> {
             context_source: Box::new(context_source),
             rewards: RewardState::default(),
             api,
+            cast,
         };
         engine.start(input.now);
         Ok(engine)
@@ -701,6 +715,15 @@ impl<R: Rng> Engine<R> {
     /// Apply what needs the assembled engine before the first tick.
     fn start(&mut self, now: f64) {
         self.refresh_rotation();
+        // Without an observation yet, a fixed or default character shows from the start.
+        let selected = resolve_character(
+            self.character_mode(),
+            controls::default_character(&self.config.config),
+            None,
+        );
+        if selected.id != self.cast.current {
+            self.switch_character(selected.id, now);
+        }
         if self.config.persist_initial {
             self.persist_config();
         }
@@ -1052,8 +1075,11 @@ impl<R: Rng> Engine<R> {
             .skin_packs
             .iter()
             .find(|pack| pack.id == self.active_skin);
+        if self.cast.current == CharacterId::Claude {
+            return self.claude_frames(pose, skin);
+        }
         // A skin that restyles the parent also covers the variation, which it has no art for.
-        let base = base_action_id(pose);
+        let base = base_for(self.cast.current, pose);
         let resolve = |action: Option<&ActionDef>| {
             resolve_action_frames(action, &self.plugin, Some(&self.cache), skin)
         };
@@ -1071,6 +1097,11 @@ impl<R: Rng> Engine<R> {
 
     /// Rebuild the variation pools from the clips the plugin and the active skin can show.
     fn refresh_rotation(&mut self) {
+        if self.cast.current == CharacterId::Claude {
+            let rotation = self.claude_rotation();
+            self.work.set_rotation(rotation);
+            return;
+        }
         let videos = self.plugin.join("assets/videos");
         let video = |id: &str| {
             let path = videos.join(format!("{id}.webm"));
@@ -1108,10 +1139,12 @@ impl<R: Rng> Engine<R> {
     fn is_playable(&self, pose: &str) -> bool {
         self.actions.iter().any(|action| action.id == pose)
             || variant_action(&self.actions, pose).is_some()
+            || (self.cast.current == CharacterId::Claude
+                && self.cast.current.base_action_id(pose) != pose)
     }
 
     fn apply_active_skin(&mut self, now: f64) {
-        let selection = self.config.config["skin"].as_str().unwrap_or("auto");
+        let selection = controls::skin_selection(&self.config.config, self.cast.current);
         let next = active_skin_id(
             selection,
             &routine::evaluate(self.clock.at(now)),
@@ -1187,7 +1220,7 @@ impl<R: Rng> Engine<R> {
             .iter()
             .map(|pack| pack.id.clone())
             .collect::<Vec<_>>();
-        let result = controls::set_skin(&mut self.config, selection, &ids);
+        let result = controls::set_skin_for(&mut self.config, self.cast.current, selection, &ids);
         if result.apply_skin {
             self.apply_active_skin(now);
         }
@@ -1410,6 +1443,7 @@ impl<R: Rng> Engine<R> {
             }
         }
         self.offer_work_deadlines(&mut offer);
+        self.offer_duet_deadline(&mut offer);
         if let Some(time) = self.clock.next_routine_boundary(self.last_tick_at) {
             offer(time);
         }
@@ -1569,7 +1603,7 @@ impl<R: Rng> Engine<R> {
             return l10n::t(language, &format!("tui.drag.{fallback}"), &Value::Null)
                 .unwrap_or_default();
         }
-        let drag = &l10n::korean_quotes()["drag"];
+        let drag = &l10n::korean_quotes_for(self.cast.current)["drag"];
         let pool = match kind {
             "grabbedIdle" => &drag["grabbed"]["idle"],
             "grabbedWork" => &drag["grabbed"]["work"],
@@ -1603,7 +1637,7 @@ impl<R: Rng> Engine<R> {
         self.request_quota_refreshes(observation.quota_refreshes);
         self.grab_kind = if self.pose == "sleeping" {
             "grabbedSleeping"
-        } else if observation.working || is_working(base_action_id(&self.pose)) {
+        } else if observation.working || is_working(base_for(self.cast.current, &self.pose)) {
             "grabbedWork"
         } else {
             "grabbedIdle"
@@ -1708,7 +1742,7 @@ impl<R: Rng> Engine<R> {
             } else {
                 "nameSet"
             };
-            if let Some(pool) = l10n::korean_quotes()
+            if let Some(pool) = l10n::korean_quotes_for(self.cast.current)
                 .get("system")
                 .and_then(|v| v.get(key))
                 .and_then(Value::as_array)
@@ -1764,7 +1798,7 @@ impl<R: Rng> Engine<R> {
             .iter()
             .map(|pack| pack.id.clone())
             .collect::<Vec<_>>();
-        let result = controls::cycle_skin(&mut self.config, &ids);
+        let result = controls::cycle_skin_for(&mut self.config, self.cast.current, &ids);
         let selection = result.value["skin"].as_str().unwrap_or("auto").to_owned();
         let value = self.set_skin(&selection, now);
         let selected = self
@@ -1794,7 +1828,7 @@ impl<R: Rng> Engine<R> {
             .unwrap_or("en")
             .to_owned();
         if language == "ko" {
-            let pool = l10n::korean_quotes()["toy"][key].as_array();
+            let pool = l10n::korean_quotes_for(self.cast.current)["toy"][key].as_array();
             if let Some(text) = pool
                 .and_then(|pool| self.time_quote(&format!("toy:{key}"), pool))
                 .filter(|s| !s.is_empty())
@@ -1988,8 +2022,38 @@ impl<R: Rng> Engine<R> {
                     .unwrap_or_else(|_| json!({"quotaError":true})),
             ),
             "cycle_api_period" | "cycle_api_provider" => Some(self.cycle_api(name)),
+            "cycle_character" => Some(self.cycle_character(now)),
             _ => None,
         }
+    }
+
+    /// Pin the next or previous looping pose the displayed character offers.
+    fn cycle_pin(&mut self, forward: bool, now: f64) -> Value {
+        self.put_away_toy();
+        let choices: Vec<_> = self
+            .actions
+            .iter()
+            .filter(|action| {
+                action.extra.get("oneShot") != Some(&Value::Bool(true))
+                    && self.cast.current.lists_action(&action.id)
+            })
+            .map(|action| action.id.clone())
+            .collect();
+        if choices.is_empty() {
+            return json!({});
+        }
+        let current = self.config.config["pinned"]
+            .as_str()
+            .unwrap_or_else(|| base_for(self.cast.current, &self.pose));
+        let index = choices.iter().position(|id| id == current).unwrap_or(0);
+        let next = if forward {
+            (index + 1) % choices.len()
+        } else {
+            (index + choices.len() - 1) % choices.len()
+        };
+        let id = &choices[next];
+        self.pin(id, now);
+        json!({"pinned":id})
     }
 
     /// Handle the supported presentation, pin-cycle and auto commands; unknown actions are ignored.
@@ -2040,30 +2104,7 @@ impl<R: Rng> Engine<R> {
                     };
                 json!({"visibilityOverride":self.presentation_state.visibility_override,"characterVisible":self.presentation().character_visible})
             }
-            "pin_next" | "pin_prev" => {
-                self.put_away_toy();
-                let choices: Vec<_> = self
-                    .actions
-                    .iter()
-                    .filter(|action| action.extra.get("oneShot") != Some(&Value::Bool(true)))
-                    .map(|action| action.id.clone())
-                    .collect();
-                if choices.is_empty() {
-                    return json!({});
-                }
-                let current = self.config.config["pinned"]
-                    .as_str()
-                    .unwrap_or_else(|| base_action_id(&self.pose));
-                let index = choices.iter().position(|id| id == current).unwrap_or(0);
-                let next = if name == "pin_next" {
-                    (index + 1) % choices.len()
-                } else {
-                    (index + choices.len() - 1) % choices.len()
-                };
-                let id = &choices[next];
-                self.pin(id, now);
-                json!({"pinned":id})
-            }
+            "pin_next" | "pin_prev" => self.cycle_pin(name == "pin_next", now),
             "auto" => {
                 self.put_away_toy();
                 self.manual.shot = None;
@@ -2079,7 +2120,7 @@ impl<R: Rng> Engine<R> {
                     self.show_manual_bubble_styled("idle", Some(text), Some("speech"), now, 3000.0);
                     return json!({"auto":true});
                 }
-                let pool = l10n::korean_quotes()
+                let pool = l10n::korean_quotes_for(self.cast.current)
                     .get("system")
                     .and_then(|v| v.get("autoResume"))
                     .and_then(Value::as_array);
@@ -2130,7 +2171,7 @@ impl<R: Rng> Engine<R> {
     }
 
     fn sleep_quote(&mut self, kind: &str) -> String {
-        let sleep = &l10n::korean_quotes()["sleep"];
+        let sleep = &l10n::korean_quotes_for(self.cast.current)["sleep"];
         let pool = match kind {
             "wakeDoze" => &sleep["wake"]["doze"],
             "wakeNap" => &sleep["wake"]["nap"],
@@ -2175,10 +2216,10 @@ impl<R: Rng> Engine<R> {
     }
 
     fn handle_poke(&mut self, name: &str, now: f64) -> Value {
-        let state = if name == "poke" && !is_working(base_action_id(&self.pose)) {
+        let state = if name == "poke" && !is_working(base_for(self.cast.current, &self.pose)) {
             "coding"
         } else {
-            base_action_id(&self.pose)
+            base_for(self.cast.current, &self.pose)
         }
         .to_owned();
         let player = self.config.config["playerName"]
@@ -2192,12 +2233,13 @@ impl<R: Rng> Engine<R> {
                 language: self.config.config["language"].as_str().unwrap_or("en"),
                 has_pet_nuzzle: name == "pet"
                     && self.actions.iter().any(|action| action.id == "pet_nuzzle"),
-                ko_quotes: l10n::korean_quotes(),
+                ko_quotes: l10n::korean_quotes_for(self.cast.current),
             },
             &mut self.rng,
             &|text| format_player_dialogue(text, &player),
         );
-        if let Some(result) = result {
+        if let Some(mut result) = result {
+            self.claude_poke_text(&mut result, &state, now);
             let id = result["id"].as_str().unwrap_or("");
             if name == "pet" && is_petting(id) {
                 let count = self.config.config["petCount"].as_f64().unwrap_or(0.0);
@@ -2337,7 +2379,7 @@ impl<R: Rng> Engine<R> {
         if !self.quote_books.contains_key(language) {
             let ids: Vec<_> = self.actions.iter().map(|a| a.id.clone()).collect();
             let builtin = if language == "ko" {
-                l10n::korean_quotes().clone()
+                l10n::korean_quotes_for(self.cast.current).clone()
             } else {
                 let index = match language {
                     "en" => Some(0),
@@ -2346,8 +2388,12 @@ impl<R: Rng> Engine<R> {
                     "zh-TW" => Some(3),
                     _ => None,
                 };
+                let bytes = match self.cast.current {
+                    CharacterId::Gemini => &self.builtin_quote_bytes,
+                    CharacterId::Claude => &self.cast.claude_quote_bytes,
+                };
                 index
-                    .and_then(|i| self.builtin_quote_bytes[i].as_deref())
+                    .and_then(|i| bytes[i].as_deref())
                     .and_then(|bytes| gc_core::json::parse_js_json(&String::from_utf8_lossy(bytes)))
                     .unwrap_or(Value::Null)
             };
@@ -2359,14 +2405,15 @@ impl<R: Rng> Engine<R> {
                     .and_then(|v| v.get(language))
                     .unwrap_or(&Value::Null)
             };
-            self.quote_books.insert(
-                language.to_owned(),
-                quotes::merge_quotes(&ids, &builtin, custom),
-            );
+            let mut book = quotes::merge_quotes(&ids, &builtin, custom);
+            if self.cast.current == CharacterId::Claude {
+                character::fill_claude_states(&mut book, &ids);
+            }
+            self.quote_books.insert(language.to_owned(), book);
         }
     }
     fn quote(&mut self, id: &str, ambient: bool, now: f64, work_done: bool) -> String {
-        let id = base_action_id(id);
+        let id = base_for(self.cast.current, id);
         self.reload_quotes();
         let language = self.config.config["language"]
             .as_str()
@@ -2410,7 +2457,7 @@ impl<R: Rng> Engine<R> {
             return text;
         }
         if work_done {
-            let pool = l10n::korean_quotes()
+            let pool = l10n::korean_quotes_for(self.cast.current)
                 .get("workDone")
                 .and_then(|v| v.get(id))
                 .and_then(Value::as_array);
@@ -2423,7 +2470,7 @@ impl<R: Rng> Engine<R> {
         }
         if id == "sleeping"
             && l10n::sleep_variant(now, &self.clock) == "doze"
-            && let Some(pool) = l10n::korean_quotes()
+            && let Some(pool) = l10n::korean_quotes_for(self.cast.current)
                 .get("sleep")
                 .and_then(|v| v.get("doze"))
                 .and_then(Value::as_array)
@@ -2434,7 +2481,7 @@ impl<R: Rng> Engine<R> {
         }
         if id == "idle" && self.rng.next_f64() < 0.4 {
             let slot = l10n::idle_time_slot(now, &self.clock);
-            if let Some(pool) = l10n::korean_quotes()
+            if let Some(pool) = l10n::korean_quotes_for(self.cast.current)
                 .get("idleByTime")
                 .and_then(|v| v.get(slot))
                 .and_then(Value::as_array)
@@ -2469,7 +2516,7 @@ impl<R: Rng> Engine<R> {
         let style = self
             .actions
             .iter()
-            .find(|a| a.id == base_action_id(id))
+            .find(|a| a.id == base_for(self.cast.current, id))
             .and_then(|a| a.extra.get("bubbleStyle"))
             .and_then(Value::as_str)
             .unwrap_or("speech");
@@ -2578,6 +2625,7 @@ impl<R: Rng> Engine<R> {
             now,
             self.config.config["language"].as_str().unwrap_or("en"),
         )?;
+        self.select_character(now, context.context.as_ref());
         self.observe_token_reward(now, context.context.as_ref(), observation.background_active);
         self.resolve_api_value(now, context.context.as_ref());
         let force_background = observation.background_active && !self.background_active;
@@ -2613,6 +2661,7 @@ impl<R: Rng> Engine<R> {
         // JS clamps the stored cursor after loop-end skin changes and before projection.
         self.index = self.index.min(self.frames.paths.len().saturating_sub(1));
         self.last_tick_at = now;
+        self.update_duet(now, &observation);
         let snapshot = self.make_snapshot(
             now,
             &observation,
@@ -2621,7 +2670,7 @@ impl<R: Rng> Engine<R> {
             context.model_name.clone(),
         );
         let bubble = self.legacy_bubble(bubble);
-        Ok(Tick {
+        let mut tick = Tick {
             snapshot,
             at: now,
             pose: self.pose.clone(),
@@ -2637,7 +2686,9 @@ impl<R: Rng> Engine<R> {
             quota: self.quota_info.clone(),
             context: context.context,
             model_name: context.model_name,
-        })
+        };
+        self.cover_with_duet(now, &mut tick);
+        Ok(tick)
     }
     fn legacy_bubble(&self, mut bubble: Option<Value>) -> Option<Value> {
         if let Some(value) = bubble.as_mut().and_then(Value::as_object_mut) {
@@ -2662,7 +2713,7 @@ impl<R: Rng> Engine<R> {
         context: Option<Value>,
         model_name: String,
     ) -> Snapshot {
-        let base = base_action_id(&self.pose);
+        let base = base_for(self.cast.current, &self.pose);
         let found = self.actions.iter().position(|action| action.id == base);
         let action = found.map(|index| &self.actions[index]);
         let label = action
@@ -2735,6 +2786,7 @@ impl<R: Rng> Engine<R> {
             toy: self.toy_status(now),
             model_name,
             tool,
+            character: self.character_snapshot(),
             config: self.config.config.clone(),
             show_help: presentation.show_help,
         }
@@ -3012,7 +3064,7 @@ impl<R: Rng> Engine<R> {
             .hook_work
             .as_ref()
             .and_then(Value::as_str)
-            .unwrap_or_else(|| base_action_id(&self.pose));
+            .unwrap_or_else(|| base_for(self.cast.current, &self.pose));
         if let Some(reaction) = self.pet_pokes.resolve(reaction_state, now) {
             return (reaction.id.into(), "poke", None);
         }
@@ -3921,6 +3973,7 @@ mod skin_priority_tests {
     ) -> SkinPack {
         SkinPack {
             id: id.into(),
+            character: super::CharacterId::Gemini,
             name: id.into(),
             names: None,
             actions: Vec::new(),

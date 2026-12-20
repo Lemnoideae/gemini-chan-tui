@@ -31,6 +31,7 @@
 - **Wayland 오버레이**: 캐릭터, 말풍선, `CTX`/`Quota` 링, 우클릭 메뉴, 시스템 트레이, 원격 제어
 - **루틴과 반응**: 시간대별 포즈, 일일 아침·심야 인사, 쓰다듬기·간식·장난감 반응
 - **스킨**: 번들 `pajamas`와 사용자 스킨 팩 (`o`/`O`, `--skin`)
+- **두 캐릭터**: 대화 모델에 맞춰 Gemini-chan과 Claude-chan을 자동 전환 (`c`, `--character`). 전환·병행 작업·할당량 소진 때는 듀엣 영상 재생
 
 ---
 
@@ -66,6 +67,7 @@ Rust 없이 설치하려면 [Releases](https://github.com/Lemnoideae/gemini-chan
 | `f` | 토큰 간식 | `a` | 자동 모드 복귀 |
 | `w` / `e` | 장난감 전환 / 놀아 주기 | `l` | 언어 순환 |
 | `o` / `O` | 의상 순환 | `Alt+A` | 렌더러 전환 |
+| `c` | 캐릭터 전환 (`auto`·Gemini-chan·Claude-chan) | | |
 | `?` | 전체 단축키 도움말 | | |
 
 전체 옵션과 조작은 [TUI Guide](https://github.com/Lemnoideae/gemini-chan-tui/wiki/TUI-Guide)와 [Wayland Overlay](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Wayland-Overlay)를 보세요.

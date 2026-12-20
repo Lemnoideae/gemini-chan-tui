@@ -1,9 +1,10 @@
 //! Frames for the companion: the action catalog ([`actions`]), skin packs ([`skins`]), frame cache
 //! manifests ([`manifest`]), frame resolution ([`resolve`]), PNG decoding ([`decode`]), the
-//! byte-bounded cache ([`cache`]) and the prefetch window ([`prefetch`]).
+//! byte-bounded cache ([`cache`]), companion characters ([`characters`]) and the prefetch window ([`prefetch`]).
 
 pub mod actions;
 pub mod cache;
+pub mod characters;
 pub mod decode;
 pub mod extract;
 pub mod manifest;

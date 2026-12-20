@@ -627,3 +627,58 @@ fn disk_cache_zero_budget_skips_storing() -> TestResult {
     assert!(!cache_dir.exists());
     Ok(())
 }
+
+/// Frame paths of both characters and a duet share names but never cache entries, and
+/// switching between them stays within M1 and within the disk budget (M3).
+#[test]
+fn switching_characters_keeps_m1_and_prunes_within_the_disk_budget() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let source = dir.path().join("frames");
+    let cache_dir = dir.path().join("overlay-sprites-v1");
+    let sets = ["idle", "_characters/claude/idle", "_duets/highfive"];
+    let mut pngs = Vec::new();
+    for set in sets {
+        std::fs::create_dir_all(source.join(set))?;
+        for frame in 0..24 {
+            let png = source.join(format!("{set}/{frame:03}.png"));
+            std::fs::write(&png, encode(png::ColorType::Rgba, 392, 252, None)?)?;
+            pngs.push(png);
+        }
+    }
+    let probe = DiskSpriteCache::new(source.clone(), cache_dir.clone());
+    probe.load(&pngs[0])?;
+    let size = std::fs::metadata(cache_dir.join("idle/000.gcspr"))?.len();
+    let budget = size * 30;
+    let disk = DiskSpriteCache::with_budget(source.clone(), cache_dir.clone(), budget);
+    let mut memory = RenderCache::new();
+    for _round in 0..3 {
+        for window in pngs.chunks(PREFETCH_LIMIT) {
+            memory.prefetch(window, |path| disk.load(path).ok());
+            assert!(memory.bytes() <= CACHE_BUDGET);
+        }
+    }
+    for png in pngs.iter().rev().take(PREFETCH_LIMIT) {
+        assert!(memory.peek_sprite(png).is_some());
+    }
+    disk.prune()?;
+    let stored = |root: &std::path::Path| -> std::io::Result<u64> {
+        let mut total = 0;
+        for set in sets {
+            let Ok(entries) = std::fs::read_dir(root.join(set)) else {
+                continue;
+            };
+            for entry in entries {
+                total += entry?.metadata()?.len();
+            }
+        }
+        Ok(total)
+    };
+    assert!(stored(&cache_dir)? <= budget);
+    // Frames that disappear from a character's namespace are orphans.
+    std::fs::remove_dir_all(source.join("_characters"))?;
+    disk.prune()?;
+    assert!(!cache_dir.join("_characters").exists());
+    assert_eq!(disk.budget(), budget);
+    assert_eq!(probe.budget(), DISK_CACHE_BUDGET);
+    Ok(())
+}

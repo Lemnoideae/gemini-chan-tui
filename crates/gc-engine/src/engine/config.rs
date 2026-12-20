@@ -14,13 +14,16 @@ pub struct InitialConfig {
     pub persist_initial: bool,
 }
 /// Saved settings that stay absent until the user changes them.
-const OPTIONAL_KEYS: [&str; 6] = [
+const OPTIONAL_KEYS: [&str; 9] = [
     "weeklyQuotaSegmentMode",
     "weeklyQuotaDays",
     "weeklyQuotaSegments",
     "weeklyQuotaSegmentsEnabled",
     "apiProvider",
     "apiPeriod",
+    "characterMode",
+    "defaultCharacter",
+    "claudeSkin",
 ];
 pub(crate) fn skin(value: Option<&Value>) -> Option<&str> {
     let id = value?.as_str()?;
@@ -123,7 +126,7 @@ pub fn initial_config(
         "showBubble":saved.get("showBubble").and_then(Value::as_bool).unwrap_or(true),
         "quietBubbles":saved.get("quietBubbles").and_then(Value::as_bool).unwrap_or(true),
         "autoMode":auto_mode,"pinned":pinned,"quotaSelection":selection});
-    // Weekly quota and API settings stay absent until saved, so that upstream defaults apply.
+    // Weekly quota, API and character settings stay absent until saved, so that upstream defaults apply.
     for key in OPTIONAL_KEYS {
         if let Some(value) = saved.get(key) {
             config[key] = value.clone();

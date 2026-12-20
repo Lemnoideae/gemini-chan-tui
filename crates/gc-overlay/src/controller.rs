@@ -10,9 +10,11 @@ use gc_engine::{
     clock::LocalClock,
     engine::{
         companion::{Engine, EngineOptions},
+        controls,
         live_sources::EngineSources,
         paths::CompanionPaths,
     },
+    frames::characters::CharacterId,
     l10n,
     snapshot::Snapshot,
 };
@@ -129,6 +131,8 @@ pub enum Command {
     ResetPositions,
     /// Change the API estimate provider or period.
     SetApiValue(Value),
+    /// Change the character mode: `auto`, `gemini` or `claude`.
+    SetCharacter(String),
     /// Persist a settings patch.
     SetConfig(Value),
     /// Change and persist always-show.
@@ -186,6 +190,12 @@ impl Command {
             "set_edge_docked" => Some(Self::SetEdgeDocked(obj.get("docked")?.as_bool()?)),
             "pop_bubble" => Some(Self::PopBubble),
             "reset_positions" => Some(Self::ResetPositions),
+            "set_character" => {
+                let mode = obj.get("mode")?.as_str()?;
+                ["auto", "gemini", "claude"]
+                    .contains(&mode)
+                    .then(|| Self::SetCharacter(mode.to_owned()))
+            }
             "set_api_value" => Some(Self::SetApiValue(
                 obj.get("patch").cloned().unwrap_or(Value::Null),
             )),
@@ -288,6 +298,13 @@ const API_LABEL_KEYS: &[(&str, &str)] = &[
     ("apiWeekly", "Weekly"),
 ];
 
+/// Character menu labels, from upstream translation keys.
+const CHARACTER_LABEL_KEYS: &[(&str, &str)] = &[
+    ("characterSelect", "Character"),
+    ("characterAuto", "Automatic"),
+    ("hideClaude", "Hide Claude-chan"),
+];
+
 /// Progress of the background high-quality frame extraction, as emitted in `hqExtract`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum HqExtract {
@@ -355,6 +372,7 @@ fn same_but_frame(a: &Snapshot, b: &Snapshot) -> bool {
         && a.model_name == b.model_name
         && a.tool == b.tool
         && a.config == b.config
+        && a.character == b.character
         && a.available_skins == b.available_skins
 }
 
@@ -399,7 +417,7 @@ pub struct Controller<R: Rng> {
     logo: PathBuf,
     grabbing: bool,
     stopped: bool,
-    metadata_language: Option<String>,
+    metadata: Option<(String, CharacterId)>,
     labels: Value,
     actions: Value,
     /// Language, raw skins and their localized form.
@@ -441,7 +459,13 @@ impl<R: Rng> Controller<R> {
                 .cloned()
                 .unwrap_or(json!(false)),
         );
-        for key in ["language", "playerName", "apiProvider", "apiPeriod"] {
+        for key in [
+            "language",
+            "playerName",
+            "apiProvider",
+            "apiPeriod",
+            "characterMode",
+        ] {
             if let Some(value) = overrides.get(key).filter(|v| !v.is_null()) {
                 options.insert(key.into(), value.clone());
             }
@@ -459,7 +483,7 @@ impl<R: Rng> Controller<R> {
             logo,
             grabbing: false,
             stopped: false,
-            metadata_language: None,
+            metadata: None,
             labels: json!({}),
             actions: json!([]),
             skins: None,
@@ -496,7 +520,8 @@ impl<R: Rng> Controller<R> {
     }
     /// Rebuild the labels and actions when the language changed.
     fn refresh_labels(&mut self, language: &str, now: f64) -> Result<(), Box<dyn Error>> {
-        if self.metadata_language.as_deref() == Some(language) {
+        let metadata = (language.to_owned(), self.engine.character());
+        if self.metadata.as_ref() == Some(&metadata) {
             return Ok(());
         }
         let mut labels = Map::new();
@@ -506,20 +531,24 @@ impl<R: Rng> Controller<R> {
                 json!(l10n::t(language, &format!("overlay.{key}"), &Value::Null)?),
             );
         }
-        for (label, key) in WEEKLY_LABEL_KEYS.iter().chain(API_LABEL_KEYS) {
+        for (label, key) in WEEKLY_LABEL_KEYS
+            .iter()
+            .chain(API_LABEL_KEYS)
+            .chain(CHARACTER_LABEL_KEYS)
+        {
             labels.insert(
                 (*label).to_owned(),
                 json!(l10n::t(language, key, &Value::Null)?),
             );
         }
-        let actions = self.engine.actions().into_iter().map(|action| {
+        let actions = self.engine.character_actions().into_iter().map(|action| {
             let id = action.get("id").and_then(Value::as_str).unwrap_or("");
             let label = action.get("label").and_then(Value::as_str);
             json!({"id":id,"label":l10n::action_label(language,id,label,now,&self.clock),"group":action.get("group").and_then(Value::as_str).unwrap_or("vibe"),"oneShot":action.get("oneShot")==Some(&Value::Bool(true))})
         }).collect::<Vec<_>>();
         self.labels = Value::Object(labels);
         self.actions = json!(actions);
-        self.metadata_language = Some(language.to_owned());
+        self.metadata = Some(metadata);
         Ok(())
     }
     /// Frames the engine expects to show next, from the last tick. Not part of
@@ -616,7 +645,19 @@ impl<R: Rng> Controller<R> {
             out.insert(key.into(), source.get(key).cloned().unwrap_or(Value::Null));
         }
         out.insert("availableSkins".into(), skins);
-        out.insert("config".into(), Value::Object(emitted_config(config)));
+        out.insert(
+            "character".into(),
+            source.get("character").cloned().unwrap_or(Value::Null),
+        );
+        let mut config_subset = emitted_config(config);
+        if self.engine.character() == CharacterId::Claude {
+            // The skin menu shows the displayed character's selection.
+            config_subset.insert(
+                "skin".into(),
+                json!(controls::skin_selection(config, CharacterId::Claude)),
+            );
+        }
+        out.insert("config".into(), Value::Object(config_subset));
         let overlay_config = self
             .overlay_config
             .get_or_insert_with(|| Value::Object(self.session.effective()));
@@ -701,6 +742,9 @@ impl<R: Rng> Controller<R> {
             Command::SetConfig(patch) => self.set_config(&patch)?,
             // Engine settings only; the quota pool and the character stay as they are.
             Command::SetApiValue(patch) => self.engine.set_api_value(&patch),
+            Command::SetCharacter(mode) => {
+                self.engine.set_character_mode(&mode, now);
+            }
             Command::SetAlwaysShow(enabled) => {
                 self.overlay_config = None;
                 self.session.set_always_show(enabled)?;
@@ -772,7 +816,10 @@ impl<R: Rng> Controller<R> {
         now: f64,
         duration_ms: f64,
     ) -> Result<(), Box<dyn Error>> {
-        let language = self.metadata_language.as_deref().unwrap_or("ko");
+        let language = self
+            .metadata
+            .as_ref()
+            .map_or("ko", |(language, _)| language);
         let text = l10n::t(language, &format!("overlay.{key}"), values)?;
         self.engine.show_status_bubble(text, now, duration_ms);
         Ok(())

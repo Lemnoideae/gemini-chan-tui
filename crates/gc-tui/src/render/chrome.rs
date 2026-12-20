@@ -110,6 +110,16 @@ pub fn state_border_color_code(pose: &str, style: Option<&str>) -> u8 {
     }
 }
 
+/// [`state_border_color_code`] for a character: Claude-chan's resting border is terracotta.
+/// Error, affection, quota and completion colors are shared.
+#[must_use]
+pub fn character_border_color_code(pose: &str, style: Option<&str>, character: &str) -> u8 {
+    match state_border_color_code(pose, style) {
+        111 if character == "claude" => 173,
+        code => code,
+    }
+}
+
 /// The SGR sequence of the bubble border.
 #[must_use]
 pub fn state_border_color(pose: &str, style: Option<&str>) -> String {
@@ -339,12 +349,14 @@ pub fn format_bubble_box(
     let style = bubble["style"].as_str();
     let sweep =
         now_ms.filter(|now| now.is_finite() && snap.is_agent_working && snap.pose != "error");
+    let character = str_of(&snap.character, "id");
+    let code = character_border_color_code(&snap.pose, style, character);
     let Some(now) = sweep else {
-        let color = state_border_color(&snap.pose, style);
+        let color = format!("\x1b[38;5;{code}m");
         let rows: Vec<String> = wrapped.iter().map(|line| fit(line, inner)).collect();
         return framed(&color, &rows, inner);
     };
-    let color_at = border_sweep(cols, state_border_color_code(&snap.pose, style), now);
+    let color_at = border_sweep(cols, code, now);
     let rule = "─".repeat(cols - 2);
     let mut lines = vec![sweep_horizontal(&format!("╭{rule}╮"), |col| col, &color_at)];
     for (row, line) in wrapped.iter().enumerate() {
@@ -411,10 +423,19 @@ fn header_layout(
     } else {
         "☾ "
     };
-    let left = truncate_display(
-        &format!("{outfit}{icon} Gemini-chan · {}", snap.pose_label),
-        (cols - right_width - 1).max(1),
-    );
+    let name = Some(str_of(&snap.character, "name"))
+        .filter(|name| !name.is_empty())
+        .unwrap_or("Gemini-chan");
+    let room = (cols - right_width - 1).max(1);
+    // A second character must stay recognizable: in a narrow header she is just `Claude`.
+    let prefix = if str_of(&snap.character, "id") == "claude"
+        && display_width(&format!("{outfit}{icon} {name}")) > room
+    {
+        format!("{icon} Claude")
+    } else {
+        format!("{outfit}{icon} {name}")
+    };
+    let left = truncate_display(&format!("{prefix} · {}", snap.pose_label), room);
     let gap = cols
         .saturating_sub(display_width(&left) + right_width)
         .max(1);

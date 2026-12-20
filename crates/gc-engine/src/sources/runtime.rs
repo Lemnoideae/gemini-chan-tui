@@ -1,5 +1,6 @@
 //! Read-only upstream hook and foreground-conversation files.
-use crate::upstream::pose_scheduler::leased_work;
+use crate::upstream::{character::model_family, pose_scheduler::leased_work};
+use gc_frames::characters::CharacterId;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -142,4 +143,59 @@ pub fn select_hook_state(
 #[must_use]
 pub fn read_hook_state(path: &Path, selection: &ConversationSelection, now: f64) -> Option<Value> {
     select_hook_state(&gc_core::json::read_json(path)?, selection, now)
+}
+/// `readParallelDuet` over parsed hook state: concurrently working main conversations of
+/// different families on the same host, as `(pair key, whether it includes the conversation)`.
+#[must_use]
+pub fn parallel_duet_pairs(
+    stored: &Value,
+    conversation_id: Option<&str>,
+    now: f64,
+) -> Vec<(String, bool)> {
+    let text = |state: &Value, key: &str| {
+        state
+            .get(key)
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    let mut families: [Vec<(&str, String, Option<String>)>; 2] = [Vec::new(), Vec::new()];
+    for (id, state) in active_sessions(stored, now) {
+        let Some(turn) = text(state, "turnId") else {
+            continue;
+        };
+        if id.is_empty()
+            || state.get("conversationId").and_then(Value::as_str) != Some(id)
+            || state.get("mainConversation") != Some(&Value::Bool(true))
+            || state
+                .get("updatedAt")
+                .and_then(Value::as_f64)
+                .is_none_or(|at| at > now)
+            || leased_work(state, now).ok().flatten().is_none()
+        {
+            continue;
+        }
+        if let Some(family) = state
+            .get("modelSlug")
+            .and_then(Value::as_str)
+            .and_then(model_family)
+        {
+            let index = usize::from(family == CharacterId::Claude);
+            families[index].push((id, turn, text(state, "appDataDir")));
+        }
+    }
+    let [gemini, claude] = families;
+    let mut pairs = Vec::new();
+    for (gemini_id, gemini_turn, gemini_host) in &gemini {
+        for (claude_id, claude_turn, claude_host) in &claude {
+            if gemini_host.is_some() && claude_host.is_some() && gemini_host != claude_host {
+                continue;
+            }
+            let key = serde_json::json!([gemini_id, gemini_turn, claude_id, claude_turn]);
+            let related = [Some(*gemini_id), Some(*claude_id)].contains(&conversation_id);
+            pairs.push((key.to_string(), related));
+        }
+    }
+    pairs.sort();
+    pairs
 }

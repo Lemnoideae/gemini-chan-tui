@@ -1,6 +1,6 @@
 # Gemini-chan 아키텍처와 코드 맵
 
-Last updated: 2026-12-20 22:22 +0900
+Last updated: 2026-12-20 23:21 +0900
 
 `gemini-chan`의 crate 구성, 데이터 흐름, 원본 플러그인과의 경계, 상태 엔진 우선순위를 설명합니다.
 
@@ -65,6 +65,7 @@ flowchart LR
 | 파일 | 역할 |
 | :--- | :--- |
 | [actions.rs](../crates/gc-frames/src/actions.rs) / [skins.rs](../crates/gc-frames/src/skins.rs) | `actions.json`, 스킨 팩 |
+| [characters.rs](../crates/gc-frames/src/characters.rs) | Claude-chan의 동작·대체 표, 캐릭터별 에셋과 캐시 경로, 듀엣 |
 | [extract.rs](../crates/gc-frames/src/extract.rs) / [manifest.rs](../crates/gc-frames/src/manifest.rs) | `ffmpeg` 추출과 캐시 매니페스트 |
 | [resolve.rs](../crates/gc-frames/src/resolve.rs) | 동작의 프레임 목록 결정 |
 | [decode.rs](../crates/gc-frames/src/decode.rs) | PNG → RGBA |
@@ -76,6 +77,7 @@ flowchart LR
 | :--- | :--- |
 | [engine/companion.rs](../crates/gc-engine/src/engine/companion.rs) | 엔진 본체: tick, 상호작용, 말풍선 |
 | [engine/fast_scheduler.rs](../crates/gc-engine/src/engine/fast_scheduler.rs) | 작업 포즈 순환 |
+| [engine/character.rs](../crates/gc-engine/src/engine/character.rs) | 모델 연동 캐릭터 전환, Claude-chan 프레임, 듀엣 재생 |
 | [engine/files.rs](../crates/gc-engine/src/engine/files.rs) / [engine/persist.rs](../crates/gc-engine/src/engine/persist.rs) | 런타임 파일 갱신, 설정 저장 |
 | [sources.rs](../crates/gc-engine/src/sources.rs) | 컨텍스트, 할당량, 실행 감지, 백그라운드 작업 |
 | [l10n.rs](../crates/gc-engine/src/l10n.rs) | UI 문구, 대사 병합 |

@@ -38,6 +38,7 @@ gemini-chan-overlay --quit     # 종료
 | `--always-show` | Antigravity가 없어도 표시 | 꺼짐 |
 | `--lang <ko\|en\|ja\|zh\|zh-TW>` / `--name <name>` | 언어, 플레이어 이름 | TUI와 공유 |
 | `--skin <auto\|default\|id>` | 이번 세션의 의상 | TUI와 공유 |
+| `--character <auto\|gemini\|claude>` | 이번 세션의 캐릭터 | TUI와 공유 |
 | `--api-provider <auto\|gemini\|claude>` | API 환산 금액의 대상 | TUI와 공유 |
 | `--api-period <weekly\|5h>` | API 환산 금액의 주기 | TUI와 공유 |
 | `--menu-mode <catcher\|focus-grab>` | 우클릭 메뉴를 닫는 방식 | `catcher` |
@@ -64,6 +65,10 @@ CLI 옵션은 이번 세션에만 적용됩니다. 메뉴에서 바꾼 설정은
 캐릭터나 링을 우클릭하면 설정 메뉴가 열립니다. 시스템 트레이 아이콘을 클릭하면 표시를 전환하고 트레이 메뉴에서도 설정을 바꿀 수 있습니다. 트레이는 StatusNotifierItem을 지원하는 패널에서만 보입니다. 세션 버스가 없어도 오버레이는 동작합니다.
 
 `화질` 메뉴에서 `표준 (392×252)`과 `고화질 (560×360)`을 고릅니다. `frames-hq/`가 아직 준비되지 않은 상태에서 `고화질`을 고르면 표준 화질 재생은 그대로 두고 뒤에서 프레임을 추출합니다. 그동안 메뉴 항목에는 진행률(`추출 중 12/37`)이 나타납니다. 추출이 끝나는 즉시 고화질로 바뀝니다. 도중에 `표준`으로 되돌리거나 오버레이를 끄면 추출은 취소됩니다. `ffmpeg`가 없는 등 추출에 실패하면 말풍선으로 알리고 표준 화질로 돌아갑니다. 캐시 위치와 용량은 [Configuration](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Configuration)을 보세요.
+
+## 캐릭터 전환
+
+우클릭 메뉴와 트레이의 `캐릭터` 항목에서 `자동`, `Gemini-chan`, `Claude-chan`을 고릅니다. Claude-chan일 때는 포즈 메뉴에 14개 동작만 나옵니다. 모델 연동과 듀엣 조건은 [TUI Guide](https://github.com/Lemnoideae/gemini-chan-tui/wiki/TUI-Guide)와 같습니다. 듀엣은 캐릭터 자리에 그립니다.
 
 ## API 환산 금액
 

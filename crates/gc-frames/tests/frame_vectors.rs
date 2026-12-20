@@ -67,6 +67,7 @@ mod tests {
             .collect::<BTreeMap<_, _>>();
         SkinPack {
             id: "pack".into(),
+            character: gc_frames::characters::CharacterId::Gemini,
             name: "pack".into(),
             names: None,
             actions: vec![(

@@ -7,7 +7,7 @@ mod tui;
 
 use gc_core::paths::{Paths, hq_frame_cache_dir};
 use gc_frames::extract::{
-    DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, ExtractStatus, HQ_HEIGHT, HQ_WIDTH,
+    DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, ExtractScope, ExtractStatus, HQ_HEIGHT, HQ_WIDTH,
     extract_webm_frames,
 };
 
@@ -18,6 +18,8 @@ struct Options {
     force: bool,
     /// Extract the overlay's 560×360 frames into `frames-hq`.
     hq: bool,
+    /// Which characters' clips to extract.
+    scope: ExtractScope,
 }
 /// Parse a `--quality` value: `true` for `hq`, `false` for `standard`.
 fn quality_value(value: &str) -> Result<bool, String> {
@@ -69,6 +71,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         width: DEFAULT_WIDTH,
         force: false,
         hq: false,
+        scope: ExtractScope::All,
     };
     let (mut hq_flag, mut quality, mut size_given) = (false, None, false);
     let mut i = 0;
@@ -80,6 +83,22 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             } else {
                 hq_flag = true;
             }
+            i += 1;
+            continue;
+        }
+        if arg == "--character" || arg.starts_with("--character=") {
+            let value = arg.strip_prefix("--character=").map_or_else(
+                || {
+                    i += 1;
+                    args.get(i).map_or("", String::as_str)
+                },
+                |value| value,
+            );
+            result.scope = ExtractScope::parse(value).ok_or_else(|| {
+                format!(
+                    "Invalid value for --character: {value} (expected all, gemini, claude or duets)"
+                )
+            })?;
             i += 1;
             continue;
         }
@@ -145,6 +164,7 @@ fn run(args: &[String]) -> i32 {
         width: opts.width,
         height: opts.hq.then_some(HQ_HEIGHT),
         force: opts.force,
+        scope: opts.scope,
     };
     let fps = gc_core::json::to_js_string(&serde_json::json!(opts.fps));
     let size = gc_core::json::to_js_string(&serde_json::json!(opts.width));
@@ -180,7 +200,8 @@ Commands:
   statusline      Bridge CLI telemetry for the status line
   install-hook    Register the user hook
   uninstall-hook  Remove the user hook
-  extract-frames  Extract WebM frames into the cache (--hq: 560x360 overlay frames)
+  extract-frames  Extract WebM frames into the cache (--hq: 560x360 overlay frames,
+                  --character <all|gemini|claude|duets>)
 
 Options:
   -h, --help      Show this help
@@ -266,9 +287,19 @@ mod tests {
                 fps: 12,
                 width: 3,
                 force: true,
-                hq: false
+                hq: false,
+                scope: ExtractScope::All,
             })
         );
+    }
+    #[test]
+    fn character_filter_selects_an_extraction_scope() {
+        let scope = |values: &[&str]| parse_args(&args(values)).map(|options| options.scope);
+        assert_eq!(scope(&[]), Ok(ExtractScope::All));
+        assert_eq!(scope(&["--character", "claude"]), Ok(ExtractScope::Claude));
+        assert_eq!(scope(&["--character=duets"]), Ok(ExtractScope::Duets));
+        assert!(scope(&["--character"]).is_err());
+        assert!(scope(&["--character", "gpt"]).is_err());
     }
     fn parsed(values: &[&str]) -> Result<(u32, bool), String> {
         parse_args(&args(values)).map(|options| (options.width, options.hq))

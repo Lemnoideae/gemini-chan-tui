@@ -80,6 +80,20 @@ impl ResolvedFrames {
     }
 }
 
+/// The extracted frames in `dir`, played at their native rate.
+#[must_use]
+pub fn resolve_cached_clip(dir: &Path) -> Option<ResolvedFrames> {
+    let name = dir.file_name()?.to_str()?;
+    let action = ActionDef {
+        id: name.to_owned(),
+        frames: None,
+        frame_ms: None,
+        playback_rate: None,
+        extra: serde_json::Map::new(),
+    };
+    cache(&action, dir.parent()?)
+}
+
 /// Read the first PNG header only; missing, malformed and zero-sized headers yield 512×512.
 #[must_use]
 pub fn png_dimensions(path: &Path) -> (f64, f64) {
@@ -144,6 +158,18 @@ pub fn resolve_action_frames(
     cache_dir: Option<&Path>,
     skin: Option<&SkinPack>,
 ) -> ResolvedFrames {
+    resolve_frames_in(action, &plugin_dir.join("assets/states"), cache_dir, skin)
+}
+
+/// [`resolve_action_frames`] with the directory holding the bundled static frames, which
+/// differs by character. `cache_dir` is the character's own cache root.
+#[must_use]
+pub fn resolve_frames_in(
+    action: Option<&ActionDef>,
+    states_dir: &Path,
+    cache_dir: Option<&Path>,
+    skin: Option<&SkinPack>,
+) -> ResolvedFrames {
     let cache_dir = cache_dir.filter(|path| !path.as_os_str().is_empty());
     if let (Some(action), Some(pack)) = (action, skin)
         && let Some(override_) = pack.action(&action.id)
@@ -190,7 +216,7 @@ pub fn resolve_action_frames(
         .unwrap_or(&fallback);
     let paths = names
         .iter()
-        .map(|f| crate::js_join(&plugin_dir.join("assets/states"), f))
+        .map(|f| crate::js_join(states_dir, f))
         .filter(|p| p.exists())
         .collect();
     ResolvedFrames {

@@ -1,6 +1,6 @@
 # Gemini-chan Wayland 오버레이 구조
 
-Last updated: 2026-12-14 14:15 +0900
+Last updated: 2026-12-20 23:21 +0900
 
 `gemini-chan overlay`는 `gc-overlay` crate가 구현합니다. 옵션과 사용법은 [Wayland Overlay](../wiki/Wayland-Overlay.md)에 있습니다.
 
@@ -57,6 +57,8 @@ PID 파일은 임시 파일을 hard link해 원자적으로 만듭니다([pid.rs
 | :--- | :--- |
 | `catcher` (기본) | 화면 전체를 덮는 투명 layer 서피스가 바깥 클릭을 받음 |
 | `focus-grab` | `xdg_popup` grab과 포커스 추적 |
+
+`캐릭터` 하위 메뉴(`set_character` 명령)는 트레이에서도 한 단계로 남습니다. 포즈 메뉴는 엔진의 `character_actions()`를 씁니다.
 
 ## 6. 트레이
 

@@ -147,6 +147,7 @@ pub fn tray_changed(old: &Value, new: &Value) -> bool {
         "labels",
         "actions",
         "hqExtract",
+        "character",
     ]
     .iter()
     .any(|key| old[key] != new[key])

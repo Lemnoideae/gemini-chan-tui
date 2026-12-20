@@ -1,6 +1,6 @@
 # Gemini-chan 프로젝트 개요
 
-Last updated: 2026-12-14 12:32 +0900
+Last updated: 2026-12-20 23:21 +0900
 
 `gemini-chan`은 `gemini-chan-antigravity-pet` 플러그인의 캐릭터를 터미널과 Wayland 데스크톱에 띄우는 단일 Rust 바이너리입니다. 원본 플러그인 디렉터리는 읽기만 합니다.
 
@@ -24,7 +24,7 @@ Last updated: 2026-12-14 12:32 +0900
 | `gemini-chan hook` | 훅 이벤트를 받아 응답을 쓰고 힌트 파일 갱신. 종료 코드는 항상 `0` |
 | `gemini-chan statusline` | 텔레메트리를 저장하고 상태줄 출력. 종료 코드는 항상 `0` |
 | `gemini-chan install-hook` / `uninstall-hook` | 사용자 훅 등록 / 제거 |
-| `gemini-chan extract-frames` | WebM 프레임 추출 (`--force`, `--fps`, `--size`) |
+| `gemini-chan extract-frames` | WebM 프레임 추출 (`--force`, `--fps`, `--size`, `--character`) |
 
 `-h`/`--help`는 하위 명령 목록을, `--version`은 버전을 출력합니다. 실행 이름이 `gemini-chan-tui`나 `gemini-chan-overlay`이면 각각 `tui`, `overlay`로 동작합니다([main.rs](../crates/gemini-chan/src/main.rs)).
 
@@ -61,7 +61,7 @@ Last updated: 2026-12-14 12:32 +0900
 | `active-conversation.json` | 원본 플러그인 | 활성 대화 |
 | `tui-hook-hint.json` | `gemini-chan hook` | 이벤트, 도구 이름, 분류, `tasks` 경로 |
 | `cli-telemetry.json` | `gemini-chan statusline` | 모델, 컨텍스트, 할당량 |
-| `tui-config.json` | TUI, 오버레이 | 언어, 이름, 렌더러, 말풍선, 자동 모드 |
+| `tui-config.json` | TUI, 오버레이 | 언어, 이름, 렌더러, 말풍선, 자동 모드, `characterMode`·`defaultCharacter`·`claudeSkin` |
 | `overlay-config.json` | 오버레이 | 크기, 위치, 레이어, 그림자, 링 |
 | `overlay.pid` | 오버레이 | 실행 중인 PID |
 | `quota-snapshot.json` | 원본 플러그인과 공유 | 할당량 캐시 |

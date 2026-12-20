@@ -33,6 +33,16 @@
 
 설정 파일은 앱이 원자적으로 다시 쓰므로, 손으로 고칠 때는 TUI와 오버레이를 끈 상태에서 고치세요. 각 파일의 상세 계약은 [`docs/261208-1215-project_overview.md`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-project_overview.md)에 있습니다.
 
+## 캐릭터 설정 (`tui-config.json`)
+
+| 키 | 값 | 기본값 |
+| :--- | :--- | :--- |
+| `characterMode` | `auto`, `gemini`, `claude` | `auto` |
+| `defaultCharacter` | `gemini`, `claude` (`auto`에서 모델을 모를 때) | `gemini` |
+| `claudeSkin` | `auto`, `default`, 스킨 ID (`characterId`가 `claude`인 팩) | `auto` |
+
+프레임 캐시에서 Gemini-chan은 `<cache>/<동작>/`, Claude-chan은 `<cache>/_characters/claude/<동작>/`, 듀엣은 `<cache>/_duets/<장면>/`을 씁니다. 표준 화질로 전부 추출하면 약 590 MiB(2026-12-20 측정)입니다. 오버레이의 512 MiB 상한은 디코딩 캐시에 적용됩니다. 두 캐릭터의 모든 동작을 재생하면 상한을 넘을 수 있고 그때는 오래된 항목부터 지운 뒤 필요할 때 다시 디코딩합니다.
+
 ## 사용자 대사 (`custom-quotes.json`)
 
 원본 플러그인과 같은 형식입니다. `states`의 키는 포즈(액션) ID이고 `ambient`는 대기 중 대사입니다. 최상위 `states`·`ambient`는 영어 대사에 더해지고 다른 언어는 `languages` 아래에 같은 모양으로 넣습니다. 이 프로젝트는 `languages.ko`(한국어)와 `languages["zh-TW"]`(중국어 번체)도 읽습니다.

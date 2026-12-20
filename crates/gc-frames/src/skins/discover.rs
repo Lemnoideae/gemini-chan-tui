@@ -14,6 +14,7 @@ use gc_core::json::{js_entries, parse_js_json};
 use serde_json::{Map, Value};
 
 use super::{SkinFile, SkinOverride, SkinPack};
+use crate::characters::CharacterId;
 
 const MANIFEST_LIMIT: u64 = 64 * 1024;
 const MEDIA_LIMIT: u64 = 32 * 1024 * 1024;
@@ -229,6 +230,10 @@ fn validate_pack(
         date_key(calendar.get("start"))?;
         date_key(calendar.get("end"))?;
     }
+    let character = match manifest.get("characterId") {
+        None => CharacterId::Gemini,
+        Some(value) => CharacterId::parse(value.as_str()?)?,
+    };
     let actions = manifest.get("actions")?.as_object()?;
     let auto_trigger = manifest.get("autoTrigger");
     if let Some(trigger) = auto_trigger {
@@ -236,10 +241,13 @@ fn validate_pack(
     }
     let actions = js_entries(actions)
         .into_iter()
+        // Upstream ignores overrides of actions the character has no art for.
+        .filter(|(action, _)| character.lists_action(action))
         .map(|(action, value)| Some((action.clone(), validate_override(action, value, &files)?)))
         .collect::<Option<Vec<_>>>()?;
     Some(SkinPack {
         id: id.to_owned(),
+        character,
         name: name.to_owned(),
         names,
         actions,

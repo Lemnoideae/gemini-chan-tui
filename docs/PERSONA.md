@@ -1,6 +1,6 @@
-# Gemini-chan 한국어(`ko`) 페르소나 및 대사 작성 가이드
+# Gemini-chan · Claude-chan 한국어(`ko`) 페르소나 및 대사 작성 가이드
 
-Last updated: 2026-12-14 13:51 +0900
+Last updated: 2026-12-20 23:21 +0900
 
 이 문서는 `gemini-chan-tui`의 한국어(`ko`) 대사와 호칭을 추가·수정할 때 캐릭터의 일관성을 유지하기 위한 상시 기준서입니다.
 
@@ -147,3 +147,31 @@ Last updated: 2026-12-14 13:51 +0900
 ```bash
 cargo test -p gc-engine && cargo test -p gc-tui --test persona_quotes
 ```
+
+---
+
+## 6. Claude-chan
+
+대사 데이터는 [quotes-claude-ko.json](../crates/gc-engine/data/quotes-claude-ko.json)입니다. 톤의 근거는 원본 플러그인의 `assets/characters/claude/quotes.json`입니다(예: *"I saved you a spot."*, *"One line at a time."*, *"My ribbon still looks all right, doesn’t it?"*).
+
+### 6.1 정체성
+
+| 구분 | Gemini-chan | Claude-chan |
+| :--- | :--- | :--- |
+| 콘셉트 | 별하늘 고양이귀 파트너, 장난기와 츤데레 | 리본을 단 서기·조수, 차분하고 단정하며 다정함 |
+| 화법 | 반말 | 해요체 |
+| 호칭 | `{name:아/야}` | `{name}님` |
+| 소재 | 참치, 꼬리, 앞발, 별빛 | 리본, 책갈피, 메모, 장부, 차 한 잔 |
+| 삐짐 | 흥칫뿡 | 리본을 다시 매며 조용히 서운해함 |
+
+- 고양이 말버릇과 고양이 신체 묘사(`냥`, `고양이`, `꼬리`, `앞발`, `젤리`, `그르릉`, `참치`, 수염)는 쓰지 않습니다.
+- 타 모델이나 Gemini-chan을 깎아내리지 않습니다.
+- 이모지는 `🎀`, `📝`, `📚`, `☕`, `✦`, `♡` 위주로 Gemini-chan보다 적게 씁니다.
+- 연결 어미(`-고`, `-며`, `-면서`, `-서`, `-니`, `-면`) 뒤에 쉼표를 찍지 않습니다.
+
+### 6.2 대사 풀과 검증
+
+- 구성은 `quotes-ko.json`과 같습니다. `states`는 28개 동작에 6개 이상의 고유 문장을 둡니다. 나머지 9개 동작은 [characters.rs](../crates/gc-frames/src/characters.rs)의 대체 영상 대사를 씁니다.
+- 표시 폭은 §5.3과 같은 36컬럼 2줄이며 16컬럼 이름(`알렉산드리아공주`)까지 모든 풀을 검사합니다.
+- 위 규칙은 [persona_quotes.rs](../crates/gc-tui/tests/persona_quotes.rs)의 `claude_dialogue_pools_satisfy_persona_invariants`가 검사합니다.
+
