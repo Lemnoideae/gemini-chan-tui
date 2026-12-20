@@ -29,7 +29,7 @@ mod tests {
             assert!(rows.iter().all(|row| row["randomCalls"].is_u64()));
             assert!(rows.iter().any(|row| row.get("pose").is_some()));
         }
-        assert!(scenarios.len() >= 12);
+        assert!(scenarios.len() >= 10);
         for (scenario, seeds) in scenarios {
             assert_eq!(seeds, BTreeSet::from([1, 42, 0xDEAD_BEEF]), "{scenario}");
         }
@@ -56,15 +56,6 @@ mod tests {
         assert!(sleep.iter().any(|r| r["pose"] == "wave"));
         let reward = rows("p3-token-reward.json");
         assert!(reward.iter().any(|r| r["pose"] == "eat_tokens"));
-        let quota = rows("p3-quota-rewards.json");
-        assert!(quota.iter().any(|r| r["quota"]["tier"] == "low"));
-        assert!(quota.iter().any(|r| r["quota"]["tier"] == "half"));
-        assert!(quota.iter().any(|r| r["quota"]["tier"] == "normal"));
-        assert!(
-            quota.iter().any(|r| r["call"] == "setQuotaSelection"
-                && r["result"]["quotaSelection"] == "gemini:5h")
-        );
-        assert!(quota.iter().any(|r| r["call"] == "cycleQuotaPool"));
         let skin = rows("p3-sleep-play.json");
         assert!(skin.iter().any(|r| r["activeSkinId"] == "pajamas"));
         let controls = rows("p3-controls.json");

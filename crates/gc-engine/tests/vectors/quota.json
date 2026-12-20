@@ -756,8 +756,8 @@
         "resetTime": "2024-01-01T00:00:00.000Z"
       },
       "tier": {
-        "tier": "low",
-        "low": true,
+        "tier": "half",
+        "low": false,
         "fraction": 0.2499,
         "poolLabel": "Gemini · Weekly"
       }
@@ -827,8 +827,8 @@
         "resetTime": null
       },
       "tier": {
-        "tier": "low",
-        "low": true,
+        "tier": "half",
+        "low": false,
         "fraction": 0.2499,
         "poolLabel": "Claude / GPT · 5h"
       }
@@ -3079,7 +3079,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -3094,25 +3094,6 @@
           },
           "claude5h": {
             "fraction": 0.25
-          }
-        }
-      },
-      "result": {
-        "low": false,
-        "reset": false
-      }
-    },
-    {
-      "previous": null,
-      "current": {
-        "available": true,
-        "windows": {
-          "geminiWeekly": {
-            "fraction": 0.5,
-            "resetTime": "2024-01-01T00:00:00.000Z"
-          },
-          "claude5h": {
-            "fraction": 0.5
           }
         }
       },
@@ -3127,6 +3108,25 @@
         "available": true,
         "windows": {
           "geminiWeekly": {
+            "fraction": 0.5,
+            "resetTime": "2024-01-01T00:00:00.000Z"
+          },
+          "claude5h": {
+            "fraction": 0.5
+          }
+        }
+      },
+      "result": {
+        "low": false,
+        "reset": false
+      }
+    },
+    {
+      "previous": null,
+      "current": {
+        "available": true,
+        "windows": {
+          "geminiWeekly": {
             "fraction": 0.5001,
             "resetTime": "2024-01-01T00:00:00.000Z"
           },
@@ -3375,7 +3375,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -3692,7 +3692,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -4009,7 +4009,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -4398,7 +4398,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -4843,7 +4843,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -5288,7 +5288,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -5733,7 +5733,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -6178,7 +6178,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -6299,7 +6299,7 @@
       },
       "result": {
         "low": false,
-        "reset": true
+        "reset": false
       }
     },
     {
@@ -6329,7 +6329,7 @@
       },
       "result": {
         "low": false,
-        "reset": true
+        "reset": false
       }
     },
     {
@@ -6623,7 +6623,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -7068,7 +7068,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -7513,7 +7513,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -7958,7 +7958,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -8403,7 +8403,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -8848,7 +8848,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },
@@ -9293,7 +9293,7 @@
         }
       },
       "result": {
-        "low": true,
+        "low": false,
         "reset": false
       }
     },

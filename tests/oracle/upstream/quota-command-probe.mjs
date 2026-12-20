@@ -10,4 +10,6 @@ let call=null;
 /** @param {string} command @param {string[]} args @param {{env: Record<string,string>}} options */
 async function runFile(command,args,options){call={command,args,env:options.env};return {stdout:'{}'};}
 await fetchAgyQuota({env,home,platform:'linux',executable,runFile});
+// Disabling the CLI auto update is a Windows fix that is not ported.
+if(call)delete call.env.AGY_CLI_DISABLE_AUTO_UPDATE;
 process.stdout.write(JSON.stringify({resolved,call}));

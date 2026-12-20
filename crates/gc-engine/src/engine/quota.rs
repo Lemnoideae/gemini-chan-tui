@@ -3,7 +3,9 @@ use crate::{
     clock::{InvalidTimeValue, LocalClock, to_iso_string},
     l10n,
     sources::quota_poller::CurrentQuota,
-    upstream::quota::{ENTRIES, QUOTA_REFRESH_INTERVAL_MS, fresh_quota, quota_pool},
+    upstream::quota::{
+        ENTRIES, LOW_QUOTA_THRESHOLD, QUOTA_REFRESH_INTERVAL_MS, fresh_quota, quota_pool,
+    },
 };
 use serde_json::{Value, json};
 /// Inputs shared by plugin and telemetry quota parsers.
@@ -74,7 +76,9 @@ fn result(mut pools: Vec<Value>, source: &str, options: &QuotaOptions<'_>, stale
         })
         .unwrap_or(&pools[0])
         .clone();
-    let low = selected["fraction"].as_f64().is_some_and(|n| n < 0.25);
+    let low = selected["fraction"]
+        .as_f64()
+        .is_some_and(|n| n < LOW_QUOTA_THRESHOLD);
     json!({"available":true,"selected":selected,"pools":pools,"lowQuota":low,"resetTriggered":false,"source":source,"updatedAt":options.updated_at,"stale":stale,"selection":options.selection})
 }
 /// Parse telemetry quota pools in their producer order.

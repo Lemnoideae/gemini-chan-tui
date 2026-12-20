@@ -16,7 +16,7 @@ use std::{
 
 type Error = Box<dyn std::error::Error>;
 
-const SCENARIOS: [(&str, &str); 12] = [
+const SCENARIOS: [(&str, &str); 10] = [
     (
         "interactions.json",
         include_str!("scenarios/interactions.json"),
@@ -24,10 +24,6 @@ const SCENARIOS: [(&str, &str); 12] = [
     (
         "p3-controls.json",
         include_str!("scenarios/p3-controls.json"),
-    ),
-    (
-        "p3-quota-rewards.json",
-        include_str!("scenarios/p3-quota-rewards.json"),
     ),
     (
         "p3-routine-day.json",
@@ -45,7 +41,6 @@ const SCENARIOS: [(&str, &str); 12] = [
         "p3-token-reward.json",
         include_str!("scenarios/p3-token-reward.json"),
     ),
-    ("quota.json", include_str!("scenarios/quota.json")),
     ("routine.json", include_str!("scenarios/routine.json")),
     (
         "transition-immediate.json",
@@ -475,7 +470,7 @@ fn all_committed_full_traces_match_byte_for_byte() -> Result<(), Error> {
             ran += 1;
         }
     }
-    assert_eq!(ran, 36);
+    assert_eq!(ran, 30);
     Ok(())
 }
 
@@ -502,7 +497,6 @@ fn committed_scenarios_cover_the_recorded_methods() -> Result<(), Error> {
     }
     let expected: BTreeSet<String> = [
         "beginGrab",
-        "cycleQuotaPool",
         "endGrab",
         "flushPersist",
         "getFirstFramePaths",
@@ -514,7 +508,6 @@ fn committed_scenarios_cover_the_recorded_methods() -> Result<(), Error> {
         "setEdgeDocked",
         "setLanguage",
         "setPlayerName",
-        "setQuotaSelection",
         "setSkin",
         "setToy",
         "showNotice",

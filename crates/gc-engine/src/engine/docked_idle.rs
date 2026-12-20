@@ -51,8 +51,6 @@ pub struct DockedIdleCycle {
     vibe: Option<IdleAction>,
     sequence: u64,
     previous_vibe: Option<String>,
-    was_low: Option<bool>,
-    warning_cycles: u8,
 }
 impl DockedIdleCycle {
     /// Build a controller from the current producer action list.
@@ -71,11 +69,9 @@ impl DockedIdleCycle {
             vibe: None,
             sequence: 0,
             previous_vibe: None,
-            was_low: None,
-            warning_cycles: 0,
         }
     }
-    /// Resolve the base or ambient pose, including edge docking and quota changes.
+    /// Resolve the base or ambient pose, including edge docking.
     ///
     /// `quiet` receives the same RNG as selection and can implement the injected JS quiet period.
     pub fn resolve<'a, R: Rng, F: FnMut(&mut R) -> f64>(
@@ -89,14 +85,13 @@ impl DockedIdleCycle {
             now,
             activity_at,
             ambient_chatter,
-            low_quota,
             routine,
             quota_tier,
         } = context;
         if now - activity_at >= 300_000.0 {
             return "sleeping";
         }
-        let base = if low_quota { "low_quota" } else { "idle" };
+        let base = "idle";
         if self.vibe.as_ref().is_some_and(|v| v.id == "quota_half") && quota_tier != "half" {
             self.vibe_until = now;
         }
@@ -108,20 +103,12 @@ impl DockedIdleCycle {
         if !ambient_chatter || vibes.is_empty() {
             return base;
         }
-        if self.last_activity != Some(activity_at) || self.was_low != Some(low_quota) {
+        if self.last_activity != Some(activity_at) {
             self.last_activity = Some(activity_at);
-            self.next_vibe = if low_quota { now } else { activity_at } + quiet(rng);
+            self.next_vibe = activity_at + quiet(rng);
             self.vibe_until = 0.0;
-            self.warning_cycles = 0;
-            self.was_low = Some(low_quota);
         }
         if now >= self.next_vibe {
-            if low_quota && self.warning_cycles < 2 {
-                self.warning_cycles += 1;
-                self.next_vibe = now + quiet(rng);
-                return base;
-            }
-            self.warning_cycles = 0;
             let edge = vibes.iter().copied().find(|v| v.id == "edge_peek");
             self.vibe = if docked
                 && edge.is_some()

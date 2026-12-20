@@ -1,8 +1,9 @@
 //! Stateful pose scheduling for work-phase transitions.
 use serde_json::Value;
+use std::collections::HashMap;
 
 /// Minimum time to keep a displayed work pose.
-pub const MIN_POSE_DWELL_MS: f64 = 2800.0;
+pub const MIN_POSE_DWELL_MS: f64 = 5000.0;
 /// Grace period before leaving work.
 pub const WORK_TO_IDLE_HOLD_MS: f64 = 2200.0;
 /// Duration of an ordinary work lease.
@@ -19,6 +20,109 @@ fn pool(id: &str) -> Option<&'static [&'static str]> {
         "holo_desk" => Some(&["holo_desk"]),
         "holo_panels" => Some(&["holo_panels"]),
         _ => None,
+    }
+}
+/// The Gemini pools used when a rotation is supplied.
+fn gemini_pool(phase: &str) -> &'static [&'static str] {
+    match phase {
+        "thinking" => &["thinking", "brainstorm", "thinking_chin", "notes"],
+        "coding" | "holo_desk" => &["coding", "holo_desk", "coding_laptop", "holo_panels"],
+        "wrench" => &["wrench", "running_console", "holo_desk", "running"],
+        "reading" => &["reading", "reading_scroll", "holo_panels", "notes"],
+        "searching" | "holo_panels" => &["searching", "reading", "holo_panels", "notes"],
+        _ => &[],
+    }
+}
+/// The older clip whose look a variation shares.
+fn similar_source(id: &str) -> &str {
+    match id {
+        "thinking_chin" => "head_tilt_wait",
+        "coding_laptop" => "coding",
+        "running_console" => "running",
+        "reading_scroll" => "notes",
+        _ => id,
+    }
+}
+/// The media behind each playable action, used to avoid showing the same clip twice in a row.
+#[derive(Debug, Default, Clone)]
+pub struct WorkRotation {
+    media: HashMap<String, String>,
+}
+impl WorkRotation {
+    /// Build from `(action id, media identity)` pairs; actions without media are omitted.
+    #[must_use]
+    pub fn new(media: impl IntoIterator<Item = (String, String)>) -> Self {
+        Self {
+            media: media.into_iter().collect(),
+        }
+    }
+    fn media(&self, id: &str) -> Option<&str> {
+        self.media.get(id).map(String::as_str)
+    }
+    fn source(&self, id: &str) -> Option<&str> {
+        self.media(similar_source(id)).or_else(|| self.media(id))
+    }
+    fn pool<'a>(&self, phase: &'a str) -> Vec<&'a str> {
+        let mut seen = Vec::new();
+        let mut unique = Vec::new();
+        for id in gemini_pool(phase) {
+            if let Some(media) = self.media(id)
+                && !seen.contains(&media)
+            {
+                seen.push(media);
+                unique.push(*id);
+            }
+        }
+        if unique.is_empty() {
+            unique.push(phase);
+        }
+        unique
+    }
+}
+/// Position in each pool and the last chosen work clip.
+#[derive(Debug, Default, Clone)]
+pub struct RotationCursor {
+    cursor: HashMap<String, String>,
+    last_media: Option<String>,
+    last_source: Option<String>,
+}
+impl RotationCursor {
+    /// The next clip for `phase` without moving the cursor. `previous` is the clip on screen;
+    /// without it the last chosen clip is avoided.
+    #[must_use]
+    pub fn peek(&self, phase: &str, rotation: &WorkRotation, previous: Option<&str>) -> String {
+        let pool = rotation.pool(phase);
+        let start = self
+            .cursor
+            .get(phase)
+            .and_then(|last| pool.iter().position(|id| *id == last))
+            .map_or(0, |index| (index + 1) % pool.len());
+        let (media, source) = previous.map_or(
+            (self.last_media.as_deref(), self.last_source.as_deref()),
+            |id| (rotation.media(id), rotation.source(id)),
+        );
+        let ordered = pool[start..].iter().chain(&pool[..start]);
+        let mut different = ordered.filter(|id| rotation.media(id) != media);
+        let first = different.clone().next();
+        different
+            .find(|id| rotation.source(id) != source)
+            .or(first)
+            .copied()
+            .unwrap_or(pool[start])
+            .to_owned()
+    }
+    /// Choose the next clip for `phase` and remember it.
+    pub fn choose(
+        &mut self,
+        phase: &str,
+        rotation: &WorkRotation,
+        previous: Option<&str>,
+    ) -> String {
+        let next = self.peek(phase, rotation, previous);
+        self.cursor.insert(phase.to_owned(), next.clone());
+        self.last_media = rotation.media(&next).map(str::to_owned);
+        self.last_source = rotation.source(&next).map(str::to_owned);
+        next
     }
 }
 /// Whether a pose is a work phase.
@@ -141,6 +245,7 @@ pub struct PoseScheduler {
     shown_at: f64,
     rotate_at: f64,
     idle_at: Option<f64>,
+    cursor: RotationCursor,
 }
 impl Default for PoseScheduler {
     fn default() -> Self {
@@ -150,6 +255,7 @@ impl Default for PoseScheduler {
             shown_at: f64::NEG_INFINITY,
             rotate_at: f64::NAN,
             idle_at: None,
+            cursor: RotationCursor::default(),
         }
     }
 }
@@ -160,10 +266,17 @@ impl PoseScheduler {
         }
         self.pose = next.into();
     }
-    fn enter(&mut self, next: &str, now: f64) {
+    fn enter(&mut self, next: &str, now: f64, rotation: Option<&WorkRotation>) {
         self.phase = Some(next.into());
         self.rotate_at = now + WORK_POSE_MS;
-        self.show(next, now);
+        self.shown_at = now;
+        match rotation {
+            Some(rotation) => {
+                let pose = self.cursor.choose(next, rotation, None);
+                self.show(&pose, now);
+            }
+            None => self.show(next, now),
+        }
     }
     /// Advance the scheduler. `work` overrides the default phase inferred from `next`.
     pub fn advance(
@@ -173,6 +286,23 @@ impl PoseScheduler {
         work: Option<&str>,
         immediate: bool,
         recovering: bool,
+    ) -> &str {
+        self.advance_rotating(next, now, work, immediate, recovering, None)
+    }
+    /// Restart the work cycle after a foreground clip covered the work pose.
+    pub fn cover(&mut self) {
+        self.phase = None;
+        self.idle_at = None;
+    }
+    /// [`Self::advance`] with the character's media rotation.
+    pub fn advance_rotating(
+        &mut self,
+        next: &str,
+        now: f64,
+        work: Option<&str>,
+        immediate: bool,
+        recovering: bool,
+        rotation: Option<&WorkRotation>,
     ) -> &str {
         if immediate
             || (work.is_none()
@@ -189,7 +319,7 @@ impl PoseScheduler {
         let Some(work) = work else {
             if self.phase.is_some() {
                 let idle_at = *self.idle_at.get_or_insert(now);
-                if now - idle_at < WORK_TO_IDLE_HOLD_MS {
+                if now - idle_at < WORK_TO_IDLE_HOLD_MS || now - self.shown_at < MIN_POSE_DWELL_MS {
                     return &self.pose;
                 }
                 self.phase = None;
@@ -205,13 +335,22 @@ impl PoseScheduler {
             return &self.pose;
         }
         if self.phase.is_none() {
-            self.enter(work, now);
+            self.enter(work, now, rotation);
             return &self.pose;
         }
         if self.phase.as_deref() != Some(work) {
             if now - self.shown_at >= MIN_POSE_DWELL_MS {
-                self.enter(work, now);
+                self.enter(work, now, rotation);
             }
+            return &self.pose;
+        }
+        if now >= self.rotate_at
+            && now - self.shown_at >= MIN_POSE_DWELL_MS
+            && let Some(rotation) = rotation
+        {
+            self.rotate_at = now + WORK_POSE_MS;
+            let pose = self.cursor.choose(work, rotation, Some(&self.pose));
+            self.show(&pose, now);
             return &self.pose;
         }
         if now >= self.rotate_at

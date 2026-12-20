@@ -88,6 +88,7 @@ fn weight(id: &str, routine: &Routine) -> f64 {
     match id {
         "edge_peek" => 4.0,
         "quota_half" => 3.0,
+        "low_quota" => 1.5,
         "noon_wrist_stretch" if routine.is_noon_window => 3.2,
         "morning_stretch" if routine.slot == "morning" => 3.5,
         "coffee" if routine.slot == "morning" => 2.0,
@@ -110,12 +111,15 @@ pub fn pick_ambient<'a>(
     last: Option<&str>,
     rng: &mut impl Rng,
 ) -> Option<&'a str> {
+    let quota_is_low = matches!(quota_tier, "low" | "critical" | "empty");
     let available: Vec<&str> = actions
         .iter()
         .map(String::as_str)
         .filter(|id| {
             (*id != "edge_peek" || near_edge)
                 && (*id != "quota_half" || quota_tier == "half")
+                // A reminder, so it never repeats back to back.
+                && (*id != "low_quota" || (quota_is_low && last != Some("low_quota")))
                 && *id != "pet_nuzzle"
         })
         .collect();

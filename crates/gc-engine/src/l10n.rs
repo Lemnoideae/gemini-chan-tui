@@ -129,6 +129,7 @@ pub fn action_label<'a>(
     now: f64,
     clock: &LocalClock,
 ) -> &'a str {
+    let id = gc_frames::actions::base_action_id(id);
     let lang = normalize_language(language);
     if lang != "ko" {
         return i18n::action_label(lang, id, label);

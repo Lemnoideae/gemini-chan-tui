@@ -1,14 +1,13 @@
-import {pluginPath} from './plugin-path.mjs';
+import {importInternal, pluginPath} from './plugin-path.mjs';
 // Probe the pinned upstream attribution algorithm without changing the snapshot.
-import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
+import {readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=pluginPath();
-const dir=mkdtempSync(join(tmpdir(),'gc-ledger-oracle-'));
+
 let summarize;
-try {const file=join(dir,'context.mjs');writeFileSync(file,readFileSync(join(plugin,'scripts/context-engine.mjs'),'utf8')+'\nexport { summarize };\n');({summarize}=await import(pathToFileURL(file).href));}finally{rmSync(dir,{recursive:true,force:true});}
+({summarize}=await importInternal(plugin,['summarize']));
 const user={type:'USER_INPUT',content:'Hello there!'};
 const planner={type:'PLANNER_RESPONSE',input_tokens:20000,cache_read_tokens:5000,output_tokens:1000,content:'response',thinking:'thinking',tool_calls:[{name:'read',args:{path:'a'}},{name:'write',args:{path:'b'}}]};
 const tool={type:'TOOL_RESULT',content:'{"result":1}'};

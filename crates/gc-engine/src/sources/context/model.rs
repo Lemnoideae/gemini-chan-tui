@@ -120,6 +120,7 @@ pub fn model_id(id: u32) -> Option<&'static str> {
         1526 => "gemini-4-hydrogen-medium",
         1527 => "gemini-4-hydrogen-low",
         1528 => "gemini-4-hydrogen-xhigh",
+        1533 => "gemini-4-neon-medium",
         1537 => "gemini-4-neon-high",
         1667 => "gemini-pro-orchestrator",
         1669 => "gemini-flash-worker-agy",
@@ -127,14 +128,11 @@ pub fn model_id(id: u32) -> Option<&'static str> {
         _ => return None,
     })
 }
-/// Select metadata, pbtxt, or latest accounted planner model, in upstream priority order.
+/// Select metadata, latest accounted planner, or pbtxt model, in upstream priority order.
 #[must_use]
 pub fn choose_model(database_model: &str, selected: &str, steps: &[serde_json::Value]) -> String {
     if !database_model.is_empty() {
         return database_model.to_owned();
-    }
-    if !selected.is_empty() {
-        return selected.to_owned();
     }
     let latest = steps.iter().rev().find(|step| {
         step.get("type").and_then(serde_json::Value::as_str) == Some("PLANNER_RESPONSE")
@@ -147,7 +145,9 @@ pub fn choose_model(database_model: &str, selected: &str, steps: &[serde_json::V
     latest
         .and_then(|step| step.get("model"))
         .and_then(serde_json::Value::as_str)
-        .map_or_else(String::new, model_slug)
+        .map(model_slug)
+        .filter(|model| !model.is_empty())
+        .unwrap_or_else(|| selected.to_owned())
 }
 /// Extract the selected agent model from `antigravity_state.pbtxt`.
 #[must_use]

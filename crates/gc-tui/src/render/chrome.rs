@@ -101,8 +101,8 @@ pub fn state_border_color_code(pose: &str, style: Option<&str>) -> u8 {
         ("magic", _) => 177,
         ("dangling", _) => 215,
         ("pout_turn", _) => 216,
-        ("coding" | "holo_desk" | "wrench", _) => 81,
-        ("thinking" | "brainstorm", _) | (_, Some("thought")) => 141,
+        ("coding" | "holo_desk" | "wrench" | "coding_laptop" | "running_console", _) => 81,
+        ("thinking" | "brainstorm" | "thinking_chin", _) | (_, Some("thought")) => 141,
         (_, Some("burst")) => 221,
         _ => 111,
     }

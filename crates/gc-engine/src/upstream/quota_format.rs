@@ -80,6 +80,7 @@ pub fn format_countdown_ms(
     if !target.is_finite() {
         return Ok(None);
     }
+    let language = i18n::normalize_language(language);
     let remaining = target - now;
     if remaining <= 0.0 {
         return i18n::t(language, "Reset due", &serde_json::Value::Null).map(Some);

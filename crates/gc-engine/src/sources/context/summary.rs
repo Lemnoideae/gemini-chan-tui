@@ -38,6 +38,27 @@ fn compact(value: f64, precise: bool) -> String {
     let n = gc_core::js::string_to_number(&gc_core::js::to_fixed(scaled, digits));
     format!("{}{suffix}", gc_core::js::number_to_string(n))
 }
+/// Drop a trailing thinking tier, which the label does not show.
+fn without_thinking_tier(model: &str) -> &str {
+    // The longer spellings come first so that `-extra-low` is not read as `-low`.
+    const TIERS: [&str; 11] = [
+        "-minimal",
+        "-extra-low",
+        "-extra-high",
+        "-xlow",
+        "-xhigh",
+        "-low",
+        "-high",
+        "-medium",
+        "-max",
+        "-tiered",
+        "-none",
+    ];
+    TIERS
+        .iter()
+        .find_map(|tier| model.strip_suffix(tier))
+        .unwrap_or(model)
+}
 fn model_label(model: &str) -> String {
     if model.is_empty() {
         return "Default model".into();
@@ -48,7 +69,7 @@ fn model_label(model: &str) -> String {
     if model == "gemini-pro-orchestrator-argon" {
         return "Orchestrator (Argon)".into();
     }
-    let mut parts: Vec<&str> = model.split('-').collect();
+    let mut parts: Vec<&str> = without_thinking_tier(model).split('-').collect();
     // The upstream replaces the version separator only for claude-<word>-<major>-<minor>.
     let version = if parts.len() >= 4
         && parts[0] == "claude"
@@ -147,7 +168,7 @@ pub fn summarize(steps: &[Value], options: &SummaryOptions<'_>) -> Value {
         details.push(usage.clone());
     }
     if !options.model.is_empty() {
-        details.push(options.model.to_owned());
+        details.push(model_label(options.model));
     }
     if !pending
         && let Some(step) = latest
@@ -173,4 +194,22 @@ pub fn summarize(steps: &[Value], options: &SummaryOptions<'_>) -> Value {
       "cacheHitRate":ledger["cacheHitRate"],"cacheReadTokens":ledger["cacheReadTokens"],"sessionCacheRate":ledger["sessionCacheRate"],
       "compactionCount":ledger["compactionCount"],"compactionSavedTokens":ledger["compactionSavedTokens"],"buckets":ledger["buckets"],"topTools":ledger["topTools"],
       "skillsCount":options.skills_count,"mcpCount":options.mcp_count})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::model_label;
+    #[test]
+    fn labels_omit_the_thinking_tier() {
+        for (model, label) in [
+            ("gemini-4-neon-medium", "Gemini 4 Neon"),
+            ("gemini-4-neon-extra-low", "Gemini 4 Neon"),
+            ("gemini-4-hydrogen-xhigh", "Gemini 4 Hydrogen"),
+            ("gemini-3.5-flash-tiered", "Gemini 3.5 Flash"),
+            ("claude-opus-4-6-thinking", "Claude Opus 4.6 Thinking"),
+            ("claude-sonnet-4-5", "Claude Sonnet 4.5"),
+        ] {
+            assert_eq!(model_label(model), label, "{model}");
+        }
+    }
 }

@@ -106,11 +106,15 @@ fn set_frame_cache_dir_switches_current_and_pending_frames() -> TestResult {
         "unchanged cache"
     );
 
-    // Background work starts `running`; once it ends, `idle` waits for the loop boundary.
-    let tick = engine.tick(NOW + 10.0, &mut |_, _| true)?;
-    assert_eq!(tick.snapshot.pose, "running");
-    let tick = engine.tick(NOW + 20.0, &mut |_, _| false)?;
-    assert_eq!(tick.snapshot.pending_pose.as_deref(), Some("idle"));
+    // Work that starts in the middle of the idle loop waits for the loop boundary.
+    std::fs::write(
+        fixture.root.join("state.json"),
+        json!({"latestConversationId":"conv","sessions":{"conv":{"conversationId":"conv","event":"PreToolUse","state":"coding","turnId":"turn","updatedAt":NOW}}})
+            .to_string(),
+    )?;
+    let tick = engine.tick(NOW + 10.0, &mut |_, _| false)?;
+    assert_eq!(tick.snapshot.pose, "idle");
+    assert_eq!(tick.snapshot.pending_pose.as_deref(), Some("coding"));
     assert!(all_below(&tick.snapshot.pending_frame_paths, &standard));
 
     assert!(engine.set_frame_cache_dir(hq.clone()));
@@ -123,8 +127,8 @@ fn set_frame_cache_dir_switches_current_and_pending_frames() -> TestResult {
             .is_some_and(|path| path.starts_with(&hq))
     );
     assert!(tick.snapshot.frame_index < tick.snapshot.frame_count);
-    assert_eq!(tick.snapshot.pose, "running");
-    assert_eq!(tick.snapshot.pending_pose.as_deref(), Some("idle"));
+    assert_eq!(tick.snapshot.pose, "idle");
+    assert_eq!(tick.snapshot.pending_pose.as_deref(), Some("coding"));
     assert!(all_below(&tick.snapshot.pending_frame_paths, &hq));
 
     assert!(engine.set_frame_cache_dir(standard.clone()));

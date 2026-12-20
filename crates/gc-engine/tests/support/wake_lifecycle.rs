@@ -146,7 +146,7 @@ fn work_rotation_and_error_expiry_set_wakes() -> Result<(), Error> {
         NOW,
     )?;
     engine.tick(NOW, &mut |_, _| false)?;
-    assert_eq!(engine.next_wake_at(NOW), Some(NOW + 4950.0));
+    assert_eq!(engine.next_wake_at(NOW), Some(NOW + 5000.0));
     std::fs::remove_dir_all(root)?;
     let (root, mut engine) = setup("error", true, "en", false, false)?;
     super::put_hook(

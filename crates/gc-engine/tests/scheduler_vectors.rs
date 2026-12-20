@@ -1,6 +1,7 @@
 //! Differential vectors for work scheduling.
 use gc_engine::upstream::pose_scheduler::{
-    PoseScheduler, hook_work_phase, is_work_phase, is_work_recovering, leased_work, tool_work_phase,
+    PoseScheduler, WorkRotation, hook_work_phase, is_work_phase, is_work_recovering, leased_work,
+    tool_work_phase,
 };
 use serde_json::Value;
 #[test]
@@ -78,6 +79,42 @@ fn scheduler_should_match_node_phases_leases_and_sequences() {
                 row["result"].as_str().unwrap(),
                 "{row}"
             );
+        }
+    }
+}
+#[test]
+fn scheduler_should_match_node_work_variation_rotation() {
+    let data: Value = serde_json::from_str(include_str!("vectors/scheduler.json")).unwrap();
+    let rotations = data["rotations"].as_array().unwrap();
+    assert_eq!(rotations.len(), 3);
+    for script in rotations {
+        let rotation = WorkRotation::new(script["media"].as_array().unwrap().iter().map(|pair| {
+            (
+                pair[0].as_str().unwrap().to_owned(),
+                pair[1].as_str().unwrap().to_owned(),
+            )
+        }));
+        let mut scheduler = PoseScheduler::default();
+        for row in script["rows"].as_array().unwrap() {
+            let next = row["next"].as_str().unwrap();
+            let work = is_work_phase(next).then_some(next);
+            // A covered tick restarts the cycle and passes the foreground pose through.
+            let actual = if row["covered"].as_bool().unwrap() {
+                scheduler.cover();
+                next.to_owned()
+            } else {
+                scheduler
+                    .advance_rotating(
+                        next,
+                        row["now"].as_f64().unwrap(),
+                        work,
+                        false,
+                        false,
+                        Some(&rotation),
+                    )
+                    .to_owned()
+            };
+            assert_eq!(actual, row["result"], "{} {row}", script["name"]);
         }
     }
 }

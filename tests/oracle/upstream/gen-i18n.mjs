@@ -1,11 +1,11 @@
-import {pluginPath} from './plugin-path.mjs';
+import {expectPluginVersion, pluginPath} from './plugin-path.mjs';
 // Enumerate the upstream catalog through its public functions to form test vectors.
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readFileSync,writeFileSync} from 'node:fs';
 const root=join(dirname(fileURLToPath(import.meta.url)),'../../..');
 const plugin=pluginPath();
-if(JSON.parse(readFileSync(join(plugin,'package.json'),'utf8')).version!=='1.2.0')throw new Error('expected plugin 1.2.0');
+expectPluginVersion(plugin);
 // Enumerate private keys locally; store only public function results, not source text.
 const source=readFileSync(join(plugin,'sidecars/gemini_chan/i18n.mjs'),'utf8');
 const moduleUrl='data:text/javascript;base64,'+Buffer.from(source+'\nexport const testKeys=Object.keys(copy); export const testActionKeys=Object.keys(actionCopy);').toString('base64');
@@ -13,7 +13,65 @@ const m=await import(moduleUrl);
 const languages=['en','zh','ja','zh-TW'];
 /** @type {string[]} */ const keys=m.testKeys;
 /** @type {string[]} */ const actionKeys=m.testActionKeys;
-const translations=Object.fromEntries(keys.map(key=>[key,Object.fromEntries(languages.map(lang=>[lang,m.t(lang,key)]))]));
+// Upstream strings for features that are not ported yet.
+const unported=new Set([
+ "API-equivalent value",
+ "This conversation",
+ "Switch API period to {period}",
+ "Current cycle",
+ "Cycle · {pool}",
+ "Cache saved",
+ "Saved {amount}",
+ "{tokens} cache hit",
+ "{pool} cycle · {count} chats",
+ "{pool} cycle · 1 chat",
+ "Conversation total · API list-price estimate",
+ "Uses recorded tokens. Fees such as cache storage are excluded.",
+ "Uncached input",
+ "Cache saved {amount} · {tokens} tokens hit",
+ "Cache hits {tokens} tokens",
+ "Cache details unavailable",
+ "Cache hits",
+ "Cache writes",
+ "Output tokens",
+ "Total tokens",
+ "Estimated cache read value",
+ "With reads at full input price",
+ "Last call cache hit {percent}% ({tokens})",
+ "Some model calls have no list price",
+ "Hide Claude-chan",
+ "Character",
+ "Automatic",
+ "Color Theme",
+ "Native",
+ "Aurora",
+ "Sakura",
+ "Show all model quotas",
+ "Auto-Start with Antigravity",
+ "Weekly quota segments",
+ "Off",
+ "Weekly days",
+ "Custom segments",
+ "Mon",
+ "Monday",
+ "Tue",
+ "Tuesday",
+ "Wed",
+ "Wednesday",
+ "Thu",
+ "Thursday",
+ "Fri",
+ "Friday",
+ "Sat",
+ "Saturday",
+ "Sun",
+ "Sunday",
+ "Segments",
+ "Today’s floor: keep {percent} for 1 more day",
+ "Today’s floor: keep {percent} for {days} more days",
+ "Today +{percent}%",
+ "Over −{percent}%"]);
+const translations=Object.fromEntries(keys.filter(key=>!unported.has(key)).map(key=>[key,Object.fromEntries(languages.map(lang=>[lang,m.t(lang,key)]))]));
 const actions=Object.fromEntries(actionKeys.map(id=>[id,Object.fromEntries(languages.map(lang=>[lang,m.actionLabel(lang,{id,label:'fallback'})]))]));
 const cases=[];
 for(const lang of [...languages,'ko'])for(const key of ['Resets in {time}','{count} active','untranslated {x}'])for(const values of [{},{time:'3h',count:0,x:'X'},{time:null,count:false,x:'{count}'}])cases.push({lang,key,values,result:m.t(lang,key,values)});

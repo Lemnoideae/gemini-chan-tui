@@ -26,8 +26,6 @@ pub struct IdleContext<'a> {
     pub activity_at: f64,
     /// Whether ambient behavior is enabled.
     pub ambient_chatter: bool,
-    /// Whether low-quota behavior is active.
-    pub low_quota: bool,
     /// Current time-of-day routine.
     pub routine: &'a Routine,
     /// Current quota tier.
@@ -44,8 +42,6 @@ pub struct IdleCycle {
     vibe: Option<IdleAction>,
     sequence: u64,
     previous_vibe: Option<String>,
-    was_low: Option<bool>,
-    warning_cycles: u8,
 }
 
 fn quiet_period(rng: &mut impl Rng) -> f64 {
@@ -86,31 +82,22 @@ impl IdleCycle {
             now,
             activity_at,
             ambient_chatter,
-            low_quota,
             routine,
             quota_tier,
         } = context;
         if now - activity_at >= 300_000.0 {
             return "sleeping";
         }
-        let base = if low_quota { "low_quota" } else { "idle" };
+        let base = "idle";
         if !ambient_chatter || self.vibes.is_empty() {
             return base;
         }
-        if self.last_activity != Some(activity_at) || self.was_low != Some(low_quota) {
+        if self.last_activity != Some(activity_at) {
             self.last_activity = Some(activity_at);
-            self.next_vibe = if low_quota { now } else { activity_at } + quiet_period(rng);
+            self.next_vibe = activity_at + quiet_period(rng);
             self.vibe_until = 0.0;
-            self.warning_cycles = 0;
-            self.was_low = Some(low_quota);
         }
         if now >= self.next_vibe {
-            if low_quota && self.warning_cycles < 2 {
-                self.warning_cycles += 1;
-                self.next_vibe = now + quiet_period(rng);
-                return base;
-            }
-            self.warning_cycles = 0;
             let ids: Vec<String> = self.vibes.iter().map(|v| v.id.clone()).collect();
             let selected = routine::pick_ambient(
                 &ids,

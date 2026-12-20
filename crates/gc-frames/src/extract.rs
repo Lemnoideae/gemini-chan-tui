@@ -11,7 +11,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::{
-    actions::load_actions,
+    actions::{GEMINI_WORK_VARIANTS, load_actions, variant_action},
     manifest::{Crop, FrameManifest, SourceStat, read_manifest},
     skins::discover_skin_packs,
 };
@@ -101,8 +101,14 @@ pub fn entries(
 ) -> Result<Vec<ExtractEntry>, Box<dyn std::error::Error>> {
     let actions = load_actions(options.plugin_dir)?;
     let video_dir = options.plugin_dir.join("assets/videos");
+    let variants: Vec<_> = GEMINI_WORK_VARIANTS
+        .iter()
+        .filter_map(|(id, _)| variant_action(&actions, id))
+        .filter(|action| video_dir.join(format!("{}.webm", action.id)).exists())
+        .collect();
     let mut result: Vec<_> = actions
         .into_iter()
+        .chain(variants)
         .map(|action| ExtractEntry {
             webm_path: crate::js_join(&video_dir, &format!("{}.webm", action.id)),
             cache: crate::js_join(options.cache_dir, &action.id),
@@ -226,6 +232,12 @@ fn frame_transform(standard: bool, width: u32, height: u32) -> String {
         format!("{crop},scale={width}:{height}:flags=lanczos")
     }
 }
+fn predates_source(cache: &Path, source: &Path) -> bool {
+    let modified = |path: &Path| fs::metadata(path).and_then(|meta| meta.modified()).ok();
+    modified(&cache.join(".manifest.json"))
+        .zip(modified(source))
+        .is_some_and(|(manifest, video)| manifest < video)
+}
 /// The frame count of a reusable cache for `entry`, without running `ffmpeg`.
 fn reusable_frames(
     entry: &ExtractEntry,
@@ -234,6 +246,12 @@ fn reusable_frames(
     stat: &SourceStat,
 ) -> Option<usize> {
     read_manifest(&entry.cache)
+        // Older manifests do not record their source, so only their age can reveal that the
+        // video was replaced since.
+        .filter(|m| {
+            (m.source_mtime_ms.is_some() && m.source_size.is_some())
+                || !predates_source(&entry.cache, &entry.webm_path)
+        })
         .filter(|m| {
             m.is_reusable(
                 f64::from(opts.fps),
@@ -579,6 +597,76 @@ mod tests {
             result.iter().map(|r| r.status).collect::<Vec<_>>(),
             [ExtractStatus::Cached, ExtractStatus::MissingWebm]
         );
+    }
+
+    #[test]
+    fn work_variations_are_extracted_only_when_their_video_ships() {
+        let dir = tempfile::tempdir().unwrap();
+        let plugin = dir.path().join("plugin");
+        mkdir(&plugin.join("sidecars/gemini_chan")).unwrap();
+        mkdir(&plugin.join("assets/videos")).unwrap();
+        fs::write(
+            plugin.join("sidecars/gemini_chan/actions.json"),
+            r#"[{"id":"coding"},{"id":"reading"}]"#,
+        )
+        .unwrap();
+        for id in ["coding", "coding_laptop", "running_console"] {
+            fs::write(plugin.join(format!("assets/videos/{id}.webm")), b"v").unwrap();
+        }
+        let cache = dir.path().join("cache");
+        let skins = dir.path().join("skins");
+        let options = ExtractOptions {
+            plugin_dir: &plugin,
+            cache_dir: &cache,
+            skin_packs_dir: &skins,
+            fps: 24,
+            width: 392,
+            height: None,
+            force: false,
+        };
+        let ids: Vec<_> = entries(&options)
+            .unwrap()
+            .into_iter()
+            .map(|entry| entry.id)
+            .collect();
+        // `running_console` has a video but no parent action; `reading_scroll` has no video.
+        assert_eq!(ids, ["coding", "reading", "coding_laptop"]);
+    }
+
+    #[test]
+    fn a_manifest_without_source_details_is_stale_once_the_video_is_newer() {
+        let fixture = Fixture::new();
+        let options = fixture.options(DEFAULT_WIDTH);
+        let dir = fixture.cache.join("a");
+        mkdir(&dir).unwrap();
+        fs::write(dir.join("001.png"), b"frame").unwrap();
+        fs::write(
+            dir.join(".manifest.json"),
+            r#"{"version":2,"fps":24,"width":392,"height":252,"frames":["001.png"]}"#,
+        )
+        .unwrap();
+        let video = fixture.plugin.join("assets/videos/a.webm");
+        let stamp = |offset: i64| {
+            let manifest = fs::metadata(dir.join(".manifest.json")).unwrap();
+            let base = manifest.modified().unwrap();
+            let step = Duration::from_secs(offset.unsigned_abs());
+            let time = if offset < 0 { base - step } else { base + step };
+            fs::File::options()
+                .write(true)
+                .open(&video)
+                .unwrap()
+                .set_modified(time)
+                .unwrap();
+        };
+        let entry = &entries(&options).unwrap()[0];
+        let reusable = || {
+            let stat = SourceStat::from_metadata(&fs::metadata(&video).unwrap());
+            reusable_frames(entry, &options, DEFAULT_HEIGHT, &stat)
+        };
+        stamp(-60);
+        assert_eq!(reusable(), Some(1));
+        stamp(60);
+        assert_eq!(reusable(), None);
     }
 
     /// Writes one frame next to the output pattern (the last argument), then runs `tail`.
