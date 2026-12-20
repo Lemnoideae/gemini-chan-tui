@@ -1,5 +1,6 @@
 //! In-process overlay bridge and its validated commands.
 use crate::config::OverlaySession;
+use crate::monitor::MonitorInfo;
 use gc_core::runtime::validate_overlay_patch;
 use gc_engine::upstream::quota_format::{
     normalize_weekly_quota_days, normalize_weekly_quota_segment_mode,
@@ -272,6 +273,9 @@ const LABEL_KEYS: &[&str] = &[
     "frameQuality.started",
     "frameQuality.completed",
     "frameQuality.failed",
+    "monitor",
+    "monitorAuto",
+    "monitorDisconnected",
 ];
 
 /// Menu labels that reuse upstream translation keys.
@@ -430,6 +434,8 @@ pub struct Controller<R: Rng> {
     overlay_config: Option<Value>,
     /// Background high-quality extraction, emitted as `hqExtract`.
     hq_extract: HqExtract,
+    /// Connected Wayland outputs, emitted as `monitors`.
+    monitors: Vec<MonitorInfo>,
 }
 impl<R: Rng> Controller<R> {
     /// Build an engine with explicit paths, options, random stream and optional sources.
@@ -492,6 +498,7 @@ impl<R: Rng> Controller<R> {
             previous: None,
             overlay_config: None,
             hq_extract: HqExtract::Idle,
+            monitors: Vec::new(),
         })
     }
     /// Skins with their display labels, relabelled only when something changed.
@@ -666,6 +673,10 @@ impl<R: Rng> Controller<R> {
         out.insert("actions".into(), self.actions.clone());
         out.insert("logoPath".into(), json!(self.logo));
         out.insert("hqExtract".into(), self.hq_extract.to_value());
+        out.insert(
+            "monitors".into(),
+            serde_json::to_value(&self.monitors).unwrap_or_else(|_| json!([])),
+        );
         let value = Value::Object(out);
         // Comparing values avoids serializing the whole snapshot on every tick.
         let change = if self.snapshot.as_ref() == Some(&value) {
@@ -799,6 +810,22 @@ impl<R: Rng> Controller<R> {
             // The engine snapshot cannot tell, so force a full rebuild.
             self.previous = None;
         }
+    }
+    /// Replaces the list of connected Wayland outputs exposed in snapshots.
+    /// Returns `true` when the list changed and the next snapshot will be rebuilt.
+    pub fn set_monitors(&mut self, monitors: Vec<MonitorInfo>) -> bool {
+        if self.monitors == monitors {
+            return false;
+        }
+        self.monitors = monitors;
+        // The engine snapshot cannot tell, so force a full rebuild.
+        self.previous = None;
+        true
+    }
+    /// Connected outputs last given to [`Self::set_monitors`].
+    #[must_use]
+    pub fn monitors(&self) -> &[MonitorInfo] {
+        &self.monitors
     }
     /// Current extraction progress.
     #[must_use]

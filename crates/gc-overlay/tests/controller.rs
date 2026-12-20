@@ -7,6 +7,7 @@ use gc_engine::{
 };
 use gc_overlay::{
     controller::{Command, Controller, HqExtract, TickChange},
+    monitor::MonitorInfo,
     sprite::{PREFETCH_LIMIT, RenderCache, Sprite},
 };
 use serde_json::{Value, json};
@@ -257,8 +258,8 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
     assert_eq!(first.value["overlayConfig"]["ctxRingDisplay"], "hidden");
     assert_eq!(first.value["characterVisible"], true);
     // 54 legacy labels, the 7 frame-quality ones, the 12 weekly-quota ones, 4 for the
-    // API estimate and 3 for the character menu.
-    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 80);
+    // API estimate, 3 for the character menu and 3 for the monitor menu.
+    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 83);
     let expected_logo = plugin.path().join("assets/logo.png");
     assert_eq!(first.value["logoPath"], json!(expected_logo));
     let next = controller
@@ -419,6 +420,68 @@ fn strip_frame_quality(snapshot: &mut Value, saved: &mut Value, menus: [&mut Val
     }
 }
 
+/// Labels added with the monitor setting; the legacy bridge never had them.
+const MONITOR_LABELS: [&str; 3] = ["monitor", "monitorAuto", "monitorDisconnected"];
+
+/// Check the monitor additions of one live case: automatic placement, no outputs, every
+/// label, and a submenu holding only the checked automatic entry.
+fn assert_monitor_defaults(snapshot: &Value, menus: [&Value; 2], index: usize) -> TestResult {
+    assert_eq!(
+        snapshot["overlayConfig"]["monitor"],
+        Value::Null,
+        "case {index}"
+    );
+    assert_eq!(snapshot["monitors"], json!([]), "case {index}");
+    for key in MONITOR_LABELS {
+        assert!(
+            snapshot["labels"][key]
+                .as_str()
+                .is_some_and(|s| !s.is_empty()),
+            "label {key} in case {index}"
+        );
+    }
+    for menu in menus {
+        let monitor = menu
+            .as_array()
+            .and_then(|items| items.iter().find(|item| item["id"] == "monitor"))
+            .ok_or_else(|| format!("monitor submenu in case {index}"))?;
+        let checked: Vec<_> = monitor["children"]
+            .as_array()
+            .ok_or("children")?
+            .iter()
+            .map(|child| (child["id"].clone(), child["checked"].clone()))
+            .collect();
+        assert_eq!(
+            checked,
+            [(json!("monitor.auto"), json!(true))],
+            "case {index}"
+        );
+    }
+    Ok(())
+}
+
+/// Remove the monitor additions, leaving what the legacy bridge emitted.
+fn strip_monitor(snapshot: &mut Value, saved: &mut Value, menus: [&mut Value; 2]) {
+    for config in [&mut snapshot["overlayConfig"], saved] {
+        if let Some(config) = config.as_object_mut() {
+            config.remove("monitor");
+        }
+    }
+    if let Some(snapshot) = snapshot.as_object_mut() {
+        snapshot.remove("monitors");
+    }
+    if let Some(labels) = snapshot["labels"].as_object_mut() {
+        for key in MONITOR_LABELS {
+            labels.remove(key);
+        }
+    }
+    for menu in menus {
+        if let Some(items) = menu.as_array_mut() {
+            items.retain(|item| item["id"] != "monitor");
+        }
+    }
+}
+
 const WEEKLY_CONFIG: [&str; 3] = [
     "weeklyQuotaSegmentMode",
     "weeklyQuotaDays",
@@ -531,7 +594,9 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
         let mut tray = serde_json::to_value(tray)?;
         assert_frame_quality_defaults(&snapshot, [&menu, &tray], index)?;
         // The legacy vectors stay untouched; compare only what the legacy bridge emitted.
+        assert_monitor_defaults(&snapshot, [&menu, &tray], index)?;
         strip_frame_quality(&mut snapshot, &mut saved, [&mut menu, &mut tray]);
+        strip_monitor(&mut snapshot, &mut saved, [&mut menu, &mut tray]);
         strip_weekly_quota(&mut snapshot, [&mut menu, &mut tray], index);
         strip_api_value(&mut snapshot, [&mut menu, &mut tray], index);
         strip_character(&mut snapshot, [&mut menu, &mut tray], index);
@@ -746,6 +811,85 @@ fn extraction_progress_is_emitted_and_rebuilds_the_snapshot() -> TestResult {
     controller.set_hq_extract(HqExtract::Idle);
     assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Full));
     assert_eq!(controller.hq_extract(), HqExtract::Idle);
+    Ok(())
+}
+
+fn monitor_info(name: &str, size: Option<(i32, i32)>) -> MonitorInfo {
+    MonitorInfo {
+        name: name.to_owned(),
+        description: None,
+        make: None,
+        model: None,
+        logical_position: Some((0, 0)),
+        logical_size: size,
+        scale_factor: 1,
+    }
+}
+
+#[test]
+fn monitor_list_changes_rebuild_the_snapshot() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    let now = 1_780_315_200_000.0;
+    let first = controller.tick(now)?.ok_or("snapshot")?.value;
+    assert_eq!(first["monitors"], json!([]));
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Unchanged));
+    assert!(!controller.set_monitors(Vec::new()));
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Unchanged));
+    let outputs = vec![
+        monitor_info("DP-1", Some((2560, 1440))),
+        monitor_info("eDP-1", None),
+    ];
+    assert!(controller.set_monitors(outputs.clone()));
+    assert!(!controller.set_monitors(outputs.clone()));
+    assert_eq!(controller.monitors(), outputs.as_slice());
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Full));
+    let snapshot = controller.snapshot().ok_or("snapshot")?;
+    assert_eq!(snapshot["monitors"][0]["name"], "DP-1");
+    assert_eq!(snapshot["monitors"][0]["logicalSize"], json!([2560, 1440]));
+    assert_eq!(snapshot["monitors"][1]["logicalSize"], Value::Null);
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Unchanged));
+    assert!(controller.set_monitors(vec![monitor_info("eDP-1", None)]));
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Full));
+    assert!(controller.set_monitors(Vec::new()));
+    assert_eq!(controller.tick_in_place(now)?, Some(TickChange::Full));
+    assert_eq!(
+        controller.snapshot().ok_or("snapshot")?["monitors"],
+        json!([])
+    );
+    Ok(())
+}
+
+#[test]
+fn monitor_setting_is_normalized_persisted_and_survives_position_reset() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let mut controller = make_controller(plugin.path(), dir.path(), &json!({}))?;
+    controller.tick(1_780_315_200_000.0)?;
+    let saved = || -> Result<Value, Box<dyn Error>> {
+        Ok(serde_json::from_slice(&fs::read(
+            dir.path().join("overlay-config.json"),
+        )?)?)
+    };
+    let set = |controller: &mut Controller<Mulberry32>, monitor: Value| {
+        send(
+            controller,
+            &json!({"type":"set_config","patch":{"monitor":monitor}}),
+        )
+    };
+    let snapshot = set(&mut controller, json!("  DP-1 "))?;
+    assert_eq!(snapshot["overlayConfig"]["monitor"], "DP-1");
+    assert_eq!(saved()?["monitor"], "DP-1");
+    let snapshot = send(&mut controller, &json!({"type":"reset_positions"}))?;
+    assert_eq!(snapshot["overlayConfig"]["monitor"], "DP-1");
+    assert_eq!(saved()?["monitor"], "DP-1");
+    // Invalid values are ignored and keep the current choice.
+    let snapshot = set(&mut controller, json!(7))?;
+    assert_eq!(snapshot["overlayConfig"]["monitor"], "DP-1");
+    let snapshot = set(&mut controller, json!("auto"))?;
+    assert_eq!(snapshot["overlayConfig"]["monitor"], Value::Null);
+    assert_eq!(saved()?["monitor"], Value::Null);
     Ok(())
 }
 
