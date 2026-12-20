@@ -1,5 +1,149 @@
 {
   "translations": {
+    "API-equivalent value": {
+      "en": "API-equivalent value",
+      "zh": "等效 API 价值",
+      "ja": "API 換算額",
+      "zh-TW": "等效 API 價值"
+    },
+    "This conversation": {
+      "en": "This conversation",
+      "zh": "本会话",
+      "ja": "この会話",
+      "zh-TW": "本對話"
+    },
+    "Switch API period to {period}": {
+      "en": "Switch API period to {period}",
+      "zh": "切换 API 周期至{period}",
+      "ja": "API の集計期間を{period}に切り替える",
+      "zh-TW": "切換 API 週期至{period}"
+    },
+    "Current cycle": {
+      "en": "Current cycle",
+      "zh": "本轮周期",
+      "ja": "現在の周期",
+      "zh-TW": "本輪週期"
+    },
+    "Cycle · {pool}": {
+      "en": "Cycle · {pool}",
+      "zh": "本轮 · {pool}",
+      "ja": "今周期 · {pool}",
+      "zh-TW": "本輪 · {pool}"
+    },
+    "Cache saved": {
+      "en": "Cache saved",
+      "zh": "缓存节省",
+      "ja": "キャッシュ節約",
+      "zh-TW": "快取節省"
+    },
+    "Saved {amount}": {
+      "en": "Saved {amount}",
+      "zh": "节省 {amount}",
+      "ja": "節約 {amount}",
+      "zh-TW": "節省 {amount}"
+    },
+    "{tokens} cache hit": {
+      "en": "{tokens} cache hit",
+      "zh": "缓存命中 {tokens}",
+      "ja": "キャッシュヒット {tokens}",
+      "zh-TW": "快取命中 {tokens}"
+    },
+    "{pool} cycle · {count} chats": {
+      "en": "{pool} cycle · {count} chats",
+      "zh": "{pool} · 本轮 {count} 个会话",
+      "ja": "{pool} · 今周期 {count} 件",
+      "zh-TW": "{pool} · 本輪 {count} 個對話"
+    },
+    "{pool} cycle · 1 chat": {
+      "en": "{pool} cycle · 1 chat",
+      "zh": "{pool} · 本轮 1 个会话",
+      "ja": "{pool} · 今周期 1 件",
+      "zh-TW": "{pool} · 本輪 1 個對話"
+    },
+    "Conversation total · API list-price estimate": {
+      "en": "Conversation total · API list-price estimate",
+      "zh": "本会话累计 · 按公开 API 价格估算",
+      "ja": "会話の累計 · API 公開価格での概算",
+      "zh-TW": "本對話累計 · 依公開 API 價格估算"
+    },
+    "Uses recorded tokens. Fees such as cache storage are excluded.": {
+      "en": "Uses recorded tokens. Fees such as cache storage are excluded.",
+      "zh": "按已记录的调用用量估算，缓存存储等附加费用不纳入。",
+      "ja": "記録済みの利用量から算出。キャッシュ保存などの追加料金は対象外です。",
+      "zh-TW": "依已記錄的呼叫用量估算，快取儲存等附加費用不納入。"
+    },
+    "Uncached input": {
+      "en": "Uncached input",
+      "zh": "未缓存输入",
+      "ja": "キャッシュなしの入力",
+      "zh-TW": "未快取輸入"
+    },
+    "Cache saved {amount} · {tokens} tokens hit": {
+      "en": "Cache saved {amount} · {tokens} tokens hit",
+      "zh": "缓存省约 {amount} · 命中 {tokens} Token",
+      "ja": "キャッシュで約 {amount} 節約 · {tokens} トークンヒット",
+      "zh-TW": "快取省約 {amount} · 命中 {tokens} Token"
+    },
+    "Cache hits {tokens} tokens": {
+      "en": "Cache hits {tokens} tokens",
+      "zh": "缓存命中 {tokens} Token",
+      "ja": "キャッシュヒット {tokens} トークン",
+      "zh-TW": "快取命中 {tokens} Token"
+    },
+    "Cache details unavailable": {
+      "en": "Cache details unavailable",
+      "zh": "暂无缓存数据",
+      "ja": "キャッシュデータなし",
+      "zh-TW": "暫無快取資料"
+    },
+    "Cache hits": {
+      "en": "Cache hits",
+      "zh": "缓存命中",
+      "ja": "キャッシュヒット",
+      "zh-TW": "快取命中"
+    },
+    "Cache writes": {
+      "en": "Cache writes",
+      "zh": "缓存写入",
+      "ja": "キャッシュ書き込み",
+      "zh-TW": "快取寫入"
+    },
+    "Output tokens": {
+      "en": "Output tokens",
+      "zh": "输出 Token",
+      "ja": "出力トークン",
+      "zh-TW": "輸出 Token"
+    },
+    "Total tokens": {
+      "en": "Total tokens",
+      "zh": "Token 总量",
+      "ja": "合計トークン",
+      "zh-TW": "Token 總量"
+    },
+    "Estimated cache read value": {
+      "en": "Estimated cache read value",
+      "zh": "缓存读取估值",
+      "ja": "キャッシュ読み込みの概算額",
+      "zh-TW": "快取讀取估值"
+    },
+    "With reads at full input price": {
+      "en": "With reads at full input price",
+      "zh": "不使用缓存时（仅按读取价差比较）",
+      "ja": "読み込み分を通常の入力価格で換算",
+      "zh-TW": "不使用快取時（僅比較讀取價差）"
+    },
+    "Last call cache hit {percent}% ({tokens})": {
+      "en": "Last call cache hit {percent}% ({tokens})",
+      "zh": "最近一次缓存命中 {percent}%（{tokens}）",
+      "ja": "直近のキャッシュヒット {percent}%（{tokens}）",
+      "zh-TW": "最近一次快取命中 {percent}%（{tokens}）"
+    },
+    "Some model calls have no list price": {
+      "en": "Some model calls have no list price",
+      "zh": "部分模型调用未计价",
+      "ja": "一部モデルの呼び出しは換算対象外",
+      "zh-TW": "部分模型呼叫未計價"
+    },
     "Reset Desktop Positions": {
       "en": "Reset Desktop Positions",
       "zh": "恢复桌面默认位置",

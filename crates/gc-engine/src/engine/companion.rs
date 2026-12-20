@@ -24,9 +24,11 @@ use crate::{
     snapshot::Snapshot,
     sources::{
         BackgroundTaskSource, GreetingClaim, PresenceSource,
-        context::{reader::NoDatabase, source::HostContextSource},
+        api_value::{ApiValueReader, BrainRoots, matches_pool_family, pool_cycle_window},
+        context::{model::model_slug, reader::NoDatabase, source::HostContextSource},
         greeting::FileGreetingClaim,
         quota_poller::CurrentQuota,
+        runtime::{ConversationSelection, read_active_conversation},
     },
     upstream::{
         bubbles::{BubbleContext, BubbleOptions, DailyGreeting, EventBubbles, GreetingContext},
@@ -303,6 +305,27 @@ pub struct Engine<R: Rng> {
     quota_info: Value,
     context_source: Box<dyn ContextResolver>,
     rewards: RewardState,
+    api: ApiState,
+}
+
+/// The API estimate's reader, session settings and last result.
+struct ApiState {
+    reader: ApiValueReader,
+    /// Session-only settings, which take precedence over the saved ones.
+    session: Value,
+    value: Value,
+}
+impl ApiState {
+    fn new(paths: &EngineFilePaths, options: &Value) -> Self {
+        // Like the default context source, constrained to the supplied runtime paths.
+        let root = paths.hook.parent().unwrap_or(Path::new(""));
+        Self {
+            reader: ApiValueReader::new(BrainRoots::Fixed(vec![root.join("brain")])),
+            session: json!({"apiProvider":controls::api_provider(options),
+                "apiPeriod":controls::api_period(options)}),
+            value: Value::Null,
+        }
+    }
 }
 /// Poll interval shared with the companion's scoped context source.
 pub const CONTEXT_POLL_MS: f64 = 1200.0;
@@ -588,6 +611,7 @@ impl<R: Rng> Engine<R> {
         let greeting_claim = default_greeting(&input.files);
         let file_paths = quota_file_defaults(input.files);
         let context_source = default_context_source(&file_paths);
+        let api = ApiState::new(&file_paths, &input.options);
         let mut engine = Self {
             config,
             action_views: action_views(&input.plugin, &actions),
@@ -669,6 +693,7 @@ impl<R: Rng> Engine<R> {
             quota_info: Value::Null,
             context_source: Box::new(context_source),
             rewards: RewardState::default(),
+            api,
         };
         engine.start(input.now);
         Ok(engine)
@@ -719,6 +744,7 @@ impl<R: Rng> Engine<R> {
         self.presence_source = Some(sources.presence);
         self.background_source = Some(sources.background);
         self.context_source = sources.context;
+        self.api.reader = ApiValueReader::new(sources.brains);
         self.greeting_claim = sources.greeting;
         self.quota_source = sources.quota.unwrap_or_else(|| Box::new(NoQuotaSource));
         self
@@ -859,6 +885,120 @@ impl<R: Rng> Engine<R> {
         if controls::set_weekly_quota(&mut self.config, patch) {
             self.persist_config();
         }
+    }
+
+    /// The effective API estimate provider.
+    #[must_use]
+    pub fn api_provider(&self) -> &'static str {
+        controls::api_provider(&self.api.session)
+            .or_else(|| controls::api_provider(&self.config.config))
+            .unwrap_or(controls::API_PROVIDERS[0])
+    }
+
+    /// The effective API estimate period.
+    #[must_use]
+    pub fn api_period(&self) -> &'static str {
+        controls::api_period(&self.api.session)
+            .or_else(|| controls::api_period(&self.config.config))
+            .unwrap_or(controls::API_PERIODS[0])
+    }
+
+    /// Apply and persist valid API estimate settings; the next tick recomputes the estimate.
+    pub fn set_api_value(&mut self, patch: &Value) {
+        for (key, valid) in [
+            ("apiProvider", controls::api_provider(patch).is_some()),
+            ("apiPeriod", controls::api_period(patch).is_some()),
+        ] {
+            if valid {
+                self.api.session[key] = Value::Null;
+            }
+        }
+        if controls::set_api_value(&mut self.config, patch) {
+            self.persist_config();
+        }
+    }
+
+    /// Advance the API estimate period or provider for a key press.
+    fn cycle_api(&mut self, action: &str) -> Value {
+        let (key, next) = if action == "cycle_api_period" {
+            let next = controls::next_choice(self.api_period(), &controls::API_PERIODS);
+            ("apiPeriod", next)
+        } else {
+            let next = controls::next_choice(self.api_provider(), &controls::API_PROVIDERS);
+            ("apiProvider", next)
+        };
+        let patch = json!({ key: next });
+        self.set_api_value(&patch);
+        patch
+    }
+
+    fn resolve_api_value(&mut self, now: f64, context: Option<&Value>) {
+        let provider = self.api_provider();
+        let period = self.api_period();
+        let hook = self.work.files().hook.as_ref();
+        let telemetry = self.work.files().telemetry.as_ref();
+        let text = |value: Option<&Value>| {
+            value
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+        };
+        let id = text(hook.and_then(|h| h.get("conversationId")))
+            .or_else(|| text(telemetry.and_then(|t| t.get("conversation_id"))))
+            .or_else(|| text(telemetry.and_then(|t| t.get("session_id"))))
+            .or_else(|| text(context.and_then(|c| c.get("conversationId"))))
+            .or_else(|| {
+                match read_active_conversation(&self.file_paths().active_conversation, hook, now) {
+                    ConversationSelection::Id(id) => Some(id),
+                    _ => None,
+                }
+            });
+        let own = |value: &Value, key: &str| {
+            (text(value.get("conversationId")) == id)
+                .then(|| text(value.get(key)))
+                .flatten()
+        };
+        let context_model = context.and_then(|c| own(c, "model"));
+        let hook_model = hook.and_then(|h| own(h, "modelSlug"));
+        let telemetry_model = text(telemetry.and_then(|t| t.pointer("/model/id")))
+            .or_else(|| text(telemetry.and_then(|t| t.pointer("/model/display_name"))))
+            .map(|model| model_slug(&model));
+        let activity = hook
+            .and_then(|h| {
+                h.get("eventId")
+                    .filter(|v| !v.is_null())
+                    .or_else(|| h.get("updatedAt"))
+            })
+            .cloned();
+        let family = (provider != "auto").then_some(provider);
+        let (conversation, recorded_model) = id.as_deref().map_or((None, None), |id| {
+            self.api
+                .reader
+                .conversation(id, activity.as_ref(), family, now)
+        });
+        // Auto follows the conversation's model, not the pet or its quota ring.
+        let family = family.or_else(|| {
+            let model = context_model
+                .or(recorded_model)
+                .or(hook_model)
+                .or(telemetry_model)?;
+            ["gemini", "claude"]
+                .into_iter()
+                .find(|family| matches_pool_family(&model, family))
+        });
+        let cycle = family.and_then(|family| {
+            let selection = format!("{family}:{period}");
+            let entry = ENTRIES.iter().find(|entry| entry.id == selection)?;
+            let pool = self.quota_info["pools"]
+                .as_array()?
+                .iter()
+                .find(|pool| pool["id"] == selection.as_str())?;
+            let pool = json!({"name":entry.name,"resetTime":pool["resetTime"]});
+            let window = pool_cycle_window(&selection, &pool, now)?;
+            Some(self.api.reader.cycle(&window, now))
+        });
+        self.api.value = json!({"provider":provider,"period":period,
+            "conversation":conversation,"cycle":cycle});
     }
 
     /// Refresh quota files before validating a selected pool.
@@ -1847,6 +1987,7 @@ impl<R: Rng> Engine<R> {
                 self.cycle_quota_pool(1, now)
                     .unwrap_or_else(|_| json!({"quotaError":true})),
             ),
+            "cycle_api_period" | "cycle_api_provider" => Some(self.cycle_api(name)),
             _ => None,
         }
     }
@@ -2438,6 +2579,7 @@ impl<R: Rng> Engine<R> {
             self.config.config["language"].as_str().unwrap_or("en"),
         )?;
         self.observe_token_reward(now, context.context.as_ref(), observation.background_active);
+        self.resolve_api_value(now, context.context.as_ref());
         let force_background = observation.background_active && !self.background_active;
         self.background_active = observation.background_active;
         let force_cancel = self.current_source == "hook-work"
@@ -2589,6 +2731,7 @@ impl<R: Rng> Engine<R> {
             bubble,
             context,
             quota: self.quota_info.clone(),
+            api_value: self.api.value.clone(),
             toy: self.toy_status(now),
             model_name,
             tool,

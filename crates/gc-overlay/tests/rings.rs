@@ -1,6 +1,6 @@
 //! Ring draw-key and offscreen rendering tests.
 
-use gc_overlay::rings::{RingDrawKey, RingKind, RingRenderer, ring_geometry};
+use gc_overlay::rings::{RingDrawKey, RingKind, RingRenderer, api_rows, ring_geometry};
 use serde_json::json;
 
 #[test]
@@ -410,5 +410,71 @@ fn quota_arc_color_follows_provider_and_low_override() -> Result<(), Box<dyn std
     let low = dot("gemini")?;
     assert_eq!(low, dot("claude")?, "low quota ignores the provider");
     assert!(low[0] > 180 && low[2] < 140, "red {low:?}");
+    Ok(())
+}
+
+fn api_snapshot(unpriced: u32) -> serde_json::Value {
+    let estimate = |cost: f64| {
+        json!({"costUsd":cost,"savingsUsd":0.45,"hitRate":0.8,"unpricedCalls":unpriced,
+            "name":"Gemini · Weekly"})
+    };
+    let mut snap = quota_snapshot("gemini", 80, 0);
+    snap["context"] = json!({"available":true,"percent":37,"usedText":"37k","limitText":"100k"});
+    snap["apiValue"] = json!({"provider":"auto","period":"weekly",
+        "conversation":estimate(1.23),"cycle":estimate(4.56)});
+    snap
+}
+
+#[test]
+fn api_estimate_changes_invalidate_the_ring_that_shows_them() {
+    let base = api_snapshot(0);
+    for (kind, shown, other) in [
+        (RingKind::Context, "conversation", "cycle"),
+        (RingKind::Quota, "cycle", "conversation"),
+    ] {
+        let key = RingDrawKey::new(&base, kind, true, 1.0);
+        for field in ["provider", "period"] {
+            let mut changed = base.clone();
+            changed["apiValue"][field] = json!("other");
+            assert_ne!(key, RingDrawKey::new(&changed, kind, true, 1.0), "{field}");
+        }
+        for field in ["costUsd", "savingsUsd", "hitRate", "unpricedCalls"] {
+            let mut changed = base.clone();
+            changed["apiValue"][shown][field] = json!(9);
+            assert_ne!(key, RingDrawKey::new(&changed, kind, true, 1.0), "{field}");
+            let mut hidden = base.clone();
+            hidden["apiValue"][other][field] = json!(9);
+            assert_eq!(key, RingDrawKey::new(&hidden, kind, true, 1.0), "{field}");
+        }
+    }
+}
+
+#[test]
+fn api_estimate_rows_extend_the_cards_and_mark_unpriced_calls()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut renderer = RingRenderer::new()?;
+    let priced = api_snapshot(0);
+    let partly = api_snapshot(3);
+    let rows = |snap, kind| api_rows(snap, kind).ok_or("rows");
+    assert_eq!(
+        rows(&priced, RingKind::Context)?,
+        ["API $1.23", "Saved $0.45 · Cache hits 80%"]
+    );
+    let marked = rows(&partly, RingKind::Quota)?;
+    assert_eq!(marked[0], "Gemini · Weekly · API $4.56");
+    assert_eq!(marked[2], "+3 unpriced");
+    let mut without = priced.clone();
+    without["apiValue"] = json!({"provider":"auto","period":"weekly",
+        "conversation":null,"cycle":null});
+    for (kind, extra) in [(RingKind::Context, 12), (RingKind::Quota, 36)] {
+        assert_eq!(api_rows(&without, kind), None);
+        let tall = ring_geometry(&priced, kind, true);
+        let short = ring_geometry(&without, kind, true);
+        assert_eq!(tall.height, short.height + extra, "{kind:?}");
+        let marked = ring_geometry(&partly, kind, true);
+        assert_eq!(marked.height, tall.height + 16, "{kind:?}");
+        let image = renderer.render(&partly, kind, true, 1.0).ok_or("card")?;
+        assert_eq!(i32::try_from(image.height())?, marked.height);
+    }
     Ok(())
 }

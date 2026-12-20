@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 use gc_engine::{
     l10n::{quota_pool_label, t},
     snapshot::Snapshot,
+    sources::api_value::format_usd,
 };
 use serde_json::Value;
 
@@ -64,6 +65,7 @@ pub fn compute_layout(cols: i32, rows: i32) -> TuiLayout {
     };
     let (cols, rows) = (known(cols, 40), known(rows, 24));
     let (show_bubble, metrics_count, show_footer) = match rows {
+        20.. => (true, 4, true),
         18.. => (true, 3, true),
         12.. => (false, 3, true),
         8.. => (false, 2, false),
@@ -658,19 +660,105 @@ pub fn format_metrics(snap: &Snapshot, cols: usize) -> [String; 3] {
         .as_deref()
         .filter(|tool| !tool.is_empty())
         .map_or_else(String::new, |tool| format!(" · {tool}"));
-    let pets = format!("♥ {}", js_text(&snap.config["petCount"]));
-    let model = truncate_display(
-        &format!("{}{tool}", snap.model_name),
-        cols.saturating_sub(display_width(&pets) + 3).max(1),
-    );
-    let gap = cols
-        .saturating_sub(display_width(&model) + display_width(&pets))
-        .max(1);
-    let info = format!(
-        "{DIM}{model}{RESET}{}\x1b[38;5;212m{pets}{RESET}",
-        " ".repeat(gap)
-    );
+    let info = info_line(snap, cols, &tool, None);
     [context_line, quota_line, info]
+}
+
+/// Model and tool on the left; an optional estimate and the pet count on the right.
+fn info_line(snap: &Snapshot, cols: usize, tool: &str, estimate: Option<&str>) -> String {
+    let pets = format!("♥ {}", js_text(&snap.config["petCount"]));
+    let name = format!("{}{tool}", snap.model_name);
+    // The estimate is shown only when it does not shorten the model and tool.
+    let estimate = estimate.filter(|estimate| {
+        display_width(&name) + display_width(estimate) + display_width(&pets) + 3 <= cols
+    });
+    let estimate_width = estimate.map_or(0, |estimate| display_width(estimate) + 2);
+    let model = truncate_display(&name, cols.saturating_sub(display_width(&pets) + 3).max(1));
+    let gap = cols
+        .saturating_sub(display_width(&model) + display_width(&pets) + estimate_width)
+        .max(1);
+    let estimate = estimate.map_or_else(String::new, |e| format!("{DIM}{e}{RESET}  "));
+    format!(
+        "{DIM}{model}{RESET}{}{estimate}\x1b[38;5;212m{pets}{RESET}",
+        " ".repeat(gap)
+    )
+}
+
+/// `$1.23 (-$0.45)`, or `—` without a price.
+fn cost_and_saving(estimate: &Value) -> String {
+    let cost = estimate["costUsd"].as_f64();
+    let saved = estimate["savingsUsd"].as_f64();
+    match saved {
+        Some(_) if cost.is_some() => {
+            format!("{} (-{})", format_usd(cost), format_usd(saved))
+        }
+        _ => format_usd(cost),
+    }
+}
+
+fn unpriced(estimate: &Value) -> bool {
+    estimate["unpricedCalls"].as_u64().unwrap_or(0) > 0
+}
+
+/// The API estimate of the conversation and of the selected cycle.
+#[must_use]
+pub fn format_api_line(snap: &Snapshot, cols: usize) -> String {
+    let api = &snap.api_value;
+    let (chat, cycle) = (&api["conversation"], &api["cycle"]);
+    let period = if api["period"] == "5h" { "5h" } else { "7d" };
+    let provider = api["provider"].as_str().unwrap_or("auto");
+    let mark = |estimate: &Value| if unpriced(estimate) { "*" } else { "" };
+    let full = format!(
+        "API[{period}/{provider}] Chat {}{} | {period} {}{}",
+        cost_and_saving(chat),
+        mark(chat),
+        cost_and_saving(cycle),
+        mark(cycle),
+    );
+    let line = if display_width(&full) <= cols {
+        full
+    } else {
+        let any = if unpriced(chat) || unpriced(cycle) {
+            "*"
+        } else {
+            ""
+        };
+        format!(
+            "API {} / {period} {}{any}",
+            format_usd(chat["costUsd"].as_f64()),
+            format_usd(cycle["costUsd"].as_f64()),
+        )
+    };
+    format!("{DIM}{}{RESET}", truncate_display(&line, cols))
+}
+
+/// The metric lines of a layout with `count` of them.
+#[must_use]
+pub fn format_metric_lines(snap: &Snapshot, cols: usize, count: usize) -> Vec<String> {
+    let [context, quota, info] = format_metrics(snap, cols);
+    let mut lines = match count {
+        4.. => vec![context, quota, format_api_line(snap, cols), info],
+        // Without a line of its own the conversation estimate joins the model line.
+        3 => {
+            let chat = &snap.api_value["conversation"];
+            let info = if chat["costUsd"].is_number() {
+                let mark = if unpriced(chat) { "*" } else { "" };
+                let estimate = format!("{}{mark}", cost_and_saving(chat));
+                let tool = snap
+                    .tool
+                    .as_deref()
+                    .filter(|tool| !tool.is_empty())
+                    .map_or_else(String::new, |tool| format!(" · {tool}"));
+                info_line(snap, cols, &tool, Some(&estimate))
+            } else {
+                info
+            };
+            vec![context, quota, info]
+        }
+        _ => vec![context, quota, info],
+    };
+    lines.truncate(count);
+    lines
 }
 
 /// The help panel filling `rows`.

@@ -73,6 +73,10 @@ actions! {
     CycleQuotaPool => "cycle_quota_pool",
     /// Refresh the quota.
     RefreshQuota => "refresh_quota",
+    /// Switch the API estimate period.
+    CycleApiPeriod => "cycle_api_period",
+    /// Next API estimate provider.
+    CycleApiProvider => "cycle_api_provider",
     /// Next toy.
     CycleToy => "cycle_toy",
     /// Play with the toy.
@@ -115,6 +119,8 @@ const fn single_key(ch: char) -> Option<TuiAction> {
         'b' | 'B' => A::ToggleBubbles,
         'u' | 'U' => A::CycleQuotaPool,
         'g' | 'G' => A::RefreshQuota,
+        'v' | 'V' => A::CycleApiPeriod,
+        'k' | 'K' => A::CycleApiProvider,
         'w' | 'W' => A::CycleToy,
         'e' | 'E' => A::PlayToy,
         '?' => A::ToggleHelp,

@@ -127,6 +127,7 @@ fn lookahead_should_match_node() -> anyhow::Result<()> {
             bubble: None,
             context: None,
             quota: Value::Null,
+            api_value: Value::Null,
             toy: Value::Null,
             model_name: String::new(),
             tool: None,

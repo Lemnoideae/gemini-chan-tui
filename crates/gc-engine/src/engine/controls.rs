@@ -269,3 +269,50 @@ pub fn set_weekly_quota(config: &mut InitialConfig, patch: &Value) -> bool {
     }
     changed
 }
+
+/// API estimate providers in cycling order; the first is the default.
+pub const API_PROVIDERS: [&str; 3] = ["auto", "gemini", "claude"];
+/// API estimate periods in cycling order; the first is the default.
+pub const API_PERIODS: [&str; 2] = ["weekly", "5h"];
+
+fn choice(value: Option<&Value>, choices: &[&'static str]) -> Option<&'static str> {
+    let value = value?.as_str()?;
+    choices.iter().copied().find(|choice| *choice == value)
+}
+
+/// The valid `apiProvider` of a settings object.
+#[must_use]
+pub fn api_provider(settings: &Value) -> Option<&'static str> {
+    choice(settings.get("apiProvider"), &API_PROVIDERS)
+}
+
+/// The valid `apiPeriod` of a settings object.
+#[must_use]
+pub fn api_period(settings: &Value) -> Option<&'static str> {
+    choice(settings.get("apiPeriod"), &API_PERIODS)
+}
+
+/// The entry after `current`, wrapping around.
+#[must_use]
+pub fn next_choice(current: &str, choices: &[&'static str]) -> &'static str {
+    let index = choices.iter().position(|choice| *choice == current);
+    choices[index.map_or(0, |index| (index + 1) % choices.len())]
+}
+
+/// Apply the valid API estimate settings of `patch`; returns whether anything changed.
+/// Neither setting touches the quota selection or the character.
+pub fn set_api_value(config: &mut InitialConfig, patch: &Value) -> bool {
+    let mut changed = false;
+    for (key, value) in [
+        ("apiProvider", api_provider(patch)),
+        ("apiPeriod", api_period(patch)),
+    ] {
+        if let Some(value) = value
+            && config.config.get(key).and_then(Value::as_str) != Some(value)
+        {
+            config.config[key] = json!(value);
+            changed = true;
+        }
+    }
+    changed
+}

@@ -256,8 +256,9 @@ fn config_visibility_localization_and_lifecycle() -> TestResult {
     assert!(first.changed);
     assert_eq!(first.value["overlayConfig"]["ctxRingDisplay"], "hidden");
     assert_eq!(first.value["characterVisible"], true);
-    // 54 legacy labels, the 7 frame-quality ones and the 12 weekly-quota ones.
-    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 73);
+    // 54 legacy labels, the 7 frame-quality ones, the 12 weekly-quota ones and 4 for the
+    // API estimate.
+    assert_eq!(first.value["labels"].as_object().ok_or("labels")?.len(), 77);
     let expected_logo = plugin.path().join("assets/logo.png");
     assert_eq!(first.value["logoPath"], json!(expected_logo));
     let next = controller
@@ -451,6 +452,31 @@ fn strip_weekly_quota(snapshot: &mut Value, menus: [&mut Value; 2], index: usize
     }
 }
 
+/// Assert the default API estimate, then remove the additions the legacy bridge lacks.
+fn strip_api_value(snapshot: &mut Value, menus: [&mut Value; 2], index: usize) {
+    let api = snapshot
+        .as_object_mut()
+        .and_then(|s| s.remove("apiValue"))
+        .unwrap_or_default();
+    assert_eq!(
+        (&api["provider"], &api["period"]),
+        (&json!("auto"), &json!("weekly")),
+        "case {index}"
+    );
+    if let Some(labels) = snapshot["labels"].as_object_mut() {
+        let before = labels.len();
+        labels.retain(|key, _| !key.starts_with("api"));
+        assert_eq!(before - labels.len(), 4, "case {index}");
+    }
+    for menu in menus {
+        if let Some(items) = menu.as_array_mut() {
+            let before = items.len();
+            items.retain(|item| item["id"] != "apiValue");
+            assert_eq!(before - items.len(), 1, "case {index}");
+        }
+    }
+}
+
 #[test]
 fn real_bridge_snapshot_and_menus_match() -> TestResult {
     let cases: Vec<Value> = serde_json::from_str(include_str!("vectors/real.json"))?;
@@ -485,6 +511,7 @@ fn real_bridge_snapshot_and_menus_match() -> TestResult {
         // The legacy vectors stay untouched; compare only what the legacy bridge emitted.
         strip_frame_quality(&mut snapshot, &mut saved, [&mut menu, &mut tray]);
         strip_weekly_quota(&mut snapshot, [&mut menu, &mut tray], index);
+        strip_api_value(&mut snapshot, [&mut menu, &mut tray], index);
         assert_eq!(
             gc_core::json::to_js_string(&saved),
             gc_core::json::to_js_string(&case["saved"]),
@@ -762,5 +789,54 @@ fn weekly_quota_patches_are_validated_and_shared_through_the_engine() -> TestRes
         ),
     )?;
     assert_eq!(rejected["config"], snapshot["config"]);
+    Ok(())
+}
+
+#[test]
+fn api_estimate_settings_leave_the_pool_and_character_alone() -> TestResult {
+    let plugin = FixturePlugin::new()?;
+    let dir = tempfile::tempdir()?;
+    let output = dir.path().join("tui-config.json");
+    let mut controller = make_persisting_controller(plugin.path(), dir.path(), &output)?;
+    let before = send(
+        &mut controller,
+        &json!({"type":"set_quota_pool","poolId":"gemini:weekly"}),
+    )?;
+    for patch in [
+        json!({"apiProvider":"claude"}),
+        json!({"apiPeriod":"5h"}),
+        json!({"apiProvider":"gemini","apiPeriod":"weekly"}),
+    ] {
+        let after = send(
+            &mut controller,
+            &json!({"type":"set_api_value","patch":patch}),
+        )?;
+        for (key, value) in patch.as_object().ok_or("patch")? {
+            let shown = if key == "apiProvider" {
+                "provider"
+            } else {
+                "period"
+            };
+            assert_eq!(&after["apiValue"][shown], value, "{patch}");
+        }
+        assert_eq!(after["quota"]["selection"], before["quota"]["selection"]);
+        assert_eq!(after["activeSkinId"], before["activeSkinId"]);
+        assert_eq!(after["pose"], before["pose"]);
+    }
+    let saved: Value = serde_json::from_slice(&fs::read(&output)?)?;
+    assert_eq!(saved["quotaSelection"], "gemini:weekly");
+    assert_eq!(saved["apiProvider"], "gemini");
+    assert_eq!(saved["apiPeriod"], "weekly");
+    controller.shutdown();
+
+    let mut session = make_controller(
+        plugin.path(),
+        dir.path(),
+        &json!({"apiProvider":"claude","apiPeriod":"5h"}),
+    )?;
+    let value = send(&mut session, &json!({"type":"ping"}))?;
+    assert_eq!(value["apiValue"]["provider"], "claude");
+    assert_eq!(value["apiValue"]["period"], "5h");
+    session.shutdown();
     Ok(())
 }

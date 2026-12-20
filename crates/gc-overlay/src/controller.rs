@@ -127,6 +127,8 @@ pub enum Command {
     PopBubble,
     /// Reset stored window positions.
     ResetPositions,
+    /// Change the API estimate provider or period.
+    SetApiValue(Value),
     /// Persist a settings patch.
     SetConfig(Value),
     /// Change and persist always-show.
@@ -184,6 +186,9 @@ impl Command {
             "set_edge_docked" => Some(Self::SetEdgeDocked(obj.get("docked")?.as_bool()?)),
             "pop_bubble" => Some(Self::PopBubble),
             "reset_positions" => Some(Self::ResetPositions),
+            "set_api_value" => Some(Self::SetApiValue(
+                obj.get("patch").cloned().unwrap_or(Value::Null),
+            )),
             "set_config" => Some(Self::SetConfig(
                 obj.get("patch").cloned().unwrap_or(Value::Null),
             )),
@@ -275,6 +280,14 @@ const WEEKLY_LABEL_KEYS: &[(&str, &str)] = &[
     ("weeklyQuota.segments", "Segments"),
 ];
 
+/// API estimate labels, from upstream translation keys.
+const API_LABEL_KEYS: &[(&str, &str)] = &[
+    ("apiValue", "API-equivalent value"),
+    ("apiSaved", "Saved {amount}"),
+    ("apiCacheHits", "Cache hits"),
+    ("apiWeekly", "Weekly"),
+];
+
 /// Progress of the background high-quality frame extraction, as emitted in `hqExtract`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum HqExtract {
@@ -337,11 +350,45 @@ fn same_but_frame(a: &Snapshot, b: &Snapshot) -> bool {
         && a.bubble == b.bubble
         && a.context == b.context
         && a.quota == b.quota
+        && a.api_value == b.api_value
         && a.toy == b.toy
         && a.model_name == b.model_name
         && a.tool == b.tool
         && a.config == b.config
         && a.available_skins == b.available_skins
+}
+
+/// The engine settings the overlay shows, with effective weekly quota values.
+fn emitted_config(config: &Value) -> Map<String, Value> {
+    let mut config_subset = Map::new();
+    for key in [
+        "language",
+        "playerName",
+        "petCount",
+        "autoMode",
+        "pinned",
+        "showBubble",
+        "skin",
+    ] {
+        if let Some(value) = config.get(key) {
+            config_subset.insert(key.into(), value.clone());
+        }
+    }
+    config_subset.insert(
+        "weeklyQuotaSegmentMode".into(),
+        json!(normalize_weekly_quota_segment_mode(config)),
+    );
+    config_subset.insert(
+        "weeklyQuotaDays".into(),
+        json!(normalize_weekly_quota_days(&config["weeklyQuotaDays"])),
+    );
+    config_subset.insert(
+        "weeklyQuotaSegments".into(),
+        json!(normalize_weekly_quota_segments(
+            &config["weeklyQuotaSegments"]
+        )),
+    );
+    config_subset
 }
 
 /// Owns an engine and an overlay settings session without scheduling timers.
@@ -394,7 +441,7 @@ impl<R: Rng> Controller<R> {
                 .cloned()
                 .unwrap_or(json!(false)),
         );
-        for key in ["language", "playerName"] {
+        for key in ["language", "playerName", "apiProvider", "apiPeriod"] {
             if let Some(value) = overrides.get(key).filter(|v| !v.is_null()) {
                 options.insert(key.into(), value.clone());
             }
@@ -459,7 +506,7 @@ impl<R: Rng> Controller<R> {
                 json!(l10n::t(language, &format!("overlay.{key}"), &Value::Null)?),
             );
         }
-        for (label, key) in WEEKLY_LABEL_KEYS {
+        for (label, key) in WEEKLY_LABEL_KEYS.iter().chain(API_LABEL_KEYS) {
             labels.insert(
                 (*label).to_owned(),
                 json!(l10n::t(language, key, &Value::Null)?),
@@ -561,6 +608,7 @@ impl<R: Rng> Controller<R> {
             "bubble",
             "context",
             "quota",
+            "apiValue",
             "toy",
             "modelName",
             "tool",
@@ -568,35 +616,7 @@ impl<R: Rng> Controller<R> {
             out.insert(key.into(), source.get(key).cloned().unwrap_or(Value::Null));
         }
         out.insert("availableSkins".into(), skins);
-        let mut config_subset = Map::new();
-        for key in [
-            "language",
-            "playerName",
-            "petCount",
-            "autoMode",
-            "pinned",
-            "showBubble",
-            "skin",
-        ] {
-            if let Some(value) = config.get(key) {
-                config_subset.insert(key.into(), value.clone());
-            }
-        }
-        config_subset.insert(
-            "weeklyQuotaSegmentMode".into(),
-            json!(normalize_weekly_quota_segment_mode(config)),
-        );
-        config_subset.insert(
-            "weeklyQuotaDays".into(),
-            json!(normalize_weekly_quota_days(&config["weeklyQuotaDays"])),
-        );
-        config_subset.insert(
-            "weeklyQuotaSegments".into(),
-            json!(normalize_weekly_quota_segments(
-                &config["weeklyQuotaSegments"]
-            )),
-        );
-        out.insert("config".into(), Value::Object(config_subset));
+        out.insert("config".into(), Value::Object(emitted_config(config)));
         let overlay_config = self
             .overlay_config
             .get_or_insert_with(|| Value::Object(self.session.effective()));
@@ -679,6 +699,8 @@ impl<R: Rng> Controller<R> {
                 self.session.reset_positions()?;
             }
             Command::SetConfig(patch) => self.set_config(&patch)?,
+            // Engine settings only; the quota pool and the character stay as they are.
+            Command::SetApiValue(patch) => self.engine.set_api_value(&patch),
             Command::SetAlwaysShow(enabled) => {
                 self.overlay_config = None;
                 self.session.set_always_show(enabled)?;

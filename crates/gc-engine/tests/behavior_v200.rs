@@ -446,3 +446,78 @@ fn quota_pools_carry_their_provider_and_weekly_meter() -> TestResult {
     assert_eq!(tick.quota["selected"]["meter"]["segments"], 0);
     Ok(())
 }
+
+struct DatedQuota;
+impl QuotaSource for DatedQuota {
+    fn current(&mut self, now: f64) -> CurrentQuota {
+        let window = json!({"fraction":0.6,"resetTime":"2026-06-03T00:00:00Z"});
+        CurrentQuota {
+            quota: Some(json!({"available":true,"windows":{
+                "gemini5h":window,"geminiWeekly":window,"claudeWeekly":window}})),
+            quota_updated_at: Some(now),
+            stale: false,
+        }
+    }
+    fn refresh(&mut self) {}
+}
+
+#[test]
+fn api_settings_leave_the_quota_pool_and_the_character_alone() -> TestResult {
+    let mut f = Fixture::new("api", "immediate", "en")?;
+    f.engine.set_quota_source(DatedQuota);
+    let logs = f.root.join("brain/conv/.system_generated/logs");
+    std::fs::create_dir_all(&logs)?;
+    let row = |index: u32, model: &str| {
+        json!({"type":"PLANNER_RESPONSE","step_index":index,"model":model,
+            "created_at":"2026-06-01T00:00:00Z","input_tokens":1_000_000})
+        .to_string()
+    };
+    std::fs::write(
+        logs.join("transcript.jsonl"),
+        [row(1, "claude-opus-4-6"), row(2, "gemini-4-neon")].join("\n"),
+    )?;
+    f.work("working", NOW)?;
+    f.engine
+        .set_quota_selection(Some("gemini:5h"), NOW)
+        .map_err(|_| "select")?;
+    let before = f.tick(100.0)?;
+    let api = &before.snapshot.api_value;
+    assert_eq!(
+        (&api["provider"], &api["period"]),
+        (&json!("auto"), &json!("weekly"))
+    );
+    assert_eq!(api["conversation"]["costUsd"], json!(8.0));
+    assert_eq!(api["cycle"]["id"], "gemini:weekly", "{api}");
+    assert_eq!(api["cycle"]["costUsd"], json!(3.0));
+
+    let mut at = 200.0;
+    for (action, key, expected) in [
+        ("cycle_api_provider", "apiProvider", "gemini"),
+        ("cycle_api_provider", "apiProvider", "claude"),
+        ("cycle_api_period", "apiPeriod", "5h"),
+        ("cycle_api_period", "apiPeriod", "weekly"),
+        ("cycle_api_provider", "apiProvider", "auto"),
+    ] {
+        assert_eq!(f.engine.handle_action(action, NOW + at)[key], expected);
+        at += 100.0;
+        let tick = f.tick(at)?;
+        assert_eq!(tick.quota["selected"]["id"], "gemini:5h", "{action}");
+        assert_eq!(tick.snapshot.config["quotaSelection"], "gemini:5h");
+        assert_eq!(tick.snapshot.active_skin_id, before.snapshot.active_skin_id);
+        assert_eq!(tick.pose, before.pose);
+        assert_eq!(
+            tick.snapshot.config["pinned"],
+            before.snapshot.config["pinned"]
+        );
+    }
+    f.engine
+        .set_api_value(&json!({"apiProvider":"claude","apiPeriod":"daily"}));
+    let api = f.tick(at + 100.0)?.snapshot.api_value;
+    assert_eq!(
+        (&api["provider"], &api["period"]),
+        (&json!("claude"), &json!("weekly"))
+    );
+    assert_eq!(api["conversation"]["costUsd"], json!(5.0));
+    assert_eq!(api["cycle"]["id"], "claude:weekly");
+    Ok(())
+}

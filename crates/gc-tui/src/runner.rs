@@ -49,8 +49,9 @@ use crate::{
         cell_diff::CellBuffer,
         chrome::{
             MouseContext, NameEditState, ResolvedMouseAction, TuiLayout, compute_layout,
-            format_bubble_box, format_footer, format_header, format_help_lines, format_metrics,
-            format_standby_lines, format_too_small_lines, resolve_mouse_action,
+            format_bubble_box, format_footer, format_header, format_help_lines,
+            format_metric_lines, format_standby_lines, format_too_small_lines,
+            resolve_mouse_action,
         },
         halfblock::HalfblockRenderer,
         kitty::{KittyBox, KittyRenderOptions, KittyRenderer, PoseLayout, preload_pose_lookahead},
@@ -101,6 +102,10 @@ pub struct TuiRunOptions {
     pub player_name: Option<String>,
     /// Outfit.
     pub skin: Option<String>,
+    /// API estimate provider for this session.
+    pub api_provider: Option<String>,
+    /// API estimate period for this session.
+    pub api_period: Option<String>,
     /// Mouse reporting; on by default.
     pub mouse: Option<bool>,
     /// Show the character without Antigravity.
@@ -211,6 +216,7 @@ fn chrome_snapshot_unchanged(prev: &Snapshot, next: &Snapshot) -> bool {
         && prev.bubble == next.bubble
         && prev.context == next.context
         && prev.quota == next.quota
+        && prev.api_value == next.api_value
         && prev.toy == next.toy
         && prev.model_name == next.model_name
         && prev.tool == next.tool
@@ -962,8 +968,8 @@ impl<O: TuiOutput> TuiApp<O> {
             }
         }
         let bottom = layout.sprite_start_row + layout.sprite_rows;
-        let metrics = format_metrics(snap, cols);
-        for (index, line) in metrics.into_iter().take(layout.metrics_count).enumerate() {
+        let metrics = format_metric_lines(snap, cols, layout.metrics_count);
+        for (index, line) in metrics.into_iter().enumerate() {
             lines.insert(bottom + index, line);
         }
         if layout.show_footer {
@@ -1359,6 +1365,8 @@ fn engine_options(options: &TuiRunOptions) -> Value {
         ("language", &options.language),
         ("playerName", &options.player_name),
         ("skin", &options.skin),
+        ("apiProvider", &options.api_provider),
+        ("apiPeriod", &options.api_period),
     ];
     Value::Object(
         entries

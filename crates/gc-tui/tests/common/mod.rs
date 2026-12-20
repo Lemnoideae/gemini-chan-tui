@@ -1,5 +1,6 @@
 //! Helpers to read the committed Node vectors.
 use anyhow::Context;
+use gc_tui::render::chrome::TuiLayout;
 use serde_json::Value;
 
 /// An array member.
@@ -27,3 +28,18 @@ pub fn int<T: TryFrom<i64>>(value: &Value) -> anyhow::Result<T> {
 
 // Not every test binary reads strings.
 const _: fn(&Value) -> anyhow::Result<&str> = string;
+
+/// The layout the upstream vectors describe: terminals of 20 rows or more now carry one more
+/// metric line for the API estimate, taken from the sprite.
+pub fn without_api_row(mut layout: TuiLayout) -> TuiLayout {
+    assert_eq!(layout.metrics_count == 4, layout.rows >= 20, "{layout:?}");
+    if layout.metrics_count == 4 {
+        layout.metrics_count = 3;
+        layout.bottom_used -= 1;
+        layout.sprite_rows += 1;
+    }
+    layout
+}
+
+// Not every test binary lays out a terminal.
+const _: fn(TuiLayout) -> TuiLayout = without_api_row;

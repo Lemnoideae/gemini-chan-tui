@@ -11,8 +11,15 @@ use gc_tui::{
 };
 use serde_json::{Value, json};
 
+/// Action names as upstream recorded them: it binds nothing to the API estimate keys.
 fn actions(values: &[TuiAction]) -> Value {
-    json!(values.iter().map(|a| a.as_str()).collect::<Vec<_>>())
+    json!(
+        values
+            .iter()
+            .filter(|a| !matches!(a, TuiAction::CycleApiPeriod | TuiAction::CycleApiProvider))
+            .map(|a| a.as_str())
+            .collect::<Vec<_>>()
+    )
 }
 
 fn mouse(events: &[MouseInputEvent]) -> Value {
@@ -196,4 +203,20 @@ fn visibility_shortcuts_should_not_interfere_with_picker_navigation() {
         batch.picker_events,
         [PosePickerEvent::Move(Direction::Left)]
     );
+}
+
+#[test]
+fn api_estimate_keys_should_be_bound_and_r_left_free() {
+    use TuiAction::{CycleApiPeriod, CycleApiProvider};
+    assert_eq!(
+        parse_key_input(b"vVkKrR"),
+        [
+            CycleApiPeriod,
+            CycleApiPeriod,
+            CycleApiProvider,
+            CycleApiProvider
+        ]
+    );
+    let batch = TerminalInputParser::new().feed_picker(b"k", PosePickerMode::Normal);
+    assert_eq!(batch.picker_events, [PosePickerEvent::Move(Direction::Up)]);
 }

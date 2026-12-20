@@ -4,7 +4,7 @@ mod common;
 use std::{path::PathBuf, sync::Arc};
 
 use anyhow::Context;
-use common::{int, list, string};
+use common::{int, list, string, without_api_row};
 use gc_engine::{clock::LocalClock, snapshot::Snapshot};
 use gc_tui::{
     input::{MouseButton, MouseEventKind, MouseInputEvent},
@@ -16,8 +16,9 @@ use gc_tui::{
     render::chrome::{
         HeaderRegionId, MouseContext, NameEditState, ResolvedMouseAction, TuiLayout,
         compute_header_hit_regions, compute_layout, format_bubble_box, format_footer,
-        format_header, format_help_lines, format_metrics, format_standby_lines,
-        format_too_small_lines, resolve_mouse_action, state_border_color, xterm256_to_rgb,
+        format_header, format_help_lines, format_metric_lines, format_metrics,
+        format_standby_lines, format_too_small_lines, resolve_mouse_action, state_border_color,
+        xterm256_to_rgb,
     },
     text::display_width,
 };
@@ -55,6 +56,7 @@ fn snapshot(vectors: &Value, case: &Value) -> anyhow::Result<Snapshot> {
         bubble: optional("bubble"),
         context: optional("context"),
         quota: value["quota"].clone(),
+        api_value: Value::Null,
         toy: value["toy"].clone(),
         model_name: text("modelName"),
         tool: value["tool"].as_str().map(str::to_owned),
@@ -84,7 +86,7 @@ fn name_edit(value: &Value) -> Option<NameEditState> {
 fn layout_and_colors_should_match_node() -> anyhow::Result<()> {
     let vectors = vectors()?;
     for case in list(&vectors, "layouts")? {
-        let layout = compute_layout(int(&case["cols"])?, int(&case["rows"])?);
+        let layout = without_api_row(compute_layout(int(&case["cols"])?, int(&case["rows"])?));
         assert_eq!(layout_json(&layout), case["out"], "{case}");
     }
     for case in list(&vectors, "colors")? {
@@ -265,7 +267,7 @@ fn mouse_routing_should_match_node() -> anyhow::Result<()> {
         }
         let flags = &case["flags"];
         let snap = snapshot(&vectors, case)?;
-        let layout = compute_layout(int(&case["cols"])?, int(&case["rows"])?);
+        let layout = without_api_row(compute_layout(int(&case["cols"])?, int(&case["rows"])?));
         let out = resolve_mouse_action(
             &MouseInputEvent {
                 button,
@@ -343,5 +345,103 @@ fn segmented_quota_line_keeps_the_countdown_and_never_overflows() -> anyhow::Res
     snap.quota = quota("claude", 20, false);
     snap.quota["selected"]["fraction"] = json!(0.196);
     assert!(format_metrics(&snap, 80)[1].contains("\x1b[38;5;203m"));
+    Ok(())
+}
+
+fn api_estimate(cost: f64, saved: f64, unpriced: u32) -> Value {
+    json!({"costUsd":cost,"savingsUsd":saved,"unpricedCalls":unpriced})
+}
+
+#[test]
+fn api_estimate_lines_follow_the_height_bands_without_overflow() -> anyhow::Result<()> {
+    let vectors = vectors()?;
+    let mut snap = snapshot(&vectors, &list(&vectors, "metrics")?[0])?;
+    snap.model_name = "Gemini 4 Neon".into();
+    snap.tool = None;
+    snap.config = json!({"language":"en","petCount":3});
+    for (rows, count) in [(7, 0), (11, 2), (17, 3), (19, 3), (20, 4), (24, 4)] {
+        for cols in [40, 80] {
+            assert_eq!(compute_layout(cols, rows).metrics_count, count, "{rows}");
+            for unpriced in [0, 2] {
+                for scale in [1.0, 1_000_000.0] {
+                    snap.api_value = json!({"provider":"auto","period":"weekly",
+                        "conversation":api_estimate(1.23 * scale, 0.45 * scale, unpriced),
+                        "cycle":api_estimate(4.56 * scale, 1.12 * scale, 0)});
+                    let cols = usize::try_from(cols)?;
+                    let lines = format_metric_lines(&snap, cols, count);
+                    assert_eq!(lines.len(), count);
+                    for line in &lines {
+                        assert!(display_width(line) <= cols, "{rows} {cols}: {line}");
+                    }
+                    let all = lines.concat();
+                    let ordinary = scale < 2.0;
+                    match count {
+                        4 if ordinary && cols == 80 => {
+                            assert!(lines[2].contains("API[7d/auto] Chat $1.23"), "{all}");
+                            assert!(lines[2].contains("| 7d $4.56 (-$1.12)"), "{all}");
+                        }
+                        4 if ordinary => {
+                            assert!(lines[2].contains("API $1.23 / 7d $4.56"), "{all}");
+                        }
+                        3 if ordinary => {
+                            assert!(lines[2].contains("$1.23 (-$0.45)"), "{all}");
+                            assert!(!all.contains("$4.56"), "{all}");
+                        }
+                        4 => assert!(lines[2].contains("API"), "{all}"),
+                        _ => assert!(count == 3 || !all.contains("$1"), "{all}"),
+                    }
+                    assert_eq!(
+                        count >= 3 && ordinary && lines[2].contains('*'),
+                        count >= 3 && ordinary && unpriced > 0,
+                        "{all}"
+                    );
+                }
+            }
+        }
+    }
+    snap.api_value = json!({"provider":"claude","period":"5h","conversation":null,"cycle":null});
+    let line = format_metric_lines(&snap, 80, 4)[2].clone();
+    assert!(line.contains("API[5h/claude] Chat — | 5h —"), "{line}");
+    Ok(())
+}
+
+#[test]
+fn the_api_row_keeps_mouse_routing_on_the_quota_line() -> anyhow::Result<()> {
+    let vectors = vectors()?;
+    let snap = snapshot(&vectors, &list(&vectors, "metrics")?[0])?;
+    let layout = compute_layout(80, 24);
+    let click = |row| {
+        resolve_mouse_action(
+            &MouseInputEvent {
+                button: MouseButton::Left,
+                kind: MouseEventKind::Press,
+                col: 1,
+                row,
+                shift: false,
+                alt: false,
+                ctrl: false,
+            },
+            &MouseContext {
+                layout: &layout,
+                snap: &snap,
+                scale_clamped: false,
+                picker: None,
+                picker_items: &[],
+                show_help: false,
+                name_edit_active: false,
+                mouse_enabled: true,
+            },
+        )
+    };
+    let first = layout.sprite_start_row + layout.sprite_rows;
+    assert_eq!(
+        click(first + 1),
+        Some(ResolvedMouseAction::Action(
+            gc_tui::input::TuiAction::CycleQuotaPool
+        ))
+    );
+    // The API estimate and model lines below it take no clicks.
+    assert_eq!(click(first + 2), None);
+    assert_eq!(click(first + 3), None);
     Ok(())
 }

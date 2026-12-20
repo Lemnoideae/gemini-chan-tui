@@ -215,6 +215,16 @@ fn run_full(
                 let mut actual = serde_json::to_value(&tick.snapshot)?;
                 normalize_paths(&mut actual, &cache, plugin)?;
                 norm_number(&mut actual);
+                // Upstream 1.2.0 traces predate the API estimate; without transcripts or
+                // quota pools it holds only the defaults.
+                assert_eq!(
+                    actual
+                        .as_object_mut()
+                        .and_then(|a| a.shift_remove("apiValue")),
+                    Some(json!({"provider":"auto","period":"weekly",
+                        "conversation":null,"cycle":null})),
+                    "{scenario} seed {seed} row {row} apiValue"
+                );
                 for (key, value) in actual.as_object().ok_or("object")? {
                     let expected_key = match key.as_str() {
                         "bubble" => "bubbleFull",

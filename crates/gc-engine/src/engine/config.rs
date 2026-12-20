@@ -13,12 +13,14 @@ pub struct InitialConfig {
     /// Whether the JS engine immediately persists this configuration at startup.
     pub persist_initial: bool,
 }
-/// Saved weekly quota settings, including the legacy enabled flag.
-const WEEKLY_QUOTA_KEYS: [&str; 4] = [
+/// Saved settings that stay absent until the user changes them.
+const OPTIONAL_KEYS: [&str; 6] = [
     "weeklyQuotaSegmentMode",
     "weeklyQuotaDays",
     "weeklyQuotaSegments",
     "weeklyQuotaSegmentsEnabled",
+    "apiProvider",
+    "apiPeriod",
 ];
 pub(crate) fn skin(value: Option<&Value>) -> Option<&str> {
     let id = value?.as_str()?;
@@ -121,8 +123,8 @@ pub fn initial_config(
         "showBubble":saved.get("showBubble").and_then(Value::as_bool).unwrap_or(true),
         "quietBubbles":saved.get("quietBubbles").and_then(Value::as_bool).unwrap_or(true),
         "autoMode":auto_mode,"pinned":pinned,"quotaSelection":selection});
-    // Weekly quota settings stay absent until saved, so that upstream defaults apply.
-    for key in WEEKLY_QUOTA_KEYS {
+    // Weekly quota and API settings stay absent until saved, so that upstream defaults apply.
+    for key in OPTIONAL_KEYS {
         if let Some(value) = saved.get(key) {
             config[key] = value.clone();
         }

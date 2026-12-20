@@ -894,6 +894,78 @@
     },
     "Over −{percent}%": {
       "ko": "초과 −{percent}%"
+    },
+    "API-equivalent value": {
+      "ko": "API 환산 금액"
+    },
+    "This conversation": {
+      "ko": "현재 대화"
+    },
+    "Switch API period to {period}": {
+      "ko": "API 기간을 {period}(으)로 전환"
+    },
+    "Current cycle": {
+      "ko": "현재 주기"
+    },
+    "Cycle · {pool}": {
+      "ko": "주기 · {pool}"
+    },
+    "Cache saved": {
+      "ko": "캐시 절감"
+    },
+    "Saved {amount}": {
+      "ko": "{amount} 절감"
+    },
+    "{tokens} cache hit": {
+      "ko": "캐시 적중 {tokens}"
+    },
+    "{pool} cycle · {count} chats": {
+      "ko": "{pool} 주기 · 대화 {count}개"
+    },
+    "{pool} cycle · 1 chat": {
+      "ko": "{pool} 주기 · 대화 1개"
+    },
+    "Conversation total · API list-price estimate": {
+      "ko": "대화 합계 · API 정가 기준 추정"
+    },
+    "Uses recorded tokens. Fees such as cache storage are excluded.": {
+      "ko": "기록된 토큰 기준입니다. 캐시 저장 등의 요금은 제외됩니다."
+    },
+    "Uncached input": {
+      "ko": "캐시 미적중 입력"
+    },
+    "Cache saved {amount} · {tokens} tokens hit": {
+      "ko": "캐시로 {amount} 절감 · {tokens} 토큰 적중"
+    },
+    "Cache hits {tokens} tokens": {
+      "ko": "캐시 적중 {tokens} 토큰"
+    },
+    "Cache details unavailable": {
+      "ko": "캐시 정보 없음"
+    },
+    "Cache hits": {
+      "ko": "캐시 적중"
+    },
+    "Cache writes": {
+      "ko": "캐시 쓰기"
+    },
+    "Output tokens": {
+      "ko": "출력 토큰"
+    },
+    "Total tokens": {
+      "ko": "전체 토큰"
+    },
+    "Estimated cache read value": {
+      "ko": "캐시 읽기 추정 금액"
+    },
+    "With reads at full input price": {
+      "ko": "읽기를 일반 입력 단가로 계산할 때"
+    },
+    "Last call cache hit {percent}% ({tokens})": {
+      "ko": "직전 호출 캐시 적중 {percent}% ({tokens})"
+    },
+    "Some model calls have no list price": {
+      "ko": "일부 모델 호출은 정가 정보가 없습니다"
     }
   },
   "actions": {
@@ -1078,6 +1150,30 @@
     "Today’s floor: keep {percent} for 1 more day": true,
     "Today’s floor: keep {percent} for {days} more days": true,
     "Today +{percent}%": true,
-    "Over −{percent}%": true
+    "Over −{percent}%": true,
+    "API-equivalent value": true,
+    "This conversation": true,
+    "Switch API period to {period}": true,
+    "Current cycle": true,
+    "Cycle · {pool}": true,
+    "Cache saved": true,
+    "Saved {amount}": true,
+    "{tokens} cache hit": true,
+    "{pool} cycle · {count} chats": true,
+    "{pool} cycle · 1 chat": true,
+    "Conversation total · API list-price estimate": true,
+    "Uses recorded tokens. Fees such as cache storage are excluded.": true,
+    "Uncached input": true,
+    "Cache saved {amount} · {tokens} tokens hit": true,
+    "Cache hits {tokens} tokens": true,
+    "Cache details unavailable": true,
+    "Cache hits": true,
+    "Cache writes": true,
+    "Output tokens": true,
+    "Total tokens": true,
+    "Estimated cache read value": true,
+    "With reads at full input price": true,
+    "Last call cache hit {percent}% ({tokens})": true,
+    "Some model calls have no list price": true
   }
 }

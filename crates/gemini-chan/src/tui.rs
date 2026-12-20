@@ -3,6 +3,7 @@
 use std::{ffi::OsStr, path::Path};
 
 use gc_core::paths::Paths;
+use gc_engine::engine::controls::{API_PERIODS, API_PROVIDERS};
 use gc_frames::{
     extract::{DEFAULT_FPS, DEFAULT_WIDTH, ExtractOptions, extract_webm_frames},
     skins::discover_skin_packs,
@@ -23,6 +24,8 @@ Options:
   --lang <ko|en|ja|zh|zh-TW>               Select UI & quote language (default: ko)
   --name <name>                      Set/clear player name ("" to clear)
   --skin <auto|default|id>           Select outfit for this session
+  --api-provider <auto|gemini|claude> API estimate provider for this session
+  --api-period <weekly|5h>           API estimate period for this session
   --no-mouse                         Disable mouse reporting for this session
   --mouse                            Enable mouse reporting for this session
   --always-show                      Show character even without Antigravity
@@ -40,6 +43,7 @@ Keybindings inside TUI:
   f          Feed tokens snack
   w / e      Switch toy / play with toy
   u / g      Cycle Quota pool / refresh Quota
+  v / k      Switch API estimate period / provider
   m          Open pose picker (hjkl move, i/a search)
   ] / [      Pin next / previous pose
   a          Resume Auto mode
@@ -120,6 +124,19 @@ fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Command,
                     return Err(format!("Invalid value for --scale: {value}"));
                 }
                 options.scale = Some(normalize_scale(value).as_str().to_owned());
+            }
+            ("--api-provider" | "--api-period", _) => {
+                let value = inline.or_else(|| rest.next().map(String::as_str));
+                let value = value.unwrap_or_default();
+                let (choices, target): (&[&str], _) = if flag == "--api-provider" {
+                    (&API_PROVIDERS, &mut options.api_provider)
+                } else {
+                    (&API_PERIODS, &mut options.api_period)
+                };
+                if !choices.contains(&value) {
+                    return Err(format!("Invalid value for {flag}: {value}"));
+                }
+                *target = Some(value.to_owned());
             }
             ("--skin", _) => {
                 let value = inline.or_else(|| rest.next().map(String::as_str));
@@ -235,5 +252,18 @@ mod tests {
                 "{program:?}"
             );
         }
+    }
+
+    #[test]
+    fn api_options_should_accept_both_forms_and_reject_unknown_values() {
+        let run = |args: &[&str]| {
+            let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+            parse(&args, |_| false).map(|command| command.options)
+        };
+        let options = run(&["--api-provider=claude", "--api-period", "5h"]).unwrap_or_default();
+        assert_eq!(options.api_provider.as_deref(), Some("claude"));
+        assert_eq!(options.api_period.as_deref(), Some("5h"));
+        assert!(run(&["--api-provider", "gpt"]).is_err());
+        assert!(run(&["--api-period"]).is_err());
     }
 }
