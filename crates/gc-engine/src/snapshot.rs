@@ -54,6 +54,8 @@ pub struct Snapshot {
     pub context: Option<Value>,
     /// Displayed quota summary.
     pub quota: Value,
+    /// API-equivalent cost estimate: provider, period, conversation and cycle.
+    pub api_value: Value,
     /// Toy selection and playback state.
     pub toy: Value,
     /// Current model label.

@@ -14,6 +14,8 @@ gemini-chan-tui [options]   # 같은 명령
 | `--lang <ko\|en\|ja\|zh\|zh-TW>` | UI·대사 언어 (기본 `ko`) |
 | `--name <name>` | 플레이어 이름 저장 (`""`이면 해제) |
 | `--skin <auto\|default\|id>` | 이번 세션의 의상 선택 |
+| `--api-provider <auto\|gemini\|claude>` | 이번 세션의 API 추정 대상 |
+| `--api-period <weekly\|5h>` | 이번 세션의 API 추정 주기 |
 | `--mouse` / `--no-mouse` | 이번 세션의 터미널 마우스 입력 켜기 / 끄기 |
 | `--always-show` | Antigravity가 없어도 캐릭터 표시 |
 | `--install-hook` / `--uninstall-hook` | 사용자 훅 등록 / 제거 후 종료 ([Agent Integration](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Agent-Integration)) |
@@ -36,6 +38,10 @@ gemini-chan-tui [options]   # 같은 명령
 - 터미널 높이가 낮으면 헤더·상태줄 같은 UI 요소를 단계적으로 줄입니다.
 - `edge_peek`(빼꼼 인사) 포즈는 오른쪽 가장자리에 붙어 잘린 모양으로 그립니다.
 
+## API 환산 금액
+
+로컬 대화 기록의 토큰 수에 공개 정가를 곱한 추정치입니다. 실제 청구액이 아닙니다. 터미널 높이가 20줄 이상이면 현재 대화와 선택한 주기의 추정 금액을 한 줄에 표시합니다. 괄호 안의 값은 캐시 덕분에 줄어든 금액입니다. `*`는 정가를 모르는 모델 호출이 있다는 표시입니다. 12–19줄에서는 폭이 남을 때 현재 대화의 값만 모델 이름 줄에 붙입니다. 대상과 주기를 바꿔도 캐릭터와 `Quota` 풀 선택은 그대로입니다.
+
 ## 대기 화면
 
 Antigravity가 실행 중이 아니면 캐릭터 대신 `Antigravity 대기 중` 화면을 보여 줍니다. `h`로 캐릭터를 꺼내거나 숨길 수 있고 `--always-show`로 시작하면 처음부터 표시합니다.
@@ -52,6 +58,7 @@ Antigravity가 실행 중이 아니면 캐릭터 대신 `Antigravity 대기 중`
 | `f` | 토큰 간식 주기 |
 | `w` / `e` | 장난감 바꾸기(깃털 낚싯대·실뭉치) / 장난감으로 놀아 주기 |
 | `u` / `g` | 표시할 `Quota` 풀 순환 / `Quota` 새로고침 |
+| `v` / `k` | API 추정 주기(주간 / 5시간) 전환 / 대상(`auto`·`gemini`·`claude`) 순환 |
 | `m` | 포즈 선택 피커 열기 |
 | `]` / `[` | 다음 / 이전 포즈 고정 |
 | `a` | 자동 모드(에이전트 연동)로 복귀 |

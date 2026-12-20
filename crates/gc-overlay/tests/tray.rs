@@ -251,3 +251,32 @@ fn weekly_quota_entries_stay_in_one_tray_submenu() -> Result<(), Box<dyn Error>>
     assert_eq!(count("weeklyQuota.segments."), 9);
     Ok(())
 }
+
+#[test]
+fn api_estimate_entries_stay_in_one_tray_submenu() -> Result<(), Box<dyn Error>> {
+    let snapshot = json!({"labels":{},"apiValue":{"provider":"claude","period":"5h"}});
+    let spec = build_tray_menu_spec(&snapshot);
+    let api = spec
+        .iter()
+        .find(|entry| entry.id == "apiValue")
+        .ok_or("api submenu")?;
+    assert!(api.children.iter().all(|child| child.children.is_empty()));
+    let checked: Vec<_> = api
+        .children
+        .iter()
+        .filter(|child| child.checked)
+        .map(|child| child.id.as_str())
+        .collect();
+    assert_eq!(
+        checked,
+        ["apiValue.apiProvider.claude", "apiValue.apiPeriod.5h"]
+    );
+    let commands: Vec<_> = api
+        .children
+        .iter()
+        .filter_map(|c| c.command.clone())
+        .collect();
+    assert_eq!(commands.len(), 5);
+    assert!(commands.iter().all(|c| c["type"] == "set_api_value"));
+    Ok(())
+}

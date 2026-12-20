@@ -2,6 +2,7 @@
 
 use std::{cell::RefCell, rc::Rc};
 
+use gc_engine::sources::api_value::format_usd;
 use serde_json::Value;
 use tiny_skia::{
     Color, FillRule, GradientStop, LineCap, LinearGradient, Paint, Path, PathBuilder, Pixmap,
@@ -30,6 +31,34 @@ pub struct RingDrawKey {
     shadow: String,
     scale: u32,
     content: RingContent,
+    /// Provider, period, the two row labels and the shown estimate's fields.
+    api: Box<[Value; 9]>,
+}
+
+/// The API estimate shown by a ring's card: the conversation on CTX, the cycle on Quota.
+fn api_estimate(snapshot: &Value, kind: RingKind) -> Option<&Value> {
+    let key = match kind {
+        RingKind::Context => "conversation",
+        RingKind::Quota => "cycle",
+    };
+    Some(&snapshot["apiValue"][key]).filter(|v| v.is_object())
+}
+
+fn api_key(snapshot: &Value, kind: RingKind) -> Box<[Value; 9]> {
+    let api = &snapshot["apiValue"];
+    let shown = api_estimate(snapshot, kind).unwrap_or(&Value::Null);
+    let labels = &snapshot["labels"];
+    Box::new([
+        field(api, "provider"),
+        field(api, "period"),
+        field(labels, "apiSaved"),
+        field(labels, "apiCacheHits"),
+        field(shown, "costUsd"),
+        field(shown, "savingsUsd"),
+        field(shown, "hitRate"),
+        field(shown, "unpricedCalls"),
+        field(shown, "name"),
+    ])
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -129,6 +158,7 @@ impl RingDrawKey {
             shadow: str_field(cfg, "shadow", "medium").to_owned(),
             scale: scale.to_bits(),
             content,
+            api: api_key(snapshot, kind),
         }
     }
 }
@@ -222,6 +252,11 @@ pub struct RingGeometry {
     pub card: Option<(i32, i32, i32, i32)>,
 }
 
+/// Height of the API estimate rows.
+fn api_height(rows: &[String]) -> i32 {
+    i32::try_from(rows.len()).map_or(0, |count| count * 16 + 4)
+}
+
 /// Calculate ring geometry using the same anchor and quota-row rules as the legacy overlay.
 #[must_use]
 pub fn ring_geometry(snapshot: &Value, kind: RingKind, open: bool) -> RingGeometry {
@@ -232,6 +267,10 @@ pub fn ring_geometry(snapshot: &Value, kind: RingKind, open: bool) -> RingGeomet
         (52_i32.saturating_add(i32::try_from(count).unwrap_or(i32::MAX).saturating_mul(42)))
             .max(100)
     };
+    // The context card has spare room below its last row.
+    let spare = if kind == RingKind::Context { 24 } else { 0 };
+    let api_height = api_rows(snapshot, kind).map_or(0, |rows| api_height(&rows) - spare);
+    let card_height = card_height.saturating_add(api_height);
     let (width, height) = if open {
         (
             RING_CARD_W + 2 * RING_SHADOW_PAD,
@@ -671,6 +710,60 @@ fn draw_card(
         draw_context_rows(renderer, pixmap, snapshot, area, scale);
     } else {
         draw_quota_rows(renderer, pixmap, &snapshot["quota"], labels, area, scale);
+    }
+    draw_api_rows(renderer, pixmap, snapshot, kind, area, scale);
+}
+
+/// The API estimate rows: cost, then savings with the cache hit rate, then any unpriced calls.
+#[must_use]
+pub fn api_rows(snapshot: &Value, kind: RingKind) -> Option<Vec<String>> {
+    let estimate = api_estimate(snapshot, kind)?;
+    let labels = &snapshot["labels"];
+    let mut cost = format!("API {}", format_usd(number(estimate, "costUsd")));
+    if kind == RingKind::Quota {
+        cost = format!("{} · {cost}", str_field(estimate, "name", ""));
+    }
+    let saved = str_field(labels, "apiSaved", "Saved {amount}")
+        .replace("{amount}", &format_usd(number(estimate, "savingsUsd")));
+    let hits = str_field(labels, "apiCacheHits", "Cache hits");
+    let rate =
+        number(estimate, "hitRate").map_or_else(|| "–".into(), |r| format!("{:.0}%", r * 100.0));
+    let mut rows = vec![cost, format!("{saved} · {hits} {rate}")];
+    let unpriced = estimate["unpricedCalls"].as_u64().unwrap_or(0);
+    if unpriced > 0 {
+        rows.push(format!("+{unpriced} unpriced"));
+    }
+    Some(rows)
+}
+
+/// Draw the API estimate rows in the space reserved at the bottom of the card.
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "at most three rows of fixed height"
+)]
+fn draw_api_rows(
+    renderer: &mut TextRenderer,
+    pixmap: &mut Pixmap,
+    snapshot: &Value,
+    kind: RingKind,
+    area: BoxRect,
+    scale: f32,
+) {
+    let Some(rows) = api_rows(snapshot, kind) else {
+        return;
+    };
+    let (x, y, width, height) = area;
+    let top = y + height - api_height(&rows) as f32 - 6.0;
+    for (row, offset) in rows.iter().zip([0.0, 16.0, 32.0]) {
+        text(
+            renderer,
+            pixmap,
+            row,
+            (x + 12.0, top + offset),
+            (width - 24.0, 10.0, false, 400),
+            [242, 247, 252, 255],
+            scale,
+        );
     }
 }
 

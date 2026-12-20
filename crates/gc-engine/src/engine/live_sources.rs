@@ -7,6 +7,7 @@ use super::{
 pub use crate::sources::quota_worker::QuotaWaker;
 use crate::sources::{
     BackgroundTaskSource, GreetingClaim, PresenceSource, QuotaFetcher,
+    api_value::BrainRoots,
     background::{BackgroundMonitor, host_probe},
     context::{reader::NoDatabase, source::HostContextSource},
     greeting::FileGreetingClaim,
@@ -66,6 +67,7 @@ pub struct EngineSources {
     pub(crate) presence: Box<dyn PresenceSource>,
     pub(crate) background: Box<dyn BackgroundTaskSource>,
     pub(crate) context: Box<dyn ContextResolver>,
+    pub(crate) brains: BrainRoots,
     pub(crate) greeting: Box<dyn GreetingClaim>,
     pub(crate) quota: Option<Box<dyn QuotaSource>>,
 }
@@ -110,6 +112,10 @@ impl EngineSources {
             .parent()
             .unwrap_or_else(|| std::path::Path::new(""))
             .join("routine-greetings.json");
+        let brains = BrainRoots::Host {
+            data_dir: options.data_dir.clone(),
+            home: options.home.clone(),
+        };
         let context = HostContextSource::<NoDatabase>::production(
             options.files.active_conversation.clone(),
             None,
@@ -121,6 +127,7 @@ impl EngineSources {
             presence: Box::new(AntigravityDetector::new(scan_processes, &[])),
             background: Box::new(BackgroundMonitor::new(host_probe)),
             context: Box::new(context),
+            brains,
             greeting: Box::new(FileGreetingClaim::new(greeting_path, "desktop")),
             quota,
         })

@@ -251,6 +251,29 @@ fn weekly_quota(b: &Builder<'_>, config: &Value) -> MenuItem {
     }
     b.submenu("weeklyQuota", children)
 }
+/// API estimate provider and period in one level. Neither changes the pool or the character.
+fn api_value(b: &Builder<'_>, snap: &Value) -> MenuItem {
+    let api = &snap["apiValue"];
+    let provider = text(api, "provider", "auto");
+    let period = text(api, "period", "weekly");
+    let entry = |field: &str, value: &str, current: &str, title: String| {
+        b.radio(
+            &format!("apiValue.{field}.{value}"),
+            json!({"type":"set_api_value","patch":{field: value}}),
+            current == value,
+            Some(title),
+        )
+    };
+    let mut children = vec![
+        entry("apiProvider", "auto", provider, b.label("auto")),
+        entry("apiProvider", "gemini", provider, "Gemini".into()),
+        entry("apiProvider", "claude", provider, "Claude·GPT".into()),
+    ];
+    children.push(b.separator("apiValue.separator"));
+    children.push(entry("apiPeriod", "weekly", period, b.label("apiWeekly")));
+    children.push(entry("apiPeriod", "5h", period, "5h".into()));
+    b.submenu("apiValue", children)
+}
 /// Build the nested menu for a bridge-shaped snapshot.
 #[must_use]
 #[expect(
@@ -417,6 +440,7 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
         b.separator("separator.2"),
         b.submenu("quotaPool", pools),
         weekly_quota(&b, config),
+        api_value(&b, snap),
         simple(
             "ctxReadout",
             "ctxReadout",
