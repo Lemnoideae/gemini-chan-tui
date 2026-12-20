@@ -2,7 +2,7 @@
 
 ## 1. 원본 플러그인 설치 (필수)
 
-`gemini-chan`은 원본 플러그인의 WebM/PNG 에셋, `actions.json`, 대사 파일을 읽습니다. 플러그인의 JavaScript는 실행하지 않으며 디렉터리를 수정하지도 않습니다.
+`gemini-chan`은 원본 플러그인의 WebM/PNG 에셋, `actions.json`, 대사 파일을 읽습니다. 플러그인의 JavaScript는 실행하지 않으며 디렉터리를 수정하지도 않습니다. Claude-chan과 듀엣 영상, 작업 바리에이션 에셋을 쓰려면 원본 플러그인 `v2.0.0` 이상이 필요합니다.
 
 ```bash
 agy plugin install https://github.com/OrangeOrcaDraws/gemini-chan-antigravity-pet
@@ -64,11 +64,13 @@ cd gemini-chan-tui
 ```bash
 gemini-chan extract-frames          # 바뀐 것만 추출
 gemini-chan extract-frames --force  # 전부 다시 추출
+gemini-chan extract-frames --hq     # 오버레이 고화질(560×360) frames-hq 추출
+gemini-chan extract-frames --quality hq        # --hq와 같음 (standard|hq)
 gemini-chan extract-frames --character claude  # all(기본), gemini, claude, duets
 gemini-chan-tui --extract-frames    # 전부 다시 추출
 ```
 
-`extract-frames`는 `--fps <int>`(기본 24)와 `--size <int>`(출력 폭, 기본 392)도 받습니다. 캐시 위치는 `~/.cache/gemini-chan-tui/frames`이며 `GEMINI_CHAN_CACHE_DIR`로 바꿉니다.
+`extract-frames`는 `--fps <int>`(기본 24)와 `--size <int>`(출력 폭, 기본 392)도 받습니다. `--hq`(`--quality hq`)는 항상 560×360으로 추출하므로 `--size`와 함께 쓸 수 없습니다. 캐시 위치는 `~/.cache/gemini-chan-tui/frames`이며 `GEMINI_CHAN_CACHE_DIR`로 바꿉니다.
 
 ## 4. Wayland 오버레이 요구 사항 (선택)
 

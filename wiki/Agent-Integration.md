@@ -1,14 +1,14 @@
 # Agent Integration
 
-Gemini-chan은 세 경로로 에이전트 상태를 받습니다. 모두 선택 사항입니다.
+컴패니언(Gemini-chan·Claude-chan)은 세 경로로 에이전트 상태를 받습니다. 모두 선택 사항입니다.
 
 | 경로 | 얻는 정보 | 설정 |
 | :--- | :--- | :--- |
-| 원본 플러그인 훅 (`state.json`) | 작업 중·에러·완료 상태 | 원본 플러그인 설치 시 자동 |
+| 원본 플러그인 훅 (`state.json`) | 작업 중·에러·완료 상태, `modelSlug`·병행 작업 정보 | 원본 플러그인 설치 시 자동 |
 | 이 프로젝트의 사용자 훅 | 도구 종류별 작업 포즈, `/tasks` 작업 유지 | `gemini-chan install-hook` |
 | `statusLine` 브리지 | 모델, `CTX` 사용량, `Quota` 잔량 | `agy` 설정 파일 |
 
-`Quota`는 `agy usage` 폴링으로도 갱신됩니다. 런타임 상태는 원본 플러그인과 같은 `~/.antigravity-gemini-chan/`에 있습니다.
+`Quota`는 `agy usage` 폴링으로도 갱신됩니다. 런타임 상태는 원본 플러그인과 같은 `~/.antigravity-gemini-chan/`에 있습니다. 훅의 `modelSlug`와 활성 대화의 모델 정보는 `auto` 캐릭터 전환과 병행 작업 듀엣 감지에도 쓰입니다.
 
 ## 사용자 훅
 
