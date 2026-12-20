@@ -8,6 +8,8 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
+use crate::characters::CharacterId;
+
 pub use discover::discover_skin_packs;
 
 /// One media file of a pack, identified by device and inode when it was discovered.
@@ -36,6 +38,8 @@ pub struct SkinOverride {
 pub struct SkinPack {
     /// Directory name, which is also the selection id.
     pub id: String,
+    /// The character the pack restyles (`characterId`, default Gemini-chan).
+    pub character: CharacterId,
     /// Display name (`name`, or `name.en`, or the id).
     pub name: String,
     /// Localized names when `name` is an object, in file order.
@@ -72,6 +76,7 @@ mod tests {
     fn action_should_find_override_by_id() {
         let pack = SkinPack {
             id: "p".into(),
+            character: CharacterId::Gemini,
             name: "P".into(),
             names: None,
             actions: vec![(

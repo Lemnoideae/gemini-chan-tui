@@ -1,4 +1,5 @@
 //! Headless context and tray menu models.
+use gc_engine::frames::characters::CharacterId;
 use serde::Serialize;
 use serde_json::{Value, json};
 
@@ -408,6 +409,23 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
         )
     };
     let always = flag(cfg, "alwaysShow", false);
+    let claude = text(&snap["character"], "id", "gemini") == "claude";
+    let mode = text(&snap["character"], "mode", "auto");
+    let characters = [
+        ("auto", b.label("characterAuto")),
+        ("gemini", CharacterId::Gemini.name().to_owned()),
+        ("claude", CharacterId::Claude.name().to_owned()),
+    ]
+    .into_iter()
+    .map(|(value, title)| {
+        b.radio(
+            &format!("characterSelect.{value}"),
+            json!({"type":"set_character","mode":value}),
+            mode == value,
+            Some(title),
+        )
+    })
+    .collect();
     vec![
         b.item(
             "visibility",
@@ -415,10 +433,10 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
             Some(json!({"type":"set_visibility","mode":"toggle"})),
             false,
             vec![],
-            Some(b.label(if flag(snap, "characterVisible", true) {
-                "hide"
-            } else {
-                "show"
+            Some(b.label(match flag(snap, "characterVisible", true) {
+                true if claude => "hideClaude",
+                true => "hide",
+                false => "show",
             })),
         ),
         b.check(
@@ -426,6 +444,7 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
             json!({"type":"set_always_show","enabled":!always}),
             always,
         ),
+        b.submenu("characterSelect", characters),
         b.submenu("widgets", widgets(&b, cfg)),
         b.separator("separator.1"),
         b.check(

@@ -198,6 +198,12 @@
       "ja": "クリックで表示",
       "zh-TW": "點擊顯示"
     },
+    "Hide Claude-chan": {
+      "en": "Hide Claude-chan",
+      "zh": "隐藏 Claude-chan",
+      "ja": "Claude-chanを隠す",
+      "zh-TW": "隱藏 Claude-chan"
+    },
     "Hide Gemini-chan": {
       "en": "Hide Gemini-chan",
       "zh": "隐藏猫娘",
@@ -245,6 +251,18 @@
       "zh": "点击显示桌宠",
       "ja": "クリックしてデスクトップペットを表示する",
       "zh-TW": "點擊顯示桌寵"
+    },
+    "Character": {
+      "en": "Character",
+      "zh": "角色",
+      "ja": "キャラクター",
+      "zh-TW": "角色"
+    },
+    "Automatic": {
+      "en": "Automatic",
+      "zh": "自动",
+      "ja": "自動",
+      "zh-TW": "自動"
     },
     "Outfit": {
       "en": "Outfit",

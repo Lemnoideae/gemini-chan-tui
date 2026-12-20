@@ -4,6 +4,7 @@ use crate::{
     clock::LocalClock,
     upstream::{date_parse, i18n, quota_format, quotes},
 };
+use gc_frames::characters::CharacterId;
 use serde_json::Value;
 use std::sync::OnceLock;
 
@@ -26,6 +27,19 @@ pub fn korean_quotes() -> &'static Value {
     DATA.get_or_init(|| {
         serde_json::from_str(include_str!("../data/quotes-ko.json")).unwrap_or(Value::Null)
     })
+}
+
+/// The built-in Korean quote book of a character.
+#[must_use]
+pub fn korean_quotes_for(character: CharacterId) -> &'static Value {
+    static CLAUDE: OnceLock<Value> = OnceLock::new();
+    match character {
+        CharacterId::Gemini => korean_quotes(),
+        CharacterId::Claude => CLAUDE.get_or_init(|| {
+            serde_json::from_str(include_str!("../data/quotes-claude-ko.json"))
+                .unwrap_or(Value::Null)
+        }),
+    }
 }
 
 /// Merge English and localized books, including Korean custom quotes.

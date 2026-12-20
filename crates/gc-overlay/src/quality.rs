@@ -16,8 +16,8 @@ use std::{
 
 use gc_core::paths::hq_frame_cache_dir;
 use gc_frames::extract::{
-    DEFAULT_FPS, ExtractOptions, HQ_HEIGHT, HQ_WIDTH, entries, extract_webm_frames_with_cancel,
-    is_cache_ready,
+    DEFAULT_FPS, ExtractOptions, ExtractScope, HQ_HEIGHT, HQ_WIDTH, entries,
+    extract_webm_frames_with_cancel, is_cache_ready,
 };
 
 use crate::sprite::{HQ_SPRITE_DIR, STANDARD_SPRITE_DIR};
@@ -299,6 +299,7 @@ impl QualityDirs {
             width: HQ_WIDTH,
             height: Some(HQ_HEIGHT),
             force: false,
+            scope: ExtractScope::All,
         }
     }
 

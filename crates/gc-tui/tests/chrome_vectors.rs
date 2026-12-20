@@ -15,10 +15,10 @@ use gc_tui::{
     },
     render::chrome::{
         HeaderRegionId, MouseContext, NameEditState, ResolvedMouseAction, TuiLayout,
-        compute_header_hit_regions, compute_layout, format_bubble_box, format_footer,
-        format_header, format_help_lines, format_metric_lines, format_metrics,
+        character_border_color_code, compute_header_hit_regions, compute_layout, format_bubble_box,
+        format_footer, format_header, format_help_lines, format_metric_lines, format_metrics,
         format_standby_lines, format_too_small_lines, resolve_mouse_action, state_border_color,
-        xterm256_to_rgb,
+        state_border_color_code, xterm256_to_rgb,
     },
     text::display_width,
 };
@@ -60,6 +60,7 @@ fn snapshot(vectors: &Value, case: &Value) -> anyhow::Result<Snapshot> {
         toy: value["toy"].clone(),
         model_name: text("modelName"),
         tool: value["tool"].as_str().map(str::to_owned),
+        character: serde_json::Value::Null,
         config: value["config"].clone(),
         show_help: false,
     })
@@ -443,5 +444,39 @@ fn the_api_row_keeps_mouse_routing_on_the_quota_line() -> anyhow::Result<()> {
     // The API estimate and model lines below it take no clicks.
     assert_eq!(click(first + 2), None);
     assert_eq!(click(first + 3), None);
+    Ok(())
+}
+
+#[test]
+fn claude_header_and_border_fit_forty_columns() -> anyhow::Result<()> {
+    let vectors = vectors()?;
+    let mut snap = snapshot(&vectors, &list(&vectors, "metrics")?[0])?;
+    snap.character = json!({"id":"claude","mode":"auto","name":"Claude-chan"});
+    snap.config = json!({"language":"ko","autoMode":true,"renderer":"kitty","scale":"6x"});
+    snap.pose_label = "할당량 풀충전! ✧".into();
+    snap.active_skin_id = "ribbon".into();
+    for toy in [json!({"kind":null}), json!({"kind":"feather"})] {
+        snap.toy = toy;
+        for mouse in [true, false] {
+            let header = format_header(&snap, 40, false, mouse);
+            assert!(display_width(&header) <= 40, "{header}");
+            // With both extra tags only a few columns are left for any name.
+            if snap.toy["kind"].is_null() {
+                assert!(header.contains("Claude"), "{header}");
+            }
+        }
+    }
+    snap.toy = json!({"kind":null});
+    snap.config["scale"] = json!("auto");
+    snap.active_skin_id = "default".into();
+    assert!(format_header(&snap, 40, false, true).contains("Claude-chan"));
+    assert_eq!(character_border_color_code("idle", None, "claude"), 173);
+    assert_eq!(character_border_color_code("idle", None, "gemini"), 111);
+    for (pose, style) in [("error", None), ("low_quota", None), ("idle", Some("love"))] {
+        assert_eq!(
+            character_border_color_code(pose, style, "claude"),
+            state_border_color_code(pose, style)
+        );
+    }
     Ok(())
 }

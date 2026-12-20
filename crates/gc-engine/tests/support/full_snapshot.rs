@@ -225,6 +225,13 @@ fn run_full(
                         "conversation":null,"cycle":null})),
                     "{scenario} seed {seed} row {row} apiValue"
                 );
+                assert_eq!(
+                    actual
+                        .as_object_mut()
+                        .and_then(|a| a.shift_remove("character")),
+                    Some(json!({"id":"gemini","mode":"auto","name":"Gemini-chan","duet":null})),
+                    "{scenario} seed {seed} row {row} character"
+                );
                 for (key, value) in actual.as_object().ok_or("object")? {
                     let expected_key = match key.as_str() {
                         "bubble" => "bubbleFull",

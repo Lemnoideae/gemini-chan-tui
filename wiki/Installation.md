@@ -64,6 +64,7 @@ cd gemini-chan-tui
 ```bash
 gemini-chan extract-frames          # 바뀐 것만 추출
 gemini-chan extract-frames --force  # 전부 다시 추출
+gemini-chan extract-frames --character claude  # all(기본), gemini, claude, duets
 gemini-chan-tui --extract-frames    # 전부 다시 추출
 ```
 

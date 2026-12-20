@@ -12,6 +12,10 @@ use std::time::Duration;
 
 use crate::{
     actions::{GEMINI_WORK_VARIANTS, load_actions, variant_action},
+    characters::{
+        CLAUDE_CORE_ACTIONS, CLAUDE_WORK_VARIANTS, CharacterId, DUET_SCENES, duet_cache_dir,
+        duet_video,
+    },
     manifest::{Crop, FrameManifest, SourceStat, read_manifest},
     skins::discover_skin_packs,
 };
@@ -49,6 +53,37 @@ pub struct ExtractOptions<'a> {
     pub height: Option<u32>,
     /// Re-extract even if a matching cache exists.
     pub force: bool,
+    /// Which clips to extract.
+    pub scope: ExtractScope,
+}
+/// The `--character` filter of an extraction run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ExtractScope {
+    /// Both characters and the duets.
+    #[default]
+    All,
+    /// Gemini-chan's actions, variations and skins.
+    Gemini,
+    /// Claude-chan's clips and skins.
+    Claude,
+    /// The duet clips only.
+    Duets,
+}
+impl ExtractScope {
+    /// Parses a command-line value.
+    #[must_use]
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "all" => Some(Self::All),
+            "gemini" => Some(Self::Gemini),
+            "claude" => Some(Self::Claude),
+            "duets" => Some(Self::Duets),
+            _ => None,
+        }
+    }
+    fn includes(self, part: Self) -> bool {
+        self == Self::All || self == part
+    }
 }
 /// One discovered action or skin override.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,7 +94,7 @@ pub struct ExtractEntry {
     pub webm_path: PathBuf,
     /// Action output directory.
     pub cache: PathBuf,
-    /// Whether to probe and preserve a nonstandard aspect ratio.
+    /// Whether to probe and preserve a nonstandard aspect ratio (skins and duets).
     pub skin: bool,
 }
 /// Final extraction state for an entry.
@@ -92,39 +127,81 @@ pub fn height_for_width(width: u32) -> u32 {
     )
     .unwrap_or(u32::MAX)
 }
-/// Lists actions followed by valid video overrides in discovered pack order.
+/// Lists Gemini-chan's actions, Claude-chan's clips, the duets, then valid video overrides
+/// in discovered pack order, limited to `options.scope`. Claude-chan clips and duets are
+/// listed only when the plugin ships their video.
 ///
 /// # Errors
 /// Returns an error when the catalog is missing, invalid, or not an array.
 pub fn entries(
     options: &ExtractOptions<'_>,
 ) -> Result<Vec<ExtractEntry>, Box<dyn std::error::Error>> {
-    let actions = load_actions(options.plugin_dir)?;
-    let video_dir = options.plugin_dir.join("assets/videos");
-    let variants: Vec<_> = GEMINI_WORK_VARIANTS
-        .iter()
-        .filter_map(|(id, _)| variant_action(&actions, id))
-        .filter(|action| video_dir.join(format!("{}.webm", action.id)).exists())
-        .collect();
-    let mut result: Vec<_> = actions
-        .into_iter()
-        .chain(variants)
-        .map(|action| ExtractEntry {
-            webm_path: crate::js_join(&video_dir, &format!("{}.webm", action.id)),
-            cache: crate::js_join(options.cache_dir, &action.id),
-            id: action.id,
-            skin: false,
-        })
-        .collect();
+    let scope = options.scope;
+    let mut result = Vec::new();
+    if scope.includes(ExtractScope::Gemini) {
+        let actions = load_actions(options.plugin_dir)?;
+        let video_dir = options.plugin_dir.join("assets/videos");
+        let variants: Vec<_> = GEMINI_WORK_VARIANTS
+            .iter()
+            .filter_map(|(id, _)| variant_action(&actions, id))
+            .filter(|action| video_dir.join(format!("{}.webm", action.id)).exists())
+            .collect();
+        result.extend(
+            actions
+                .into_iter()
+                .chain(variants)
+                .map(|action| ExtractEntry {
+                    webm_path: crate::js_join(&video_dir, &format!("{}.webm", action.id)),
+                    cache: crate::js_join(options.cache_dir, &action.id),
+                    id: action.id,
+                    skin: false,
+                }),
+        );
+    }
+    if scope.includes(ExtractScope::Claude) {
+        let claude = CharacterId::Claude;
+        let video_dir = claude.asset_dir(options.plugin_dir).join("videos");
+        let cache = claude.cache_dir(options.cache_dir);
+        let clips = CLAUDE_CORE_ACTIONS
+            .into_iter()
+            .chain(CLAUDE_WORK_VARIANTS.into_iter().map(|(id, _)| id));
+        result.extend(clips.filter_map(|id| {
+            let webm_path = video_dir.join(format!("{id}.webm"));
+            webm_path.exists().then(|| ExtractEntry {
+                id: format!("claude/{id}"),
+                webm_path,
+                cache: cache.join(id),
+                skin: false,
+            })
+        }));
+    }
+    if scope.includes(ExtractScope::Duets) {
+        result.extend(DUET_SCENES.into_iter().filter_map(|scene| {
+            Some(ExtractEntry {
+                id: format!("duets/{scene}"),
+                webm_path: duet_video(options.plugin_dir, scene)?,
+                cache: duet_cache_dir(options.cache_dir, scene),
+                skin: true,
+            })
+        }));
+    }
     let bundled = options.plugin_dir.join("assets/skins");
     for pack in discover_skin_packs(&[&bundled, options.skin_packs_dir]) {
+        let part = match pack.character {
+            CharacterId::Gemini => ExtractScope::Gemini,
+            CharacterId::Claude => ExtractScope::Claude,
+        };
+        if !scope.includes(part) {
+            continue;
+        }
         for (id, override_) in &pack.actions {
             if let Some(file) = override_
                 .video
                 .as_ref()
                 .and_then(|name| pack.files.get(name))
             {
-                let base = crate::js_join(&options.cache_dir.join("_skins"), &pack.id);
+                let root = pack.character.cache_dir(options.cache_dir);
+                let base = crate::js_join(&root.join("_skins"), &pack.id);
                 result.push(ExtractEntry {
                     id: format!("{}/{id}", pack.id),
                     webm_path: file.path.clone(),
@@ -551,6 +628,7 @@ mod tests {
             width: 392,
             height: None,
             force: false,
+            scope: ExtractScope::All,
         };
         let list = entries(&o).unwrap();
         assert_eq!(
@@ -588,6 +666,7 @@ mod tests {
             width: 392,
             height: None,
             force: false,
+            scope: ExtractScope::All,
         };
         let result = extract_webm_frames(&o, |_, _, _, _| {
             panic!("cached items do not report progress")
@@ -623,6 +702,7 @@ mod tests {
             width: 392,
             height: None,
             force: false,
+            scope: ExtractScope::All,
         };
         let ids: Vec<_> = entries(&options)
             .unwrap()
@@ -719,6 +799,7 @@ mod tests {
                 width,
                 height: None,
                 force: false,
+                scope: ExtractScope::All,
             }
         }
     }
@@ -885,5 +966,60 @@ mod tests {
         run_with(&hq, &fake_ffmpeg("exit 0"), &AtomicBool::new(false)).unwrap();
         let results = extract_webm_frames(&hq, |_, _, _, _| panic!("nothing new")).unwrap();
         assert_eq!(results.len(), 3);
+    }
+
+    #[test]
+    fn claude_and_duet_entries_use_their_own_cache_namespaces() {
+        let f = Fixture::new();
+        let claude = f.plugin.join("assets/characters/claude/videos");
+        mkdir(&claude).unwrap();
+        fs::write(claude.join("idle.webm"), b"v").unwrap();
+        fs::write(claude.join("thinking_pace.webm"), b"v").unwrap();
+        mkdir(&f.plugin.join("assets/duets")).unwrap();
+        for name in ["highfive", "relief_claude", "unrelated"] {
+            fs::write(f.plugin.join(format!("assets/duets/{name}.webm")), b"v").unwrap();
+        }
+        let pack = f.skins.join("ribbon");
+        mkdir(&pack).unwrap();
+        fs::write(pack.join("one.webm"), b"v").unwrap();
+        fs::write(
+            pack.join("pack.json"),
+            r#"{"characterId":"claude","actions":{"idle":{"video":"one.webm"},"music":{"video":"one.webm"}}}"#,
+        )
+        .unwrap();
+        let listed = |scope| {
+            let options = ExtractOptions {
+                scope,
+                ..f.options(HQ_WIDTH)
+            };
+            entries(&options)
+                .unwrap()
+                .into_iter()
+                .map(|entry| {
+                    let cache = entry.cache.strip_prefix(&f.cache).unwrap();
+                    (entry.id, cache.to_string_lossy().into_owned())
+                })
+                .collect::<Vec<_>>()
+        };
+        let row = |id: &str, cache: &str| (id.to_owned(), cache.to_owned());
+        let claude = [
+            row("claude/idle", "_characters/claude/idle"),
+            row("claude/thinking_pace", "_characters/claude/thinking_pace"),
+        ];
+        let duets = [
+            row("duets/highfive", "_duets/highfive"),
+            row("duets/relief_claude", "_duets/relief_claude"),
+        ];
+        let skin = row("ribbon/idle", "_characters/claude/_skins/ribbon/idle");
+        assert_eq!(
+            listed(ExtractScope::Claude),
+            [claude.to_vec(), vec![skin]].concat()
+        );
+        assert_eq!(listed(ExtractScope::Duets), duets);
+        assert_eq!(
+            listed(ExtractScope::Gemini),
+            [row("a", "a"), row("b", "b"), row("missing", "missing")]
+        );
+        assert_eq!(listed(ExtractScope::All).len(), 3 + 2 + 2 + 1);
     }
 }

@@ -1,4 +1,5 @@
 //! Action catalog and the typed portion needed for frame resolution.
+use crate::characters::CharacterId;
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
 
@@ -76,13 +77,18 @@ pub const GEMINI_WORK_VARIANTS: [(&str, &str); 4] = [
     ("reading_scroll", "reading"),
 ];
 
-/// The parent action of a work variation, or `id` itself for any other action.
+/// The parent action of a work variation of either character, or `id` itself.
+///
+/// A variation both characters have resolves to Gemini-chan's parent; use
+/// [`CharacterId::base_action_id`] when the character is known.
 #[must_use]
 pub fn base_action_id(id: &str) -> &str {
-    GEMINI_WORK_VARIANTS
-        .iter()
-        .find(|(variant, _)| *variant == id)
-        .map_or(id, |(_, base)| base)
+    let gemini = CharacterId::Gemini.base_action_id(id);
+    if gemini == id {
+        CharacterId::Claude.base_action_id(id)
+    } else {
+        gemini
+    }
 }
 
 /// The definition of a work variation: its parent's static frames under the variant's own id.
@@ -90,7 +96,7 @@ pub fn base_action_id(id: &str) -> &str {
 /// The variation plays at its native rate, so the parent's `playbackRate` is not inherited.
 #[must_use]
 pub fn variant_action(actions: &[ActionDef], id: &str) -> Option<ActionDef> {
-    let base = base_action_id(id);
+    let base = CharacterId::Gemini.base_action_id(id);
     if base == id {
         return None;
     }

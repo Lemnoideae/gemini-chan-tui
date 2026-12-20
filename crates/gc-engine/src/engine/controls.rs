@@ -1,8 +1,10 @@
 //! Configuration action decisions; caller applies persistence and visual side effects.
 use super::config::{InitialConfig, skin};
+use crate::upstream::character::CharacterMode;
 use crate::upstream::quota_format::{
     is_weekly_quota_segment_mode, normalize_weekly_quota_days, normalize_weekly_quota_segments,
 };
+use gc_frames::characters::CharacterId;
 use serde_json::{Value, json};
 /// Persistence requested by a control action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -115,13 +117,43 @@ pub fn toggle_renderer(config: &mut InitialConfig) -> ControlResult {
 /// `packs` are the discovered skin IDs; their ordering controls cycling.
 #[must_use]
 pub fn set_skin(config: &mut InitialConfig, selection: &str, packs: &[String]) -> ControlResult {
+    set_skin_for(config, CharacterId::Gemini, selection, packs)
+}
+/// The setting holding a character's skin selection.
+#[must_use]
+pub const fn skin_key(character: CharacterId) -> &'static str {
+    match character {
+        CharacterId::Gemini => "skin",
+        CharacterId::Claude => "claudeSkin",
+    }
+}
+/// The effective skin selection of a character.
+#[must_use]
+pub fn skin_selection(config: &Value, character: CharacterId) -> &str {
+    config[skin_key(character)]
+        .as_str()
+        .filter(|id| skin(Some(&json!(id))).is_some())
+        .unwrap_or("auto")
+}
+/// [`set_skin`] for one character; `packs` are that character's discovered skin IDs.
+#[must_use]
+pub fn set_skin_for(
+    config: &mut InitialConfig,
+    character: CharacterId,
+    selection: &str,
+    packs: &[String],
+) -> ControlResult {
+    let key = skin_key(character);
     let valid = skin(Some(&json!(selection))).is_some()
         && (matches!(selection, "auto" | "default") || packs.iter().any(|id| id == selection));
     if !valid {
-        return ControlResult::new(json!({"skin":config.config["skin"]}), Persist::None);
+        let current = skin_selection(&config.config, character);
+        return ControlResult::new(json!({"skin":current}), Persist::None);
     }
-    config.config["skin"] = json!(selection);
-    selection.clone_into(&mut config.persisted_skin);
+    config.config[key] = json!(selection);
+    if character == CharacterId::Gemini {
+        selection.clone_into(&mut config.persisted_skin);
+    }
     let mut result = ControlResult::new(json!({"skin":selection}), Persist::Immediate);
     result.apply_skin = true;
     result
@@ -129,15 +161,25 @@ pub fn set_skin(config: &mut InitialConfig, selection: &str, packs: &[String]) -
 /// Cycle through reserved skins followed by the discovered skin order.
 #[must_use]
 pub fn cycle_skin(config: &mut InitialConfig, packs: &[String]) -> ControlResult {
+    cycle_skin_for(config, CharacterId::Gemini, packs)
+}
+/// [`cycle_skin`] for one character.
+#[must_use]
+pub fn cycle_skin_for(
+    config: &mut InitialConfig,
+    character: CharacterId,
+    packs: &[String],
+) -> ControlResult {
     let choices = std::iter::once("auto")
         .chain(std::iter::once("default"))
         .chain(packs.iter().map(String::as_str))
         .collect::<Vec<_>>();
     let index = choices
         .iter()
-        .position(|id| config.config["skin"].as_str() == Some(*id));
-    set_skin(
+        .position(|id| skin_selection(&config.config, character) == *id);
+    set_skin_for(
         config,
+        character,
         choices[index.map_or(0, |i| (i + 1) % choices.len())],
         packs,
     )
@@ -315,4 +357,20 @@ pub fn set_api_value(config: &mut InitialConfig, patch: &Value) -> bool {
         }
     }
     changed
+}
+
+/// The valid `characterMode` of a settings object.
+#[must_use]
+pub fn character_mode(settings: &Value) -> Option<CharacterMode> {
+    CharacterMode::parse(settings.get("characterMode")?.as_str()?)
+}
+
+/// The valid `defaultCharacter` of a settings object.
+#[must_use]
+pub fn default_character(settings: &Value) -> CharacterId {
+    settings
+        .get("defaultCharacter")
+        .and_then(Value::as_str)
+        .and_then(CharacterId::parse)
+        .unwrap_or_default()
 }

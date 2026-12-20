@@ -966,6 +966,27 @@
     },
     "Some model calls have no list price": {
       "ko": "일부 모델 호출은 정가 정보가 없습니다"
+    },
+    "Hide Claude-chan": {
+      "ko": "Claude-chan 숨기기",
+      "en": "Hide Claude-chan",
+      "ja": "Claude-chanを隠す",
+      "zh": "隐藏 Claude-chan",
+      "zh-TW": "隱藏 Claude-chan"
+    },
+    "Character": {
+      "ko": "캐릭터",
+      "en": "Character",
+      "ja": "キャラクター",
+      "zh": "角色",
+      "zh-TW": "角色"
+    },
+    "Automatic": {
+      "ko": "자동",
+      "en": "Automatic",
+      "ja": "自動",
+      "zh": "自动",
+      "zh-TW": "自動"
     }
   },
   "actions": {
@@ -1174,6 +1195,9 @@
     "Estimated cache read value": true,
     "With reads at full input price": true,
     "Last call cache hit {percent}% ({tokens})": true,
-    "Some model calls have no list price": true
+    "Some model calls have no list price": true,
+    "Hide Claude-chan": true,
+    "Character": true,
+    "Automatic": true
   }
 }

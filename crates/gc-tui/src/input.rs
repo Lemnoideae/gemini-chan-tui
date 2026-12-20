@@ -69,6 +69,8 @@ actions! {
     SetScale6x => "set_scale_6x",
     /// Toggle speech bubbles.
     ToggleBubbles => "toggle_bubbles",
+    /// Next character mode: auto, Gemini-chan, Claude-chan.
+    CycleCharacter => "cycle_character",
     /// Next quota pool.
     CycleQuotaPool => "cycle_quota_pool",
     /// Refresh the quota.
@@ -122,6 +124,7 @@ const fn single_key(ch: char) -> Option<TuiAction> {
         'v' | 'V' => A::CycleApiPeriod,
         'k' | 'K' => A::CycleApiProvider,
         'w' | 'W' => A::CycleToy,
+        'c' | 'C' => A::CycleCharacter,
         'e' | 'E' => A::PlayToy,
         '?' => A::ToggleHelp,
         'q' | 'Q' | '\x03' => A::Quit,

@@ -4,7 +4,7 @@ use gc_engine::engine::controls::{API_PERIODS, API_PROVIDERS};
 use serde_json::{Map, Value, json};
 
 /// Text displayed by the legacy overlay launcher.
-pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --quality <standard|hq>    Frame quality: 392x252 or 560x360 (default: standard)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --api-provider <auto|gemini|claude> --api-period <weekly|5h>  API estimate\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --menu-mode <catcher|focus-grab>  Context menu dismissal (default: catcher)\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
+pub const HELP: &str = "gemini-chan-overlay — Wayland floating companion\n\nUsage: gemini-chan-overlay [options]\n  --size <120..480>          Sprite size in pixels\n  --anchor <bottom-right|bottom-left|top-right|top-left>\n  --margin-x <px> --margin-y <px>  Distance from anchored edges\n  --layer <top|overlay>      Wayland layer\n  --shadow <off|soft|medium|strong>  Drop shadow strength (default: medium)\n  --quality <standard|hq>    Frame quality: 392x252 or 560x360 (default: standard)\n  --no-bubble --no-ctx --no-quota  Hide overlay components\n  --api-provider <auto|gemini|claude> --api-period <weekly|5h>  API estimate\n  --character <auto|gemini|claude>  Companion for this session (default: auto)\n  --ctx-ring <always|click|hidden>  Context ring display mode\n  --quota-ring <always|click|hidden>  Quota ring display mode\n  --always-show              Show even when Antigravity is absent\n  --lang <ko|en|ja|zh|zh-TW> --name <name>\n  --skin <auto|default|id>  Select outfit for this session\n  --menu-mode <catcher|focus-grab>  Context menu dismissal (default: catcher)\n  --toggle | --show | --hide | --quit  Control the running overlay\n  -h, --help                 Show this help\n\nTray: click to show/hide; right-click for the full settings menu.\nMouse: left-click character to pet, CTX/Quota to toggle details, bubble to pop.\nDrag character or rings independently. Middle-click: feed character, toggle\nbubble or CTX readout, refresh Quota. Scroll: resize character or cycle Quota.\nRight-click character or rings for the menu.\nTip: bind gemini-chan-overlay --toggle to a COSMIC global shortcut.";
 
 /// Remote operation requested by the caller.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,6 +138,7 @@ pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Opti
             "--quality",
             "--api-provider",
             "--api-period",
+            "--character",
         ]
         .contains(&arg)
             || i + 1 >= args.len()
@@ -210,6 +211,12 @@ pub fn parse(args: &[String], skin_exists: impl Fn(&str) -> bool) -> Result<Opti
                 };
                 result.overrides.insert(mode.into(), json!(v));
                 result.overrides.insert(show.into(), json!(v != "hidden"));
+            }
+            "--character" => {
+                if !["auto", "gemini", "claude"].contains(&v.as_str()) {
+                    return Err(format!("Invalid option: {arg}"));
+                }
+                result.overrides.insert("characterMode".into(), json!(v));
             }
             "--api-provider" | "--api-period" => {
                 let (key, choices): (&str, &[&str]) = if arg == "--api-provider" {
@@ -321,5 +328,16 @@ mod tests {
         for args in [["--api-provider", "gpt"], ["--api-period", "daily"]] {
             assert!(run(&args).is_err(), "{args:?}");
         }
+    }
+
+    #[test]
+    fn character_option_should_override_for_the_session_only_when_valid() {
+        let run = |value: &str| {
+            let args = ["--character".to_owned(), value.to_owned()];
+            parse(&args, |_| false).map(|options| options.overrides)
+        };
+        let overrides = run("claude").unwrap_or_default();
+        assert_eq!(overrides.get("characterMode"), Some(&json!("claude")));
+        assert!(run("gpt").is_err());
     }
 }

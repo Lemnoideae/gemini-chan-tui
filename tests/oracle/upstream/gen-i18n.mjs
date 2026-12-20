@@ -15,9 +15,6 @@ const languages=['en','zh','ja','zh-TW'];
 /** @type {string[]} */ const actionKeys=m.testActionKeys;
 // Upstream strings for features that are not ported yet.
 const unported=new Set([
- "Hide Claude-chan",
- "Character",
- "Automatic",
  "Color Theme",
  "Native",
  "Aurora",

@@ -131,6 +131,7 @@ fn lookahead_should_match_node() -> anyhow::Result<()> {
             toy: Value::Null,
             model_name: String::new(),
             tool: None,
+            character: serde_json::Value::Null,
             config: Value::Null,
             show_help: false,
         };

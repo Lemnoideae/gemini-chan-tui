@@ -7,7 +7,10 @@
 use std::collections::HashSet;
 
 use gc_engine::clock::LocalClock;
-use gc_engine::l10n::{action_label, korean_quotes, player_name::format_player_dialogue};
+use gc_engine::frames::characters::CharacterId;
+use gc_engine::l10n::{
+    action_label, korean_quotes, korean_quotes_for, player_name::format_player_dialogue,
+};
 use gc_tui::text::{display_width, split_graphemes, wrap_text};
 use jiff::tz::TimeZone;
 use serde::Deserialize;
@@ -369,4 +372,90 @@ fn korean_dialogue_pools_satisfy_persona_invariants() {
     check_core_pools(quotes, &terse_labels);
     check_action_and_greeting_pools(&actions, quotes, &terse_labels);
     check_interaction_and_timed_pools(quotes, &terse_labels);
+}
+
+/// Every string pool of a quote book as `(path, lines)`.
+fn pools<'a>(path: &str, value: &'a Value, out: &mut Vec<(String, Vec<&'a str>)>) {
+    match value {
+        Value::Object(map) => {
+            for (key, value) in map {
+                pools(&format!("{path}.{key}"), value, out);
+            }
+        }
+        _ => out.push((path.to_owned(), as_str_vec(value, path))),
+    }
+}
+
+/// Claude-chan's book has the same sections as Gemini-chan's, the same width, template
+/// and label rules, none of Gemini-chan's feline traits and no comma after a connective
+/// ending.
+#[test]
+fn claude_dialogue_pools_satisfy_persona_invariants() {
+    let actions: Vec<ActionDef> = match serde_json::from_str(RAW_ACTIONS_JSON) {
+        Ok(parsed) => parsed,
+        Err(err) => panic!("failed to parse actions.json: {err}"),
+    };
+    let quotes = korean_quotes_for(CharacterId::Claude);
+    let clock = LocalClock::new(TimeZone::UTC);
+    let terse_labels: HashSet<&str> = actions
+        .iter()
+        .flat_map(|action| {
+            [0.0, 12.0 * 3_600_000.0]
+                .map(|now| action_label("ko", &action.id, Some(&action.label), now, &clock))
+        })
+        .collect();
+
+    let mut claude = Vec::new();
+    pools("claude", quotes, &mut claude);
+    let mut gemini = Vec::new();
+    pools("claude", korean_quotes(), &mut gemini);
+    let claude_paths: HashSet<&str> = claude.iter().map(|(path, _)| path.as_str()).collect();
+    for (path, _) in &gemini {
+        // Actions without their own art use the lines of the clip standing in for them.
+        if let Some(id) = path.strip_prefix("claude.states.")
+            && CharacterId::Claude.media_id(id) != id
+            && !claude_paths.contains(path.as_str())
+        {
+            let media = format!("claude.states.{}", CharacterId::Claude.media_id(id));
+            assert!(claude_paths.contains(media.as_str()), "no lines for {path}");
+            continue;
+        }
+        assert!(claude_paths.contains(path.as_str()), "missing {path}");
+    }
+
+    for (path, pool) in &claude {
+        let minimum = if path.starts_with("claude.states.") {
+            6
+        } else {
+            2
+        };
+        assert!(unique_count(pool) >= minimum, "{path}: {}", pool.len());
+        assert_eq!(unique_count(pool), pool.len(), "repeated line in {path}");
+        let names: &[&str] = if path == "claude.system.nameSet" {
+            &["지훈", "알렉스", "알렉산드리아공주"]
+        } else {
+            EXTENDED_NAMES
+        };
+        check_wrapped_pool(path, pool, names, &terse_labels);
+        for line in pool {
+            for banned in [
+                "수염",
+                "whisker",
+                "냥",
+                "고양이",
+                "꼬리",
+                "앞발",
+                "젤리",
+                "그르릉",
+                "참치",
+            ] {
+                assert!(!line.contains(banned), "{banned} in {path}: {line}");
+            }
+            for comma in [
+                "고, ", "며, ", "면서, ", "서, ", "니, ", "면, ", "는데, ", "지만, ",
+            ] {
+                assert!(!line.contains(comma), "connective comma in {path}: {line}");
+            }
+        }
+    }
 }

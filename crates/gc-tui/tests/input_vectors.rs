@@ -16,7 +16,10 @@ fn actions(values: &[TuiAction]) -> Value {
     json!(
         values
             .iter()
-            .filter(|a| !matches!(a, TuiAction::CycleApiPeriod | TuiAction::CycleApiProvider))
+            .filter(|a| !matches!(
+                a,
+                TuiAction::CycleApiPeriod | TuiAction::CycleApiProvider | TuiAction::CycleCharacter
+            ))
             .map(|a| a.as_str())
             .collect::<Vec<_>>()
     )
@@ -219,4 +222,12 @@ fn api_estimate_keys_should_be_bound_and_r_left_free() {
     );
     let batch = TerminalInputParser::new().feed_picker(b"k", PosePickerMode::Normal);
     assert_eq!(batch.picker_events, [PosePickerEvent::Move(Direction::Up)]);
+}
+
+#[test]
+fn character_key_should_be_bound() {
+    assert_eq!(
+        parse_key_input(b"cCrR"),
+        [TuiAction::CycleCharacter, TuiAction::CycleCharacter]
+    );
 }

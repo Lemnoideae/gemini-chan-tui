@@ -62,6 +62,8 @@ pub struct Snapshot {
     pub model_name: String,
     /// Current tool identifier.
     pub tool: Option<String>,
+    /// Displayed character: `id`, effective `mode`, `name` and the playing `duet`.
+    pub character: Value,
     /// Current engine configuration.
     pub config: Value,
     /// Whether the help panel is enabled.

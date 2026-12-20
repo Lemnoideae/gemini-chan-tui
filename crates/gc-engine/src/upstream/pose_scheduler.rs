@@ -1,4 +1,5 @@
 //! Stateful pose scheduling for work-phase transitions.
+use gc_frames::characters::CharacterId;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -33,6 +34,17 @@ fn gemini_pool(phase: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
+/// Claude-chan's pools; her holographic phases share the coding and searching clips.
+fn claude_pool(phase: &str) -> &'static [&'static str] {
+    match phase {
+        "thinking" => &["thinking", "thinking_chin", "thinking_pace"],
+        "coding" | "holo_desk" => &["coding", "coding_laptop", "coding_glasses"],
+        "wrench" => &["running_progress", "running_console"],
+        "reading" => &["reading", "reading_scroll", "reading_notes"],
+        "searching" | "holo_panels" => &["searching", "reading_scroll", "reading_notes"],
+        _ => &[],
+    }
+}
 /// The older clip whose look a variation shares.
 fn similar_source(id: &str) -> &str {
     match id {
@@ -46,13 +58,23 @@ fn similar_source(id: &str) -> &str {
 /// The media behind each playable action, used to avoid showing the same clip twice in a row.
 #[derive(Debug, Default, Clone)]
 pub struct WorkRotation {
+    character: CharacterId,
     media: HashMap<String, String>,
 }
 impl WorkRotation {
     /// Build from `(action id, media identity)` pairs; actions without media are omitted.
     #[must_use]
     pub fn new(media: impl IntoIterator<Item = (String, String)>) -> Self {
+        Self::for_character(CharacterId::Gemini, media)
+    }
+    /// [`Self::new`] for a character's pools and clips.
+    #[must_use]
+    pub fn for_character(
+        character: CharacterId,
+        media: impl IntoIterator<Item = (String, String)>,
+    ) -> Self {
         Self {
+            character,
             media: media.into_iter().collect(),
         }
     }
@@ -60,12 +82,20 @@ impl WorkRotation {
         self.media.get(id).map(String::as_str)
     }
     fn source(&self, id: &str) -> Option<&str> {
-        self.media(similar_source(id)).or_else(|| self.media(id))
+        let similar = match self.character {
+            CharacterId::Gemini => similar_source(id),
+            CharacterId::Claude => id,
+        };
+        self.media(similar).or_else(|| self.media(id))
     }
     fn pool<'a>(&self, phase: &'a str) -> Vec<&'a str> {
         let mut seen = Vec::new();
         let mut unique = Vec::new();
-        for id in gemini_pool(phase) {
+        let ids = match self.character {
+            CharacterId::Gemini => gemini_pool(phase),
+            CharacterId::Claude => claude_pool(phase),
+        };
+        for id in ids {
             if let Some(media) = self.media(id)
                 && !seen.contains(&media)
             {
