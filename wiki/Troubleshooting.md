@@ -11,6 +11,12 @@ Antigravity가 실행 중이 아니면 기본으로 숨깁니다. TUI에서는 `
 **작업 포즈가 도구 종류와 상관없이 똑같아요 / `CTX`·`Quota`가 비어 있어요.**
 사용자 훅과 `statusLine` 브리지가 연결되지 않은 상태입니다. [Agent Integration](https://github.com/Lemnoideae/gemini-chan-tui/wiki/Agent-Integration)을 따라 설정하세요. 바이너리를 다른 곳으로 옮겼다면 `gemini-chan install-hook`을 다시 실행하세요.
 
+**듀엣 영상이 나오지 않아요.**
+듀엣은 추출된 `_duets/` 프레임이 있어야 재생됩니다. `gemini-chan extract-frames` 또는 `gemini-chan extract-frames --character duets`를 실행하세요. 직전 듀엣에서 15초가 지나지 않았거나 에러·들어 올리기·쓰다듬기 중이면 시작하지 않거나 바로 멈춥니다.
+
+**`auto` 모드인데 Claude-chan으로 바뀌지 않아요.**
+자동 전환은 원본 플러그인 `v2.0.0` 훅의 `modelSlug` 또는 대화 기록의 모델 이름을 참고합니다. 원본 플러그인 버전과 현재 `characterMode`(TUI의 `c` 키나 오버레이 `캐릭터` 메뉴)를 확인하세요.
+
 ## TUI
 
 **그림 대신 글자가 깨져 보이거나 아무것도 안 보여요.**
@@ -41,6 +47,9 @@ X11 세션이거나 Wayland 환경변수가 전달되지 않은 상태입니다.
 
 **우클릭 메뉴가 바깥을 눌러도 닫히지 않아요.**
 `--menu-mode focus-grab` 또는 `--menu-mode catcher`로 바꿔 시작해 보세요.
+
+**업데이트 뒤에 `고화질` 추출이 다시 시작돼요.**
+Claude-chan과 듀엣 클립이 추가되면서 전체 고화질 세트에 새 항목이 생겼기 때문입니다. 이미 추출된 클립은 건너뛰고 새로 필요한 항목만 증분 추출합니다.
 
 ## 문제 보고
 

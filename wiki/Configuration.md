@@ -29,14 +29,19 @@
 
 오버레이는 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-v1/`(프레임 캐시의 옆 디렉터리)에 저장합니다. 이 캐시의 기본 상한은 512 MiB입니다. 오버레이가 시작할 때와 새로 쓴 양이 32 MiB 쌓일 때마다 정리가 돌아갑니다. 정리 과정에서 원본 PNG가 사라진 `.gcspr` 항목을 지우고 상한 안으로 들어올 때까지 가장 오래된 `.gcspr` 파일부터 지운 다음 빈 하위 디렉터리를 치웁니다. 디렉터리를 직접 지워도 필요할 때 다시 만들어지므로 괜찮습니다.
 
-고화질 모드(`overlay-config.json`의 `"frameQuality": "hq"`)는 560×360 프레임을 `~/.cache/gemini-chan-tui/frames-hq/`에, 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-hq-v1/`에 따로 둡니다. `overlay-sprites-hq-v1/`에도 같은 512 MiB 상한과 정리 규칙이 적용됩니다. 프레임은 오버레이가 처음 고화질로 바뀔 때 추출하며 `gemini-chan extract-frames --hq`로 미리 받아 둘 수도 있습니다. TUI는 계속 `frames/`(392×252)를 쓰므로 고화질을 켜 두면 캐시가 다 찼을 때 기준으로 약 1.2 GiB를 더 차지합니다.
+고화질 모드(`overlay-config.json`의 `"frameQuality": "hq"`)는 560×360 프레임을 `~/.cache/gemini-chan-tui/frames-hq/`에, 디코딩한 프레임을 `~/.cache/gemini-chan-tui/overlay-sprites-hq-v1/`에 따로 둡니다. `overlay-sprites-hq-v1/`에도 같은 512 MiB 상한과 정리 규칙이 적용됩니다. 프레임은 오버레이가 처음 고화질로 바뀔 때 추출하며 `gemini-chan extract-frames --hq`로 미리 받아 둘 수도 있습니다. TUI는 계속 `frames/`(392×252)를 쓰므로 고화질을 켜 두면 표준 프레임 캐시와 별도로 `frames-hq/`와 `overlay-sprites-hq-v1/`(최대 512 MiB) 공간을 더 씁니다.
 
 설정 파일은 앱이 원자적으로 다시 쓰므로, 손으로 고칠 때는 TUI와 오버레이를 끈 상태에서 고치세요. 각 파일의 상세 계약은 [`docs/261208-1215-project_overview.md`](https://github.com/Lemnoideae/gemini-chan-tui/blob/dev/docs/261208-1215-project_overview.md)에 있습니다.
 
-## 캐릭터 설정 (`tui-config.json`)
+## 주요 설정 (`tui-config.json`)
 
 | 키 | 값 | 기본값 |
 | :--- | :--- | :--- |
+| `weeklyQuotaSegmentMode` | `schedule`, `custom`, `off` | `schedule` |
+| `weeklyQuotaDays` | `0`–`6` 배열 (`0`은 일요일) | `[1, 2, 3, 4, 5, 6, 0]` |
+| `weeklyQuotaSegments` | `2`–`20` 정수 | `7` |
+| `apiProvider` | `auto`, `gemini`, `claude` | `auto` |
+| `apiPeriod` | `weekly`, `5h` | `weekly` |
 | `characterMode` | `auto`, `gemini`, `claude` | `auto` |
 | `defaultCharacter` | `gemini`, `claude` (`auto`에서 모델을 모를 때) | `gemini` |
 | `claudeSkin` | `auto`, `default`, 스킨 ID (`characterId`가 `claude`인 팩) | `auto` |
