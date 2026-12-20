@@ -205,3 +205,49 @@ fn no_session_bus_is_not_fatal() -> Result<(), Box<dyn Error>> {
     assert!(status.success());
     Ok(())
 }
+
+#[test]
+fn weekly_quota_entries_stay_in_one_tray_submenu() -> Result<(), Box<dyn Error>> {
+    let spec = build_tray_menu_spec(&json!({
+        "config":{"weeklyQuotaSegmentMode":"schedule","weeklyQuotaDays":[1,2,3,4,5]},
+    }));
+    let weekly = spec
+        .iter()
+        .find(|entry| entry.id == "weeklyQuota")
+        .ok_or("weekly submenu")?;
+    assert!(
+        weekly
+            .children
+            .iter()
+            .all(|child| child.kind != MenuKind::Submenu)
+    );
+    let ids = |kind| {
+        weekly
+            .children
+            .iter()
+            .filter(move |child| child.kind == kind && child.checked)
+            .map(|child| child.id.as_str())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids(MenuKind::Radio), ["weeklyQuota.schedule"]);
+    assert_eq!(
+        ids(MenuKind::Check),
+        [
+            "weekday.1",
+            "weekday.2",
+            "weekday.3",
+            "weekday.4",
+            "weekday.5"
+        ]
+    );
+    let count = |prefix: &str| {
+        weekly
+            .children
+            .iter()
+            .filter(|child| child.id.starts_with(prefix))
+            .count()
+    };
+    assert_eq!(count("weekday."), 7);
+    assert_eq!(count("weeklyQuota.segments."), 9);
+    Ok(())
+}

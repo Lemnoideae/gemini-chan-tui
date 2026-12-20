@@ -221,7 +221,7 @@ impl Case<'_> {
                     })
                 };
                 let bubble=s.bubble.as_ref().map(|b|json!({"id":b["id"],"text":b["text"],"style":b["style"],"expiresAt":b.get("expiresAt")}));
-                view = json!({"pose":s.pose,"frameIndex":s.frame_index,"frameCount":s.frame_count,"frame":norm(s.frame.as_deref()),"pendingPose":s.pending_pose,"pendingFirst":norm(s.pending_frame_paths.first().map(PathBuf::as_path)),"bubble":bubble,"quota":s.quota});
+                view = json!({"pose":s.pose,"frameIndex":s.frame_index,"frameCount":s.frame_count,"frame":norm(s.frame.as_deref()),"pendingPose":s.pending_pose,"pendingFirst":norm(s.pending_frame_paths.first().map(PathBuf::as_path)),"bubble":bubble,"quota":without_presentation(&s.quota)});
                 if row["view"].get("context").is_some() {
                     view["context"] = json!(s.context);
                     view["modelName"] = json!(s.model_name);
@@ -299,4 +299,22 @@ impl Case<'_> {
         );
         Ok(())
     }
+}
+
+/// `provider` and `meter` are presentation fields that the recorded Node traces predate.
+fn without_presentation(quota: &Value) -> Value {
+    let mut quota = quota.clone();
+    let strip = |pool: &mut Value| {
+        if let Some(pool) = pool.as_object_mut() {
+            pool.shift_remove("provider");
+            pool.shift_remove("meter");
+        }
+    };
+    strip(&mut quota["selected"]);
+    quota["pools"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .for_each(strip);
+    quota
 }

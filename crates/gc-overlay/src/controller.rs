@@ -1,6 +1,10 @@
 //! In-process overlay bridge and its validated commands.
 use crate::config::OverlaySession;
 use gc_core::runtime::validate_overlay_patch;
+use gc_engine::upstream::quota_format::{
+    normalize_weekly_quota_days, normalize_weekly_quota_segment_mode,
+    normalize_weekly_quota_segments,
+};
 use gc_engine::{
     Rng,
     clock::LocalClock,
@@ -255,6 +259,22 @@ const LABEL_KEYS: &[&str] = &[
     "frameQuality.failed",
 ];
 
+/// Menu labels that reuse upstream translation keys.
+const WEEKLY_LABEL_KEYS: &[(&str, &str)] = &[
+    ("weeklyQuota", "Weekly quota segments"),
+    ("weeklyQuota.off", "Off"),
+    ("weeklyQuota.schedule", "Weekly days"),
+    ("weeklyQuota.custom", "Custom segments"),
+    ("weekday.1", "Mon"),
+    ("weekday.2", "Tue"),
+    ("weekday.3", "Wed"),
+    ("weekday.4", "Thu"),
+    ("weekday.5", "Fri"),
+    ("weekday.6", "Sat"),
+    ("weekday.0", "Sun"),
+    ("weeklyQuota.segments", "Segments"),
+];
+
 /// Progress of the background high-quality frame extraction, as emitted in `hqExtract`.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum HqExtract {
@@ -439,6 +459,12 @@ impl<R: Rng> Controller<R> {
                 json!(l10n::t(language, &format!("overlay.{key}"), &Value::Null)?),
             );
         }
+        for (label, key) in WEEKLY_LABEL_KEYS {
+            labels.insert(
+                (*label).to_owned(),
+                json!(l10n::t(language, key, &Value::Null)?),
+            );
+        }
         let actions = self.engine.actions().into_iter().map(|action| {
             let id = action.get("id").and_then(Value::as_str).unwrap_or("");
             let label = action.get("label").and_then(Value::as_str);
@@ -556,6 +582,20 @@ impl<R: Rng> Controller<R> {
                 config_subset.insert(key.into(), value.clone());
             }
         }
+        config_subset.insert(
+            "weeklyQuotaSegmentMode".into(),
+            json!(normalize_weekly_quota_segment_mode(config)),
+        );
+        config_subset.insert(
+            "weeklyQuotaDays".into(),
+            json!(normalize_weekly_quota_days(&config["weeklyQuotaDays"])),
+        );
+        config_subset.insert(
+            "weeklyQuotaSegments".into(),
+            json!(normalize_weekly_quota_segments(
+                &config["weeklyQuotaSegments"]
+            )),
+        );
         out.insert("config".into(), Value::Object(config_subset));
         let overlay_config = self
             .overlay_config
@@ -656,6 +696,8 @@ impl<R: Rng> Controller<R> {
         self.overlay_config = None;
         let validated = validate_overlay_patch(patch, &self.session.effective());
         self.session.set_config(patch)?;
+        // Weekly quota settings belong to the engine configuration, which the TUI shares.
+        self.engine.set_weekly_quota(patch);
         if let Some(enabled) = validated.get("alwaysShow").and_then(Value::as_bool) {
             self.engine.set_always_show(enabled);
         }

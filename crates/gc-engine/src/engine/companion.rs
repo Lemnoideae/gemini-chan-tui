@@ -36,6 +36,7 @@ use crate::{
         pet_pokes::{PokeReaction, is_petting, is_working},
         pose_scheduler::{MIN_POSE_DWELL_MS, WorkRotation},
         quota::{ENTRIES, LOW_QUOTA_THRESHOLD},
+        quota_format::{quota_meter_copy, weekly_quota_meter},
         quotes::{self, QuotePicker},
         routine,
     },
@@ -802,7 +803,33 @@ impl<R: Rng> Engine<R> {
         .map_err(|_| gc_core::js::TypeError)
     }
 
-    fn decorate_quota(mut quota: Value) -> Value {
+    fn decorate_pool(&self, pool: &mut Value, now: f64) -> Result<(), gc_core::js::TypeError> {
+        let Some(id) = pool["id"].as_str() else {
+            return Ok(());
+        };
+        let provider = if id.starts_with("gemini") {
+            "gemini"
+        } else {
+            "claude"
+        };
+        let meter = weekly_quota_meter(pool, &self.config.config, now, self.clock.zone());
+        let language = self.config.config["language"].as_str().unwrap_or("en");
+        let (guide, status) = quota_meter_copy(&meter, language)?;
+        pool["provider"] = json!(provider);
+        pool["meter"] = json!({"segments":meter.segments,"futureActiveDays":meter.future_active_days,
+            "expected":meter.expected,"pace":meter.pace,"guide":guide,"status":status});
+        Ok(())
+    }
+
+    fn decorate_quota(&self, mut quota: Value, now: f64) -> Result<Value, gc_core::js::TypeError> {
+        if let Some(pools) = quota["pools"].as_array_mut() {
+            for pool in pools {
+                self.decorate_pool(pool, now)?;
+            }
+        }
+        if quota["selected"].is_object() {
+            self.decorate_pool(&mut quota["selected"], now)?;
+        }
         if let Some(fraction) = quota["selected"]["fraction"].as_f64() {
             let tier = if fraction == 0.0 {
                 "empty"
@@ -824,7 +851,14 @@ impl<R: Rng> Engine<R> {
             quota["tier"] = json!(tier);
             quota["poolLabel"] = json!(label);
         }
-        quota
+        Ok(quota)
+    }
+
+    /// Apply and persist valid weekly quota settings; the next tick recomputes the meters.
+    pub fn set_weekly_quota(&mut self, patch: &Value) {
+        if controls::set_weekly_quota(&mut self.config, patch) {
+            self.persist_config();
+        }
     }
 
     /// Refresh quota files before validating a selected pool.
@@ -2394,7 +2428,8 @@ impl<R: Rng> Engine<R> {
             background(files, at, &mut self.presentation_state)
         })?;
         self.request_quota_refreshes(observation.quota_refreshes);
-        self.quota_info = Self::decorate_quota(self.read_quota(now)?);
+        let quota = self.read_quota(now)?;
+        self.quota_info = self.decorate_quota(quota, now)?;
         self.observe_quota_reset(now);
         let context = self.context_source.resolve(
             self.work.files().hook.as_ref(),

@@ -2,6 +2,10 @@
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use gc_engine::upstream::quota_format::{
+    WEEKLY_CALENDAR_ORDER, normalize_weekly_quota_days, normalize_weekly_quota_segments,
+};
+
 /// Rendering and interaction kind of a menu item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -203,6 +207,50 @@ fn frame_quality(b: &Builder<'_>, snap: &Value) -> MenuItem {
     .collect();
     b.submenu("frameQuality", children)
 }
+/// Weekly quota segment mode, weekday and custom count entries in one level.
+fn weekly_quota(b: &Builder<'_>, config: &Value) -> MenuItem {
+    let mode = text(config, "weeklyQuotaSegmentMode", "schedule");
+    let days = normalize_weekly_quota_days(&config["weeklyQuotaDays"]);
+    let segments = normalize_weekly_quota_segments(&config["weeklyQuotaSegments"]);
+    let mut children: Vec<_> = ["off", "schedule", "custom"]
+        .iter()
+        .map(|value| {
+            b.radio(
+                &format!("weeklyQuota.{value}"),
+                patch("weeklyQuotaSegmentMode", json!(value)),
+                mode == *value,
+                None,
+            )
+        })
+        .collect();
+    children.push(b.separator("weeklyQuota.separator.days"));
+    for day in WEEKLY_CALENDAR_ORDER {
+        let checked = days.contains(&day);
+        let next: Vec<u8> = WEEKLY_CALENDAR_ORDER
+            .into_iter()
+            .filter(|other| days.contains(other) != (*other == day))
+            .collect();
+        // The last active day cannot be unchecked: an empty set would mean every day.
+        let next = if next.is_empty() { days.clone() } else { next };
+        children.push(b.check(
+            &format!("weekday.{day}"),
+            json!({"type":"set_config","patch":{
+                "weeklyQuotaSegmentMode":"schedule","weeklyQuotaDays":next}}),
+            checked,
+        ));
+    }
+    children.push(b.separator("weeklyQuota.separator.segments"));
+    for count in [2, 3, 4, 5, 6, 7, 10, 14, 20] {
+        children.push(b.radio(
+            &format!("weeklyQuota.segments.{count}"),
+            json!({"type":"set_config","patch":{
+                "weeklyQuotaSegmentMode":"custom","weeklyQuotaSegments":count}}),
+            mode == "custom" && segments == count,
+            Some(format!("{} {count}", b.label("weeklyQuota.segments"))),
+        ));
+    }
+    b.submenu("weeklyQuota", children)
+}
 /// Build the nested menu for a bridge-shaped snapshot.
 #[must_use]
 #[expect(
@@ -368,6 +416,7 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
         b.submenu("skin", skins),
         b.separator("separator.2"),
         b.submenu("quotaPool", pools),
+        weekly_quota(&b, config),
         simple(
             "ctxReadout",
             "ctxReadout",

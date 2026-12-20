@@ -139,6 +139,13 @@ fn js_numbers(value: &mut Value) {
 }
 
 /// Keys of an object literal: an absent source property stays absent.
+fn strip_presentation(pool: &mut Value) {
+    if let Some(pool) = pool.as_object_mut() {
+        pool.shift_remove("provider");
+        pool.shift_remove("meter");
+    }
+}
+
 fn pick(source: &Value, keys: &[&str]) -> Value {
     let mut out = Map::new();
     for key in keys {
@@ -177,6 +184,13 @@ fn normalize_full(full: &Value, roots: &Roots) -> Result<Map<String, Value>, Err
     };
     let source = &full["quota"];
     let mut quota = pick(source, &["available", "selected", "pools", "lowQuota"]);
+    // `provider` and `meter` are presentation fields that the recorded TUI traces predate.
+    strip_presentation(&mut quota["selected"]);
+    quota["pools"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .for_each(strip_presentation);
     quota["tier"] = source["tier"].clone();
     quota["source"] = source["source"].clone();
     for key in ["resetTriggered", "stale"] {
@@ -217,7 +231,14 @@ fn normalize_full(full: &Value, roots: &Roots) -> Result<Map<String, Value>, Err
     out.insert("framePaths".into(), frame_list(&full["framePaths"], roots)?);
     out.insert("bubbleFull".into(), full["bubble"].clone());
     out.insert("contextFull".into(), full["context"].clone());
-    out.insert("quotaFull".into(), full["quota"].clone());
+    let mut quota_full = full["quota"].clone();
+    strip_presentation(&mut quota_full["selected"]);
+    quota_full["pools"]
+        .as_array_mut()
+        .into_iter()
+        .flatten()
+        .for_each(strip_presentation);
+    out.insert("quotaFull".into(), quota_full);
     for key in ["toy", "modelName", "tool", "config", "showHelp"] {
         out.insert(key.into(), full[key].clone());
     }

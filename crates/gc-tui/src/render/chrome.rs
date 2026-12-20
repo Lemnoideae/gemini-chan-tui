@@ -498,6 +498,98 @@ fn progress_bar(percent: f64, width: usize, color: &str) -> String {
     )
 }
 
+/// A quota bar with a gap after each segment and a mark at today's floor.
+#[expect(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "bar widths are at most 16 and the values are clamped"
+)]
+fn segmented_bar(
+    percent: f64,
+    width: usize,
+    color: &str,
+    segments: usize,
+    expected: Option<f64>,
+) -> String {
+    let filled = js_round(percent.clamp(0.0, 100.0) / 100.0 * width as f64) as usize;
+    let mark = expected
+        .filter(|e| *e > 0.0 && *e < 1.0)
+        .map(|e| ((e * width as f64) as usize).min(width.saturating_sub(1)));
+    let mut bar = String::new();
+    for cell in 0..width {
+        // A segment ends inside this cell when the segment index changes at its right edge.
+        let boundary = cell + 1 < width && (cell + 1) * segments / width != cell * segments / width;
+        if mark == Some(cell) {
+            bar.push_str("\x1b[38;5;231m▏");
+        } else {
+            bar.push_str(if cell < filled {
+                color
+            } else {
+                "\x1b[38;5;238m"
+            });
+            bar.push(if boundary { '▉' } else { '█' });
+        }
+    }
+    bar.push_str(RESET);
+    bar
+}
+
+/// Red below 20%, then the provider color; pools without a provider keep the traffic light.
+fn quota_color(percent: f64, provider: &str) -> &'static str {
+    match provider {
+        _ if percent < 20.0 => "\x1b[38;5;203m",
+        "gemini" => "\x1b[38;5;105m",
+        "claude" => "\x1b[38;5;173m",
+        _ if percent < 50.0 => "\x1b[38;5;221m",
+        _ => "\x1b[38;5;114m",
+    }
+}
+
+/// The quota line's text: percentage and countdown outlast the pace, then the pool name.
+fn quota_detail(snap: &Snapshot, cols: usize, width: usize) -> String {
+    let language = str_of(&snap.config, "language");
+    let selected = &snap.quota["selected"];
+    let percent = format!("{}%", js_text(&selected["percent"]));
+    let label = quota_pool_label(language, str_of(selected, "id"));
+    let countdown = str_of(selected, "countdown");
+    let status = str_of(&selected["meter"], "status");
+    let stale = if !gc_core::js::truthy(&snap.quota["stale"]) {
+        String::new()
+    } else if cols >= 54 {
+        format!(" ({})", translate(language, "tui.quota.stale"))
+    } else {
+        "~".to_owned()
+    };
+    let weekly = !status.is_empty() || selected["meter"]["segments"].as_u64() >= Some(2);
+    if !weekly {
+        let mut detail = format!("{percent} {label}");
+        if !countdown.is_empty() && cols >= 46 {
+            let _ = write!(detail, " · {countdown}");
+        }
+        detail.push_str(&stale);
+        return truncate_display(&detail, width);
+    }
+    let join = |name: bool, pace: bool| {
+        let mut detail = percent.clone();
+        if name {
+            let _ = write!(detail, " {label}");
+        }
+        for part in [countdown, if pace { status } else { "" }] {
+            if !part.is_empty() {
+                let _ = write!(detail, " · {part}");
+            }
+        }
+        detail + &stale
+    };
+    let detail = [(true, true), (false, true), (true, false), (false, false)]
+        .into_iter()
+        .map(|(name, pace)| join(name, pace))
+        .find(|detail| display_width(detail) <= width)
+        .unwrap_or_else(|| join(false, false));
+    truncate_display(&detail, width)
+}
+
 /// Context, quota and model lines.
 #[must_use]
 pub fn format_metrics(snap: &Snapshot, cols: usize) -> [String; 3] {
@@ -542,34 +634,21 @@ pub fn format_metrics(snap: &Snapshot, cols: usize) -> [String; 3] {
     let quota_line =
         if gc_core::js::truthy(&snap.quota["available"]) && gc_core::js::truthy(selected) {
             let percent = selected["percent"].as_f64().unwrap_or(0.0);
-            let color = if percent < 25.0 {
-                "\x1b[38;5;203m"
-            } else if percent < 50.0 {
-                "\x1b[38;5;221m"
-            } else {
-                "\x1b[38;5;114m"
-            };
-            let mut detail = format!(
-                "{}% {}",
-                js_text(&selected["percent"]),
-                quota_pool_label(language, str_of(selected, "id"))
+            // The unrounded fraction decides the low-quota color, as upstream does.
+            let exact = selected["fraction"].as_f64().map_or(percent, |f| f * 100.0);
+            let color = quota_color(exact, str_of(selected, "provider"));
+            let segments = selected["meter"]["segments"]
+                .as_u64()
+                .and_then(|n| usize::try_from(n).ok())
+                .filter(|n| *n >= 2);
+            let bar = segments.map_or_else(
+                || progress_bar(percent, bar_width, color),
+                |segments| {
+                    let expected = selected["meter"]["expected"].as_f64();
+                    segmented_bar(percent, bar_width, color, segments, expected)
+                },
             );
-            let countdown = str_of(selected, "countdown");
-            if !countdown.is_empty() && cols >= 46 {
-                let _ = write!(detail, " · {countdown}");
-            }
-            if gc_core::js::truthy(&snap.quota["stale"]) {
-                if cols >= 54 {
-                    let _ = write!(detail, " ({})", translate(language, "tui.quota.stale"));
-                } else {
-                    detail.push('~');
-                }
-            }
-            format!(
-                "Quota {} {}",
-                progress_bar(percent, bar_width, color),
-                truncate_display(&detail, detail_width)
-            )
+            format!("Quota {bar} {}", quota_detail(snap, cols, detail_width))
         } else {
             waiting("tui.quotaWaiting")
         };

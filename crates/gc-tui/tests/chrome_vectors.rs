@@ -19,6 +19,7 @@ use gc_tui::{
         format_header, format_help_lines, format_metrics, format_standby_lines,
         format_too_small_lines, resolve_mouse_action, state_border_color, xterm256_to_rgb,
     },
+    text::display_width,
 };
 use serde_json::{Value, json};
 
@@ -303,4 +304,44 @@ fn work_variations_share_their_parent_border_color() {
         assert_eq!(state_border_color_code(variant, None), color, "{variant}");
         assert_eq!(state_border_color_code(parent, None), color, "{parent}");
     }
+}
+
+#[test]
+fn segmented_quota_line_keeps_the_countdown_and_never_overflows() -> anyhow::Result<()> {
+    let vectors = vectors()?;
+    let mut snap = snapshot(&vectors, &list(&vectors, "metrics")?[0])?;
+    let quota = |provider: &str, percent: u32, stale: bool| {
+        json!({"available":true,"stale":stale,"selected":{
+            "id":format!("{provider}:weekly"),"provider":provider,"percent":percent,
+            "countdown":"Resets in 3d 4h",
+            "meter":{"segments":7,"expected":0.43,"status":"Today +29%"}}})
+    };
+    for language in ["ko", "en", "ja", "zh", "zh-TW"] {
+        snap.config = json!({"language":language,"petCount":0});
+        for cols in [40, 80] {
+            for stale in [false, true] {
+                snap.quota = quota("gemini", 72, stale);
+                let line = format_metrics(&snap, cols)[1].clone();
+                assert!(display_width(&line) <= cols, "{language} {cols}: {line}");
+                assert!(line.contains("72%"), "{line}");
+                assert!(line.contains('▉') && line.contains('▏'), "{line}");
+            }
+        }
+    }
+    snap.config = json!({"language":"en","petCount":0});
+    snap.quota = quota("gemini", 72, false);
+    let narrow = format_metrics(&snap, 40)[1].clone();
+    assert!(narrow.contains("Resets in 3d 4h"), "{narrow}");
+    assert!(!narrow.contains("Today"), "{narrow}");
+    let wide = format_metrics(&snap, 80)[1].clone();
+    assert!(wide.contains("Resets in 3d 4h · Today +29%"), "{wide}");
+    assert!(wide.contains("\x1b[38;5;105m"), "{wide}");
+    snap.quota = quota("claude", 72, false);
+    assert!(format_metrics(&snap, 80)[1].contains("\x1b[38;5;173m"));
+    snap.quota = quota("claude", 19, false);
+    assert!(format_metrics(&snap, 80)[1].contains("\x1b[38;5;203m"));
+    snap.quota = quota("claude", 20, false);
+    snap.quota["selected"]["fraction"] = json!(0.196);
+    assert!(format_metrics(&snap, 80)[1].contains("\x1b[38;5;203m"));
+    Ok(())
 }
