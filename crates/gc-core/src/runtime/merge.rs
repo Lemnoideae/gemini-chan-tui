@@ -73,6 +73,7 @@ pub fn overlay_defaults() -> Map<String, Value> {
         ("ctxReadout", json!("percent")),
         ("shadow", json!("medium")),
         ("frameQuality", json!("standard")),
+        ("monitor", Value::Null),
     ] {
         m.insert(k.into(), v);
     }
@@ -82,6 +83,27 @@ fn rounded(value: &Value, min: f64, max: f64) -> Option<Value> {
     Some(json!(crate::js::math_round(
         value.as_f64()?.clamp(min, max)
     )))
+}
+/// Normalizes a `monitor` patch value: `null`/`"auto"` select automatic placement, a trimmed
+/// non-empty control-free name of at most 128 bytes pins an output, anything else is ignored.
+fn validate_monitor(value: &Value) -> Option<Value> {
+    match value {
+        Value::Null => Some(Value::Null),
+        Value::String(s) => {
+            if s.chars().any(char::is_control) {
+                return None;
+            }
+            let trimmed = s.trim();
+            if trimmed.is_empty() || trimmed.len() > 128 {
+                None
+            } else if trimmed == "auto" {
+                Some(Value::Null)
+            } else {
+                Some(Value::String(trimmed.to_owned()))
+            }
+        }
+        _ => None,
+    }
 }
 /// Validates an overlay patch without applying it.
 #[must_use]
@@ -133,6 +155,9 @@ pub fn validate_overlay_patch(raw: &Value, current: &Map<String, Value>) -> Map<
                 p.insert(k.into(), Value::Object(pos));
             }
         }
+    }
+    if let Some(v) = obj.get("monitor").and_then(validate_monitor) {
+        p.insert("monitor".into(), v);
     }
     for k in ["showCharacter", "showBubble", "alwaysShow"] {
         if let Some(v) = obj.get(k).and_then(Value::as_bool) {

@@ -147,4 +147,83 @@ mod tests {
         );
         assert_eq!(overlay_saved(None)["frameQuality"], json!("standard"));
     }
+    #[test]
+    fn overlay_monitor_view_accepts_null_and_strings_only() {
+        let null = json!({ "monitor": null });
+        assert_eq!(
+            OverlayConfigView::new(&null).monitor(),
+            Some(&serde_json::Value::Null)
+        );
+        let name = json!({ "monitor": "DP-1" });
+        assert_eq!(
+            OverlayConfigView::new(&name).monitor(),
+            Some(&json!("DP-1"))
+        );
+        assert_eq!(OverlayConfigView::new(&json!({})).monitor(), None);
+        for bad in [
+            json!(1),
+            json!(true),
+            json!(["DP-1"]),
+            json!({"name": "DP-1"}),
+        ] {
+            let raw = json!({ "monitor": bad });
+            assert_eq!(OverlayConfigView::new(&raw).monitor(), None);
+        }
+    }
+    #[test]
+    fn overlay_monitor_defaults_to_null_and_validates_patches() {
+        let defaults = overlay_defaults();
+        assert_eq!(defaults["monitor"], serde_json::Value::Null);
+        let accepted = [
+            (json!(null), json!(null)),
+            (json!("auto"), json!(null)),
+            (json!("  auto  "), json!(null)),
+            (json!("DP-1"), json!("DP-1")),
+            (json!("  HDMI-A-1  "), json!("HDMI-A-1")),
+            (json!("a".repeat(128)), json!("a".repeat(128))),
+            (json!("Auto"), json!("Auto")),
+        ];
+        for (input, expected) in accepted {
+            let patch = validate_overlay_patch(&json!({ "monitor": input }), &defaults);
+            assert_eq!(patch.get("monitor"), Some(&expected), "input {input}");
+        }
+        let rejected = [
+            json!(""),
+            json!("   "),
+            json!("DP-1\n"),
+            json!("\tDP-1"),
+            json!("DP\n-1"),
+            json!("DP\t-1"),
+            json!("\u{7f}"),
+            json!("a".repeat(129)),
+            json!(1),
+            json!(true),
+            json!(["DP-1"]),
+            json!({"name": "DP-1"}),
+        ];
+        for input in rejected {
+            let patch = validate_overlay_patch(&json!({ "monitor": input }), &defaults);
+            assert!(patch.is_empty(), "accepted {input}: {patch:?}");
+        }
+    }
+    #[test]
+    fn overlay_monitor_is_saved_and_survives_position_reset() {
+        assert_eq!(
+            overlay_saved(Some(&json!({ "monitor": "DP-1" })))["monitor"],
+            json!("DP-1")
+        );
+        assert_eq!(
+            overlay_saved(Some(&json!({ "monitor": "  auto " })))["monitor"],
+            serde_json::Value::Null
+        );
+        assert_eq!(
+            overlay_saved(Some(&json!({ "monitor": 7 })))["monitor"],
+            serde_json::Value::Null
+        );
+        assert_eq!(overlay_saved(None)["monitor"], serde_json::Value::Null);
+        let saved = overlay_saved(Some(&json!({ "monitor": "DP-1", "marginX": 99 })));
+        let reset = reset_overlay_positions(&saved);
+        assert_eq!(reset["monitor"], json!("DP-1"));
+        assert_eq!(reset["marginX"], json!(24));
+    }
 }

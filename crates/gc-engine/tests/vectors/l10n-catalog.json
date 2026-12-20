@@ -378,6 +378,27 @@
       "zh": "高画质帧提取失败，将继续使用标准画质",
       "zh-TW": "高畫質影格擷取失敗，將維持標準畫質"
     },
+    "overlay.monitor": {
+      "ko": "모니터",
+      "en": "Monitor",
+      "ja": "モニター",
+      "zh": "显示器",
+      "zh-TW": "顯示器"
+    },
+    "overlay.monitorAuto": {
+      "ko": "자동",
+      "en": "Automatic",
+      "ja": "自動",
+      "zh": "自动",
+      "zh-TW": "自動"
+    },
+    "overlay.monitorDisconnected": {
+      "ko": "연결 해제됨",
+      "en": "disconnected",
+      "ja": "未接続",
+      "zh": "已断开",
+      "zh-TW": "已中斷連線"
+    },
     "overlay.anchor": {
       "ko": "기준 모서리",
       "en": "Anchor",
@@ -1083,6 +1104,9 @@
     "overlay.frameQuality.started": true,
     "overlay.frameQuality.completed": true,
     "overlay.frameQuality.failed": true,
+    "overlay.monitor": true,
+    "overlay.monitorAuto": true,
+    "overlay.monitorDisconnected": true,
     "overlay.anchor": true,
     "overlay.anchor.bottom-right": true,
     "overlay.anchor.bottom-left": true,
