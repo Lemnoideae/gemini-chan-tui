@@ -46,7 +46,7 @@ use crate::{
     },
     rings::{RingDrawKey, RingKind, RingRenderer},
     shadow,
-    signals::{self, Visibility as RemoteVisibility},
+    signals::{self, RemoteMessage, Visibility as RemoteVisibility},
     sprite::{CacheKey, CachedImage, DiskSpriteCache, RenderCache, Sprite},
     surfaces::{self, LayoutOptions, SpritePlacement, SurfaceLayout, layout},
     text::TextRenderer,
@@ -186,16 +186,33 @@ pub enum Signal {
     Remote,
 }
 
-/// The bridge command for a signal; `Remote` consumes the message file.
+/// What a signal asks the overlay to do.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SignalAction {
+    /// A bridge command.
+    Command(Command),
+    /// Move to the next connected monitor; needs the live output list.
+    NextMonitor,
+}
+
+/// The action for a signal; `Remote` consumes the message file.
 #[must_use]
-pub fn signal_command(signal: Signal, signal_path: &Path) -> Command {
+pub fn signal_action(signal: Signal, signal_path: &Path) -> SignalAction {
     match signal {
-        Signal::Quit => Command::Quit,
-        Signal::Toggle => Command::SetVisibility(Visibility::Toggle),
-        Signal::Remote => Command::SetVisibility(match signals::consume(signal_path) {
-            RemoteVisibility::Show => Visibility::Show,
-            RemoteVisibility::Hide => Visibility::Hide,
-        }),
+        Signal::Quit => SignalAction::Command(Command::Quit),
+        Signal::Toggle => SignalAction::Command(Command::SetVisibility(Visibility::Toggle)),
+        Signal::Remote => match signals::consume(signal_path) {
+            RemoteMessage::Visibility(RemoteVisibility::Show) => {
+                SignalAction::Command(Command::SetVisibility(Visibility::Show))
+            }
+            RemoteMessage::Visibility(RemoteVisibility::Hide) => {
+                SignalAction::Command(Command::SetVisibility(Visibility::Hide))
+            }
+            RemoteMessage::SetMonitor(target) => {
+                SignalAction::Command(Command::SetConfig(json!({"monitor": target})))
+            }
+            RemoteMessage::NextMonitor => SignalAction::NextMonitor,
+        },
     }
 }
 
@@ -1208,6 +1225,23 @@ impl App {
         Ok(())
     }
 
+    /// Save the monitor after the current one; the rebind follows from the new setting.
+    fn next_monitor(&mut self) {
+        let monitors = self.scene.client.connected_monitors();
+        let preferred = self
+            .controller
+            .snapshot()
+            .and_then(|snapshot| snapshot["overlayConfig"]["monitor"].as_str());
+        let active = self
+            .scene
+            .client
+            .window_entered_output(&self.scene.character)
+            .or_else(|| self.scene.character.bound_output().map(str::to_owned));
+        if let Some(next) = monitor::cycle_next_monitor(preferred, active.as_deref(), &monitors) {
+            self.command(Command::SetConfig(json!({"monitor": next})));
+        }
+    }
+
     fn render_frame(&mut self) {
         self.due.frame = false;
         let done = self
@@ -1247,8 +1281,10 @@ impl App {
             self.reschedule();
         }
         for signal in std::mem::take(&mut self.signals) {
-            let command = signal_command(signal, &self.signal_path);
-            self.command(command);
+            match signal_action(signal, &self.signal_path) {
+                SignalAction::Command(command) => self.command(command),
+                SignalAction::NextMonitor => self.next_monitor(),
+            }
         }
         for event in std::mem::take(&mut self.tray_events) {
             match event {

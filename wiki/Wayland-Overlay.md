@@ -19,6 +19,12 @@ gemini-chan-overlay --toggle   # 표시 전환
 gemini-chan-overlay --show     # 표시
 gemini-chan-overlay --hide     # 숨김
 gemini-chan-overlay --quit     # 종료
+
+# 모니터 고르기
+gemini-chan-overlay --list-monitors        # 연결된 모니터 목록을 보고 종료
+gemini-chan-overlay --monitor DP-1         # 이번 실행에서만 DP-1에 표시
+gemini-chan-overlay --set-monitor DP-1     # 실행 중인 오버레이를 DP-1로 옮기고 저장 (자동은 auto)
+gemini-chan-overlay --next-monitor         # 다음 모니터로 옮기고 저장
 ```
 
 한 번에 하나만 실행됩니다. 원격 제어 명령은 실행 중인 오버레이에 시그널을 보내고 바로 끝납니다.
@@ -42,6 +48,10 @@ gemini-chan-overlay --quit     # 종료
 | `--api-provider <auto\|gemini\|claude>` | API 환산 금액의 대상 | TUI와 공유 |
 | `--api-period <weekly\|5h>` | API 환산 금액의 주기 | TUI와 공유 |
 | `--menu-mode <catcher\|focus-grab>` | 우클릭 메뉴를 닫는 방식 | `catcher` |
+| `--monitor <auto\|NAME>` | 이번 세션에서 쓸 모니터 (`auto`는 컴포지터가 고름) | 저장된 설정 |
+| `--list-monitors` | 연결된 모니터 목록을 출력하고 종료. PID 락과 무관 | - |
+| `--set-monitor <auto\|NAME>` | 실행 중인 오버레이의 모니터를 바꾸고 저장 | - |
+| `--next-monitor` | 실행 중인 오버레이를 다음 연결 모니터로 옮기고 저장 | - |
 | `--toggle` / `--show` / `--hide` / `--quit` | 실행 중인 오버레이 제어 | - |
 | `-h`, `--help` | 도움말 | - |
 
@@ -84,9 +94,22 @@ CLI 옵션은 이번 세션에만 적용됩니다. 메뉴에서 바꾼 설정은
 
 `CTX` 상세 카드에는 현재 대화의 추정 비용과 캐시 절감액이 나옵니다. `Quota` 상세 카드에는 선택한 주기의 값이 나옵니다. 로컬 대화 기록의 토큰 수에 공개 정가를 곱한 값이므로 실제 청구액과 다를 수 있습니다. `+N unpriced`는 정가를 모르는 모델 호출 수입니다. 우클릭 메뉴와 트레이의 `API 환산 금액` 항목에서 대상과 주기를 바꿉니다. 캐릭터와 `Quota` 풀 선택은 그대로 유지됩니다.
 
+## 멀티 모니터
+
+우클릭 메뉴와 트레이의 `모니터` 항목에서 `자동`이나 연결된 모니터를 고릅니다. 항목에는 `DP-1 (2560×1440)`처럼 이름과 논리 해상도가 나옵니다. 이름은 `--list-monitors`가 첫 칸에 보여 주는 커넥터 이름이고 한 줄에 모니터 하나씩 이름, 크기와 위치(`2560x1440+0+0`), 배율, 모델명을 탭으로 구분해 출력합니다. 목록은 Wayland 세션만 있으면 오버레이가 실행 중이 아니어도 볼 수 있습니다.
+
+- **세션 지정과 저장**: `--monitor`는 이번 실행에만 적용되고 저장값은 건드리지 않습니다. 메뉴, 트레이, `--set-monitor`, `--next-monitor`로 바꾸면 `overlay-config.json`의 `monitor`에 저장되고 그때부터는 세션 지정보다 이 선택이 우선합니다.
+- **한 번에 이동**: 캐릭터와 `CTX`·`Quota` 링 세 창이 같은 모니터로 함께 옮겨 갑니다. 창마다 다른 모니터에 둘 수는 없습니다.
+- **여백과 위치**: `marginX`, `marginY`와 링 위치는 모니터와 상관없이 그대로 유지합니다. 새 모니터가 더 작으면 화면 안으로 자동 보정하고 저장값은 바꾸지 않습니다.
+- **연결을 뽑았을 때**: 지정한 모니터가 사라져도 설정은 남겨 두고 남은 모니터에 임시로 표시합니다. 메뉴에는 `HDMI-A-1 (연결 해제됨)`처럼 체크된 채로 보입니다. 다시 연결하면 자동으로 돌아옵니다.
+- **드래그**: `wlr-layer-shell` 창은 자기 모니터 밖으로 끌어 옮길 수 없습니다. 다른 모니터로 보내려면 메뉴나 `--next-monitor`를 쓰세요.
+- **`--next-monitor`**: 연결된 모니터를 좌에서 우, 위에서 아래 순서로 한 칸씩 돌고 `자동`은 순서에 넣지 않습니다. 모니터가 하나면 아무 일도 하지 않습니다. `자동` 상태에서는 지금 오버레이가 있는 모니터의 다음으로 갑니다.
+
+원격 명령은 `overlay-signal.json` 파일 하나로 전달하므로, 단축키를 아주 빠르게 연타하면 앞선 명령이 덮여 한 번만 처리될 수 있습니다.
+
 ## 전역 단축키
 
-`gemini-chan-overlay --toggle`을 데스크톱 환경의 사용자 지정 단축키(예: COSMIC 설정)에 등록하면 키 하나로 표시를 전환합니다.
+`gemini-chan-overlay --toggle`을 데스크톱 환경의 사용자 지정 단축키(예: COSMIC 설정)에 등록하면 키 하나로 표시를 전환합니다. `gemini-chan-overlay --next-monitor`도 단축키로 등록해 두면 키 하나로 모니터를 돌려 가며 옮길 수 있습니다.
 
 ## 앱 런처 등록 (.desktop)
 

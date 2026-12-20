@@ -166,6 +166,29 @@ pub fn format_menu_label(info: &MonitorInfo) -> String {
     label
 }
 
+/// One line of `--list-monitors` output, tab separated: connector name, geometry
+/// (`WxH`, plus `+X+Y` when the position is known, or `-` without a size), scale such as
+/// `2x`, and, when there is one, the model or else the description.
+#[must_use]
+pub fn format_monitor_line(info: &MonitorInfo) -> String {
+    let geometry = match (info.logical_size, info.logical_position) {
+        (Some((w, h)), Some((x, y))) => format!("{w}x{h}{x:+}{y:+}"),
+        (Some((w, h)), None) => format!("{w}x{h}"),
+        (None, _) => "-".to_owned(),
+    };
+    let label = [info.model.as_deref(), info.description.as_deref()]
+        .into_iter()
+        .flatten()
+        .map(str::trim)
+        .find(|text| !text.is_empty());
+    let mut line = format!("{}\t{geometry}\t{}x", info.name, info.scale_factor);
+    if let Some(label) = label {
+        line.push('\t');
+        line.push_str(label);
+    }
+    line
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -588,6 +611,52 @@ mod tests {
         let label = format_menu_label(&sized("DP-1", Some((1920, 1080)), Some(model)));
         assert_eq!(label, format!("DP-1 (1920×1080) · {model}"));
         assert!(label.chars().count() <= 32 && label.len() > 32);
+    }
+
+    #[test]
+    fn list_line_has_name_geometry_scale_and_label() {
+        let mut info = sized("DP-1", Some((2560, 1440)), Some("U2723"));
+        info.logical_position = Some((0, 0));
+        assert_eq!(format_monitor_line(&info), "DP-1\t2560x1440+0+0\t1x\tU2723");
+        info.logical_position = Some((-1920, 0));
+        info.scale_factor = 2;
+        assert_eq!(
+            format_monitor_line(&info),
+            "DP-1\t2560x1440-1920+0\t2x\tU2723"
+        );
+        info.logical_position = Some((1920, -200));
+        assert_eq!(
+            format_monitor_line(&info),
+            "DP-1\t2560x1440+1920-200\t2x\tU2723"
+        );
+    }
+
+    #[test]
+    fn list_line_without_position_or_size() {
+        let no_position = sized("eDP-1", Some((1707, 1067)), None);
+        assert_eq!(format_monitor_line(&no_position), "eDP-1\t1707x1067\t1x");
+        let mut no_size = mon("HDMI-A-1", Some((10, 20)));
+        no_size.scale_factor = 3;
+        assert_eq!(format_monitor_line(&no_size), "HDMI-A-1\t-\t3x");
+    }
+
+    #[test]
+    fn list_line_label_prefers_model_then_description() {
+        let mut info = sized("DP-1", None, Some("  U2723  "));
+        info.description = Some("Dell - U2723 - DP-1".into());
+        assert_eq!(format_monitor_line(&info), "DP-1\t-\t1x\tU2723");
+        info.model = Some("   ".into());
+        assert_eq!(
+            format_monitor_line(&info),
+            "DP-1\t-\t1x\tDell - U2723 - DP-1"
+        );
+        info.model = None;
+        info.description = Some("  Dell  ".into());
+        assert_eq!(format_monitor_line(&info), "DP-1\t-\t1x\tDell");
+        info.description = Some("  ".into());
+        assert_eq!(format_monitor_line(&info), "DP-1\t-\t1x");
+        info.description = None;
+        assert_eq!(format_monitor_line(&info), "DP-1\t-\t1x");
     }
 
     #[test]

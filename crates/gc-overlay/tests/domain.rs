@@ -2,7 +2,7 @@
 use gc_overlay::{
     cli::{self, Remote},
     geometry, pid,
-    signals::{self, Visibility},
+    signals::{self, RemoteMessage, Visibility},
 };
 use serde_json::json;
 use std::{
@@ -80,9 +80,15 @@ fn signal_file_defaults_to_show_and_is_consumed() -> Result<(), Box<dyn Error>> 
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("overlay-signal.json");
     fs::write(&path, json!({"mode":"hide"}).to_string())?;
-    assert_eq!(signals::consume(&path), Visibility::Hide);
+    assert_eq!(
+        signals::consume(&path),
+        RemoteMessage::Visibility(Visibility::Hide)
+    );
     assert!(!path.exists());
-    assert_eq!(signals::consume(&path), Visibility::Show);
+    assert_eq!(
+        signals::consume(&path),
+        RemoteMessage::Visibility(Visibility::Show)
+    );
     Ok(())
 }
 
@@ -131,11 +137,15 @@ fn live_remote_show_hide_and_toggle_follow_signal_protocol() -> Result<(), Box<d
         (Remote::Hide, Visibility::Hide),
         (Remote::Show, Visibility::Show),
     ] {
+        let name = remote.name();
         assert_eq!(
             signals::request(&path, &signal, remote)?,
-            format!("Overlay {} requested.", remote.name())
+            format!("Overlay {name} requested.")
         );
-        assert_eq!(signals::consume(&signal), expected);
+        assert_eq!(
+            signals::consume(&signal),
+            RemoteMessage::Visibility(expected)
+        );
     }
     assert_eq!(
         signals::request(&path, &signal, Remote::Toggle)?,
