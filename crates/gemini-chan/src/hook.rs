@@ -23,8 +23,10 @@ pub fn run(_args: &[String]) -> i32 {
         Prop::Undefined | Prop::Value(Value::Null) => js::get(&payload, "hook_event_name"),
         other => other,
     };
+    // PreToolUse gets `{}`, which leaves the permission decision to Antigravity. The Node script
+    // answered `{"decision":"ask"}`, but in agy 1.6.1 that wraps interactive tools such as
+    // `ask_question` in a permission step, after which the answer picker never appears.
     let response: &[u8] = match event {
-        Prop::Value(Value::String(s)) if s == "PreToolUse" => b"{\"decision\":\"ask\"}\n",
         Prop::Value(Value::String(s)) if s == "Stop" => b"{\"decision\":\"\"}\n",
         _ => b"{}\n",
     };

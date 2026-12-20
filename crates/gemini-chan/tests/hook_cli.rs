@@ -41,6 +41,55 @@ mod tests {
         }
     }
 
+    /// The Node hook's recorded `{"decision":"ask"}` for `PreToolUse` is an intended difference:
+    /// in agy 1.6.1 it put a permission step in front of `ask_question`, and the answer picker
+    /// then never appeared. The Rust hook answers `{}` and leaves the decision to agy.
+    fn expected_stdout(recorded: &str) -> &str {
+        if recorded == "{\"decision\":\"ask\"}\n" {
+            "{}\n"
+        } else {
+            recorded
+        }
+    }
+
+    /// Runs `gemini-chan hook` on `stdin` with an empty data directory and returns its stdout.
+    fn hook_stdout(stdin: &[u8]) -> Vec<u8> {
+        let home = tempfile::tempdir().unwrap();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_gemini-chan"))
+            .arg("hook")
+            .env_clear()
+            .env("HOME", home.path())
+            .env("GEMINI_CHAN_DATA_DIR", home.path().join("data"))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        child.stdin.take().unwrap().write_all(stdin).unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert_eq!(output.status.code(), Some(0));
+        output.stdout
+    }
+
+    #[test]
+    fn pre_tool_use_should_leave_the_permission_decision_to_antigravity() {
+        // Any `decision` here (even "ask") makes agy add a permission step, which hid the
+        // `ask_question` answer picker. Both payload key spellings are covered.
+        for event_key in ["hookEventName", "hook_event_name"] {
+            for tool in ["ask_question", "run_command", "view_file"] {
+                let stdin = serde_json::json!({ event_key: "PreToolUse", "toolName": tool });
+                let stdout = hook_stdout(stdin.to_string().as_bytes());
+                let response: Value = serde_json::from_slice(&stdout).unwrap();
+                assert_eq!(
+                    response,
+                    serde_json::json!({}),
+                    "{event_key} PreToolUse {tool}: {}",
+                    String::from_utf8_lossy(&stdout)
+                );
+            }
+        }
+    }
+
     /// Runs one vector and returns a description of every difference.
     fn replay(case: &Value, node_now: u64) -> Vec<String> {
         let home = tempfile::tempdir().unwrap();
@@ -94,7 +143,7 @@ mod tests {
         {
             diffs.push(format!("status {:?}", output.status.code()));
         }
-        if output.stdout != expected["stdout"].as_str().unwrap().as_bytes() {
+        if output.stdout != expected_stdout(expected["stdout"].as_str().unwrap()).as_bytes() {
             diffs.push(format!(
                 "stdout {:?}",
                 String::from_utf8_lossy(&output.stdout)
