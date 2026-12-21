@@ -36,8 +36,8 @@ use crate::{
     debug_log::{BubbleDebugLogger, InputDebugLogger, bubble_debug_enabled, input_debug_enabled},
     gesture::{DragSpan, GestureEffect, MouseGestureController, WheelGate},
     input::{
-        KittyErrorEvent, MouseButton, MouseEventKind, MouseInputEvent, TerminalInputParser,
-        TextEditEvent, TuiAction,
+        CellSizeEvent, KittyErrorEvent, MouseButton, MouseEventKind, MouseInputEvent,
+        TerminalInputParser, TextEditEvent, TuiAction,
     },
     pose_picker::{
         PosePickerActionRef, PosePickerEntry, PosePickerEvent, PosePickerEventOutcome,
@@ -61,7 +61,10 @@ use crate::{
         normalize_selection,
     },
     signals::{SignalEvent, SignalWatcher},
-    sprite_geometry::SpriteAnchor,
+    sprite_geometry::{
+        DEFAULT_CELL_ASPECT, SpriteAnchor, cell_aspect_from_cell_px, cell_aspect_from_window,
+        sanitize_cell_aspect,
+    },
     terminal::{CrosstermBackend, TerminalGuard, install_panic_restore_hook},
     text::{split_graphemes, strip_ansi, truncate_display},
 };
@@ -88,6 +91,10 @@ const KITTY_RUNTIME_MIN_IMAGES: usize = 288;
 const DEBUG_RAW_BYTES: usize = 8192;
 const MOUSE_ON: &str = "\x1b[?1000h\x1b[?1002h\x1b[?1006h";
 const MOUSE_OFF: &str = "\x1b[?1006l\x1b[?1002l\x1b[?1000l";
+/// Asks the terminal for its cell size in pixels; the reply is `ESC [ 6 ; <h> ; <w> t`.
+const CELL_SIZE_QUERY: &str = "\x1b[16t";
+/// Cell aspect ratios closer than this count as unchanged.
+const CELL_ASPECT_EPS: f64 = 1e-4;
 
 /// Settings of one run, from the command line.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -140,6 +147,14 @@ pub trait TuiOutput {
     fn write(&mut self, bytes: &[u8]) -> io::Result<()>;
     /// Terminal size as `(cols, rows)`.
     fn size(&self) -> (i32, i32);
+    /// Cell aspect ratio (`height / width`) measured synchronously, if available.
+    fn cell_aspect(&self) -> Option<f64> {
+        None
+    }
+    /// Whether this output supports querying cell size with `CSI 16 t`.
+    fn supports_cell_size_query(&self) -> bool {
+        false
+    }
 }
 
 /// Wall time in epoch milliseconds.
@@ -265,6 +280,9 @@ pub struct TuiApp<O: TuiOutput> {
     snapshot: Option<Snapshot>,
     view_key: Option<ViewKey>,
     force_place: bool,
+    csi_cell_aspect: Option<f64>,
+    queried_cell_size_for: Option<(i32, i32)>,
+    last_cell_aspect: f64,
     pinned: VecDeque<std::path::PathBuf>,
     preload_busy: bool,
     debug_raw: Vec<u8>,
@@ -364,6 +382,9 @@ impl<O: TuiOutput> TuiApp<O> {
             snapshot: None,
             view_key: None,
             force_place: true,
+            csi_cell_aspect: None,
+            queried_cell_size_for: None,
+            last_cell_aspect: DEFAULT_CELL_ASPECT,
             pinned,
             preload_busy: false,
             debug_raw: Vec::new(),
@@ -372,6 +393,27 @@ impl<O: TuiOutput> TuiApp<O> {
             files_at: None,
             fallback: false,
             life: Life::Running,
+        }
+    }
+
+    /// The cell aspect ratio in use: the measured one, else a `CSI 16 t` reply, else the default.
+    fn resolved_cell_aspect(&self) -> f64 {
+        sanitize_cell_aspect(self.out.cell_aspect().or(self.csi_cell_aspect))
+    }
+
+    /// Adopt the last valid `CSI 16 t` reply; a different ratio places the sprite again.
+    fn apply_cell_sizes(&mut self, events: &[CellSizeEvent]) {
+        let Some(aspect) = events
+            .iter()
+            .rev()
+            .find_map(|e| cell_aspect_from_cell_px(e.width_px, e.height_px))
+        else {
+            return;
+        };
+        let previous = self.resolved_cell_aspect();
+        self.csi_cell_aspect = Some(aspect);
+        if (self.resolved_cell_aspect() - previous).abs() > CELL_ASPECT_EPS {
+            self.force_place = true;
         }
     }
 
@@ -497,6 +539,7 @@ impl<O: TuiOutput> TuiApp<O> {
             self.out.write(settle.as_bytes())?;
             self.cells.invalidate_all();
             self.force_place = true;
+            self.queried_cell_size_for = None;
         }
         if self.should_quit() {
             return Ok(());
@@ -632,6 +675,7 @@ impl<O: TuiOutput> TuiApp<O> {
             let events: Vec<_> = batch.text_events.iter().map(text_event_json).collect();
             self.log_input(json!({ "textEvents": events }), &batch.kitty_errors);
             self.kitty_errors(&batch.kitty_errors)?;
+            self.apply_cell_sizes(&batch.cell_sizes);
             for event in batch.text_events {
                 match event {
                     TextEditEvent::Quit => self.quit(),
@@ -664,6 +708,7 @@ impl<O: TuiOutput> TuiApp<O> {
                 &batch.kitty_errors,
             );
             self.kitty_errors(&batch.kitty_errors)?;
+            self.apply_cell_sizes(&batch.cell_sizes);
             for event in &batch.picker_events {
                 self.picker_event(event, now);
             }
@@ -677,6 +722,7 @@ impl<O: TuiOutput> TuiApp<O> {
                 &batch.kitty_errors,
             );
             self.kitty_errors(&batch.kitty_errors)?;
+            self.apply_cell_sizes(&batch.cell_sizes);
             for action in batch.actions {
                 self.action(action, now)?;
             }
@@ -997,6 +1043,19 @@ impl<O: TuiOutput> TuiApp<O> {
         let size = self.out.size();
         let layout = compute_layout(size.0, size.1);
         let mut pre = self.apply_size(size, &layout, now);
+        let sync_aspect = self.out.cell_aspect();
+        let aspect = sanitize_cell_aspect(sync_aspect.or(self.csi_cell_aspect));
+        if (aspect - self.last_cell_aspect).abs() > CELL_ASPECT_EPS {
+            self.last_cell_aspect = aspect;
+            self.force_place = true;
+        }
+        if sync_aspect.is_none()
+            && self.out.supports_cell_size_query()
+            && self.queried_cell_size_for != Some(size)
+        {
+            pre.push_str(CELL_SIZE_QUERY);
+            self.queried_cell_size_for = Some(size);
+        }
         let kitty = kitty_config(&snap);
         let standby = !snap.character_visible
             && !snap.show_help
@@ -1036,7 +1095,7 @@ impl<O: TuiOutput> TuiApp<O> {
         if !untouched {
             self.compose_chrome(&snap, &layout, standby, now, !chrome_same);
         }
-        let pane = self.compose_pane(&snap, &layout, view, kitty, now);
+        let pane = self.compose_pane(&snap, &layout, view, kitty, aspect, now);
         // An unreadable frame turns the pane into text after all.
         let diff = if untouched && pane.lines.is_empty() {
             String::new()
@@ -1186,6 +1245,7 @@ impl<O: TuiOutput> TuiApp<O> {
         layout: &TuiLayout,
         view: View,
         kitty: bool,
+        aspect: f64,
         now: f64,
     ) -> Pane {
         let (cols, rows, top) = (layout.cols, layout.sprite_rows, layout.sprite_start_row);
@@ -1220,6 +1280,7 @@ impl<O: TuiOutput> TuiApp<O> {
                 None => missing(),
                 Some(path) if kitty => {
                     let mut pose = PoseLayout::from_value(&snap.pose_layout);
+                    pose.cell_aspect = Some(aspect);
                     if let Some((col, row)) = self.grab {
                         pose.anchor = Some(anchor(col, row, 0));
                     }
@@ -1244,6 +1305,7 @@ impl<O: TuiOutput> TuiApp<O> {
                 }
                 Some(path) => {
                     let mut pose = PoseLayout::from_value(&snap.pose_layout);
+                    pose.cell_aspect = Some(aspect);
                     if let Some((col, row)) = self.grab {
                         pose.anchor = Some(anchor(col.saturating_sub(1), row, top));
                     }
@@ -1321,6 +1383,16 @@ impl TuiOutput for Stdout {
 
     fn size(&self) -> (i32, i32) {
         crossterm::terminal::size().map_or((40, 24), |(cols, rows)| (cols.into(), rows.into()))
+    }
+
+    fn cell_aspect(&self) -> Option<f64> {
+        crossterm::terminal::window_size()
+            .ok()
+            .and_then(|ws| cell_aspect_from_window(ws.columns, ws.rows, ws.width, ws.height))
+    }
+
+    fn supports_cell_size_query(&self) -> bool {
+        io::stdin().is_terminal() && io::stdout().is_terminal()
     }
 }
 
