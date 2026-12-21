@@ -54,17 +54,31 @@ pub struct PoseLayout {
     pub scale: ScaleMode,
     /// Explicit position.
     pub anchor: Option<SpriteAnchor>,
+    /// Terminal cell aspect ratio (`height / width`); defaults to `2.0` when unset.
+    pub cell_aspect: Option<f64>,
+}
+
+/// Read a pixel size that the engine serializes as a JSON integer or float.
+///
+/// Values are rounded to the nearest pixel; anything non-numeric, non-finite,
+/// below one pixel or beyond `i32::MAX` yields `None`.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the rounded value is finite and bounded to 1..=i32::MAX before conversion"
+)]
+fn pixel_size(value: &Value) -> Option<i32> {
+    value
+        .as_f64()
+        .filter(|size| size.is_finite() && *size >= 1.0)
+        .map(f64::round)
+        .filter(|size| *size <= f64::from(i32::MAX))
+        .map(|size| size as i32)
 }
 
 impl PoseLayout {
     /// Read the JSON layout of a snapshot; missing members take the JS defaults.
     #[must_use]
     pub fn from_value(value: &Value) -> Self {
-        let size = |key: &str| {
-            value[key]
-                .as_i64()
-                .and_then(|size| i32::try_from(size).ok())
-        };
         let anchor = &value["anchor"];
         Self {
             align: if value["align"] == "right" {
@@ -73,8 +87,8 @@ impl PoseLayout {
                 SpriteAlign::Center
             },
             clip_right_ratio: value["clipRightRatio"].as_f64().unwrap_or(0.0),
-            src_width: size("srcWidth"),
-            src_height: size("srcHeight"),
+            src_width: pixel_size(&value["srcWidth"]),
+            src_height: pixel_size(&value["srcHeight"]),
             scale: value["scale"]
                 .as_str()
                 .map_or(ScaleMode::Auto, normalize_scale),
@@ -82,6 +96,7 @@ impl PoseLayout {
                 .as_f64()
                 .zip(anchor["col"].as_f64())
                 .map(|(row, col)| SpriteAnchor { row, col }),
+            cell_aspect: None,
         }
     }
 
@@ -440,4 +455,75 @@ pub fn preload_pose_lookahead(snap: &Snapshot, kitty: &mut KittyRenderer) -> io:
         }
     }
     Ok(String::new())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use serde_json::json;
+
+    use super::*;
+
+    fn size(value: &Value) -> Option<i32> {
+        PoseLayout::from_value(&json!({ "srcWidth": value })).src_width
+    }
+
+    #[test]
+    fn pose_sizes_accept_integers_and_floats() {
+        assert_eq!(size(&json!(392)), Some(392));
+        assert_eq!(size(&json!(392.0)), Some(392));
+        assert_eq!(size(&json!(392.6)), Some(393));
+        let layout = PoseLayout::from_value(&json!({"srcWidth": 392.0, "srcHeight": 252.0}));
+        assert_eq!(
+            (layout.src_width, layout.src_height),
+            (Some(392), Some(252))
+        );
+        assert_eq!(layout.cell_aspect, None);
+    }
+
+    #[test]
+    fn pose_sizes_reject_invalid_values() {
+        for invalid in [
+            json!(0),
+            json!(0.0),
+            json!(0.4),
+            json!(-10.0),
+            json!("392"),
+            json!(null),
+            json!(1.0e12),
+        ] {
+            assert_eq!(size(&invalid), None, "{invalid}");
+        }
+        assert_eq!(PoseLayout::from_value(&json!({})).src_width, None);
+    }
+
+    #[test]
+    fn float_sizes_keep_the_sprite_aspect_when_placed() -> io::Result<()> {
+        let area = KittyBox {
+            row: 1,
+            col: 1,
+            cols: 100,
+            rows: 30,
+        };
+        let mut kitty = KittyRenderer::with_options(8, |_| Ok(vec![0; 3]));
+        let layout =
+            PoseLayout::from_value(&json!({"srcWidth": 392.0, "srcHeight": 252.0, "scale": "4x"}));
+        let shown = kitty.render_frame(
+            Path::new("a"),
+            area,
+            KittyRenderOptions {
+                layout: Some(&layout),
+                ..KittyRenderOptions::default()
+            },
+        )?;
+        assert!(shown.sequence.contains("c=75,r=24"), "{:?}", shown.sequence);
+        assert!(
+            !shown.sequence.contains("c=48,r=24"),
+            "{:?}",
+            shown.sequence
+        );
+        assert_eq!((shown.img_cols, shown.img_rows), (75, 24));
+        Ok(())
+    }
 }

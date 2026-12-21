@@ -116,12 +116,15 @@ struct Setup {
     frames: usize,
     renderer: &'static str,
     always_show: bool,
+    /// Serve the frames from a 392x252 cache manifest, as extracted clips are.
+    wide: bool,
 }
 
 const STILL: Setup = Setup {
     frames: 1,
     renderer: "halfblock",
     always_show: true,
+    wide: false,
 };
 
 fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Error>> {
@@ -157,6 +160,17 @@ fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Er
         Value::from(actions).to_string(),
     )?;
 
+    if setup.wide {
+        for id in ["idle", "sleeping", "coding", "petting", "thinking"] {
+            let dir = cache.join(id);
+            fs::create_dir_all(&dir)?;
+            for (shade, name) in (40..).step_by(40).zip(&names) {
+                fs::write(dir.join(name), png(shade))?;
+            }
+            let manifest = json!({"version":2,"fps":24,"width":392,"height":252,"frames":names});
+            fs::write(dir.join(".manifest.json"), manifest.to_string())?;
+        }
+    }
     let paths = CompanionPaths::new(plugin.clone(), runtime.clone(), cache.clone());
     let mut engine = Engine::new_with_companion_paths(
         EngineOptions {
@@ -560,6 +574,35 @@ fn graphics(frames: usize) -> std::result::Result<(Harness, Terminal), Box<dyn s
         terminal.feed(&h.advance(42.0)?);
     }
     Ok((h, terminal))
+}
+
+/// The engine serializes `srcWidth`/`srcHeight` as JSON floats (`392.0`); the renderer must
+/// still use them instead of its 256x256 fallback.
+#[test]
+fn engine_float_sprite_sizes_reach_the_kitty_placement() -> Result {
+    use TuiAction as A;
+    let mut h = harness(&Setup {
+        renderer: "kitty",
+        wide: true,
+        ..STILL
+    })?;
+    h.screen.size.set((100, 30));
+    h.app.handle(WakeEvent::Signal(SignalEvent::Resize))?;
+    h.app.action(A::SetScale4x, START + 1.0)?;
+    assert_eq!(h.config("scale"), "4x");
+    let mut output = h.take();
+    for _ in 0..8 {
+        output.push_str(&h.advance(42.0)?);
+    }
+    let layout = h.app.snapshot().map(|snap| snap.pose_layout.clone());
+    let layout = layout.unwrap_or_default();
+    assert_eq!(layout["srcWidth"], json!(392.0), "{layout}");
+    assert_eq!(layout["srcHeight"], json!(252.0), "{layout}");
+    // The pane leaves 20 rows for the sprite after the chrome; the 392x252 source keeps its
+    // full width (`w=392`) instead of the 256x256 fallback (`c=48`).
+    assert!(output.contains("w=392,h=210,c=75,r=20"), "{output:?}");
+    assert!(!output.contains("c=48,"), "{output:?}");
+    Ok(())
 }
 
 #[test]
