@@ -3,6 +3,7 @@ use gc_engine::frames::characters::CharacterId;
 use serde::Serialize;
 use serde_json::{Value, json};
 
+use crate::monitor::{MonitorInfo, format_menu_label};
 use gc_engine::upstream::quota_format::{
     WEEKLY_CALENDAR_ORDER, normalize_weekly_quota_days, normalize_weekly_quota_segments,
 };
@@ -207,6 +208,66 @@ fn frame_quality(b: &Builder<'_>, snap: &Value) -> MenuItem {
     })
     .collect();
     b.submenu("frameQuality", children)
+}
+/// Parses one `monitors` snapshot entry, skipping malformed ones.
+fn parse_monitor(entry: &Value) -> Option<MonitorInfo> {
+    let name = entry.get("name")?.as_str().filter(|s| !s.is_empty())?;
+    let size = entry
+        .get("logicalSize")
+        .and_then(Value::as_array)
+        .and_then(|pair| {
+            let dim = |i: usize| {
+                pair.get(i)
+                    .and_then(Value::as_i64)
+                    .and_then(|v| i32::try_from(v).ok())
+            };
+            (pair.len() == 2).then_some((dim(0)?, dim(1)?))
+        });
+    Some(MonitorInfo {
+        name: name.to_owned(),
+        description: None,
+        make: None,
+        model: entry
+            .get("model")
+            .and_then(Value::as_str)
+            .map(str::to_owned),
+        logical_position: None,
+        logical_size: size,
+        scale_factor: 1,
+    })
+}
+/// Automatic placement, each connected output, and a saved output that is not connected.
+fn monitor(b: &Builder<'_>, snap: &Value) -> MenuItem {
+    let preferred = snap["overlayConfig"]
+        .get("monitor")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty());
+    let mut children = vec![b.radio(
+        "monitor.auto",
+        patch("monitor", Value::Null),
+        preferred.is_none(),
+        Some(b.label("monitorAuto")),
+    )];
+    let mut found = false;
+    for info in items(&snap["monitors"]).iter().filter_map(parse_monitor) {
+        found |= preferred == Some(info.name.as_str());
+        children.push(b.radio(
+            &format!("monitor.{}", info.name),
+            patch("monitor", json!(info.name)),
+            preferred == Some(info.name.as_str()),
+            Some(format_menu_label(&info)),
+        ));
+    }
+    if let Some(saved) = preferred.filter(|_| !found) {
+        children.push(b.separator("monitor.separator"));
+        children.push(b.radio(
+            &format!("monitor.{saved}"),
+            patch("monitor", json!(saved)),
+            true,
+            Some(format!("{saved} ({})", b.label("monitorDisconnected"))),
+        ));
+    }
+    b.submenu("monitor", children)
 }
 /// Weekly quota segment mode, weekday and custom count entries in one level.
 fn weekly_quota(b: &Builder<'_>, config: &Value) -> MenuItem {
@@ -499,6 +560,7 @@ pub fn build_menu_spec(snap: &Value) -> Vec<MenuItem> {
             &["bottom-right", "bottom-left", "top-right", "top-left"],
             text(cfg, "anchor", "bottom-right"),
         ),
+        monitor(&b, snap),
         simple("layer", "layer", &["top", "overlay"], "top"),
         b.normal("resetPositions", json!({"type":"reset_positions"})),
         b.submenu("language", languages),

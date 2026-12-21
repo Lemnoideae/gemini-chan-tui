@@ -280,3 +280,64 @@ fn api_estimate_entries_stay_in_one_tray_submenu() -> Result<(), Box<dyn Error>>
     assert!(commands.iter().all(|c| c["type"] == "set_api_value"));
     Ok(())
 }
+
+#[test]
+fn monitor_entries_compile_to_one_tray_submenu_with_radio_groups() -> Result<(), Box<dyn Error>> {
+    let snapshot = json!({
+        "labels":{"monitor":"Monitor","monitorAuto":"Automatic","monitorDisconnected":"disconnected"},
+        "overlayConfig":{"monitor":"HDMI-A-1"},
+        "monitors":[
+            {"name":"DP-1","logicalSize":[2560,1440]},
+            {"name":"eDP-1","logicalSize":null},
+        ],
+    });
+    let spec = build_tray_menu_spec(&snapshot);
+    let monitor = spec
+        .iter()
+        .find(|entry| entry.id == "monitor")
+        .ok_or("monitor submenu")?;
+    let ids: Vec<_> = monitor.children.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "monitor.auto",
+            "monitor.DP-1",
+            "monitor.eDP-1",
+            "monitor.separator",
+            "monitor.HDMI-A-1"
+        ]
+    );
+    assert!(monitor.children.iter().all(|c| c.children.is_empty()));
+    let compiled = compile_menu(&spec);
+    let sub = compiled
+        .iter()
+        .find_map(|entry| match entry {
+            ksni::MenuItem::SubMenu(sub) if sub.label == "Monitor" => Some(sub),
+            _ => None,
+        })
+        .ok_or("compiled monitor submenu")?;
+    let [
+        ksni::MenuItem::RadioGroup(connected),
+        ksni::MenuItem::Separator,
+        ksni::MenuItem::RadioGroup(saved),
+    ] = sub.submenu.as_slice()
+    else {
+        return Err("unexpected monitor submenu shape".into());
+    };
+    let labels: Vec<_> = connected.options.iter().map(|o| o.label.as_str()).collect();
+    assert_eq!(labels, ["Automatic", "DP-1 (2560×1440)", "eDP-1"]);
+    assert_eq!(connected.selected, usize::MAX);
+    assert_eq!(saved.options.len(), 1);
+    assert_eq!(saved.options[0].label, "HDMI-A-1 (disconnected)");
+    assert_eq!(saved.selected, 0);
+
+    let (mut tray, receiver) = tray();
+    (connected.select)(&mut tray, 1);
+    assert_eq!(
+        events(&receiver),
+        [TrayEvent::Command(
+            json!({"type":"set_config","patch":{"monitor":"DP-1"}})
+        )]
+    );
+    Ok(())
+}

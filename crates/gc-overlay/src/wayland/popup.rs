@@ -239,7 +239,11 @@ impl State {
             let surface = self.compositor.create_surface(qh);
             let viewport = self.viewporter.get_viewport(&surface, qh, NoEvents);
             // Same output as the window, so the catcher shares its coordinates.
-            let entered = self.tracking.entered(&id).first().cloned();
+            let entered = self.tracking.entered(&id).first().cloned().or_else(|| {
+                window
+                    .bound_output()
+                    .and_then(|name| self.find_output(name))
+            });
             let layer = self.layer_shell.create_layer_surface(
                 qh,
                 surface,

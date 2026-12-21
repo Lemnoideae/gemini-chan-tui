@@ -1,6 +1,7 @@
 //! `gemini-chan overlay` argument handling, preflight and remote control. No case
 //! reaches a compositor.
 
+use serde_json::json;
 use std::{
     error::Error,
     fs, io,
@@ -65,6 +66,10 @@ fn help_through_the_subcommand_and_the_link() -> TestResult {
         assert!(text.starts_with("gemini-chan-overlay — Wayland floating companion"));
         for flag in [
             "--menu-mode",
+            "--monitor <auto|NAME>",
+            "--list-monitors",
+            "--set-monitor <auto|NAME>",
+            "--next-monitor",
             "--toggle | --show | --hide | --quit",
             "--always-show",
         ] {
@@ -88,6 +93,21 @@ fn argument_errors_keep_their_exit_codes_and_create_no_pid_file() -> TestResult 
         (&["--menu-mode", "bad"], 2, "Invalid option: --menu-mode"),
         (&["--skin", "nope"], 2, "Invalid skin"),
         (&["--hide", "--show"], 1, "Choose one remote command"),
+        (
+            &["--next-monitor", "--show"],
+            1,
+            "Choose one remote command",
+        ),
+        (
+            &["--set-monitor", "DP-1", "--hide"],
+            1,
+            "Choose one remote command",
+        ),
+        (&["--monitor", ""], 2, "Invalid option: --monitor"),
+        (&["--monitor", "DP-1\n"], 2, "Invalid option: --monitor"),
+        (&["--monitor"], 2, "Invalid option: --monitor"),
+        (&["--set-monitor"], 2, "Invalid option: --set-monitor"),
+        (&["--set-monitor", " "], 2, "Invalid option: --set-monitor"),
     ] {
         let output = overlay(home.path(), args, &[])?;
         assert_eq!(output.status.code(), Some(code), "{args:?}");
@@ -106,19 +126,26 @@ fn remote_commands_without_an_overlay_fail_and_drop_a_stale_pid() -> TestResult 
     let home = tempfile::tempdir()?;
     let mut finished = Command::new("true").spawn()?;
     finished.wait()?;
-    for remote in ["--toggle", "--show", "--hide", "--quit"] {
+    for remote in [
+        &["--toggle"][..],
+        &["--show"],
+        &["--hide"],
+        &["--quit"],
+        &["--next-monitor"],
+        &["--set-monitor", "DP-1"],
+    ] {
         for stale in [false, true] {
             if stale {
                 write_pid(home.path(), finished.id())?;
             }
-            let output = overlay(home.path(), &[remote], &[])?;
+            let output = overlay(home.path(), remote, &[])?;
             // Parity with the legacy launcher.
-            assert_eq!(output.status.code(), Some(1), "{remote}");
+            assert_eq!(output.status.code(), Some(1), "{remote:?}");
             assert_eq!(
                 String::from_utf8(output.stderr)?,
                 "Overlay is not running\n"
             );
-            assert!(!pid_file(home.path()).exists(), "{remote}");
+            assert!(!pid_file(home.path()).exists(), "{remote:?}");
         }
     }
     Ok(())
@@ -127,25 +154,50 @@ fn remote_commands_without_an_overlay_fail_and_drop_a_stale_pid() -> TestResult 
 #[test]
 fn remote_commands_signal_the_running_process() -> TestResult {
     for (remote, signal, mode) in [
-        ("--toggle", SIGNAL_USR1, None),
-        ("--show", SIGNAL_USR2, Some("show")),
-        ("--hide", SIGNAL_USR2, Some("hide")),
-        ("--quit", SIGNAL_TERM, None),
+        (&["--toggle"][..], SIGNAL_USR1, None),
+        (&["--show"], SIGNAL_USR2, Some(json!({"mode":"show"}))),
+        (&["--hide"], SIGNAL_USR2, Some(json!({"mode":"hide"}))),
+        (&["--quit"], SIGNAL_TERM, None),
+        (
+            &["--next-monitor"],
+            SIGNAL_USR2,
+            Some(json!({"mode":"next-monitor"})),
+        ),
+        (
+            &["--set-monitor", "DP-1"],
+            SIGNAL_USR2,
+            Some(json!({"mode":"set-monitor","monitor":"DP-1"})),
+        ),
+        (
+            &["--set-monitor", "auto"],
+            SIGNAL_USR2,
+            Some(json!({"mode":"set-monitor","monitor":null})),
+        ),
     ] {
         let home = tempfile::tempdir()?;
         let mut target = sleeper()?;
         write_pid(home.path(), target.id())?;
         // Reap concurrently: `--quit` waits for the process to disappear.
         let status = thread::spawn(move || target.wait());
-        let output = overlay(home.path(), &[remote], &[])?;
-        assert_eq!(output.status.code(), Some(0), "{remote}");
+        let output = overlay(home.path(), remote, &[])?;
+        assert_eq!(output.status.code(), Some(0), "{remote:?}");
         let status = status.join().map_err(|_| "waiter panicked")??;
-        assert_eq!(status.signal(), Some(signal), "{remote}");
+        assert_eq!(status.signal(), Some(signal), "{remote:?}");
         let message = home
             .path()
             .join(".antigravity-gemini-chan/overlay-signal.json");
         match mode {
-            Some(mode) => assert!(fs::read_to_string(message)?.contains(mode)),
+            Some(expected) => {
+                let mut written: serde_json::Value =
+                    serde_json::from_str(&fs::read_to_string(message)?)?;
+                // The timestamp varies; everything else must match.
+                assert!(
+                    written
+                        .as_object_mut()
+                        .is_some_and(|m| m.remove("ts").is_some())
+                );
+                assert_eq!(written, expected, "{remote:?}");
+            }
             None => assert!(!message.exists()),
         }
     }
@@ -177,6 +229,42 @@ fn preflight_failure_exits_1_without_a_pid_file() -> TestResult {
         assert!(text.contains(message), "{text}");
         assert!(!pid_file(home.path()).exists());
     }
+    Ok(())
+}
+
+#[test]
+fn list_monitors_runs_before_the_pid_lock_and_needs_a_wayland_session() -> TestResult {
+    let home = tempfile::tempdir()?;
+    let mut running = sleeper()?;
+    write_pid(home.path(), running.id())?;
+    let output = overlay(home.path(), &["--list-monitors"], &[]);
+    let contents = fs::read_to_string(pid_file(home.path()));
+    running.kill()?;
+    running.wait()?;
+    let output = output?;
+    assert_eq!(output.status.code(), Some(1));
+    let text = String::from_utf8(output.stderr)?;
+    assert!(text.contains("WAYLAND_DISPLAY is not set"), "{text}");
+    assert!(!text.contains("already running"), "{text}");
+    assert_eq!(output.stdout.len(), 0);
+    // The live PID file is left alone.
+    assert_eq!(contents?, format!("{}\n", running.id()));
+    Ok(())
+}
+
+#[test]
+fn monitor_overrides_pass_parsing_and_stop_at_the_display_check() -> TestResult {
+    let home = tempfile::tempdir()?;
+    for value in ["auto", "DP-1", " eDP-1 "] {
+        let output = overlay(home.path(), &["--monitor", value], &[])?;
+        assert_eq!(output.status.code(), Some(1), "{value}");
+        let text = String::from_utf8(output.stderr)?;
+        assert!(
+            text.contains("WAYLAND_DISPLAY is not set"),
+            "{value}: {text}"
+        );
+    }
+    assert!(!pid_file(home.path()).exists());
     Ok(())
 }
 

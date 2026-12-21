@@ -7,9 +7,9 @@ use std::{
 use calloop::EventLoop;
 use gc_overlay::{
     app::{
-        Deadlines, IDLE_CEILING_MS, MIN_WAIT_MS, Signal, docking_change, insert_signal_sources,
-        install_pid_panic_hook, next_tick_at, reschedule_at, signal_command, sync_revealed,
-        tray_changed,
+        Deadlines, IDLE_CEILING_MS, MIN_WAIT_MS, Signal, SignalAction, docking_change,
+        insert_signal_sources, install_pid_panic_hook, next_tick_at, reschedule_at, signal_action,
+        sync_revealed, tray_changed,
     },
     controller::{Command, Visibility},
 };
@@ -70,21 +70,43 @@ fn signals_keep_their_kind_and_quit_is_fast() -> Result<(), Box<dyn Error>> {
 
     let (toggle, _) = deliver(signal_hook::consts::SIGUSR1)?;
     assert_eq!(
-        signal_command(toggle, &message),
-        Command::SetVisibility(Visibility::Toggle)
+        signal_action(toggle, &message),
+        SignalAction::Command(Command::SetVisibility(Visibility::Toggle))
     );
     for (mode, expected) in [("hide", Visibility::Hide), ("show", Visibility::Show)] {
         std::fs::write(&message, format!(r#"{{"mode":"{mode}"}}"#))?;
         let (remote, _) = deliver(signal_hook::consts::SIGUSR2)?;
         assert_eq!(
-            signal_command(remote, &message),
-            Command::SetVisibility(expected)
+            signal_action(remote, &message),
+            SignalAction::Command(Command::SetVisibility(expected))
         );
+        assert!(!message.exists());
+    }
+    for (contents, expected) in [
+        (
+            r#"{"mode":"next-monitor","ts":1}"#,
+            SignalAction::NextMonitor,
+        ),
+        (
+            r#"{"mode":"set-monitor","monitor":"DP-1","ts":1}"#,
+            SignalAction::Command(Command::SetConfig(serde_json::json!({"monitor":"DP-1"}))),
+        ),
+        (
+            r#"{"mode":"set-monitor","monitor":null,"ts":1}"#,
+            SignalAction::Command(Command::SetConfig(serde_json::json!({"monitor":null}))),
+        ),
+    ] {
+        std::fs::write(&message, contents)?;
+        let (remote, _) = deliver(signal_hook::consts::SIGUSR2)?;
+        assert_eq!(signal_action(remote, &message), expected, "{contents}");
         assert!(!message.exists());
     }
     for number in [signal_hook::consts::SIGTERM, signal_hook::consts::SIGINT] {
         let (quit, elapsed) = deliver(number)?;
-        assert_eq!(signal_command(quit, &message), Command::Quit);
+        assert_eq!(
+            signal_action(quit, &message),
+            SignalAction::Command(Command::Quit)
+        );
         assert!(elapsed <= Duration::from_millis(10), "{elapsed:?}");
     }
     drop(guard);
@@ -139,6 +161,27 @@ fn animation_frames_do_not_rebuild_the_tray() {
         }
         assert!(tray_changed(&base, &changed), "{pointer}");
     }
+}
+
+#[test]
+fn monitor_list_changes_rebuild_the_tray() {
+    let with = |monitors: serde_json::Value| serde_json::json!({"framePath":"a","poseLabel":"Idle","monitors":monitors});
+    let one = with(serde_json::json!([{"name":"DP-1","logicalSize":[2560,1440]}]));
+    assert!(!tray_changed(&one, &one.clone()));
+    let mut frame_only = one.clone();
+    frame_only["framePath"] = "b".into();
+    assert!(!tray_changed(&one, &frame_only));
+    let two = with(serde_json::json!([
+        {"name":"DP-1","logicalSize":[2560,1440]},
+        {"name":"eDP-1","logicalSize":null},
+    ]));
+    assert!(tray_changed(&one, &two));
+    assert!(tray_changed(&two, &with(serde_json::json!([]))));
+    // A snapshot from before monitors existed differs from an empty list.
+    assert!(tray_changed(
+        &serde_json::json!({"poseLabel":"Idle"}),
+        &with(serde_json::json!([]))
+    ));
 }
 
 #[test]

@@ -6,7 +6,7 @@ use gc_engine::engine::paths::CompanionPaths;
 use gc_frames::skins::discover_skin_packs;
 use gc_overlay::{
     app::{self, AppConfig},
-    cli, pid, signals,
+    cli, monitor, pid, signals,
     wayland::WaylandClient,
 };
 use serde_json::Value;
@@ -38,6 +38,25 @@ pub fn run(args: &[String]) -> i32 {
     if options.help {
         println!("{}", cli::HELP);
         return 0;
+    }
+    // Read-only: needs neither the PID lock nor a surface.
+    if options.list_monitors {
+        if std::env::var_os("WAYLAND_DISPLAY").is_none_or(|s| s.is_empty()) {
+            eprintln!("WAYLAND_DISPLAY is not set; a Wayland session is required");
+            return 1;
+        }
+        return match WaylandClient::list_outputs() {
+            Ok(monitors) => {
+                for info in &monitors {
+                    println!("{}", monitor::format_monitor_line(info));
+                }
+                0
+            }
+            Err(error) => {
+                eprintln!("{error}");
+                1
+            }
+        };
     }
     let Some(paths) = paths else {
         eprintln!("Could not determine home directory");

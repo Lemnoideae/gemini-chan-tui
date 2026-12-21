@@ -9,6 +9,7 @@ pub mod hud;
 pub mod input;
 pub mod menu;
 pub mod menu_ui;
+pub mod monitor;
 pub mod pid;
 pub mod quality;
 mod render;
