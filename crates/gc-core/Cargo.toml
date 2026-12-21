@@ -1,6 +1,6 @@
 [package]
 name = "gc-core"
-version = "0.1.0"
+version = "0.2.0"
 description = "Paths and runtime JSON files shared by the gemini-chan companion binaries."
 edition.workspace = true
 rust-version.workspace = true
