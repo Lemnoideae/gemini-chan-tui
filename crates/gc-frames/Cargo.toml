@@ -1,6 +1,6 @@
 [package]
 name = "gc-frames"
-version = "0.2.0"
+version = "0.2.1"
 description = "Frame cache manifests, frame resolution, skin packs, PNG decoding and the byte-bounded frame cache."
 edition.workspace = true
 rust-version.workspace = true
