@@ -25,7 +25,9 @@ use gc_tui::{
     debug_log::{BubbleDebugLogger, CappedJsonlWriter, InputDebugLogger},
     input::TuiAction,
     render::kitty::{DEFAULT_MAX_IMAGES, KittyBox, KittyRenderOptions, KittyRenderer},
-    runner::{AppSettings, ClipboardSink, ClockSource, TuiApp, TuiOutput, WakeEvent},
+    runner::{
+        AppSettings, ClipboardSink, ClockSource, RESIZE_SETTLE_MS, TuiApp, TuiOutput, WakeEvent,
+    },
     signals::SignalEvent,
     text::{grapheme_width, split_graphemes},
 };
@@ -38,6 +40,10 @@ const START: f64 = 1_700_000_000_000.0;
 struct Screen {
     bytes: Rc<RefCell<Vec<u8>>>,
     size: Rc<Cell<(i32, i32)>>,
+    /// The cell aspect ratio the terminal reports synchronously; `None` when it does not.
+    aspect: Rc<Cell<Option<f64>>>,
+    /// Whether the terminal can be asked for its cell size with `CSI 16 t`.
+    query: Rc<Cell<bool>>,
 }
 
 impl TuiOutput for Screen {
@@ -47,6 +53,12 @@ impl TuiOutput for Screen {
     }
     fn size(&self) -> (i32, i32) {
         self.size.get()
+    }
+    fn cell_aspect(&self) -> Option<f64> {
+        self.aspect.get()
+    }
+    fn supports_cell_size_query(&self) -> bool {
+        self.query.get()
     }
 }
 
@@ -116,13 +128,30 @@ struct Setup {
     frames: usize,
     renderer: &'static str,
     always_show: bool,
+    /// Serve the frames from a 392x252 cache manifest, as extracted clips are.
+    wide: bool,
 }
 
 const STILL: Setup = Setup {
     frames: 1,
     renderer: "halfblock",
     always_show: true,
+    wide: false,
 };
+
+/// A version-2 clip cache (392x252) for every action, as extracted clips are.
+fn write_wide_cache(cache: &Path, names: &[String]) -> io::Result<()> {
+    for id in ["idle", "sleeping", "coding", "petting", "thinking"] {
+        let dir = cache.join(id);
+        fs::create_dir_all(&dir)?;
+        for (shade, name) in (40..).step_by(40).zip(names) {
+            fs::write(dir.join(name), png(shade))?;
+        }
+        let manifest = json!({"version":2,"fps":24,"width":392,"height":252,"frames":names});
+        fs::write(dir.join(".manifest.json"), manifest.to_string())?;
+    }
+    Ok(())
+}
 
 fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Error>> {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -157,6 +186,9 @@ fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Er
         Value::from(actions).to_string(),
     )?;
 
+    if setup.wide {
+        write_wide_cache(&cache, &names)?;
+    }
     let paths = CompanionPaths::new(plugin.clone(), runtime.clone(), cache.clone());
     let mut engine = Engine::new_with_companion_paths(
         EngineOptions {
@@ -186,6 +218,8 @@ fn harness(setup: &Setup) -> std::result::Result<Harness, Box<dyn std::error::Er
     let screen = Screen {
         bytes: Rc::default(),
         size: Rc::new(Cell::new((60, 30))),
+        aspect: Rc::default(),
+        query: Rc::default(),
     };
     let time = Rc::new(Cell::new(START));
     let copied = Rc::default();
@@ -560,6 +594,165 @@ fn graphics(frames: usize) -> std::result::Result<(Harness, Terminal), Box<dyn s
         terminal.feed(&h.advance(42.0)?);
     }
     Ok((h, terminal))
+}
+
+/// The engine serializes `srcWidth`/`srcHeight` as JSON floats (`392.0`); the renderer must
+/// still use them instead of its 256x256 fallback.
+#[test]
+fn engine_float_sprite_sizes_reach_the_kitty_placement() -> Result {
+    use TuiAction as A;
+    let mut h = harness(&Setup {
+        renderer: "kitty",
+        wide: true,
+        ..STILL
+    })?;
+    h.screen.size.set((100, 30));
+    h.app.handle(WakeEvent::Signal(SignalEvent::Resize))?;
+    h.app.action(A::SetScale4x, START + 1.0)?;
+    assert_eq!(h.config("scale"), "4x");
+    let mut output = h.take();
+    for _ in 0..8 {
+        output.push_str(&h.advance(42.0)?);
+    }
+    let layout = h.app.snapshot().map(|snap| snap.pose_layout.clone());
+    let layout = layout.unwrap_or_default();
+    assert_eq!(layout["srcWidth"], json!(392.0), "{layout}");
+    assert_eq!(layout["srcHeight"], json!(252.0), "{layout}");
+    // The pane leaves 20 rows for the sprite after the chrome; the 392x252 source keeps its
+    // full width (`w=392`) instead of the 256x256 fallback (`c=48`).
+    assert!(output.contains("w=392,h=210,c=75,r=20"), "{output:?}");
+    assert!(!output.contains("c=48,"), "{output:?}");
+    Ok(())
+}
+
+const CELL_SIZE_QUERY: &str = "\x1b[16t";
+const REAL_ASPECT: f64 = 28.0 / 13.0;
+/// Placement of the 392x252 sprite at 4x in the 20 sprite rows of a 100x30 screen.
+const PLACED_2_0: &str = "w=392,h=210,c=75,r=20";
+const PLACED_REAL: &str = "w=392,h=210,c=80,r=20";
+const PLACED_2_4: &str = "w=392,h=210,c=90,r=20";
+
+/// A wide sprite at 4x on a 100x30 Kitty screen, with its first frames not yet drawn.
+fn aspect_harness(
+    aspect: Option<f64>,
+    query: bool,
+) -> std::result::Result<Harness, Box<dyn std::error::Error>> {
+    let mut h = harness(&Setup {
+        renderer: "kitty",
+        wide: true,
+        ..STILL
+    })?;
+    h.screen.size.set((100, 30));
+    h.screen.aspect.set(aspect);
+    h.screen.query.set(query);
+    h.app.action(TuiAction::SetScale4x, START)?;
+    assert_eq!(h.config("scale"), "4x");
+    Ok(h)
+}
+
+fn frames(
+    h: &mut Harness,
+    count: usize,
+) -> std::result::Result<String, Box<dyn std::error::Error>> {
+    let mut output = h.take();
+    for _ in 0..count {
+        output.push_str(&h.advance(42.0)?);
+    }
+    Ok(output)
+}
+
+#[test]
+fn a_measured_cell_aspect_places_the_sprite_without_a_query() -> Result {
+    for query in [true, false] {
+        let mut h = aspect_harness(Some(REAL_ASPECT), query)?;
+        let output = frames(&mut h, 8)?;
+        assert!(output.contains(PLACED_REAL), "{output:?}");
+        assert!(!output.contains(PLACED_2_0), "{output:?}");
+        assert!(!output.contains(CELL_SIZE_QUERY), "{output:?}");
+        // A reply cannot override what the terminal reports.
+        h.app.handle(WakeEvent::Stdin(b"\x1b[6;24;10t".to_vec()))?;
+        let after = frames(&mut h, 4)?;
+        assert!(!after.contains("a=p"), "{after:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_cell_size_reply_places_the_sprite_again() -> Result {
+    let mut h = aspect_harness(None, true)?;
+    let first = frames(&mut h, 8)?;
+    assert_eq!(first.matches(CELL_SIZE_QUERY).count(), 1, "{first:?}");
+    assert!(first.contains(PLACED_2_0), "{first:?}");
+
+    // `ESC [ 6 ; <height> ; <width> t`: 24 / 10 = 2.4.
+    h.app.handle(WakeEvent::Stdin(b"\x1b[6;24;10t".to_vec()))?;
+    let after = frames(&mut h, 4)?;
+    assert!(after.contains(PLACED_2_4), "{after:?}");
+    assert!(!after.contains(PLACED_2_0), "{after:?}");
+    assert!(!after.contains(CELL_SIZE_QUERY), "{after:?}");
+    assert_eq!(
+        h.app.snapshot().map(|snap| snap.config["scale"].clone()),
+        Some(json!("4x"))
+    );
+    Ok(())
+}
+
+#[test]
+fn a_reply_is_read_while_a_name_or_pose_prompt_is_open() -> Result {
+    let reply = || WakeEvent::Stdin(b"\x1b[6;24;10t".to_vec());
+
+    let mut h = aspect_harness(None, true)?;
+    frames(&mut h, 4)?;
+    h.send("n")?;
+    h.app.handle(reply())?;
+    let mut after = h.send("\r")?;
+    after.push_str(&frames(&mut h, 4)?);
+    assert!(after.contains(PLACED_2_4), "{after:?}");
+
+    let mut h = aspect_harness(None, true)?;
+    frames(&mut h, 4)?;
+    h.send("m")?;
+    h.app.handle(reply())?;
+    let mut after = h.send("q")?;
+    after.push_str(&frames(&mut h, 4)?);
+    assert!(after.contains(PLACED_2_4), "{after:?}");
+    Ok(())
+}
+
+#[test]
+fn without_a_reply_the_default_aspect_stays_and_the_query_is_not_repeated() -> Result {
+    let mut h = aspect_harness(None, true)?;
+    let first = frames(&mut h, 8)?;
+    assert_eq!(first.matches(CELL_SIZE_QUERY).count(), 1, "{first:?}");
+    assert!(first.contains(PLACED_2_0), "{first:?}");
+    let later = frames(&mut h, 24)?;
+    assert!(!later.contains(CELL_SIZE_QUERY), "{later:?}");
+    assert!(
+        !later.contains(PLACED_REAL) && !later.contains(PLACED_2_4),
+        "{later:?}"
+    );
+
+    let mut quiet = aspect_harness(None, false)?;
+    let output = frames(&mut quiet, 8)?;
+    assert!(!output.contains(CELL_SIZE_QUERY), "{output:?}");
+    assert!(output.contains(PLACED_2_0), "{output:?}");
+    Ok(())
+}
+
+#[test]
+fn a_settled_resize_asks_for_the_cell_size_once_more() -> Result {
+    let mut h = aspect_harness(None, true)?;
+    let first = frames(&mut h, 8)?;
+    assert_eq!(first.matches(CELL_SIZE_QUERY).count(), 1, "{first:?}");
+
+    h.app.handle(WakeEvent::Signal(SignalEvent::Resize))?;
+    let waiting = h.advance(1.0)?;
+    assert!(!waiting.contains(CELL_SIZE_QUERY), "{waiting:?}");
+    let settled = h.advance(RESIZE_SETTLE_MS)?;
+    assert_eq!(settled.matches(CELL_SIZE_QUERY).count(), 1, "{settled:?}");
+    let next = frames(&mut h, 8)?;
+    assert!(!next.contains(CELL_SIZE_QUERY), "{next:?}");
+    Ok(())
 }
 
 #[test]

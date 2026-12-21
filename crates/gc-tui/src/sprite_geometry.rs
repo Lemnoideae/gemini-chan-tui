@@ -74,6 +74,50 @@ pub fn normalize_scale(value: &str) -> ScaleMode {
         .unwrap_or_default()
 }
 
+/// Terminal cell aspect ratio (`height / width`) assumed when the real one is unknown.
+pub const DEFAULT_CELL_ASPECT: f64 = 2.0;
+/// Smallest cell aspect ratio accepted from a terminal measurement.
+pub const MIN_CELL_ASPECT: f64 = 0.5;
+/// Largest cell aspect ratio accepted from a terminal measurement.
+pub const MAX_CELL_ASPECT: f64 = 4.0;
+
+/// `aspect` when it is a finite ratio within the accepted range, else [`DEFAULT_CELL_ASPECT`].
+#[must_use]
+pub fn sanitize_cell_aspect(aspect: Option<f64>) -> f64 {
+    aspect
+        .filter(|v| v.is_finite() && (MIN_CELL_ASPECT..=MAX_CELL_ASPECT).contains(v))
+        .unwrap_or(DEFAULT_CELL_ASPECT)
+}
+
+/// `ratio` when it is finite and within the accepted range.
+fn accepted_aspect(ratio: f64) -> Option<f64> {
+    (ratio.is_finite() && (MIN_CELL_ASPECT..=MAX_CELL_ASPECT).contains(&ratio)).then_some(ratio)
+}
+
+/// Cell aspect ratio (`height / width`) from the size of one cell in pixels.
+///
+/// `None` when a size is zero or the ratio is outside the accepted range.
+#[must_use]
+pub fn cell_aspect_from_cell_px(width_px: u32, height_px: u32) -> Option<f64> {
+    (width_px > 0 && height_px > 0)
+        .then(|| f64::from(height_px) / f64::from(width_px))
+        .and_then(accepted_aspect)
+}
+
+/// Cell aspect ratio (`height / width`) from the window size in cells and pixels.
+///
+/// `None` when any value is zero or the ratio is outside the accepted range.
+#[must_use]
+pub fn cell_aspect_from_window(cols: u16, rows: u16, width_px: u16, height_px: u16) -> Option<f64> {
+    (cols > 0 && rows > 0 && width_px > 0 && height_px > 0)
+        .then(|| {
+            let cell_w = f64::from(width_px) / f64::from(cols);
+            let cell_h = f64::from(height_px) / f64::from(rows);
+            cell_h / cell_w
+        })
+        .and_then(accepted_aspect)
+}
+
 /// Horizontal alignment inside the pane.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum SpriteAlign {
@@ -169,6 +213,7 @@ fn fixed_placement(
     request: &SpritePlacementRequest,
     full_rows: i32,
     src_crop_w: i32,
+    cell_aspect: f64,
 ) -> SpritePlacement {
     let SpritePlacementRequest {
         row,
@@ -181,7 +226,7 @@ fn fixed_placement(
         ..
     } = *request;
     let visible_aspect = f64::from(src_crop_w) / f64::from(src_height);
-    let full_cols = js_round(f64::from(full_rows) * 2.0 * visible_aspect).max(2);
+    let full_cols = js_round(f64::from(full_rows) * cell_aspect * visible_aspect).max(2);
     let v_top = anchor.map_or_else(
         || row + (avail_rows - full_rows).div_euclid(2),
         |a| js_round(a.row),
@@ -236,9 +281,21 @@ fn fixed_placement(
     }
 }
 
-/// Compute where and which part of the sprite to draw.
+/// Compute where and which part of the sprite to draw, with cells twice as tall as wide.
 #[must_use]
 pub fn compute_sprite_placement(request: &SpritePlacementRequest) -> SpritePlacement {
+    compute_sprite_placement_with_aspect(request, DEFAULT_CELL_ASPECT)
+}
+
+/// Like [`compute_sprite_placement`] for cells of the given `height / width` ratio.
+///
+/// An invalid ratio is replaced by [`DEFAULT_CELL_ASPECT`].
+#[must_use]
+pub fn compute_sprite_placement_with_aspect(
+    request: &SpritePlacementRequest,
+    cell_aspect: f64,
+) -> SpritePlacement {
+    let cell_aspect = sanitize_cell_aspect(Some(cell_aspect));
     let SpritePlacementRequest {
         row,
         col,
@@ -260,13 +317,13 @@ pub fn compute_sprite_placement(request: &SpritePlacementRequest) -> SpritePlace
     let visible_aspect = f64::from(src_crop_w) / f64::from(src_height);
 
     if let Some(full_rows) = scale.rows() {
-        return fixed_placement(request, full_rows, src_crop_w);
+        return fixed_placement(request, full_rows, src_crop_w, cell_aspect);
     }
 
-    let max_width_fit_rows = js_floor(f64::from(avail_cols) / (2.0 * full_aspect)).max(1);
+    let max_width_fit_rows = js_floor(f64::from(avail_cols) / (cell_aspect * full_aspect)).max(1);
     let img_rows = avail_rows.min(max_width_fit_rows).max(1);
-    let img_cols =
-        avail_cols.min(js_round(f64::from(img_rows) * 2.0 * visible_aspect).max(avail_cols.min(2)));
+    let img_cols = avail_cols
+        .min(js_round(f64::from(img_rows) * cell_aspect * visible_aspect).max(avail_cols.min(2)));
     let top_row = anchor.map_or_else(
         || row + (avail_rows - img_rows).div_euclid(2),
         |a| row.max((row + avail_rows - img_rows).min(js_round(a.row))),
@@ -290,5 +347,101 @@ pub fn compute_sprite_placement(request: &SpritePlacementRequest) -> SpritePlace
         left_col,
         clamped: false,
         clipped: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const REAL: f64 = 28.0 / 13.0;
+
+    fn wide(scale: ScaleMode, avail_cols: i32, avail_rows: i32) -> SpritePlacementRequest {
+        SpritePlacementRequest {
+            row: 1,
+            col: 1,
+            avail_cols,
+            avail_rows,
+            src_width: 392,
+            src_height: 252,
+            clip_right_ratio: 0.0,
+            align: SpriteAlign::Center,
+            scale,
+            anchor: None,
+        }
+    }
+
+    #[test]
+    fn invalid_aspects_fall_back_to_the_default() {
+        for invalid in [
+            None,
+            Some(f64::NAN),
+            Some(f64::INFINITY),
+            Some(0.0),
+            Some(-1.0),
+            Some(0.49),
+            Some(4.01),
+        ] {
+            assert_eq!(sanitize_cell_aspect(invalid), 2.0, "{invalid:?}");
+        }
+        for kept in [0.5, 4.0, REAL] {
+            assert_eq!(sanitize_cell_aspect(Some(kept)), kept);
+        }
+    }
+
+    #[test]
+    fn aspect_from_cell_pixels() {
+        assert_eq!(cell_aspect_from_cell_px(13, 28), Some(REAL));
+        for (w, h) in [(0, 28), (13, 0), (0, 0), (100, 10), (10, 100)] {
+            assert_eq!(cell_aspect_from_cell_px(w, h), None, "{w}x{h}");
+        }
+    }
+
+    #[test]
+    fn aspect_from_window_pixels() {
+        assert_eq!(cell_aspect_from_window(91, 25, 1183, 700), Some(REAL));
+        for (cols, rows, w, h) in [
+            (0, 25, 1183, 700),
+            (91, 0, 1183, 700),
+            (91, 25, 0, 700),
+            (91, 25, 1183, 0),
+            (100, 10, 100, 1000),
+            (10, 100, 1000, 100),
+        ] {
+            assert_eq!(
+                cell_aspect_from_window(cols, rows, w, h),
+                None,
+                "{cols}x{rows} {w}x{h}"
+            );
+        }
+    }
+
+    #[test]
+    fn fixed_scale_width_follows_the_cell_aspect() {
+        let request = wide(ScaleMode::X4, 120, 40);
+        let cols = |aspect| compute_sprite_placement_with_aspect(&request, aspect).img_cols;
+        assert_eq!(cols(2.0), 75);
+        assert_eq!(cols(REAL), 80);
+        // 24 * 1.8 * 392 / 252 = 67.2
+        assert_eq!(cols(1.8), 67);
+        assert_eq!(
+            compute_sprite_placement(&request),
+            compute_sprite_placement_with_aspect(&request, 2.0)
+        );
+        assert_eq!(
+            compute_sprite_placement_with_aspect(&request, f64::NAN),
+            compute_sprite_placement(&request)
+        );
+    }
+
+    #[test]
+    fn auto_width_fit_follows_the_cell_aspect() {
+        // A pane too short in columns for its height is limited by width.
+        let request = wide(ScaleMode::Auto, 60, 40);
+        let fit = |aspect| compute_sprite_placement_with_aspect(&request, aspect);
+        // floor(60 / (2 * 392 / 252)) = 19 rows; floor(60 / (28/13 * 392 / 252)) = 17 rows.
+        assert_eq!(fit(2.0).img_rows, 19);
+        assert_eq!(fit(REAL).img_rows, 17);
+        assert_ne!(fit(2.0), fit(REAL));
     }
 }

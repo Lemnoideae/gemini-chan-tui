@@ -15,7 +15,9 @@ use gc_frames::{
 };
 
 use super::{cell_diff::CellBuffer, js_round, kitty::PoseLayout};
-use crate::sprite_geometry::{SpriteAlign, SpritePlacementRequest, compute_sprite_placement};
+use crate::sprite_geometry::{
+    SpriteAlign, SpritePlacementRequest, compute_sprite_placement_with_aspect, sanitize_cell_aspect,
+};
 
 /// Pixels below this alpha are transparent.
 pub const ALPHA_THRESHOLD: u8 = 40;
@@ -179,22 +181,25 @@ impl<'a> Sampler<'a> {
             .filter(|v| *v > 0)
             .unwrap_or(height)
             .max(1);
-        let placement = compute_sprite_placement(&SpritePlacementRequest {
-            row: 0,
-            col: 0,
-            avail_cols: size(cols),
-            avail_rows: size(rows),
-            src_width,
-            src_height,
-            clip_right_ratio: layout.clip(),
-            align: if layout.align == SpriteAlign::Right {
-                SpriteAlign::Right
-            } else {
-                SpriteAlign::Center
+        let placement = compute_sprite_placement_with_aspect(
+            &SpritePlacementRequest {
+                row: 0,
+                col: 0,
+                avail_cols: size(cols),
+                avail_rows: size(rows),
+                src_width,
+                src_height,
+                clip_right_ratio: layout.clip(),
+                align: if layout.align == SpriteAlign::Right {
+                    SpriteAlign::Right
+                } else {
+                    SpriteAlign::Center
+                },
+                scale: layout.scale,
+                anchor: layout.anchor,
             },
-            scale: layout.scale,
-            anchor: layout.anchor,
-        });
+            sanitize_cell_aspect(layout.cell_aspect),
+        );
         let scaled = |extent: u32, part: i32, whole: i32| {
             f64::from(extent) * f64::from(part) / f64::from(whole)
         };
@@ -314,6 +319,7 @@ struct HalfblockCacheKey {
     scale: &'static str,
     source: (Option<i32>, Option<i32>),
     anchor: Option<(u64, u64)>,
+    cell_aspect: u64,
 }
 
 /// The part of a [`HalfblockGrid`] the sprite covers; every other cell is a space.
@@ -411,6 +417,7 @@ fn cache_key(
         scale: hints.scale.as_str(),
         source: (hints.src_width, hints.src_height),
         anchor: hints.anchor.map(|a| (a.row.to_bits(), a.col.to_bits())),
+        cell_aspect: sanitize_cell_aspect(hints.cell_aspect).to_bits(),
     }
 }
 
@@ -671,5 +678,73 @@ impl HalfblockRenderer {
     #[must_use]
     pub fn prefetch_window_len(&self) -> usize {
         self.frames.window().len()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    use super::*;
+    use crate::sprite_geometry::ScaleMode;
+
+    const REAL: f64 = 28.0 / 13.0;
+
+    fn layout(cell_aspect: Option<f64>) -> PoseLayout {
+        PoseLayout {
+            src_width: Some(392),
+            src_height: Some(252),
+            scale: ScaleMode::X4,
+            cell_aspect,
+            ..PoseLayout::default()
+        }
+    }
+
+    fn key(cell_aspect: Option<f64>) -> HalfblockCacheKey {
+        cache_key(Path::new("a.png"), 120, 40, Some(&layout(cell_aspect)))
+    }
+
+    #[test]
+    fn cache_key_follows_the_sanitized_cell_aspect() {
+        assert_eq!(key(None), key(Some(2.0)));
+        assert_eq!(key(Some(f64::NAN)), key(Some(2.0)));
+        assert_ne!(key(Some(2.0)), key(Some(REAL)));
+    }
+
+    fn covered_columns(grid: &HalfblockGrid) -> usize {
+        let row = grid.rows / 2;
+        grid.cells[row * grid.cols..(row + 1) * grid.cols]
+            .iter()
+            .filter(|cell| **cell != HalfblockCell::Space)
+            .count()
+    }
+
+    #[test]
+    fn a_changed_cell_aspect_does_not_hit_the_stale_grid() -> Result<(), DecodeError> {
+        let loads = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&loads);
+        let mut renderer = HalfblockRenderer::with_budget_and_loader(1 << 22, move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Ok(DecodedFrame {
+                width: 392,
+                height: 252,
+                rgba: vec![200; 392 * 252 * 4],
+            })
+        });
+        let path = PathBuf::from("a.png");
+        let mut render = |aspect| renderer.render_frame_grid(&path, 120, 40, Some(&layout(aspect)));
+        let default = render(None)?;
+        let same = render(Some(2.0))?;
+        let real = render(Some(REAL))?;
+        assert_eq!(default, same);
+        assert_eq!(covered_columns(&default), 75);
+        assert_eq!(covered_columns(&real), 80);
+        assert_ne!(default, real);
+        // The frame stays decoded; only the grid is rendered again.
+        assert_eq!(loads.load(Ordering::SeqCst), 1);
+        Ok(())
     }
 }
