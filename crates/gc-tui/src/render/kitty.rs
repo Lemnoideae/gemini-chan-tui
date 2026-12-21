@@ -14,8 +14,8 @@ use serde_json::Value;
 use crate::{
     selection::encode_base64,
     sprite_geometry::{
-        ScaleMode, SpriteAlign, SpriteAnchor, SpritePlacementRequest, compute_sprite_placement,
-        normalize_scale,
+        ScaleMode, SpriteAlign, SpriteAnchor, SpritePlacementRequest,
+        compute_sprite_placement_with_aspect, normalize_scale, sanitize_cell_aspect,
     },
 };
 
@@ -299,18 +299,21 @@ impl KittyRenderer {
         let layout = opts.layout.copied().unwrap_or_default();
         let src_width = layout.src_width.filter(|size| *size > 0).unwrap_or(256);
         let src_height = layout.src_height.filter(|size| *size > 0).unwrap_or(256);
-        let placement = compute_sprite_placement(&SpritePlacementRequest {
-            row: area.row,
-            col: area.col,
-            avail_cols: area.cols.max(1),
-            avail_rows: area.rows.max(1),
-            src_width,
-            src_height,
-            clip_right_ratio: layout.clip(),
-            align: layout.align,
-            scale: layout.scale,
-            anchor: layout.anchor,
-        });
+        let placement = compute_sprite_placement_with_aspect(
+            &SpritePlacementRequest {
+                row: area.row,
+                col: area.col,
+                avail_cols: area.cols.max(1),
+                avail_rows: area.rows.max(1),
+                src_width,
+                src_height,
+                clip_right_ratio: layout.clip(),
+                align: layout.align,
+                scale: layout.scale,
+                anchor: layout.anchor,
+            },
+            sanitize_cell_aspect(layout.cell_aspect),
+        );
         let mut result = KittyRenderResult {
             sequence: String::new(),
             img_cols: placement.img_cols,
@@ -524,6 +527,46 @@ mod tests {
             shown.sequence
         );
         assert_eq!((shown.img_cols, shown.img_rows), (75, 24));
+        Ok(())
+    }
+
+    #[test]
+    fn a_changed_cell_aspect_places_the_sprite_again() -> io::Result<()> {
+        let area = KittyBox {
+            row: 1,
+            col: 1,
+            cols: 120,
+            rows: 40,
+        };
+        let layout = |cell_aspect| PoseLayout {
+            src_width: Some(392),
+            src_height: Some(252),
+            scale: ScaleMode::X4,
+            cell_aspect,
+            ..PoseLayout::default()
+        };
+        let mut kitty = KittyRenderer::with_options(8, |_| Ok(vec![0; 3]));
+        let mut show = |cell_aspect| {
+            let layout = layout(cell_aspect);
+            kitty.render_frame(
+                Path::new("a"),
+                area,
+                KittyRenderOptions {
+                    layout: Some(&layout),
+                    ..KittyRenderOptions::default()
+                },
+            )
+        };
+        let first = show(Some(2.0))?;
+        assert!(first.sequence.contains("c=75,r=24"), "{:?}", first.sequence);
+        assert_eq!(show(Some(2.0))?.sequence, "", "nothing changed");
+        let real = show(Some(28.0 / 13.0))?;
+        assert!(real.sequence.contains("c=80,r=24"), "{:?}", real.sequence);
+        assert!(
+            real.sequence.contains("a=d"),
+            "the old placement is removed"
+        );
+        assert_eq!((real.img_cols, real.img_rows), (80, 24));
         Ok(())
     }
 }
