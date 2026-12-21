@@ -1,6 +1,6 @@
 # Gemini-chan 렌더링·입력·로컬라이제이션
 
-Last updated: 2026-12-20 23:21 +0900
+Last updated: 2026-12-21 13:41 +0900
 
 프레임 파이프라인, TUI의 두 렌더러, 입력과 텍스트 폭, 한국어 로컬라이제이션을 설명합니다. 오버레이 렌더링은 [Wayland 오버레이 문서](261209-1717-wayland_overlay_integration.md)에 있습니다.
 
@@ -41,6 +41,7 @@ Last updated: 2026-12-20 23:21 +0900
 
 - [cell_diff.rs](../crates/gc-tui/src/render/cell_diff.rs)는 이중 버퍼를 비교해 바뀐 셀만 씁니다. 출력은 동기화 업데이트(`?2026`)로 감쌉니다.
 - [runner.rs](../crates/gc-tui/src/runner.rs)는 다음 마감 시각까지 잠듭니다. 리사이즈는 120ms 동안 조용해진 뒤 전체를 다시 그립니다.
+- `PoseLayout::from_value()`는 `srcWidth`·`srcHeight`를 JSON 정수뿐 아니라 실수(`392.0`)로도 읽어 256×256 기본 배치로 떨어지지 않습니다. 셀 종횡비(`height / width`)는 `crossterm::terminal::window_size()`(`TIOCGWINSZ`), 응답을 기다리지 않는 `CSI 16 t`, 기본값 2.0 순으로 정합니다. `CSI 16 t`는 크기마다 한 번 보내고 리사이즈가 가라앉으면 다시 보냅니다. 이 값은 [sprite_geometry.rs](../crates/gc-tui/src/sprite_geometry.rs)를 거쳐 Kitty와 Half-block 배치에 똑같이 쓰이고 `HalfblockCacheKey`에도 비트 값으로 들어갑니다.
 - [chrome.rs](../crates/gc-tui/src/render/chrome.rs)의 `compute_layout`이 높이에 따라 UI를 줄입니다.
 
 | 터미널 높이 | 말풍선 | 지표 행 | 하단 힌트 |
@@ -52,7 +53,7 @@ Last updated: 2026-12-20 23:21 +0900
 
 ## 3. 입력과 텍스트
 
-- [input.rs](../crates/gc-tui/src/input.rs): 청크 경계에 걸친 UTF-8과 ESC 시퀀스를 모아 키, 마우스, Kitty 응답으로 나눕니다. 이름 편집 중에는 텍스트 입력 모드로 해석합니다.
+- [input.rs](../crates/gc-tui/src/input.rs): 청크 경계에 걸친 UTF-8과 ESC 시퀀스를 모아 키, 마우스, Kitty 응답, `CSI 16 t`의 셀 크기 응답(`ESC [ 6 ; <h> ; <w> t`)으로 나눕니다. 이름 편집 중에는 텍스트 입력 모드로 해석합니다.
 - [pose_picker.rs](../crates/gc-tui/src/pose_picker.rs): 검색할 수 있는 포즈 선택기입니다.
 - [selection.rs](../crates/gc-tui/src/selection.rs): 드래그한 화면 텍스트를 OSC 52와 `wl-copy`로 복사합니다.
 - [text.rs](../crates/gc-tui/src/text.rs): 그래핌 단위의 표시 폭 계산, 말줄임, 줄바꿈입니다. CJK와 이모지는 2컬럼입니다.
