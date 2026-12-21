@@ -1,6 +1,6 @@
 [package]
 name = "gemini-chan"
-version = "0.2.0"
+version = "0.2.1"
 description = "Single-binary CLI for the gemini-chan TUI, Wayland overlay, hook, and status line companion."
 edition.workspace = true
 rust-version.workspace = true

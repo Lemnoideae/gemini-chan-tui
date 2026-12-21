@@ -451,7 +451,7 @@ dependencies = [
 
 [[package]]
 name = "gc-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "notify",
  "serde_json",
@@ -460,7 +460,7 @@ dependencies = [
 
 [[package]]
 name = "gc-engine"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gc-core",
  "gc-frames",
@@ -472,7 +472,7 @@ dependencies = [
 
 [[package]]
 name = "gc-frames"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gc-core",
  "libc",
@@ -483,7 +483,7 @@ dependencies = [
 
 [[package]]
 name = "gc-overlay"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "calloop",
  "cosmic-text",
@@ -506,7 +506,7 @@ dependencies = [
 
 [[package]]
 name = "gc-tui"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "crossterm",
@@ -521,7 +521,7 @@ dependencies = [
 
 [[package]]
 name = "gemini-chan"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "gc-core",
